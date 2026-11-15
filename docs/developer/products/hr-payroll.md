@@ -1,9 +1,31 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 19 operations.
+Product slug: `hr-payroll`. 41 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/medical-education/catalogue` | listMedicalEducationTypes |
+| POST | `/api/v1/medical-education/catalogue` | createMedicalEducationType |
+| PUT | `/api/v1/medical-education/catalogue/{id}` | updateMedicalEducationType |
+| GET | `/api/v1/medical-education/records` | listMedicalEducationRecords |
+| POST | `/api/v1/medical-education/records` | createMedicalEducationRecord |
+| GET | `/api/v1/medical-education/records/{id}` | getMedicalEducationRecord |
+| PUT | `/api/v1/medical-education/records/{id}` | updateMedicalEducationRecord |
+| GET | `/api/v1/medical-education/records/{id}/history` | getMedicalEducationRecordHistory |
+| POST | `/api/v1/medical-education/records/{id}/transitions` | moveMedicalEducationRecord |
+| GET | `/api/v1/medical-education/reports/status-times` | listMedicalEducationStatusTimes |
+| GET | `/api/v1/medical-education/reports/summary` | getMedicalEducationSummary |
+| GET | `/api/v1/staff-learning/catalogue` | listStaffLearningTypes |
+| POST | `/api/v1/staff-learning/catalogue` | createStaffLearningType |
+| PUT | `/api/v1/staff-learning/catalogue/{id}` | updateStaffLearningType |
+| GET | `/api/v1/staff-learning/records` | listStaffLearningRecords |
+| POST | `/api/v1/staff-learning/records` | createStaffLearningRecord |
+| GET | `/api/v1/staff-learning/records/{id}` | getStaffLearningRecord |
+| PUT | `/api/v1/staff-learning/records/{id}` | updateStaffLearningRecord |
+| GET | `/api/v1/staff-learning/records/{id}/history` | getStaffLearningRecordHistory |
+| POST | `/api/v1/staff-learning/records/{id}/transitions` | moveStaffLearningRecord |
+| GET | `/api/v1/staff-learning/reports/status-times` | listStaffLearningStatusTimes |
+| GET | `/api/v1/staff-learning/reports/summary` | getStaffLearningSummary |
 | POST | `/api/v1/workforce/migrations` | runWorkforceMigration |
 | POST | `/api/v1/workforce/migrations/staff-shifts` | runShiftMigration |
 | GET | `/api/v1/workforce/payslips` | listPayslips |
@@ -23,6 +45,540 @@ Product slug: `hr-payroll`. 19 operations.
 | POST | `/api/v1/workforce/staff-shifts/{id}/absence` | markStaffShiftAbsent |
 | POST | `/api/v1/workforce/staff-shifts/{id}/completion` | completeStaffShift |
 | POST | `/api/v1/workforce/staff-shifts/{id}/start` | startStaffShift |
+
+### `GET /api/v1/medical-education/catalogue`
+
+Operation: `listMedicalEducationTypes`  
+Tag: medical_education
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTypePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medical-education/catalogue`
+
+Operation: `createMedicalEducationType`  
+Tag: medical_education
+
+Admin only (placeholder). Defines a record type of this module; nothing is seeded.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/medical-education/catalogue/{id}`
+
+Operation: `updateMedicalEducationType`  
+Tag: medical_education
+
+Admin only. The code never changes; the flow cannot change once records of the type exist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-education/records`
+
+Operation: `listMedicalEducationRecords`  
+Tag: medical_education
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string |
+| `status` | query | no | string |
+| `flagged` | query | no | boolean |
+| `subjectRef` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medical-education/records`
+
+Operation: `createMedicalEducationRecord`  
+Tag: medical_education
+
+Admin or clinician (placeholder). Starts in the first state of the record type's flow.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `kind` | string | yes |
+| `linkedRecordId` | string or null | no |
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-education/records/{id}`
+
+Operation: `getMedicalEducationRecord`  
+Tag: medical_education
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/medical-education/records/{id}`
+
+Operation: `updateMedicalEducationRecord`  
+Tag: medical_education
+
+Replaces the editable content; refused once the last state of the flow is reached.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-education/records/{id}/history`
+
+Operation: `getMedicalEducationRecordHistory`  
+Tag: medical_education
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterHistory |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medical-education/records/{id}/transitions`
+
+Operation: `moveMedicalEducationRecord`  
+Tag: medical_education
+
+Moves the record to a later state of its flow; the time and actor are kept in the history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `to` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Moved | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-education/reports/status-times`
+
+Operation: `listMedicalEducationStatusTimes`  
+Tag: medical_education
+
+Records of the period with the time of each state they passed through.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTimedRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medical-education/reports/summary`
+
+Operation: `getMedicalEducationSummary`  
+Tag: medical_education
+
+Counts per record type and state (plain sums of recorded quantities per unit); no formula.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterSummary |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/staff-learning/catalogue`
+
+Operation: `listStaffLearningTypes`  
+Tag: staff_learning
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTypePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/staff-learning/catalogue`
+
+Operation: `createStaffLearningType`  
+Tag: staff_learning
+
+Admin only (placeholder). Defines a record type of this module; nothing is seeded.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/staff-learning/catalogue/{id}`
+
+Operation: `updateStaffLearningType`  
+Tag: staff_learning
+
+Admin only. The code never changes; the flow cannot change once records of the type exist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/staff-learning/records`
+
+Operation: `listStaffLearningRecords`  
+Tag: staff_learning
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string |
+| `status` | query | no | string |
+| `flagged` | query | no | boolean |
+| `subjectRef` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/staff-learning/records`
+
+Operation: `createStaffLearningRecord`  
+Tag: staff_learning
+
+Admin or clinician (placeholder). Starts in the first state of the record type's flow.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `kind` | string | yes |
+| `linkedRecordId` | string or null | no |
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/staff-learning/records/{id}`
+
+Operation: `getStaffLearningRecord`  
+Tag: staff_learning
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/staff-learning/records/{id}`
+
+Operation: `updateStaffLearningRecord`  
+Tag: staff_learning
+
+Replaces the editable content; refused once the last state of the flow is reached.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/staff-learning/records/{id}/history`
+
+Operation: `getStaffLearningRecordHistory`  
+Tag: staff_learning
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterHistory |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/staff-learning/records/{id}/transitions`
+
+Operation: `moveStaffLearningRecord`  
+Tag: staff_learning
+
+Moves the record to a later state of its flow; the time and actor are kept in the history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `to` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Moved | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/staff-learning/reports/status-times`
+
+Operation: `listStaffLearningStatusTimes`  
+Tag: staff_learning
+
+Records of the period with the time of each state they passed through.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTimedRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/staff-learning/reports/summary`
+
+Operation: `getStaffLearningSummary`  
+Tag: staff_learning
+
+Counts per record type and state (plain sums of recorded quantities per unit); no formula.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterSummary |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/workforce/migrations`
 

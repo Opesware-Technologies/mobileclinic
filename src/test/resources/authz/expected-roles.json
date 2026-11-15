@@ -68,6 +68,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/facility-preparedness/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/facility-preparedness/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/facility-preparedness/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/facility-preparedness/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/facility-preparedness/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/facility-preparedness/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/governance/audit-log-entries": [
   "admin"
  ],
@@ -254,6 +284,66 @@
   "clinician"
  ],
  "GET /api/v1/long-term-care/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-education/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-education/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-education/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-education/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-education/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-education/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-waste/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-waste/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-waste/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-waste/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-waste/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/medical-waste/reports/summary": [
   "saas_admin",
   "admin",
   "clinician"
@@ -712,6 +802,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/staff-learning/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/staff-learning/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/staff-learning/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/staff-learning/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/staff-learning/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/staff-learning/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/sync/pull": [
   "admin",
   "clinician"
@@ -792,6 +912,17 @@
   "clinician"
  ],
  "POST /api/v1/diagnostics/radiology-studies/{id}/complete": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/facility-preparedness/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/facility-preparedness/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/facility-preparedness/records/{id}/transitions": [
   "admin",
   "clinician"
  ],
@@ -938,6 +1069,28 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/medical-education/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/medical-education/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/medical-education/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/medical-waste/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/medical-waste/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/medical-waste/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/orders-medication/dispensations": [
   "admin",
   "clinician"
@@ -1070,6 +1223,9 @@
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/tenants": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/first-admin": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/tenants/{id}/impersonations": [
@@ -1221,6 +1377,17 @@
  "POST /api/v1/specialties/tb-dots-records": [
   "clinician"
  ],
+ "POST /api/v1/staff-learning/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/staff-learning/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/staff-learning/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/sync/push": [
   "admin",
   "clinician"
@@ -1265,12 +1432,33 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/facility-preparedness/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/facility-preparedness/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PUT /api/v1/hospital-operations/inventory-items/{id}": [
   "admin",
   "clinician"
  ],
  "PUT /api/v1/hospital-operations/resources/{id}": [
   "admin"
+ ],
+ "PUT /api/v1/medical-education/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/medical-education/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/medical-waste/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/medical-waste/records/{id}": [
+  "admin",
+  "clinician"
  ],
  "PUT /api/v1/orders-medication/dispensations/{id}": [
   "admin",
@@ -1341,10 +1529,14 @@
  "PUT /api/v1/revenue-cycle/tariff-prices/{id}": [
   "admin"
  ],
- "PUT /api/v1/workforce/staff-employees/{id}": [
+ "PUT /api/v1/staff-learning/catalogue/{id}": [
   "admin"
  ],
- "POST /api/v1/platform/control-plane/tenants/{id}/first-admin": [
-  "platform_admin"
+ "PUT /api/v1/staff-learning/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/workforce/staff-employees/{id}": [
+  "admin"
  ]
 }

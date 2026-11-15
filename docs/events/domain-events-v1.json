@@ -609,6 +609,114 @@
       }
     ],
     "analytics_ai": [],
+    "medical_waste": [
+      {
+        "eventType": "medical_waste.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_waste.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_waste.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_waste.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_waste.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
+    "facility_preparedness": [
+      {
+        "eventType": "facility_preparedness.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "facility_preparedness.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "facility_preparedness.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "facility_preparedness.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "facility_preparedness.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
+    "staff_learning": [
+      {
+        "eventType": "staff_learning.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "staff_learning.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "staff_learning.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "staff_learning.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "staff_learning.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
+    "medical_education": [
+      {
+        "eventType": "medical_education.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_education.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_education.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_education.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_education.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
     "data_master": [
       {
         "eventType": "data_master.record.created",

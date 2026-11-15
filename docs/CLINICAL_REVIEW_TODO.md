@@ -227,6 +227,14 @@ All module resources currently store free-form JSON (data). Required before enab
 - **TB adherencePct** bound 0..100 is structural only; no adherence threshold or phase-transition rule exists in the TypeScript and none was added.
 - **Broadcast delivery** is `queued` only (no push channel); a real dispatcher, escalation and acknowledgement deadlines are owner decisions.
 - **Broadcast patientName** is free text copied from the TS (name + clinic number); consider storing only patientId.
+## 11C operational registers (D600): configurable placeholders and risks (Q-B36..Q-B43)
+- **Nothing is seeded**: every record type, its form fields, its flow subset and its quantity limits are clinic configuration. Until the clinic defines them the registers hold no data. The blueprint names forms but lists no fields (waste manifest, fire drill record, CME credit record, procedure logbook, rotation evaluation, ePCR, ambulance handover, mortuary pass): the clinic defines the fields or the owner supplies them.
+- **CLINICAL-RISK: quantity limits (`minValue`/`maxValue`) per record type** (module 69 utility readings, e.g. medical gas, water, generator) are configurable and EMPTY by default: no reading is ever flagged until a responsible person sets the clinic's own limits. No limit is shipped.
+- **Roles are placeholders**: catalogue = admin; create/edit/move = admin|clinician; read = admin|clinician|saas_admin. Decide per module who may do what (waste officer, mortuary attendant, porter, dispatcher, security guard, facility engineer, training officer, supervisor, resident). Mortuary and staff-learning records can name people: decide who may read them.
+- **Closed records**: a record at the last state of a multi-state flow cannot be edited (placeholder governance choice, owner to confirm).
+- **Co-signing (73) and release verification (65, 68)** are states and an audit trail only: no rule forces a different person to co-sign, and no identity-verification content is defined.
+- **Subject references** (patient, staff, vehicle, visitor) are free text, not linked to the patient or staff directories; decide whether they must be.
+- **Flow strictness**: moves go forward only; going back or reopening a record is not allowed. Decide if corrections need a reopen.
 - **ICU/NICU flowsheet ranges (D420)**: SOFA, APACHE II, RASS, FiO2, PEEP and fluid balance are stored as given; the TypeScript defines no formula and no valid range, so none is enforced. Clinical owner to supply ranges (configurable placeholder, none today) and whether NICU-only fields (phototherapy, kangaroo care) are refused outside NICU.
 - **Patient portal (D421-D423)**: which records a patient may read and when (results release after review), minors/guardians, who may link an account. Roles are placeholders (link = admin, reads = patient).
 
