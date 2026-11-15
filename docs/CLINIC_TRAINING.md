@@ -68,6 +68,18 @@ When a module is ON:
 - **Settle Bill**: choose the channel and the amount (whole XAF only; a decimal amount is refused before anything is sent). A payment **larger than the balance due is refused** by the server and the reason is shown; nothing is recorded. Mobile-money and voucher payments need a **reference**.
 - Mobile-money gateway configuration is not connected to the server and is refused in server mode.
 
+## 8b. The clinic desks and the catalogue (modules: hospital operations and revenue)
+
+When your administrator switches these modules ON, the menu shows a **Clinic workflow** section: one screen per desk (**Triage, Doctor, Pharmacy, Laboratory, Imaging, Admission, Cashier**) and the **Clinic catalogue**. With the flags OFF these entries are absent and nothing changes.
+
+- **Each desk** lists the patients waiting at that desk for **your facility**. The list refreshes by itself (the line under the title says how often). If the server has problems the delay grows, and a yellow message says the list may be out of date. **Refresh** forces an update. **Access refused (403)** means your role cannot see or do this; nothing was changed.
+- **Buttons you cannot use are hidden.** Only the administrator and clinician roles can act on a desk; other roles see the list read-only.
+- **Triage:** *Check in a returning patient* puts a known patient back in the triage queue. **Doctor:** *Record treatment / service* records a treatment, procedure, service or medication given and **adds the charge to the open invoice** at the clinic tariff; *Request admission* sends the patient to the Admission desk. **Lab / Imaging / Admission:** *Mark done* (or *Mark admitted*) closes the item; bed assignment itself stays in Inpatient Wards.
+- **Pharmacy:** *Dispense* deducts stock and adds the charge. The result is shown **exactly as the server returned it**: if there was not enough stock you see *Stock shortfall: dispensed 4 of 10*, and if nothing could be dispensed the item **stays open**. Success is never shown unless stock really moved.
+- **Cashier:** shows the patient's open invoice. A line with **UNPRICED** (0 XAF) means the clinic has not set a price for that medication or service: **ask the clinic to price it in the Clinic catalogue** before the invoice is final. The screen never invents a price.
+- **Clinic catalogue (administrator):** tabs for medications, lab tests, imaging, services, beds and tariffs. *Add* and *Edit* save on the server (a repeated click is safe). Link an item to a **tariff code** so its charges are priced; items without one show **UNPRICED**. Prices are whole XAF.
+- **Import:** paste CSV (header `kind,code,name,tariffCode,active`) or a JSON array, or choose a file. **Preview (dry run)** first shows what would be created, updated or unchanged, and rows that must be fixed; **Import for real** stays disabled until you previewed exactly this data. The server has no dry-run, so the preview is computed on your screen from the current catalogue; the server result after the real import is authoritative. The import is all or nothing and an identical second import changes nothing.
+
 ## 9. For administrators
 
 ### Go-live Status

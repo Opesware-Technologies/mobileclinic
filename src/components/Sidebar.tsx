@@ -36,6 +36,8 @@ import {
 import { Language, AppRole } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useApiFlag } from '../api/apiFlags';
+import { wfT } from '../i18n/workflowScreens.ts';
 
 interface SidebarProps {
   currentTab: string;
@@ -59,7 +61,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     .getRemoteConsults()
     .filter((r) => r.status === 'queued' || r.status === 'active').length;
 
-  const menuItems =
+  const opsOn = useApiFlag('hospital_operations'); // paperless workflow desks (D730): visible only when the tenant flag is ON
+  const revenueOn = useApiFlag('revenue_cycle');
+  const baseMenu =
     role === 'clinician'
       ? [
           {
@@ -173,6 +177,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
           },
         ]
       : [];
+
+  const w = wfT(language);
+  const workflowItems = [
+    ...(opsOn && (role === 'clinician' || role === 'admin') ? [
+      { id: 'desk-triage', label: w('Triage desk'), icon: ClipboardList },
+      { id: 'desk-doctor', label: w('Doctor desk'), icon: Stethoscope },
+      { id: 'desk-pharmacy', label: w('Pharmacy desk'), icon: PackageCheck },
+      { id: 'desk-lab', label: w('Laboratory desk'), icon: TestTube2 },
+      { id: 'desk-imaging', label: w('Imaging desk'), icon: Activity },
+      { id: 'desk-admission', label: w('Admission desk'), icon: Bed },
+      { id: 'desk-cashier', label: w('Cashier desk'), icon: Wallet },
+    ] : []),
+    ...(revenueOn && (role === 'clinician' || role === 'admin') ? [{ id: 'catalogue', label: w('Clinic catalogue'), icon: Coins }] : []),
+  ];
+  const menuItems = workflowItems.length ? [...baseMenu, { section: w('Clinic workflow'), items: workflowItems }] : baseMenu;
 
   if (role === 'patient') return null;
 

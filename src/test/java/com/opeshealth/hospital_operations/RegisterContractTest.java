@@ -23,8 +23,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** OpenAPI is the source of truth for the operational registers (D600): same methods and paths as the controllers, product on every operation, flag = tag, Idempotency-Key on creates, whitelisted flag names. */
 class RegisterContractTest {
-    private static final Class<?>[] CONTROLLERS = {MedicalWasteController.class, FacilityPreparednessController.class, StaffLearningController.class, MedicalEducationController.class};
-    private static final Set<String> KEYS = Set.of("medical_waste", "facility_preparedness", "staff_learning", "medical_education");
+    private static final Class<?>[] CONTROLLERS = {MedicalWasteController.class, FacilityPreparednessController.class, StaffLearningController.class, MedicalEducationController.class,
+            com.opeshealth.hospital_operations.api.PatientTransportController.class, com.opeshealth.hospital_operations.api.AmbulanceFleetController.class, com.opeshealth.hospital_operations.api.MortuaryController.class,
+            com.opeshealth.hospital_operations.api.VisitorSecurityController.class};
+    private static final Set<String> KEYS = Set.of("medical_waste", "facility_preparedness", "staff_learning", "medical_education", "patient_transport", "ambulance_fleet", "mortuary", "visitor_security");
 
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
@@ -63,7 +65,7 @@ class RegisterContractTest {
 
     @Test
     void theFlagWhitelistInSqlAndJavaAgree() throws Exception {
-        String sql = Files.readString(Path.of("src/main/resources/db/migration/platform/V1810__flags_operational_registers.sql"));
+        String sql = Files.readString(Path.of("src/main/resources/db/migration/platform/V1811__flags_operational_registers_2.sql"));
         for (String k : KEYS) {
             assertThat(sql).contains("'" + k + "'");
             assertThat(ApiModules.ALL).contains(k);

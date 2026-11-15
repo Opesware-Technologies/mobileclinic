@@ -48,7 +48,8 @@ public final class ApiProducts {
         // care workflow (D370, D380): the role worklists and the actions on them are clinical records, not resource scheduling
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
         // D600 operational registers (one URL segment per module)
-        for (String r : new String[] {"medical-waste", "facility-preparedness"}) PREFIXES.put(api + r, "resource-scheduling");
+        for (String r : new String[] {"medical-waste", "facility-preparedness", "patient-transport", "ambulance-fleet", "visitor-security"}) PREFIXES.put(api + r, "resource-scheduling");
+        PREFIXES.put(api + "mortuary", "clinical-records");   // names and bodies of deceased patients
         for (String r : new String[] {"staff-learning", "medical-education"}) PREFIXES.put(api + r, "hr-payroll");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
