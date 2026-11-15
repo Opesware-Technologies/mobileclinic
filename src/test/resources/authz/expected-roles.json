@@ -1383,6 +1383,14 @@
  "GET /api/v1/platform/roles/permission-history": [
   "admin"
  ],
+ "GET /api/v1/platform/sensitive-categories": [
+  "admin",
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/sensitive-reads": [
+  "admin",
+  "platform_admin"
+ ],
  "GET /api/v1/platform/sync-review": [
   "admin"
  ],
@@ -3247,6 +3255,10 @@
  ],
  "PUT /api/v1/platform/roles/{roleKey}/permissions/{code}": [
   "admin"
+ ],
+ "PUT /api/v1/platform/sensitive-categories": [
+  "admin",
+  "platform_admin"
  ],
  "PUT /api/v1/platform/user-memberships/{subjectId}/facilities": [
   "admin"

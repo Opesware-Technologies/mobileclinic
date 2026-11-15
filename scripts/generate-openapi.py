@@ -3273,6 +3273,8 @@ def typed_desk_roles(paths, schemas):
 def typed_w1_gates(paths, schemas):
     """W1 (D1000-D1013): per-tenant clinical logic gates (default OFF, FEATURE_NOT_ENABLED), gated dosing suggestions (BR-008/BR-009) with the clinic's drug-identifier mapping, and gated NEWS2 (BR-003)
     with clinic-configurable escalation levels (empty = UNSET). Also records the additive changes to the triage and decision-support contract."""
+def typed_w4_sensitive_reads(paths, schemas):
+    """W4 (D1105-D1109): sensitive-read audit (who viewed which HIV / pregnancy / configured record) and its per-tenant category data."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
@@ -3366,6 +3368,27 @@ def typed_w1_gates(paths, schemas):
     paths[base + "/escalation-levels"]["put"] = {"tags": tag, "operationId": "setNews2EscalationLevel", "x-opes-product": prod, "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
         "parameters": [ifm], "requestBody": jbody("News2EscalationRequest"),
         "responses": {**jok("200", "Level", ref("News2EscalationLevel")), **bad, **forb, "409": P, **err}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    schemas["SensitiveReadEntry"] = {"type": "object", "required": ["id", "category", "recordKind", "recordId", "actorId", "actorRoles", "access", "viewedAt"], "properties": {
+        "id": s_("string"), "category": s_("string"), "recordKind": s_("string"), "recordId": s_("string"), "patientId": nul("string"), "actorId": s_("string"), "actorRoles": s_("string"),
+        "facilityId": nul("string"), "access": s_("string", enum=["view", "list"]), "viewedAt": s_("string", format="date-time")}}
+    schemas["SensitiveReadPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SensitiveReadEntry"}), "nextCursor": nul("string")}}
+    schemas["SensitiveCategory"] = {"type": "object", "required": ["recordKind", "category", "enabled", "changedBy", "changedAt"], "properties": {
+        "recordKind": s_("string"), "category": s_("string"), "enabled": s_("boolean"), "changedBy": s_("string"), "changedAt": s_("string", format="date-time")}}
+    schemas["SensitiveCategoryList"] = {"type": "object", "required": ["categories"], "properties": {"categories": arr({"$ref": "#/components/schemas/SensitiveCategory"})}}
+    schemas["SensitiveCategoryRequest"] = {"type": "object", "required": ["recordKind", "category", "enabled"], "properties": {
+        "recordKind": s_("string", pattern="^[a-z0-9_]{2,60}$"), "category": s_("string", pattern="^[a-z0-9_]{2,40}$"), "enabled": s_("boolean", description="HIV and pregnancy record kinds are always audited and cannot be switched off")}}
+    tag, prod = ["platform"], "platform"
+    who = "Roles: admin, platform_admin. "
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    paths["/api/v1/platform/sensitive-reads"] = {"get": {"tags": tag, "operationId": "listSensitiveReads", "x-opes-product": prod, "description": who + "Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.",
+        "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "category", "in": "query", "schema": s_("string")}, {"name": "actorId", "in": "query", "schema": s_("string")}] + cl,
+        "responses": {**jok("200", "Page", ref("SensitiveReadPage")), "400": P, "403": P, "default": P}}}
+    paths["/api/v1/platform/sensitive-categories"] = {
+        "get": {"tags": tag, "operationId": "listSensitiveCategories", "x-opes-product": prod, "description": who + "Record kinds this tenant marks sensitive, beyond the built-in HIV and pregnancy kinds (data; none seeded).",
+                "responses": {**jok("200", "Categories", ref("SensitiveCategoryList")), "403": P, "default": P}},
+        "put": {"tags": tag, "operationId": "setSensitiveCategory", "x-opes-product": prod, "description": who + "Adds, changes or switches off one record kind. Audited. Idempotent on the key.",
+                "parameters": [idp], "requestBody": jbody("SensitiveCategoryRequest"), "responses": {**jok("200", "Saved", ref("SensitiveCategory")), "400": P, "403": P, "409": P, "default": P}}}
 
 
 def build():
@@ -3487,6 +3510,7 @@ def build():
     typed_modules_c(paths, schemas)
     typed_desk_roles(paths, schemas)
     typed_w1_gates(paths, schemas)
+    typed_w4_sensitive_reads(paths, schemas)
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     typed_w1_rx(paths, schemas)

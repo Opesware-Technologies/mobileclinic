@@ -35,12 +35,21 @@ public class PlatformPersistenceConfig {
         return new JdbcTenantFeatureFlags(tx, jdbcTemplate);
     }
 
+<<<<<<< HEAD
     /** Per-tenant clinical gates (W1), default OFF; the same bean is the {@link com.opeshealth.platform.application.ClinicalGates} every clinical service consults. */
     @Bean
     com.opeshealth.platform.application.ClinicalGateService clinicalGateService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
             org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit) {
         return new com.opeshealth.platform.application.ClinicalGateService(tx, new JdbcClinicalGateStore(jdbcTemplate), new JdbcIdempotencyKeys(jdbcTemplate),
                 clock.getIfAvailable(java.time.Clock::systemUTC)).withAudit(audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
+=======
+    /** Sensitive-read audit (W4): who viewed which HIV / pregnancy / configured sensitive record. */
+    @Bean
+    com.opeshealth.platform.application.SensitiveReadAudit sensitiveReadAudit(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
+            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit) {
+        return new com.opeshealth.platform.application.SensitiveReadAudit(tx, jdbcTemplate, new JdbcIdempotencyKeys(jdbcTemplate), clock.getIfAvailable(java.time.Clock::systemUTC))
+                .withAudit(audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
+>>>>>>> b5eddc6 (W4 PR2: sensitive-read audit (HIV, pregnancy, configured kinds) and online-only HIV sync (D1105-D1109))
     }
 
     @Bean
