@@ -49,6 +49,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `clinical_media.record.status_changed` | register_record | 1 |
 | `clinical_media.record.updated` | register_record | 1 |
 
+## clinical_nutrition
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `clinical_nutrition.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `clinical_nutrition.record.created` | modc_record | 1 |
+| `clinical_nutrition.record.status_changed` | modc_record | 1 |
+| `clinical_nutrition.record.updated` | modc_record | 1 |
+
 ## contact_centre
 
 | Event type | Aggregate | Schema version |
@@ -97,6 +106,24 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `diagnostics.migration.completed` | migration_run | 1 |
 | `diagnostics.radiology_study.completed` | radiology_study | 1 |
 | `diagnostics.radiology_study.ordered` | radiology_study | 1 |
+
+## fertility_ivf
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `fertility_ivf.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `fertility_ivf.record.created` | modc_record | 1 |
+| `fertility_ivf.record.status_changed` | modc_record | 1 |
+| `fertility_ivf.record.updated` | modc_record | 1 |
+
+## forensic_medico_legal
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `forensic_medico_legal.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `forensic_medico_legal.record.created` | modc_record | 1 |
+| `forensic_medico_legal.record.status_changed` | modc_record | 1 |
+| `forensic_medico_legal.record.updated` | modc_record | 1 |
 
 ## governance
 
@@ -319,6 +346,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `sports_pain_integrative.record.created` | modc_record | 1 |
 | `sports_pain_integrative.record.status_changed` | modc_record | 1 |
 | `sports_pain_integrative.record.updated` | modc_record | 1 |
+
+## transplant_management
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `transplant_management.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `transplant_management.record.created` | modc_record | 1 |
+| `transplant_management.record.status_changed` | modc_record | 1 |
+| `transplant_management.record.updated` | modc_record | 1 |
 
 ## workforce
 

@@ -54,6 +54,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/clinical-media/records/{id}` | clinical-records | api.clinical_media | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/clinical-media/records/{id}` | clinical-records | api.clinical_media | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/clinical-media/reports/counts` | clinical-records | api.clinical_media | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/clinical-nutrition/catalogue-entries` | clinical-records | api.clinical_nutrition | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/clinical-nutrition/catalogue-entries` | clinical-records | api.clinical_nutrition | admin | scope clinical-records:write |  |
+| `GET /api/v1/clinical-nutrition/records` | clinical-records | api.clinical_nutrition | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/clinical-nutrition/records` | clinical-records | api.clinical_nutrition | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/clinical-nutrition/records/{id}` | clinical-records | api.clinical_nutrition | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PATCH /api/v1/clinical-nutrition/records/{id}` | clinical-records | api.clinical_nutrition | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/clinical-nutrition/reports/counts` | clinical-records | api.clinical_nutrition | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/contact-centre/catalogue-entries` | clinical-records | api.contact_centre | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/contact-centre/catalogue-entries` | clinical-records | api.contact_centre | admin | scope clinical-records:write |  |
 | `GET /api/v1/contact-centre/records` | clinical-records | api.contact_centre | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -93,6 +100,20 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/diagnostics/radiology-studies` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/radiology-studies/{id}` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/radiology-studies/{id}/complete` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:write |  |
+| `GET /api/v1/fertility-ivf/catalogue-entries` | clinical-records | api.fertility_ivf | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/fertility-ivf/catalogue-entries` | clinical-records | api.fertility_ivf | admin | scope clinical-records:write |  |
+| `GET /api/v1/fertility-ivf/records` | clinical-records | api.fertility_ivf | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/fertility-ivf/records` | clinical-records | api.fertility_ivf | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/fertility-ivf/records/{id}` | clinical-records | api.fertility_ivf | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PATCH /api/v1/fertility-ivf/records/{id}` | clinical-records | api.fertility_ivf | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/fertility-ivf/reports/counts` | clinical-records | api.fertility_ivf | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/forensic-medico-legal/catalogue-entries` | clinical-records | api.forensic_medico_legal | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/forensic-medico-legal/catalogue-entries` | clinical-records | api.forensic_medico_legal | admin | scope clinical-records:write |  |
+| `GET /api/v1/forensic-medico-legal/records` | clinical-records | api.forensic_medico_legal | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/forensic-medico-legal/records` | clinical-records | api.forensic_medico_legal | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/forensic-medico-legal/records/{id}` | clinical-records | api.forensic_medico_legal | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PATCH /api/v1/forensic-medico-legal/records/{id}` | clinical-records | api.forensic_medico_legal | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/forensic-medico-legal/reports/counts` | clinical-records | api.forensic_medico_legal | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/governance/audit-log-entries` | platform-governance | api.governance | admin | scope platform-governance:read |  |
 | `POST /api/v1/governance/audit-log-entries/verifications` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/audit-log-entries/{id}` | platform-governance | api.governance | admin | scope platform-governance:read |  |
@@ -425,6 +446,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/sports-pain-integrative/reports/counts` | clinical-records | api.sports_pain_integrative | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/sync/pull` | (none) | - | admin, clinician | never |  |
 | `POST /api/v1/sync/push` | (none) | - | admin, clinician | never |  |
+| `GET /api/v1/transplant-management/catalogue-entries` | clinical-records | api.transplant_management | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/transplant-management/catalogue-entries` | clinical-records | api.transplant_management | admin | scope clinical-records:write |  |
+| `GET /api/v1/transplant-management/records` | clinical-records | api.transplant_management | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/transplant-management/records` | clinical-records | api.transplant_management | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/transplant-management/records/{id}` | clinical-records | api.transplant_management | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PATCH /api/v1/transplant-management/records/{id}` | clinical-records | api.transplant_management | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/transplant-management/reports/counts` | clinical-records | api.transplant_management | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
@@ -447,10 +475,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 164 of 429
-- research_officer: 17 of 429
-- admin: 398 of 429
-- clinician: 250 of 429
-- patient: 6 of 429
-- fhir_partner: 4 of 429
-- platform_admin: 23 of 429
+- saas_admin: 180 of 457
+- research_officer: 17 of 457
+- admin: 426 of 457
+- clinician: 274 of 457
+- patient: 6 of 457
+- fhir_partner: 4 of 457
+- platform_admin: 23 of 457

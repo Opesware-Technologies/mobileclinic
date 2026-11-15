@@ -47,7 +47,7 @@ abstract class E2eBase {
     static final String B = "ten_b";
     static final List<String> MODULE_FLAGS = List.of("api.patient_access", "api.outpatient_clinical", "api.diagnostics", "api.revenue_cycle", "api.orders_medication",
             "api.inpatient_acute", "api.governance", "api.hospital_operations", "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
-            "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks"/*MODC*/, "api.linen_laundry", "api.housekeeping", "api.cssd", "api.budgeting_treasury_assets", "api.charity_donor_grants", "api.clinical_coding_cdi", "api.contact_centre", "api.chw_mobile", "api.immunisation_cold_chain", "api.dermatology_wound_care", "api.sports_pain_integrative", "api.occupational_health"/*MODC-END*/, "api.data_master", "api.clinical_media", "api.health_information_mgmt", "api.long_term_care");
+            "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks"/*MODC*/, "api.linen_laundry", "api.housekeeping", "api.cssd", "api.budgeting_treasury_assets", "api.charity_donor_grants", "api.clinical_coding_cdi", "api.contact_centre", "api.chw_mobile", "api.immunisation_cold_chain", "api.dermatology_wound_care", "api.sports_pain_integrative", "api.occupational_health", "api.fertility_ivf", "api.forensic_medico_legal", "api.transplant_management", "api.clinical_nutrition"/*MODC-END*/, "api.data_master", "api.clinical_media", "api.health_information_mgmt", "api.long_term_care");
 
     static {
         try {

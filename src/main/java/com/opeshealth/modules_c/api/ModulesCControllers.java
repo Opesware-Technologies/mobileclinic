@@ -45,4 +45,16 @@ public final class ModulesCControllers {
 
     @RestController @RequestMapping("/api/v1/occupational-health") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
     public static class OccupationalHealth extends ModulesCController { public OccupationalHealth(ModulesCService s, TenantFeatureFlags f) { super("occupational_health", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/fertility-ivf") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class FertilityIvf extends ModulesCController { public FertilityIvf(ModulesCService s, TenantFeatureFlags f) { super("fertility_ivf", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/forensic-medico-legal") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class ForensicMedicoLegal extends ModulesCController { public ForensicMedicoLegal(ModulesCService s, TenantFeatureFlags f) { super("forensic_medico_legal", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/transplant-management") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class TransplantManagement extends ModulesCController { public TransplantManagement(ModulesCService s, TenantFeatureFlags f) { super("transplant_management", s, f); } }
+
+    @RestController @RequestMapping("/api/v1/clinical-nutrition") @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
+    public static class ClinicalNutrition extends ModulesCController { public ClinicalNutrition(ModulesCService s, TenantFeatureFlags f) { super("clinical_nutrition", s, f); } }
 }

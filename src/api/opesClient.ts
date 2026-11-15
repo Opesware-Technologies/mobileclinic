@@ -26,6 +26,10 @@ export type ApiModule =
   | 'dermatology_wound_care'
   | 'sports_pain_integrative'
   | 'occupational_health'
+  | 'fertility_ivf'
+  | 'forensic_medico_legal'
+  | 'transplant_management'
+  | 'clinical_nutrition'
   /*MODC-END*/;
 
 /** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */

@@ -58,7 +58,25 @@ public final class ModulesCCatalogue {
             new ModuleC("occupational_health", 40, "Occupational Health & Corporate Wellness", "clinical-records", List.of(
                     plain("pre_employment_exam", "Pre-Employment Fitness Exam"),
                     plain("workers_comp_claim", "Workers' Compensation Injury Claim"),
-                    plain("periodic_workplace_screening", "Periodic Workplace Health Screening"))));
+                    plain("periodic_workplace_screening", "Periodic Workplace Health Screening"))),
+            new ModuleC("fertility_ivf", 36, "Fertility, IVF & Reproductive Health", "clinical-records", List.of(
+                    plain("stimulation_follicle_sheet", "Ovarian Stimulation & Follicle Tracking Sheet"),
+                    plain("semen_analysis_report", "Semen Analysis Report"),
+                    plain("embryo_grading_transfer", "Embryo Grading, Fertilisation & Transfer Record"),
+                    plain("cryopreservation_consent", "Cryopreservation Storage Consent"),
+                    plain("gamete_disposal_consent", "Gamete / Embryo Disposal Consent"))),
+            new ModuleC("forensic_medico_legal", 41, "Forensic Medicine & Medico-Legal Unit", "clinical-records", List.of(
+                    plain("medico_legal_injury_report", "Police / Medico-Legal Injury Report (Assault, Road Traffic, Workplace)"),
+                    plain("safe_kit_form", "Sexual Assault Forensic Exam (SAFE) Kit Form"),
+                    plain("chain_of_custody_specimen", "Chain-of-Custody Specimen Form"))),
+            new ModuleC("transplant_management", 38, "Transplant Management", "clinical-records", List.of(
+                    plain("transplant_compatibility_checklist", "Kidney Transplant Donor/Recipient Compatibility Checklist"),
+                    plain("post_transplant_followup", "Post-Transplant Follow-Up Sheet"))),
+            new ModuleC("clinical_nutrition", 34, "Clinical Nutrition & Dietetics", "clinical-records", List.of(
+                    plain("must_nutritional_assessment", "Malnutrition Screening Tool (MUST) & Nutritional Assessment"),
+                    plain("enteral_parenteral_order_sheet", "Enteral (Tube Feeding) & Parenteral (TPN) Order Sheet"),
+                    plain("diet_order_to_kitchen", "Diet Order to Kitchen"),
+                    plain("dysphagia_bedside_evaluation", "Swallowing / Dysphagia Bedside Evaluation"))));
 
     public static Optional<ModuleC> byKey(String key) { return ALL.stream().filter(m -> m.key().equals(key)).findFirst(); }
 
