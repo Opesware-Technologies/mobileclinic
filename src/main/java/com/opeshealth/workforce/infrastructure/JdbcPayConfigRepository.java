@@ -2,6 +2,8 @@ package com.opeshealth.workforce.infrastructure;
 
 import com.opeshealth.workforce.application.PayConfigRepository;
 import com.opeshealth.workforce.domain.PayConfig.*;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -15,6 +17,7 @@ public class JdbcPayConfigRepository implements PayConfigRepository {
     private static final String CFG = "id, employee_id, version_no, effective_from, grade_code, base_salary_xaf, on_call_allowance_xaf, clinical_risk_allowance_xaf, transport_housing_allowance_xaf, other_allowances_xaf, "
             + "bonus_xaf, fixed_deductions_xaf, overtime_rate_per_hour_xaf, note, created_at, created_by";
     private static final String SCL = "id, grade_code, label, effective_from, base_salary_xaf, version_no, created_at, created_by";
+    private static final ObjectMapper JSON = new ObjectMapper();
     private final JdbcTemplate jdbc;
 
     public JdbcPayConfigRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
@@ -45,24 +48,29 @@ public class JdbcPayConfigRepository implements PayConfigRepository {
 
     @Override
     public Optional<Scale> scaleInForce(String t, String grade, LocalDate on) {
-        return jdbc.query("select " + SCL + " from workforce.pay_scale where tenant_id = ? and grade_code = ? and effective_from <= ? order by effective_from desc, version_no desc limit 1", JdbcPayConfigRepository::scale, t, grade, d(on)).stream().findFirst();
+        return jdbc.query("select " + SCL + " from workforce.pay_scale where tenant_id = ? and grade_code = ? and approval_id is not null and effective_from <= ? order by effective_from desc, version_no desc limit 1", JdbcPayConfigRepository::scale, t, grade, d(on)).stream().findFirst();
     }
 
     @Override
     public boolean gradeExists(String t, String grade) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.pay_scale where tenant_id = ? and grade_code = ?)", Boolean.class, t, grade));
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.pay_scale where tenant_id = ? and grade_code = ? and approval_id is not null)", Boolean.class, t, grade));
     }
 
     @Override
-    public void insertScale(String t, Scale s) {
-        jdbc.update("insert into workforce.pay_scale (tenant_id, id, grade_code, label, effective_from, base_salary_xaf, version_no, created_at, created_by) values (?,?,?,?,?,?,?,?,?)",
-                t, s.id(), s.gradeCode(), s.label(), d(s.effectiveFrom()), s.baseSalaryXaf(), s.versionNo(), Timestamp.from(s.createdAt()), s.createdBy());
+    public void insertScale(String t, Scale s, String approvalId) {
+        jdbc.update("insert into workforce.pay_scale (tenant_id, id, grade_code, label, effective_from, base_salary_xaf, version_no, created_at, created_by, approval_id) values (?,?,?,?,?,?,?,?,?,?)",
+                t, s.id(), s.gradeCode(), s.label(), d(s.effectiveFrom()), s.baseSalaryXaf(), s.versionNo(), Timestamp.from(s.createdAt()), s.createdBy(), approvalId);
+    }
+
+    @Override
+    public boolean gradePending(String t, String grade) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.pay_change where tenant_id = ? and kind = 'scale' and subject_key = ? and status = 'draft')", Boolean.class, t, grade));
     }
 
     @Override
     public List<Scale> scales(String t, LocalDate on, boolean history) {
         if (history) return jdbc.query("select " + SCL + " from workforce.pay_scale where tenant_id = ? order by grade_code, effective_from desc, version_no desc", JdbcPayConfigRepository::scale, t);
-        return jdbc.query("select distinct on (grade_code) " + SCL + " from workforce.pay_scale where tenant_id = ? and effective_from <= ? order by grade_code, effective_from desc, version_no desc", JdbcPayConfigRepository::scale, t, d(on));
+        return jdbc.query("select distinct on (grade_code) " + SCL + " from workforce.pay_scale where tenant_id = ? and approval_id is not null and effective_from <= ? order by grade_code, effective_from desc, version_no desc", JdbcPayConfigRepository::scale, t, d(on));
     }
 
     // ---- employee configuration -----------------------------------------------------------------------------------------------------
@@ -87,14 +95,14 @@ public class JdbcPayConfigRepository implements PayConfigRepository {
 
     @Override
     public Optional<Config> latestAtDate(String t, String employeeId, LocalDate on) {
-        return jdbc.query("select " + CFG + " from workforce.employee_pay_config where tenant_id = ? and employee_id = ? and effective_from = ? order by version_no desc limit 1", JdbcPayConfigRepository::config, t, employeeId, d(on)).stream().findFirst();
+        return jdbc.query("select " + CFG + " from workforce.employee_pay_config where tenant_id = ? and employee_id = ? and approval_id is not null and effective_from = ? order by version_no desc limit 1", JdbcPayConfigRepository::config, t, employeeId, d(on)).stream().findFirst();
     }
 
     @Override
-    public void insertConfig(String t, Config c) {
+    public void insertConfig(String t, Config c, String approvalId) {
         var k = c.c();
-        jdbc.update("insert into workforce.employee_pay_config (tenant_id, " + CFG + ") values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", t, c.id(), c.employeeId(), c.versionNo(), d(c.effectiveFrom()), k.gradeCode(), k.baseSalaryXaf(),
-                k.onCallAllowanceXaf(), k.clinicalRiskAllowanceXaf(), k.transportHousingAllowanceXaf(), k.otherAllowancesXaf(), k.bonusXaf(), k.fixedDeductionsXaf(), k.overtimeRatePerHourXaf(), c.note(), Timestamp.from(c.createdAt()), c.createdBy());
+        jdbc.update("insert into workforce.employee_pay_config (tenant_id, " + CFG + ", approval_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", t, c.id(), c.employeeId(), c.versionNo(), d(c.effectiveFrom()), k.gradeCode(), k.baseSalaryXaf(),
+                k.onCallAllowanceXaf(), k.clinicalRiskAllowanceXaf(), k.transportHousingAllowanceXaf(), k.otherAllowancesXaf(), k.bonusXaf(), k.fixedDeductionsXaf(), k.overtimeRatePerHourXaf(), c.note(), Timestamp.from(c.createdAt()), c.createdBy(), approvalId);
     }
 
     @Override
@@ -104,8 +112,8 @@ public class JdbcPayConfigRepository implements PayConfigRepository {
 
     private static final String ROWS = "select e.id as e_id, e.employee_number, e.full_name, e.facility_id, c.id, c.employee_id, c.version_no, c.effective_from, c.grade_code, c.base_salary_xaf, c.on_call_allowance_xaf, c.clinical_risk_allowance_xaf, "
             + "c.transport_housing_allowance_xaf, c.other_allowances_xaf, c.bonus_xaf, c.fixed_deductions_xaf, c.overtime_rate_per_hour_xaf, c.note, c.created_at, c.created_by, "
-            + "(select s.base_salary_xaf from workforce.pay_scale s where s.tenant_id = e.tenant_id and s.grade_code = c.grade_code and s.effective_from <= ? order by s.effective_from desc, s.version_no desc limit 1) as scale_base "
-            + "from workforce.staff_employee e left join lateral (select * from workforce.employee_pay_config p where p.tenant_id = e.tenant_id and p.employee_id = e.id and p.effective_from <= ? "
+            + "(select s.base_salary_xaf from workforce.pay_scale s where s.tenant_id = e.tenant_id and s.grade_code = c.grade_code and s.approval_id is not null and s.effective_from <= ? order by s.effective_from desc, s.version_no desc limit 1) as scale_base "
+            + "from workforce.staff_employee e left join lateral (select * from workforce.employee_pay_config p where p.tenant_id = e.tenant_id and p.employee_id = e.id and p.approval_id is not null and p.effective_from <= ? "
             + "order by p.effective_from desc, p.version_no desc limit 1) c on true where e.tenant_id = ? and e.status <> 'offboarded'";
 
     private static Row row(ResultSet rs, int n) throws SQLException {
@@ -123,6 +131,47 @@ public class JdbcPayConfigRepository implements PayConfigRepository {
     @Override
     public Optional<Row> row(String t, String employeeId, LocalDate on) {
         return jdbc.query(ROWS + " and e.id = ?", JdbcPayConfigRepository::row, d(on), d(on), t, employeeId).stream().findFirst();
+    }
+
+    // ---- maker-checker ---------------------------------------------------------------------------------------------------------
+    private static final String CHG = "id, kind, subject_key, payload::text as payload, status, maker, made_at, checker, decided_at, decision_note, applied_ref";
+
+    private static PayChange change(ResultSet rs, int n) throws SQLException {
+        Timestamp d = rs.getTimestamp("decided_at");
+        try {
+            return new PayChange(rs.getString("id"), rs.getString("kind"), rs.getString("subject_key"), JSON.readValue(rs.getString("payload"), new TypeReference<java.util.Map<String, Object>>() {}), rs.getString("status"), rs.getString("maker"),
+                    rs.getTimestamp("made_at").toInstant(), rs.getString("checker"), d == null ? null : d.toInstant(), rs.getString("decision_note"), rs.getString("applied_ref"));
+        } catch (java.io.IOException e) { throw new SQLException(e); }
+    }
+
+    @Override
+    public void insertChange(String t, PayChange c) {
+        try {
+            jdbc.update("insert into workforce.pay_change (tenant_id, id, kind, subject_key, payload, status, maker, made_at) values (?,?,?,?,?::jsonb,'draft',?,?)", t, c.id(), c.kind(), c.subjectKey(), JSON.writeValueAsString(c.payload()), c.maker(), Timestamp.from(c.madeAt()));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
+    }
+
+    @Override
+    public Optional<PayChange> findChange(String t, String id, boolean forUpdate) {
+        return jdbc.query("select " + CHG + " from workforce.pay_change where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), JdbcPayConfigRepository::change, t, id).stream().findFirst();
+    }
+
+    @Override
+    public List<PayChange> changes(String t, String status, int limit) {
+        return status == null ? jdbc.query("select " + CHG + " from workforce.pay_change where tenant_id = ? order by made_at desc, id desc limit ?", JdbcPayConfigRepository::change, t, limit)
+                : jdbc.query("select " + CHG + " from workforce.pay_change where tenant_id = ? and status = ? order by made_at desc, id desc limit ?", JdbcPayConfigRepository::change, t, status, limit);
+    }
+
+    @Override
+    public boolean decideChange(String t, String id, String status, String checker, Instant at, String note, String appliedRef) {
+        return jdbc.update("update workforce.pay_change set status = ?, checker = ?, decided_at = ?, decision_note = ?, applied_ref = ? where tenant_id = ? and id = ? and status = 'draft'", status, checker, Timestamp.from(at), note, appliedRef, t, id) == 1;
+    }
+
+    @Override
+    public boolean draftExists(String t, PayChange c) {
+        try {
+            return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from workforce.pay_change where tenant_id = ? and status = 'draft' and kind = ? and subject_key = ? and payload = ?::jsonb)", Boolean.class, t, c.kind(), c.subjectKey(), JSON.writeValueAsString(c.payload())));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
     }
 
     // ---- settings and link ------------------------------------------------------------------------------------------------------
@@ -169,7 +218,7 @@ public class JdbcPayConfigRepository implements PayConfigRepository {
     @Override
     public Optional<PaySource> source(String t, String payslipId) {
         return jdbc.query("select payslip_id, pay_config_id, pay_config_version, pay_config_effective_from, grade_code, base_from_scale, statutory_set_id, other_allowances_xaf, bonus_xaf, fixed_deductions_xaf, "
-                + "overtime_rate_per_hour_xaf, created_at from workforce.payslip_pay_source where tenant_id = ? and payslip_id = ?", (rs, i) -> new PaySource(rs.getString(1), rs.getString(2), rs.getInt(3), rs.getDate(4).toLocalDate(), rs.getString(5),
-                rs.getBoolean(6), rs.getLong(7), rs.getLong(8), rs.getLong(9), rs.getLong(10), rs.getLong(11), rs.getTimestamp(12).toInstant()), t, payslipId).stream().findFirst();
+                + "overtime_rate_per_hour_xaf, created_at, pay_config_approval_id from workforce.payslip_pay_source where tenant_id = ? and payslip_id = ?", (rs, i) -> new PaySource(rs.getString(1), rs.getString(2), rs.getInt(3), rs.getDate(4).toLocalDate(), rs.getString(5),
+                rs.getBoolean(6), rs.getLong(7), rs.getLong(8), rs.getLong(9), rs.getLong(10), rs.getLong(11), rs.getTimestamp(12).toInstant(), rs.getString(13)), t, payslipId).stream().findFirst();
     }
 }

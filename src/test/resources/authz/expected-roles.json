@@ -1881,6 +1881,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/workforce/pay-changes": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/pay-changes/{id}": [
+  "admin",
+  "hr_payroll"
+ ],
  "GET /api/v1/workforce/pay-configurations": [
   "admin",
   "hr_payroll"
@@ -3035,6 +3043,14 @@
  ],
  "POST /api/v1/workforce/migrations/staff-shifts": [
   "admin"
+ ],
+ "POST /api/v1/workforce/pay-changes/{id}/approve": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/pay-changes/{id}/reject": [
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/pay-configurations/import": [
   "admin",

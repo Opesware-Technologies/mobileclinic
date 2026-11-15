@@ -16,7 +16,7 @@ public class WorkforceProblemAdvice {
         HttpStatus s = switch (e.kind()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case FORBIDDEN, FACILITY_FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case IDEMPOTENCY_CONFLICT, VERSION_CONFLICT, SHIFT_OVERLAP -> HttpStatus.CONFLICT;
+            case IDEMPOTENCY_CONFLICT, VERSION_CONFLICT, SHIFT_OVERLAP, SEPARATION_OF_DUTIES -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
             case PAY_NOT_CONFIGURED -> HttpStatus.UNPROCESSABLE_ENTITY;
         };

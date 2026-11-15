@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 54 operations.
+Product slug: `hr-payroll`. 58 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -28,6 +28,10 @@ Product slug: `hr-payroll`. 54 operations.
 | GET | `/api/v1/staff-learning/reports/summary` | getStaffLearningSummary |
 | POST | `/api/v1/workforce/migrations` | runWorkforceMigration |
 | POST | `/api/v1/workforce/migrations/staff-shifts` | runShiftMigration |
+| GET | `/api/v1/workforce/pay-changes` | listPayChanges |
+| GET | `/api/v1/workforce/pay-changes/{id}` | getPayChange |
+| POST | `/api/v1/workforce/pay-changes/{id}/approve` | approvePayChange |
+| POST | `/api/v1/workforce/pay-changes/{id}/reject` | rejectPayChange |
 | GET | `/api/v1/workforce/pay-configurations` | listPayConfigurations |
 | GET | `/api/v1/workforce/pay-configurations/employees/{employeeId}` | getEmployeePayConfiguration |
 | PUT | `/api/v1/workforce/pay-configurations/employees/{employeeId}` | putEmployeePayConfiguration |
@@ -635,6 +639,95 @@ Request body: `ShiftMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/workforce/pay-changes`
+
+Operation: `listPayChanges`  
+Tag: workforce
+
+Admin and hr_payroll. Proposed, approved and rejected pay-scale and pay-configuration changes, newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, approved, rejected) |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Changes | PayChangeList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/pay-changes/{id}`
+
+Operation: `getPayChange`  
+Tag: workforce
+
+Admin and hr_payroll.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Change | PayChange |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/pay-changes/{id}/approve`
+
+Operation: `approvePayChange`  
+Tag: workforce
+
+Admin and hr_payroll, and NOT the proposer (409 SEPARATION_OF_DUTIES; the database refuses it too). Applies the proposal as a new insert-only version carrying the approval id; only then can a payslip use it. 409 when already decided. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `PayChangeDecision`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved and applied | PayChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/pay-changes/{id}/reject`
+
+Operation: `rejectPayChange`  
+Tag: workforce
+
+Admin and hr_payroll, not the proposer. A reason is required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `PayChangeDecision`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | PayChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/workforce/pay-configurations`
 
 Operation: `listPayConfigurations`  
@@ -678,7 +771,7 @@ Admin and hr_payroll. The configuration in force on asOf and the full version hi
 Operation: `putEmployeePayConfiguration`  
 Tag: workforce
 
-Adds a NEW version effective from a date (insert-only; the same values for the same date are a no-op, created=false). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion; 400 for an unknown grade or an offboarded employee.
+PROPOSES a new version effective from a date (maker-checker, D1090): nothing reaches a payslip until a DIFFERENT person approves it at /pay-changes/{id}/approve. The same values as the approved version for that date are a no-op (created=false). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion; 400 for an unknown grade or an offboarded employee.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -703,7 +796,8 @@ Request body: `PayConfigRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 200 | Saved | PayConfigUpsert |
+| 200 | Nothing to approve (same as the approved version or a waiting proposal) | PayConfigUpsert |
+| 202 | Proposed as a draft; a different person approves it (D1090) | PayConfigUpsert |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -871,7 +965,7 @@ Admin and hr_payroll. The clinic's own grades: the scale in force on asOf per gr
 Operation: `putPayScale`  
 Tag: workforce
 
-Adds a NEW version of a grade (insert-only; the same values again are a no-op). Writes: admin and hr_payroll. The role is checked before the body is read. Audited.
+PROPOSES a new version of a grade (maker-checker, D1090); a different person approves it. The same values again are a no-op. Writes: admin and hr_payroll. The role is checked before the body is read. Audited.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -888,7 +982,8 @@ Request body: `PayScaleRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 200 | Saved | PayScaleUpsert |
+| 200 | Nothing to approve (same as the approved scale or a waiting proposal) | PayScaleUpsert |
+| 202 | Proposed as a draft; a different person approves it (D1090) | PayScaleUpsert |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |

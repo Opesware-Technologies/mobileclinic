@@ -5016,7 +5016,7 @@ export interface paths {
         get?: never;
         /**
          * putPayScale
-         * @description Adds a NEW version of a grade (insert-only; the same values again are a no-op). Writes: admin and hr_payroll. The role is checked before the body is read. Audited.
+         * @description PROPOSES a new version of a grade (maker-checker, D1090); a different person approves it. The same values again are a no-op. Writes: admin and hr_payroll. The role is checked before the body is read. Audited.
          */
         put: operations["putPayScale"];
         post?: never;
@@ -5164,10 +5164,90 @@ export interface paths {
         get: operations["getEmployeePayConfiguration"];
         /**
          * putEmployeePayConfiguration
-         * @description Adds a NEW version effective from a date (insert-only; the same values for the same date are a no-op, created=false). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion; 400 for an unknown grade or an offboarded employee.
+         * @description PROPOSES a new version effective from a date (maker-checker, D1090): nothing reaches a payslip until a DIFFERENT person approves it at /pay-changes/{id}/approve. The same values as the approved version for that date are a no-op (created=false). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion; 400 for an unknown grade or an offboarded employee.
          */
         put: operations["putEmployeePayConfiguration"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/pay-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPayChanges
+         * @description Admin and hr_payroll. Proposed, approved and rejected pay-scale and pay-configuration changes, newest first.
+         */
+        get: operations["listPayChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/pay-changes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPayChange
+         * @description Admin and hr_payroll.
+         */
+        get: operations["getPayChange"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/pay-changes/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approvePayChange
+         * @description Admin and hr_payroll, and NOT the proposer (409 SEPARATION_OF_DUTIES; the database refuses it too). Applies the proposal as a new insert-only version carrying the approval id; only then can a payslip use it. 409 when already decided. Audited.
+         */
+        post: operations["approvePayChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/pay-changes/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectPayChange
+         * @description Admin and hr_payroll, not the proposer. A reason is required. Audited.
+         */
+        post: operations["rejectPayChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13952,6 +14032,8 @@ export interface components {
             notApplied: string[];
             /** Format: date-time */
             createdAt?: string;
+            /** @description The approval (pay_change id) of the pay configuration the payslip used; stamped by the database, a payslip cannot be generated without one (D1090) */
+            approvalId?: string | null;
         };
         HospitalResourceRequest: {
             facilityId?: string | null;
@@ -16178,9 +16260,38 @@ export interface components {
             asOf: string;
             items: components["schemas"]["EmployeePayItem"][];
         };
+        PayChange: {
+            id: string;
+            /** @enum {string} */
+            kind: "scale" | "config";
+            /** @description Grade code (scale) or employee id (config) */
+            subjectKey: string;
+            /** @description The proposed values */
+            proposed: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "draft" | "approved" | "rejected";
+            proposedBy: string;
+            /** Format: date-time */
+            proposedAt: string;
+            decidedBy?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            decisionNote?: string | null;
+            /** @description The version created on approval */
+            appliedId?: string | null;
+        };
+        PayChangeList: {
+            items: components["schemas"]["PayChange"][];
+        };
+        PayChangeDecision: {
+            /** @description Required to reject */
+            note?: string;
+        };
         PayConfigUpsert: {
-            config: components["schemas"]["PayConfig"];
-            /** @description false when the same values already existed for that effective date (idempotent replay) */
+            change?: components["schemas"]["PayChange"] | null;
+            /** @description true when a DRAFT proposal was created (202); false (200, change null) when the values equal the approved version in force or a proposal already waiting */
             created: boolean;
         };
         PayScaleRequest: {
@@ -16220,7 +16331,7 @@ export interface components {
             items: components["schemas"]["PayScale"][];
         };
         PayScaleUpsert: {
-            scale: components["schemas"]["PayScale"];
+            change?: components["schemas"]["PayChange"] | null;
             created: boolean;
         };
         PayPeriodSettingsRequest: {
@@ -29644,8 +29755,17 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Saved */
+            /** @description Nothing to approve (same as the approved scale or a waiting proposal) */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayScaleUpsert"];
+                };
+            };
+            /** @description Proposed as a draft; a different person approves it (D1090) */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29885,13 +30005,135 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Saved */
+            /** @description Nothing to approve (same as the approved version or a waiting proposal) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["PayConfigUpsert"];
+                };
+            };
+            /** @description Proposed as a draft; a different person approves it (D1090) */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayConfigUpsert"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayChanges: {
+        parameters: {
+            query?: {
+                status?: "draft" | "approved" | "rejected";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Changes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayChangeList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPayChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayChange"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    approvePayChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PayChangeDecision"];
+            };
+        };
+        responses: {
+            /** @description Approved and applied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayChange"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectPayChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayChangeDecision"];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayChange"];
                 };
             };
             400: components["responses"]["Problem"];
