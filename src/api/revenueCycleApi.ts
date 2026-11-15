@@ -27,6 +27,15 @@ export type CashierShiftPage = S['CashierShiftPage'];
 export type CashierShiftRequest = S['CashierShiftRequest'];
 export type CloseCashierShiftRequest = S['CloseCashierShiftRequest'];
 
+export type PaymentGateway = S['PaymentGateway'];
+export type PaymentGatewayPage = S['PaymentGatewayPage'];
+export type PaymentGatewayRequest = S['PaymentGatewayRequest'];
+export type PaymentGatewayUpdateRequest = S['PaymentGatewayUpdateRequest'];
+export type PaymentGatewayPing = S['PaymentGatewayPing'];
+export type GatewayLog = S['GatewayLog'];
+export type GatewayLogPage = S['GatewayLogPage'];
+export type GatewayLogRequest = S['GatewayLogRequest'];
+
 export function createRevenueCycleApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/revenue-cycle');
   return {
@@ -45,6 +54,13 @@ export function createRevenueCycleApi(client: Client) {
     issueLetterOfGuarantee: (input: LetterOfGuaranteeRequest, key?: string) => m.create<LetterOfGuarantee>('/letters-of-guarantee', input, key),
     getLetterOfGuarantee: (id: string) => m.get<LetterOfGuarantee>(`/letters-of-guarantee/${enc(id)}`),
     consumeLetterOfGuarantee: (id: string, input: PecConsumeRequest) => m.post<LetterOfGuarantee>(`/letters-of-guarantee/${enc(id)}/consumptions`, input),
+    listPaymentGateways: (o: ListOptions = {}) => m.get<PaymentGatewayPage>('/payment-gateways', o),
+    createPaymentGateway: (input: PaymentGatewayRequest, key?: string) => m.create<PaymentGateway>('/payment-gateways', input, key),
+    getPaymentGateway: (id: string) => m.get<PaymentGateway>(`/payment-gateways/${enc(id)}`),
+    updatePaymentGateway: (id: string, input: PaymentGatewayUpdateRequest) => m.put<PaymentGateway>(`/payment-gateways/${enc(id)}`, input),
+    pingPaymentGateway: (id: string) => m.post<PaymentGatewayPing>(`/payment-gateways/${enc(id)}/ping`, {}),
+    listGatewayLogs: (o: ListOptions & { provider?: string } = {}) => m.get<GatewayLogPage>('/gateway-logs', o),
+    recordGatewayLog: (input: GatewayLogRequest, key?: string) => m.create<GatewayLog>('/gateway-logs', input, key),
     listCashierShifts: (o: ListOptions & { status?: string } = {}) => m.get<CashierShiftPage>('/cashier-shifts', o),
     openCashierShift: (input: CashierShiftRequest, key?: string) => m.create<CashierShift>('/cashier-shifts', input, key),
     getCashierShift: (id: string) => m.get<CashierShift>(`/cashier-shifts/${enc(id)}`),

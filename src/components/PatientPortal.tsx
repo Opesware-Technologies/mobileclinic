@@ -36,6 +36,10 @@ import { Language, Patient, ClinicalEncounter, BillingInvoice, MobileMoneyProvid
 import { translations } from '../i18n/translations.ts';
 import { useServerLedger, GATEWAY_REFUSED } from '../api/gatewayRefusal';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi } from '../api/moduleSource';
+import { createRevenueCycleApi, type GatewayLog } from '../api/revenueCycleApi';
+import { newIdempotencyKey } from '../api/apiCommon';
+import { gatewayT } from '../i18n/gatewayScreens';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
 
@@ -51,6 +55,12 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
   const t = translations[language];
 
   const serverLedger = useServerLedger();
+  const rcApi = useModuleApi('revenue_cycle', createRevenueCycleApi);
+  const gt = gatewayT(language);
+  const [momoRef, setMomoRef] = useState('');
+  const [manualMsg, setManualMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [manualLog, setManualLog] = useState<GatewayLog | null>(null);
+  const manualKey = React.useRef<string | null>(null);
   const [gatewayRefused, setGatewayRefused] = useState(false);
   const [searchKey, setSearchKey] = useState('');
   const [activePatient, setActivePatient] = useState<Patient | null>(null);
@@ -114,7 +124,28 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
     setTimeout(() => setAlertToast(null), 3500);
   };
 
+  /** API mode: manual MTN/Orange entry. Stores the operator reference as a PENDING gateway log; reconciliation is a cashier step, no payment is posted here. */
+  const handleManualEntry = async (inv: BillingInvoice) => {
+    if (!rcApi) return;
+    const ref = momoRef.trim();
+    if (!ref) { setManualMsg({ kind: 'err', text: gt('A transaction reference is required.') }); return; }
+    const balance = Math.max(0, inv.balanceDue);
+    if (balance <= 0) return;
+    manualKey.current = manualKey.current ?? newIdempotencyKey();
+    try {
+      const log = await rcApi.recordGatewayLog({
+        provider: momoProvider, scope: 'hospital_collection', endpoint: 'manual entry (Patient Portal)', httpStatus: 200,
+        phone: momoPhone, amount: balance, reference: ref, transactionStatus: 'PENDING',
+      }, manualKey.current);
+      manualKey.current = null;
+      setManualLog(log);
+      setManualMsg({ kind: 'ok', text: gt('Recorded with reference {ref}. Status: pending reconciliation. A cashier must confirm it against the operator statement; no payment was posted to the invoice.').replace('{ref}', ref) });
+      setMomoRef('');
+    } catch { setManualMsg({ kind: 'err', text: gt('Server unreachable or refused. Nothing was recorded.') }); }
+  };
+
   const handlePayPatientInvoice = (inv: BillingInvoice) => {
+    if (rcApi) { void handleManualEntry(inv); return; }
     if (serverLedger) { setGatewayRefused(true); return; } // D158: no gateway API; never record an offline payment
     const balance = Math.max(0, inv.balanceDue);
     if (balance <= 0) return;
@@ -770,6 +801,16 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                                       />
                                     </div>
                                   </div>
+                                  {rcApi && (
+                                    <div className="space-y-2" aria-label={gt('Manual mobile-money entry')}>
+                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                        {gt('Transaction reference (from the SMS or receipt)')}
+                                        <input type="text" value={momoRef} onChange={(e) => setMomoRef(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                                      </label>
+                                      {manualLog && <div data-testid="reconciliation-state">{gt('Reconciliation')}: {gt(manualLog.transactionStatus === 'SUCCESSFUL' ? 'Reconciled' : manualLog.transactionStatus === 'FAILED' ? 'Failed' : 'Pending reconciliation')} ({manualLog.reference})</div>}
+                                      {manualMsg && <div role={manualMsg.kind === 'err' ? 'alert' : 'status'} className={manualMsg.kind === 'err' ? 'text-rose-700' : 'text-emerald-700'}>{manualMsg.text}</div>}
+                                    </div>
+                                  )}
                                   <div className="flex justify-end gap-2">
                                     <button
                                       type="button"
