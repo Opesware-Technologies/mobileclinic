@@ -509,6 +509,12 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/plans` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/plans/{id}/entitlements` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/plans/{id}/price` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/price-catalogue` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/price-catalogue/export` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/price-catalogue/history` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/price-catalogue/import` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/price-catalogue/items` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/price-readiness` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/pricing-settings` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/pricing-settings` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/statutory-parameters` | platform | api.platform_admin | platform_admin | never |  |
@@ -523,6 +529,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/tenants/{id}/health` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/tenants/{id}/impersonations` | platform | api.platform_admin | platform_admin | never | also gated by a tenant/MFA precondition |
 | `GET /api/v1/platform/control-plane/tenants/{id}/invoice-preview` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/tenants/{id}/items` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/tenants/{id}/items` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/tenants/{id}/price-overrides` | platform | api.platform_admin | platform_admin | never |  |
+| `POST /api/v1/platform/control-plane/tenants/{id}/price-overrides` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/tenants/{id}/subscription` | platform | api.platform_admin | platform_admin | never | body validated before the role (BLOCKERS AUTHZ-2) |
 | `GET /api/v1/platform/control-plane/tenants/{id}/usage` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
@@ -741,18 +751,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/pay-configurations` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
-| `GET /api/v1/workforce/pay-configurations/employees/{employeeId}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
-| `PUT /api/v1/workforce/pay-configurations/employees/{employeeId}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
-| `PUT /api/v1/workforce/pay-configurations/employees/{employeeId}/login-link` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/pay-configurations/export` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/pay-configurations/import` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/pay-configurations/me` | hr-payroll | api.workforce | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | scope hr-payroll:read |  |
-| `GET /api/v1/workforce/pay-configurations/readiness` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
-| `GET /api/v1/workforce/pay-period-settings` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
-| `PUT /api/v1/workforce/pay-period-settings` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/pay-scales` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
-| `PUT /api/v1/workforce/pay-scales/{gradeCode}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips/{id}` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
@@ -774,16 +772,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 279 of 756
-- research_officer: 17 of 756
-- admin: 684 of 756
-- clinician: 525 of 756
-- patient: 6 of 756
-- fhir_partner: 4 of 756
-- platform_admin: 25 of 756
-- triage_nurse: 9 of 756
-- pharmacist: 8 of 756
-- cashier: 14 of 756
-- lab_technician: 12 of 756
-- radiographer: 11 of 756
-- hr_payroll: 16 of 756
+- saas_admin: 279 of 754
+- research_officer: 17 of 754
+- admin: 672 of 754
+- clinician: 524 of 754
+- patient: 6 of 754
+- fhir_partner: 4 of 754
+- platform_admin: 35 of 754
+- triage_nurse: 8 of 754
+- pharmacist: 7 of 754
+- cashier: 13 of 754
+- lab_technician: 11 of 754
+- radiographer: 10 of 754
+- hr_payroll: 4 of 754
