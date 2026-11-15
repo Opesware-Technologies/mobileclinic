@@ -110,6 +110,18 @@ Le tableau du haut indique si chaque module est activé ; un importateur dont le
 - Les exports de recherche dé-identifiés n'affichent que des comptes et une somme de contrôle ; il n'y a pas de téléchargement.
 - Les indicateurs de modules des locataires (administrateurs de la plateforme uniquement) se modifient **un par un après confirmation** ; chaque changement est inscrit dans la piste d'audit de la plateforme.
 
+### Intégration d'un locataire (administrateurs de la plateforme uniquement ; menu « Tenant Onboarding »)
+Quatre étapes : **1 Création** (formule, statut Essai, redevance mensuelle). La fourchette de prix autorisée et la durée de l'essai s'affichent en haut ; la redevance doit rester dans la fourchette, et une formule sans prix configuré exige de saisir la redevance explicitement. **2 Indicateurs de modules** : « Appliquer les droits de la formule » active les modules inclus dans la formule ; les échecs sont listés par module et chaque indicateur peut aussi être activé ou désactivé seul. **3 Premier administrateur** : saisissez le sujet (uid) du fournisseur d'identité et un motif ; le compte doit déjà y exister. Aucun mot de passe ni jeton n'est jamais saisi dans cet écran. **4 Aperçu de la facture** : montre une période de facturation pour le cycle choisi ; rien n'est facturé. En cas d'échec en cours de route, utilisez « Reprendre avec un locataire existant ». Chaque refus (403 rôle, 409 existe déjà, 422 données refusées) s'affiche en rouge avec la raison du serveur.
+
+### Appartenances des utilisateurs (administrateurs ; menu « User Memberships »)
+Liste les personnes autorisées à se connecter à votre clinique. Vous pouvez créer une appartenance, la suspendre ou la réactiver, définir ses établissements et ses rôles de connexion (l'ensemble complet, avec un motif). **Avertissement affiché à l'écran :** les rôles infirmier de triage, pharmacien et caissier n'ont pas encore de rôle de connexion ; ces utilisateurs sont donc refusés par défaut et un administrateur ne peut pas les leur accorder (décision du propriétaire en attente). Si un autre administrateur a modifié la même personne avant vous, un message « Conflit » s'affiche : rechargez puis recommencez.
+
+### File de revue de synchronisation (administrateurs ; menu « Sync Review Queue »)
+Les modifications hors ligne en conflit avec le serveur y sont mises en attente. Ouvrez un élément, lisez la modification mise en attente (affichée en texte brut), puis choisissez : garder la version du serveur, réappliquer la modification du client, ou la rejeter. Un élément ne peut être résolu qu'une fois. Si la synchronisation est désactivée sur le serveur, l'écran indique « introuvable ».
+
+### Sélecteur d'établissement (facultatif)
+Lorsque votre administrateur l'active, une barre au-dessus des écrans liste les établissements autorisés par le serveur pour votre compte (ou « Tout le locataire »), avec le statut du locataire et les avertissements du serveur. Votre choix n'est retenu que pour cet onglet du navigateur.
+
 ## 10. Qui contacter
 
 - Connexion, rôles, « Accès refusé » : l'administrateur de votre clinique.
