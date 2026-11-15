@@ -129,3 +129,4 @@
 | 11D-2 registers part 2: platform V1799 flag list (+4 modules: school_health, correctional_health, committees_policies, patient_relations) (D651) | agent/11d-modules-b-2 | draft PR (stacked on 11d-1) |
 | 10B clinical remainders: ICU/NICU flowsheet entity (V6250), safe patient portal link (V18260), 47/23/45 audited as no TS (D420-D423) | agent/10b-clinical-remainders | draft PR | IcuFlowsheetTest (3), PortalServiceTest (3), mutation-checked | portal reads beyond identity, account provisioning: owner decisions in CLINICAL_REMAINDERS_MAP |
 | 11D-3 registers part 3: platform V1800 flag list (+4 modules: infection_control, medico_legal_roi, document_services, vigilance) (D652) | agent/11d-modules-b-3 | draft PR (stacked on 11d-2) |
+| 10A billing remainders: payment gateway configs, gateway log, fail-closed ping (D400-D406) | agent/10a-billing-remainders | draft PR | revenue_cycle V10600 (payment_gateway, gateway_log append-only) |
