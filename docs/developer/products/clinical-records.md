@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 59 operations.
+Product slug: `clinical-records`. 80 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -25,6 +25,13 @@ Product slug: `clinical-records`. 59 operations.
 | GET | `/api/v1/hospital-operations/worklist-items/{id}` | getWorkItem |
 | POST | `/api/v1/hospital-operations/worklist-items/{id}/complete` | completeWorkItem |
 | POST | `/api/v1/hospital-operations/worklist-items/{id}/dispense` | dispenseWorkItem |
+| GET | `/api/v1/infection-control/catalogue-entries` | listInfectionControlCatalogueEntries |
+| POST | `/api/v1/infection-control/catalogue-entries` | createInfectionControlCatalogueEntry |
+| GET | `/api/v1/infection-control/records` | listInfectionControlRecords |
+| POST | `/api/v1/infection-control/records` | createInfectionControlRecord |
+| GET | `/api/v1/infection-control/records/{id}` | getInfectionControlRecord |
+| PATCH | `/api/v1/infection-control/records/{id}` | updateInfectionControlRecord |
+| GET | `/api/v1/infection-control/reports/counts` | getInfectionControlCounts |
 | GET | `/api/v1/long-term-care/catalogue-entries` | listLongTermCareCatalogueEntries |
 | POST | `/api/v1/long-term-care/catalogue-entries` | createLongTermCareCatalogueEntry |
 | GET | `/api/v1/long-term-care/records` | listLongTermCareRecords |
@@ -32,6 +39,13 @@ Product slug: `clinical-records`. 59 operations.
 | GET | `/api/v1/long-term-care/records/{id}` | getLongTermCareRecord |
 | PATCH | `/api/v1/long-term-care/records/{id}` | updateLongTermCareRecord |
 | GET | `/api/v1/long-term-care/reports/counts` | getLongTermCareCounts |
+| GET | `/api/v1/medico-legal-roi/catalogue-entries` | listMedicoLegalRoiCatalogueEntries |
+| POST | `/api/v1/medico-legal-roi/catalogue-entries` | createMedicoLegalRoiCatalogueEntry |
+| GET | `/api/v1/medico-legal-roi/records` | listMedicoLegalRoiRecords |
+| POST | `/api/v1/medico-legal-roi/records` | createMedicoLegalRoiRecord |
+| GET | `/api/v1/medico-legal-roi/records/{id}` | getMedicoLegalRoiRecord |
+| PATCH | `/api/v1/medico-legal-roi/records/{id}` | updateMedicoLegalRoiRecord |
+| GET | `/api/v1/medico-legal-roi/reports/counts` | getMedicoLegalRoiCounts |
 | POST | `/api/v1/outpatient-clinical/decision-support/alerts` | evaluateClinicalAlerts |
 | GET | `/api/v1/outpatient-clinical/encounters` | listPatientEncounters |
 | POST | `/api/v1/outpatient-clinical/encounters` | recordEncounter |
@@ -63,6 +77,13 @@ Product slug: `clinical-records`. 59 operations.
 | GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
 | PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
 | GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
+| GET | `/api/v1/vigilance/catalogue-entries` | listVigilanceCatalogueEntries |
+| POST | `/api/v1/vigilance/catalogue-entries` | createVigilanceCatalogueEntry |
+| GET | `/api/v1/vigilance/records` | listVigilanceRecords |
+| POST | `/api/v1/vigilance/records` | createVigilanceRecord |
+| GET | `/api/v1/vigilance/records/{id}` | getVigilanceRecord |
+| PATCH | `/api/v1/vigilance/records/{id}` | updateVigilanceRecord |
+| GET | `/api/v1/vigilance/reports/counts` | getVigilanceCounts |
 
 ### `GET /api/v1/clinical-media/catalogue-entries`
 
@@ -532,6 +553,158 @@ CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (mo
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/infection-control/catalogue-entries`
+
+Operation: `listInfectionControlCatalogueEntries`  
+Tag: infection_control
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | InfectionControlCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/infection-control/catalogue-entries`
+
+Operation: `createInfectionControlCatalogueEntry`  
+Tag: infection_control
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `InfectionControlCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | InfectionControlCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/infection-control/records`
+
+Operation: `listInfectionControlRecords`  
+Tag: infection_control
+
+Blueprint module 75. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (hai_log, clabsi_bundle_checklist, ssi_surveillance, hand_hygiene_ppe_audit, needle_stick_exposure_report, isolation_precaution_entry_log) |
+| `status` | query | no | string (identified, confirmed, reported, recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | InfectionControlRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/infection-control/records`
+
+Operation: `createInfectionControlRecord`  
+Tag: infection_control
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `InfectionControlRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (hai_log, clabsi_bundle_checklist, ssi_surveillance, hand_hygiene_ppe_audit, needle_stick_exposure_report, isolation_precaution_entry_log) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | InfectionControlRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/infection-control/records/{id}`
+
+Operation: `getInfectionControlRecord`  
+Tag: infection_control
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | InfectionControlRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/infection-control/records/{id}`
+
+Operation: `updateInfectionControlRecord`  
+Tag: infection_control
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `InfectionControlRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (identified, confirmed, reported, recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | InfectionControlRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/infection-control/reports/counts`
+
+Operation: `getInfectionControlCounts`  
+Tag: infection_control
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | InfectionControlCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/long-term-care/catalogue-entries`
 
 Operation: `listLongTermCareCatalogueEntries`  
@@ -682,6 +855,158 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | LongTermCareCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medico-legal-roi/catalogue-entries`
+
+Operation: `listMedicoLegalRoiCatalogueEntries`  
+Tag: medico_legal_roi
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | MedicoLegalRoiCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medico-legal-roi/catalogue-entries`
+
+Operation: `createMedicoLegalRoiCatalogueEntry`  
+Tag: medico_legal_roi
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MedicoLegalRoiCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | MedicoLegalRoiCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medico-legal-roi/records`
+
+Operation: `listMedicoLegalRoiRecords`  
+Tag: medico_legal_roi
+
+Blueprint module 78. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (roi_request_fee_invoice, subpoena_court_order_log, police_case_documentation) |
+| `status` | query | no | string (requested, authority_checked, approved, redacted, released, recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | MedicoLegalRoiRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medico-legal-roi/records`
+
+Operation: `createMedicoLegalRoiRecord`  
+Tag: medico_legal_roi
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MedicoLegalRoiRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (roi_request_fee_invoice, subpoena_court_order_log, police_case_documentation) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | MedicoLegalRoiRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medico-legal-roi/records/{id}`
+
+Operation: `getMedicoLegalRoiRecord`  
+Tag: medico_legal_roi
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MedicoLegalRoiRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/medico-legal-roi/records/{id}`
+
+Operation: `updateMedicoLegalRoiRecord`  
+Tag: medico_legal_roi
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `MedicoLegalRoiRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (requested, authority_checked, approved, redacted, released, recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | MedicoLegalRoiRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medico-legal-roi/reports/counts`
+
+Operation: `getMedicoLegalRoiCounts`  
+Tag: medico_legal_roi
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | MedicoLegalRoiCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/outpatient-clinical/decision-support/alerts`
@@ -1366,4 +1691,156 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | SchoolHealthCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/vigilance/catalogue-entries`
+
+Operation: `listVigilanceCatalogueEntries`  
+Tag: vigilance
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | VigilanceCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/vigilance/catalogue-entries`
+
+Operation: `createVigilanceCatalogueEntry`  
+Tag: vigilance
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `VigilanceCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | VigilanceCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/vigilance/records`
+
+Operation: `listVigilanceRecords`  
+Tag: vigilance
+
+Blueprint module 99. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (adr_report, adr_authority_notification, device_incident_report, product_recall_quarantine) |
+| `status` | query | no | string (reported, assessed, causality_assessed, submitted, recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | VigilanceRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/vigilance/records`
+
+Operation: `createVigilanceRecord`  
+Tag: vigilance
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `VigilanceRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (adr_report, adr_authority_notification, device_incident_report, product_recall_quarantine) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | VigilanceRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/vigilance/records/{id}`
+
+Operation: `getVigilanceRecord`  
+Tag: vigilance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VigilanceRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/vigilance/records/{id}`
+
+Operation: `updateVigilanceRecord`  
+Tag: vigilance
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `VigilanceRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (reported, assessed, causality_assessed, submitted, recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | VigilanceRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/vigilance/reports/counts`
+
+Operation: `getVigilanceCounts`  
+Tag: vigilance
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | VigilanceCounts |
 | default | RFC 9457 problem details | ProblemDetail |

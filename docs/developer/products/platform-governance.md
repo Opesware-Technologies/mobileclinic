@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 50 operations.
+Product slug: `platform-governance`. 57 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,13 @@ Product slug: `platform-governance`. 50 operations.
 | GET | `/api/v1/data-master/records/{id}` | getDataMasterRecord |
 | PATCH | `/api/v1/data-master/records/{id}` | updateDataMasterRecord |
 | GET | `/api/v1/data-master/reports/counts` | getDataMasterCounts |
+| GET | `/api/v1/document-services/catalogue-entries` | listDocumentServicesCatalogueEntries |
+| POST | `/api/v1/document-services/catalogue-entries` | createDocumentServicesCatalogueEntry |
+| GET | `/api/v1/document-services/records` | listDocumentServicesRecords |
+| POST | `/api/v1/document-services/records` | createDocumentServicesRecord |
+| GET | `/api/v1/document-services/records/{id}` | getDocumentServicesRecord |
+| PATCH | `/api/v1/document-services/records/{id}` | updateDocumentServicesRecord |
+| GET | `/api/v1/document-services/reports/counts` | getDocumentServicesCounts |
 | GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
 | POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
 | GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
@@ -357,6 +364,158 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | DataMasterCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/document-services/catalogue-entries`
+
+Operation: `listDocumentServicesCatalogueEntries`  
+Tag: document_services
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DocumentServicesCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-services/catalogue-entries`
+
+Operation: `createDocumentServicesCatalogueEntry`  
+Tag: document_services
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DocumentServicesCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DocumentServicesCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/document-services/records`
+
+Operation: `listDocumentServicesRecords`  
+Tag: document_services
+
+Blueprint module 93. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (generic) |
+| `status` | query | no | string (recorded) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DocumentServicesRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-services/records`
+
+Operation: `createDocumentServicesRecord`  
+Tag: document_services
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DocumentServicesRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (generic) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DocumentServicesRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/document-services/records/{id}`
+
+Operation: `getDocumentServicesRecord`  
+Tag: document_services
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DocumentServicesRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/document-services/records/{id}`
+
+Operation: `updateDocumentServicesRecord`  
+Tag: document_services
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `DocumentServicesRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DocumentServicesRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/document-services/reports/counts`
+
+Operation: `getDocumentServicesCounts`  
+Tag: document_services
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | DocumentServicesCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/audit-log-entries`

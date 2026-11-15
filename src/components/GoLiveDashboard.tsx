@@ -17,6 +17,7 @@ export const GO_LIVE_MODULES: ApiModule[] = [
   'platform_admin', 'keys', 'webhooks',
   'data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care',
   'school_health', 'correctional_health', 'committees_policies', 'patient_relations',
+  'infection_control', 'medico_legal_roi', 'document_services', 'vigilance',
 ];
 
 export const GoLiveDashboard: React.FC<{ language?: 'en' | 'fr' }> = ({ language = 'en' }) => {

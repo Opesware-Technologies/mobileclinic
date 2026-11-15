@@ -11,7 +11,8 @@ public final class ApiModules {
             "webhooks", "medical_waste", "facility_preparedness", "staff_learning",
             "medical_education", "data_master", "clinical_media", "health_information_mgmt",
             "long_term_care", "school_health", "correctional_health", "committees_policies",
-            "patient_relations");
+            "patient_relations", "infection_control", "medico_legal_roi", "document_services",
+            "vigilance");
 
     private ApiModules() {}
 

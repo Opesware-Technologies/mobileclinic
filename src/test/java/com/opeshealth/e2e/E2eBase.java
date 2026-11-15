@@ -51,7 +51,8 @@ abstract class E2eBase {
             "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks",
             "api.medical_waste", "api.facility_preparedness", "api.staff_learning", "api.medical_education",
             "api.data_master", "api.clinical_media", "api.health_information_mgmt", "api.long_term_care",
-            "api.school_health", "api.correctional_health", "api.committees_policies", "api.patient_relations");
+            "api.school_health", "api.correctional_health", "api.committees_policies", "api.patient_relations",
+            "api.infection_control", "api.medico_legal_roi", "api.document_services", "api.vigilance");
 
     static {
         try {
