@@ -5,6 +5,7 @@
 11D-2..4: register modules 97, 98, 77, 80 (D651), 75, 78, 93, 99 (D652), 82 (D653) on the D650 engine; flows only where the blueprint states states.
 11D-1: configurable register modules 83, 100, 79, 96 on one generic engine (flags api.data_master/clinical_media/health_information_mgmt/long_term_care default OFF; 7 operations each; D650).
 11C: configurable operational registers for blueprint modules 64, 69, 72, 73 (PR 1, simplest first) and 66, 67, 65, 68 (PR 2): one engine, clinic-defined record types and fields, blueprint flow states, quantity limits only if the clinic sets them (D600).
+Form-engine consolidation: the four generic form engines now share one kernel (answers/text/role/facility/clock), behaviour unchanged, no migration (D560-D561).
 10E: TB DOTS (specialties V7200) and emergency broadcasts (hospital_operations V11300) typed, flag-gated, with importers; delivery stays queued (D480-D487).
 11D-1: configurable register modules 83, 100, 79, 96 on one generic engine (flags api.data_master/clinical_media/health_information_mgmt/long_term_care default OFF; 7 operations each; D650).
 10C: ops remainders: only 90 and 92 had anything to build (generic): notification delivery engine with fail-closed provider ports, retries with backoff and scheduling (dispatch stays queued, never fake delivered); generic owner-file terminology importer; 58/59/70/74/76/91 have no further TS (docs/OPS_REMAINDERS_MAP.md) (D440-D446).

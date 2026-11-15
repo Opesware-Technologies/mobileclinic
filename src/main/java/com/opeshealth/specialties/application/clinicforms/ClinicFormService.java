@@ -1,5 +1,6 @@
 package com.opeshealth.specialties.application.clinicforms;
 
+import com.opeshealth.platform.application.formengine.FormEngine;
 import com.opeshealth.patient_access.application.PatientSummary;
 import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.platform.application.IdempotencyKeys;
@@ -13,12 +14,10 @@ import com.opeshealth.specialties.application.SpecialtiesRepository.Page;
 import com.opeshealth.specialties.domain.clinicforms.ClinicForm;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Create/read/update of one module's specialty clinic forms (Pass 11a, D536-D540). Role check first, then body validation. Events and audit
@@ -29,7 +28,6 @@ public class ClinicFormService {
     public record Input(String patientId, String facilityId, String formType, String notes, JsonNode answers) {}
     public record Update(String notes, JsonNode answers) {}
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final int MAX_DEPTH = 8;
 
     private final ClinicFormSpec spec;
@@ -156,23 +154,13 @@ public class ClinicFormService {
 
     /** Shape only (D537): an object, bounded size and nesting; values are never interpreted. */
     private static String answers(JsonNode a) {
-        if (a == null || a.isNull()) return "{}";
-        if (!a.isObject()) throw new SpecialtiesException(Kind.INVALID, "answers must be a JSON object");
-        if (depth(a) > MAX_DEPTH) throw new SpecialtiesException(Kind.INVALID, "answers nested too deeply");
-        String s = JSON.writeValueAsString(a);
-        if (s.length() > ClinicForm.MAX_ANSWERS_CHARS) throw new SpecialtiesException(Kind.INVALID, "answers too large");
-        return s;
+        return FormEngine.objectAnswers(a, ClinicForm.MAX_ANSWERS_CHARS, MAX_DEPTH, new FormEngine.AnswerMessages("answers must be a JSON object", "answers is not valid JSON",
+                "answers too large", "answers nested too deeply"), m -> new SpecialtiesException(Kind.INVALID, m));
     }
 
-    private static int depth(JsonNode n) {
-        int d = 0;
-        if (n.isContainer()) for (JsonNode c : n.values()) d = Math.max(d, depth(c));
-        return n.isContainer() ? d + 1 : 0;
-    }
-
-    private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+    private Instant now() { return FormEngine.now(clock); }
 
     private static void requireRole(TenantContext ctx, Set<String> allowed) {
-        if (ctx.roles().stream().noneMatch(allowed::contains)) throw new SpecialtiesException(Kind.FORBIDDEN, "role not permitted");
+        FormEngine.requireRole(ctx, allowed, new SpecialtiesException(Kind.FORBIDDEN, "role not permitted"));
     }
 }

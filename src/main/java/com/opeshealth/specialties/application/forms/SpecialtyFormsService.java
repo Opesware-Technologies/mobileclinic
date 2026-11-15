@@ -1,5 +1,6 @@
 package com.opeshealth.specialties.application.forms;
 
+import com.opeshealth.platform.application.formengine.FormEngine;
 import com.opeshealth.patient_access.application.PatientSummary;
 import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.platform.application.IdempotencyKeys;
@@ -19,9 +20,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Records, reads, revises and counts the blueprint forms of ONE specialty module (Pass 11a, D524). The answers object is validated for
@@ -29,7 +28,6 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class SpecialtyFormsService {
     public static final int MAX_ANSWERS_CHARS = 65_536;
-    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     public record FormInput(String patientId, String facilityId, String formType, String notes, JsonNode answers, String regimenId) {}
     public record Revision(String notes, JsonNode answers, String regimenId) {}
@@ -172,12 +170,8 @@ public class SpecialtyFormsService {
     }
 
     private static String answers(JsonNode n) {
-        if (n == null || n.isNull()) return "{}";
-        if (!n.isObject()) throw new SpecialtiesException(Kind.INVALID, "answers must be a JSON object");
-        String s;
-        try { s = JSON.writeValueAsString(n); } catch (JacksonException e) { throw new SpecialtiesException(Kind.INVALID, "answers is not valid JSON"); }
-        if (s.length() > MAX_ANSWERS_CHARS) throw new SpecialtiesException(Kind.INVALID, "answers too large (max " + MAX_ANSWERS_CHARS + " characters)");
-        return s;
+        return FormEngine.objectAnswers(n, MAX_ANSWERS_CHARS, 0, new FormEngine.AnswerMessages("answers must be a JSON object", "answers is not valid JSON",
+                "answers too large (max " + MAX_ANSWERS_CHARS + " characters)", null), m -> new SpecialtiesException(Kind.INVALID, m));
     }
 
     /** Ids and the form code only: no clinical values leave the module in events. */
@@ -185,13 +179,13 @@ public class SpecialtyFormsService {
         return "{\"recordId\":\"" + r.id() + "\",\"formType\":\"" + r.formType() + "\",\"patientId\":" + (r.patientId() == null ? "null" : "\"" + r.patientId() + "\"") + ",\"version\":" + r.version() + "}";
     }
 
-    private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+    private Instant now() { return FormEngine.now(clock); }
 
     private static void requireFacility(TenantContext ctx, String facilityId) {
-        if (!ctx.canAccessFacility(facilityId)) throw new SpecialtiesException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        FormEngine.requireFacility(ctx, facilityId, new SpecialtiesException(Kind.FACILITY_FORBIDDEN, "facility not allowed"));
     }
 
     private static void requireRole(TenantContext ctx, Set<String> allowed) {
-        if (ctx.roles().stream().noneMatch(allowed::contains)) throw new SpecialtiesException(Kind.FORBIDDEN, "role not permitted");
+        FormEngine.requireRole(ctx, allowed, new SpecialtiesException(Kind.FORBIDDEN, "role not permitted"));
     }
 }
