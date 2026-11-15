@@ -1,6 +1,6 @@
 # Scheduling and resources
 
-Product slug: `resource-scheduling`. 99 operations.
+Product slug: `resource-scheduling`. 101 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -50,6 +50,8 @@ Product slug: `resource-scheduling`. 99 operations.
 | POST | `/api/v1/hospital-operations/emergency-broadcasts/{id}/acknowledge` | acknowledgeEmergencyBroadcast |
 | POST | `/api/v1/hospital-operations/emergency-broadcasts/{id}/checklist/{itemId}/toggle` | toggleEmergencyChecklistItem |
 | POST | `/api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down` | standDownEmergencyBroadcast |
+| GET | `/api/v1/hospital-operations/facility-account` | getFacilityAccount |
+| PUT | `/api/v1/hospital-operations/facility-account` | updateFacilityAccount |
 | POST | `/api/v1/hospital-operations/migrations` | runOperationsMigration |
 | POST | `/api/v1/hospital-operations/migrations/emergency-broadcasts` | runEmergencyBroadcastMigration |
 | GET | `/api/v1/hospital-operations/resources` | listHospitalResources |
@@ -1184,6 +1186,62 @@ Request body: `EmergencyStandDownRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/hospital-operations/facility-account`
+
+Operation: `getFacilityAccount`  
+Tag: hospital_operations
+
+404 until the tenant admin saves the profile (no demo default).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | FacilityAccount |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/hospital-operations/facility-account`
+
+Operation: `updateFacilityAccount`  
+Tag: hospital_operations
+
+Admin only (placeholder). Audited as UPDATE_FACILITY. 409 on a stale expectedVersion.
+
+Request body: `FacilityAccountUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `activeAmbulances` | integer or null | no |
+| `currency` | string or null (XAF) | no |
+| `dhis2OrgUnitCode` | string or null | no |
+| `directorName` | string or null | no |
+| `directorPhone` | string or null | no |
+| `emergencyHotline` | string or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `facilityCategory` | string or null (District Hospital, Sub-Divisional Hospital (CMA), Integrated Health Centre (CSI), Mobile Outreach Van) | no |
+| `facilityName` | string or null | no |
+| `gpsCoordinates` | object or null | no |
+| `healthDistrict` | string or null | no |
+| `legalEntityName` | string or null | no |
+| `licenseNumber` | string or null | no |
+| `licenseValidUntil` | string or null | no |
+| `minSanteCode` | string or null | no |
+| `onboardingStatus` | string or null (completed, in_progress, pending_verification) | no |
+| `operatingHours` | string or null | no |
+| `physicalAddress` | string or null | no |
+| `region` | string or null | no |
+| `syncIntervalMinutes` | integer or null | no |
+| `totalBedCapacity` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | FacilityAccount |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 

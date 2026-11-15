@@ -163,3 +163,4 @@
 | 14 replay facility guard (D570): source-scan test fails when a replay branch returns a stored resource without a facility re-check; allowlist with reasons, stale entries fail; audit of current main found no gaps | agent/14-replay-guard | draft PR | ReplayFacilityGuardTest (2, mutation-checked) | none (test only) |
 | 14 DB index guard (D580-D581): V33020 tenant-first index for the clinician inbox per-patient list; TenantListIndexTest structural guard | agent/14-db-indexes | draft PR | TenantListIndexTest (2), mutation-checked | none |
 | 14 parity: manual stock decrement endpoint (D590), no migration | agent/14-parity-stock-decrement | draft PR | PharmacyStockTest (+2), mutation-checked (clamp) | owner: write-off reason codes |
+| 14 parity: facility account profile (D591); hospital_operations V34590 | agent/14-parity-facility-account | draft PR | FacilityAccountTest (4), OperationsContractTest, mutation-checked (merge) | real roles (D37) |

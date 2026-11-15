@@ -94,6 +94,15 @@ public class OperationsConfig {
         return new com.opeshealth.hospital_operations.application.WorkflowJob(consumer, bedDays, flags, batchSize);
     }
 
+    // ---- facility account profile (D591) -------------------------------------------------------------------------------------
+    @Bean com.opeshealth.hospital_operations.application.FacilityAccountRepository facilityAccountRepository(JdbcTemplate jdbc) { return new JdbcFacilityAccountRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.hospital_operations.application.FacilityAccountService facilityAccountService(TenantScopedTransactions tx, com.opeshealth.hospital_operations.application.FacilityAccountRepository repo,
+            OperationsEvents events, Clock clock) {
+        return new com.opeshealth.hospital_operations.application.FacilityAccountService(tx, repo, events, clock).withAudit(auditRecorder);
+    }
+
     // ---- emergency broadcasts (D483-D487) ---------------------------------------------------------------------------------------
     @Bean com.opeshealth.hospital_operations.application.EmergencyRepository emergencyRepository(JdbcTemplate jdbc) { return new JdbcEmergencyRepository(jdbc); }
 
