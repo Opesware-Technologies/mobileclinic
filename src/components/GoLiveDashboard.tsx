@@ -14,9 +14,12 @@ import { LAUNCH_BLOCKERS } from '../goLive/launchBlockers.generated';
 export const GO_LIVE_MODULES: ApiModule[] = [
   'patient_access', 'outpatient_clinical', 'orders_medication', 'diagnostics', 'inpatient_acute', 'specialties', 'public_health',
   'patient_engagement', 'revenue_cycle', 'hospital_operations', 'workforce', 'governance', 'research_ctms', 'analytics_ai',
-  'platform_admin', 'keys', 'webhooks',/*MODC*/
+  'platform_admin', 'keys', 'webhooks',
+  'data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care',
+  'school_health', 'correctional_health', 'committees_policies', 'patient_relations',
+  'infection_control', 'medico_legal_roi', 'document_services', 'vigilance',
+  'analytics_bi',
   'linen_laundry', 'housekeeping', 'cssd', 'budgeting_treasury_assets',
-  /*MODC-END*/
 ];
 
 export const GoLiveDashboard: React.FC<{ language?: 'en' | 'fr' }> = ({ language = 'en' }) => {

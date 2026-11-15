@@ -220,6 +220,21 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Dispense authority**: dispensing is allowed to `admin|clinician` (no pharmacist role yet); a partial dispense completes the item and bills only what was dispensed, the missing quantity becomes a stock shortfall for the pharmacist to settle.
 - **Queue authorisation**: all desks read the same role set (`admin|clinician|saas_admin`); per-desk roles (triage nurse, pharmacist, lab technician, cashier) wait for the RBAC work.
 - **Outbox lookback** `opes.workflow.outbox-lookback-seconds` (default 600) and job frequency are operational placeholders.
+
+## 10E TB DOTS and emergency broadcast
+- **Emergency checklists** (per code) are the TypeScript wording verbatim and unreviewed clinically/operationally (e.g. "Fire Department Dispatched (118)", "Blood Bank O-Negative Units Thawed").
+- **Roles** (placeholders): TB enrol clinician, TB read admin|clinician; broadcast act admin|clinician, read +saas_admin; importers admin.
+- **TB adherencePct** bound 0..100 is structural only; no adherence threshold or phase-transition rule exists in the TypeScript and none was added.
+- **Broadcast delivery** is `queued` only (no push channel); a real dispatcher, escalation and acknowledgement deadlines are owner decisions.
+- **Broadcast patientName** is free text copied from the TS (name + clinic number); consider storing only patientId.
+## 11C operational registers (D600): configurable placeholders and risks (Q-B36..Q-B43)
+- **Nothing is seeded**: every record type, its form fields, its flow subset and its quantity limits are clinic configuration. Until the clinic defines them the registers hold no data. The blueprint names forms but lists no fields (waste manifest, fire drill record, CME credit record, procedure logbook, rotation evaluation, ePCR, ambulance handover, mortuary pass): the clinic defines the fields or the owner supplies them.
+- **CLINICAL-RISK: quantity limits (`minValue`/`maxValue`) per record type** (module 69 utility readings, e.g. medical gas, water, generator) are configurable and EMPTY by default: no reading is ever flagged until a responsible person sets the clinic's own limits. No limit is shipped.
+- **Roles are placeholders**: catalogue = admin; create/edit/move = admin|clinician; read = admin|clinician|saas_admin. Decide per module who may do what (waste officer, mortuary attendant, porter, dispatcher, security guard, facility engineer, training officer, supervisor, resident). Mortuary and staff-learning records can name people: decide who may read them.
+- **Closed records**: a record at the last state of a multi-state flow cannot be edited (placeholder governance choice, owner to confirm).
+- **Co-signing (73) and release verification (65, 68)** are states and an audit trail only: no rule forces a different person to co-sign, and no identity-verification content is defined.
+- **Subject references** (patient, staff, vehicle, visitor) are free text, not linked to the patient or staff directories; decide whether they must be.
+- **Flow strictness**: moves go forward only; going back or reopening a record is not allowed. Decide if corrections need a reopen.
 - **ICU/NICU flowsheet ranges (D420)**: SOFA, APACHE II, RASS, FiO2, PEEP and fluid balance are stored as given; the TypeScript defines no formula and no valid range, so none is enforced. Clinical owner to supply ranges (configurable placeholder, none today) and whether NICU-only fields (phototherapy, kangaroo care) are refused outside NICU.
 - **Patient portal (D421-D423)**: which records a patient may read and when (results release after review), minors/guardians, who may link an account. Roles are placeholders (link = admin, reads = patient).
 
@@ -234,3 +249,27 @@ All module resources currently store free-form JSON (data). Required before enab
 - **Gateway placeholders (D402-D405)**: roles (`admin`/`saas_admin`/`system`), "inactive until a key reference exists", one gateway per provider+environment, snippet cap 500 chars and phone masking to the last 3 digits are safety placeholders, not TS rules. A real MTN MoMo / Orange Money adapter needs provider contracts, sandbox credentials and a secrets store (see BLOCKERS); the shipped ping adapter never contacts a provider.
 - **Notification retry policy (10C, D443)**: `opes.notifications.retry.max-attempts` 5, `base-seconds` 60, `max-seconds` 3600 are placeholders (not in the TS, which never sent anything); the owner decides retry count/backoff per channel. No provider adapter ships (D441); opt-out, quiet hours, delivery receipts are not built.
 - **Terminology import limits (10C, D444)**: `opes.terminology.import.max-rows` 100000 is a placeholder; the owner must supply licensed ICD-10/LOINC/ATC files and the MINSANTE category/French display policy for each import (never guessed).
+
+## Register modules batch 11d (D650)
+- **REGISTER_ROLES placeholder**: records read admin|clinician|saas_admin, write admin|clinician, catalogue write admin (`RegistersService`). Real per-module roles (records officer, social worker, school nurse, ...) wait for the RBAC work.
+- **Form fields**: the blueprint lists form names only; `data` is an unvalidated JSON object (max 200 keys). Each clinic/owner must define required fields per form (Q-B answers) before any field rule is added.
+- **Status flows**: only the states the blueprint's flow line names (79 chart tracer: requested, tracked_out, tracked_in). No retention periods, completeness thresholds or destruction rules are implemented (REGISTER_RETENTION_RULES: owner/legal input needed, module 79).
+- **Catalogues** (master lists, wards, locations): empty; clinic-configured.
+- **REGISTER_AUDIT_ACTIONS**: the tenant audit action list is closed (TypeScript AuditAction + DB CHECK), so register writes reuse `SUBMIT_VERSIONED_FORM` (records) and `ADD_TERMINOLOGY_CONCEPT` (catalogue); the entry details name the module, form and record id. Owner/audit decision: add dedicated actions in one coordinated vocabulary migration.
+- **REGISTER_PART2 (D651)**: no read-receipt, review-date, safeguarding, sick-call triage or medical-clearance rules exist; each is a plain register until the owner supplies them (Q-B45, Q-B48, Q-B53, Q-B54).
+- **ICU/NICU flowsheet ranges (D420)**: SOFA, APACHE II, RASS, FiO2, PEEP and fluid balance are stored as given; the TypeScript defines no formula and no valid range, so none is enforced. Clinical owner to supply ranges (configurable placeholder, none today) and whether NICU-only fields (phototherapy, kangaroo care) are refused outside NICU.
+- **Patient portal (D421-D423)**: which records a patient may read and when (results release after review), minors/guardians, who may link an account. Roles are placeholders (link = admin, reads = patient).
+- **REGISTER_PART3 (D652)**: no HAI case definitions, isolation rules, ROI fee schedule, redaction rules, causality scale or regulator format are implemented; all are owner/clinical inputs (Q-B44, Q-B46, Q-B51, Q-B55). Cross-module capture 'from any module' (99) is by free `subjectRef` only.
+
+- **Billing remainders (Pass 10A, D400-D406)**: the TypeScript defines NO rule for invoice void, refund, credit note, insurer/patient co-pay split, claim submission or denial handling. These need an owner/accountant specification before any code (who may void, effect on payments and journal, refund tender and cashier shift effect, which co-pay percentage applies, claim format). Not implemented, nothing invented.
+- **Gateway placeholders (D402-D405)**: roles (`admin`/`saas_admin`/`system`), "inactive until a key reference exists", one gateway per provider+environment, snippet cap 500 chars and phone masking to the last 3 digits are safety placeholders, not TS rules. A real MTN MoMo / Orange Money adapter needs provider contracts, sandbox credentials and a secrets store (see BLOCKERS); the shipped ping adapter never contacts a provider.
+- **REGISTER_PART4 (D653)**: analytics_bi (82) holds definitions only; dashboard metrics, CQM definitions and predictive-model inputs/thresholds (ANALYTICS_FORMULAS placeholder) need owner/clinical definition (Q-B49).
+- **Notification retry policy (10C, D443)**: `opes.notifications.retry.max-attempts` 5, `base-seconds` 60, `max-seconds` 3600 are placeholders (not in the TS, which never sent anything); the owner decides retry count/backoff per channel. No provider adapter ships (D441); opt-out, quiet hours, delivery receipts are not built.
+- **Terminology import limits (10C, D444)**: `opes.terminology.import.max-rows` 100000 is a placeholder; the owner must supply licensed ICD-10/LOINC/ATC files and the MINSANTE category/French display policy for each import (never guessed).
+
+## Register modules batch 11d (D650)
+- **REGISTER_ROLES placeholder**: records read admin|clinician|saas_admin, write admin|clinician, catalogue write admin (`RegistersService`). Real per-module roles (records officer, social worker, school nurse, ...) wait for the RBAC work.
+- **Form fields**: the blueprint lists form names only; `data` is an unvalidated JSON object (max 200 keys). Each clinic/owner must define required fields per form (Q-B answers) before any field rule is added.
+- **Status flows**: only the states the blueprint's flow line names (79 chart tracer: requested, tracked_out, tracked_in). No retention periods, completeness thresholds or destruction rules are implemented (REGISTER_RETENTION_RULES: owner/legal input needed, module 79).
+- **Catalogues** (master lists, wards, locations): empty; clinic-configured.
+- **REGISTER_AUDIT_ACTIONS**: the tenant audit action list is closed (TypeScript AuditAction + DB CHECK), so register writes reuse `SUBMIT_VERSIONED_FORM` (records) and `ADD_TERMINOLOGY_CONCEPT` (catalogue); the entry details name the module, form and record id. Owner/audit decision: add dedicated actions in one coordinated vocabulary migration.

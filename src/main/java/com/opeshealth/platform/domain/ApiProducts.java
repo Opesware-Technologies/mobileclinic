@@ -44,11 +44,28 @@ public final class ApiProducts {
         PREFIXES.put(api + "public-health", "public-health-surveillance");
         PREFIXES.put(api + "patient-engagement", "patient-messaging");
         PREFIXES.put(api + "revenue-cycle", "billing-payments");
-        for (String r : new String[] {"bookings", "resources", "migrations"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
+        for (String r : new String[] {"bookings", "resources", "migrations", "emergency-broadcasts"}) PREFIXES.put(api + "hospital-operations/" + r, "resource-scheduling");
         // care workflow (D370, D380): the role worklists and the actions on them are clinical records, not resource scheduling
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
+        // D600 operational registers (one URL segment per module)
+        for (String r : new String[] {"medical-waste", "facility-preparedness"}) PREFIXES.put(api + r, "resource-scheduling");
+        for (String r : new String[] {"staff-learning", "medical-education"}) PREFIXES.put(api + r, "hr-payroll");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+        // configurable register modules (D650): product per module, whole module prefix
+        PREFIXES.put(api + "data-master", "platform-governance");
+        PREFIXES.put(api + "health-information-mgmt", "platform-governance");
+        PREFIXES.put(api + "clinical-media", "clinical-records");
+        PREFIXES.put(api + "long-term-care", "clinical-records");
+        PREFIXES.put(api + "school-health", "clinical-records");
+        PREFIXES.put(api + "correctional-health", "clinical-records");
+        PREFIXES.put(api + "committees-policies", "platform-governance");
+        PREFIXES.put(api + "patient-relations", "clinical-records");
+        PREFIXES.put(api + "infection-control", "clinical-records");
+        PREFIXES.put(api + "medico-legal-roi", "clinical-records");
+        PREFIXES.put(api + "document-services", "platform-governance");
+        PREFIXES.put(api + "vigilance", "clinical-records");
+        PREFIXES.put(api + "analytics-bi", "analytics-ai");
         /*MODC*/
         // configurable blueprint modules 34-63 (D552): one product per module, whole module prefix
         PREFIXES.put(api + "linen-laundry", "resource-scheduling");
