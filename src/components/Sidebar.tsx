@@ -37,6 +37,8 @@ import { Language, AppRole } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useApiFlag } from '../api/apiFlags';
+import { useEnabledRegisterModules } from '../api/useRegisterModules';
+import { registerModuleName, regT } from '../i18n/registerScreens';
 import { wfT } from '../i18n/workflowScreens.ts';
 
 interface SidebarProps {
@@ -63,6 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const opsOn = useApiFlag('hospital_operations'); // paperless workflow desks (D730): visible only when the tenant flag is ON
   const revenueOn = useApiFlag('revenue_cycle');
+  const registerModules = useEnabledRegisterModules(); // generic register screens (D780): only modules whose api.<module> flag is ON
   const baseMenu =
     role === 'clinician'
       ? [
@@ -191,7 +194,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     ] : []),
     ...(revenueOn && (role === 'clinician' || role === 'admin') ? [{ id: 'catalogue', label: w('Clinic catalogue'), icon: Coins }] : []),
   ];
-  const menuItems = workflowItems.length ? [...baseMenu, { section: w('Clinic workflow'), items: workflowItems }] : baseMenu;
+  const regLang = language === 'fr' ? 'fr' : 'en';
+  const moreItems = role === 'patient' ? [] : registerModules
+    .map((m) => ({ id: `reg-${m.module}`, label: registerModuleName(m.module, regLang), icon: ClipboardList }))
+    .sort((a, b) => a.label.localeCompare(b.label, regLang));
+  const withWorkflow = workflowItems.length ? [...baseMenu, { section: w('Clinic workflow'), items: workflowItems }] : baseMenu;
+  const menuItems = moreItems.length ? [...withWorkflow, { section: regT(regLang)('More modules'), items: moreItems }] : withWorkflow;
 
   if (role === 'patient') return null;
 

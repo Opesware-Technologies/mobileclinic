@@ -127,3 +127,12 @@ Lorsque votre administrateur l'active, une barre au-dessus des écrans liste les
 - Connexion, rôles, « Accès refusé » : l'administrateur de votre clinique.
 - Un module qui devrait ou ne devrait pas être activé : l'administrateur de votre clinique (Go-live Status).
 - Contenu clinique (scores, doses, protocoles) : votre responsable clinique. L'application ne les décide pas.
+
+## 11. Autres modules (registres)
+Lorsque votre administrateur active un module, il apparaît dans le menu sous **Autres modules** (entretien, linge, déchets médicaux, morgue, contrôle des infections, santé scolaire, etc.). Un module désactivé n'est pas listé.
+- **Enregistrements** : la liste montre le titre, le type de formulaire, le statut, le sujet et la version. Filtrez par type de formulaire et par statut ; **Charger plus** affiche la page suivante. **Nouvel enregistrement** demande un type de formulaire et un titre. Les **Champs** sont libres : ajoutez les noms et valeurs dont votre clinique a besoin (**Ajouter un champ**). Si votre clinique a défini des champs typés pour un type d'enregistrement, vous les remplissez à la place.
+- **Statut** : un bouton comme « Passer à stored » n'apparaît que pour l'étape suivante du flux proposée par le serveur. On ne peut ni sauter d'étape ni revenir en arrière. **Historique** (lorsque le module en tient un) est en lecture seule.
+- **Comptages** : totaux par type de formulaire et par statut, calculés par le serveur.
+- **Catalogue** (administrateurs uniquement) : les options et types d'enregistrement que définit votre clinique, avec le flux de statuts et les champs typés. Pour obtenir des suggestions de noms de champs pour un formulaire, ajoutez des entrées de catalogue avec la clé `fields.<type de formulaire>`.
+- **Rôles** : administrateurs et cliniciens peuvent écrire ; les administrateurs de la plateforme peuvent seulement lire. Si un rôle est refusé, vous voyez « Accès refusé (403) » et rien ne change. « Conflit (409) » ou « modifié par quelqu'un d'autre » : rechargez et recommencez. « Non accepté (422) » : lisez la raison du serveur et corrigez la saisie.
+- Rien n'est conservé sur l'appareil pour ces modules. Si le serveur est injoignable, l'écran l'indique et appuyer de nouveau sur le bouton est sans risque (la même requête est reconnue, jamais dupliquée).

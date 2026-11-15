@@ -40,3 +40,8 @@ Typical run: ~25 s for 8 scenarios.
 | 10 | none (admin user, kernel routes) | user memberships: role-gap warning visible, create, suspend sends the membership version, stale-version 409 shown and not retried |
 
 The facility selector (build flag `VITE_OPES_FACILITY_SELECTOR=on`) and the sync review queue are covered by vitest (`FacilitySelector.test.tsx`, `SyncReviewQueue.test.tsx`), not by the browser suite.
+
+## Added in 12c (D780-D789)
+| # | Flags | Proves |
+|---|---|---|
+| 12 | medical_waste ON, mortuary OFF (admin) | "More modules" lists only the ON module; create a record with a typed field (Idempotency-Key), move to the next flow state, read the history; no request to the OFF module |

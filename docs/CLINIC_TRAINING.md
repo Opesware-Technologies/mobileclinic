@@ -125,3 +125,12 @@ When your administrator enables it, a bar above the screens lists the facilities
 - Login, roles, "Access refused": your clinic administrator.
 - A module that should or should not be ON: your clinic administrator (Go-live Status).
 - Clinical content (scores, doses, protocols): your clinical lead. The app does not decide these.
+
+## 11. More modules (registers)
+When your administrator switches a module ON, it appears in the sidebar under **More modules** (cleaning, linen, medical waste, mortuary, infection control, school health, and so on). A module that is OFF is not listed.
+- **Records**: the list shows title, form kind, status, subject and version. Filter by form kind and status; press **Load more** for the next page. **New record** asks for a form kind and a title. The **Fields** are free-form: add the names and values your clinic needs (**Add field**). If your clinic defined typed fields for a record type, you fill those instead.
+- **Status**: a button such as "Move to stored" appears only for the next step of the flow the server offers. You cannot skip or go back. **History** (where the module keeps one) is read-only.
+- **Counts**: totals per form kind and status, computed by the server.
+- **Catalogue** (administrators only): the options and record types your clinic defines, with the status flow and typed fields. To get field-name suggestions for a form, add catalogue entries with the key `fields.<form kind>`.
+- **Roles**: administrators and clinicians can write; platform administrators can only read. If a role is refused you see "Access refused (403)" and nothing changes. "Conflict (409)" or "changed by someone else": reload and repeat. "Not accepted (422)": read the server's reason and correct the input.
+- Nothing is saved on the device for these modules. If the server cannot be reached the screen says so, and pressing the button again is safe (the same request is recognised, never duplicated).

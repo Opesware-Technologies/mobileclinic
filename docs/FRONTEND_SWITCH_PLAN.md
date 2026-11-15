@@ -178,3 +178,8 @@ Pass 7F-2 (D273-D274): `TenantFlagsPanel` in SaasPlatformAdmin (shown only when 
 Pass 7F-3 (D264-D266): ID-token seam `src/api/idTokenProvider.ts` (re-exported from apiCommon.ts). `VITE_OPES_API_AUTH_MODE=firebase` makes the typed client send `Authorization: Bearer <Firebase ID token>`, asked from the Firebase SDK on every request (SDK refresh, no caching by us); any other value / unset sends no Authorization header. AuthContext registers the source and passes `apiIdToken` as the runtime's getToken.
 
 Truth pass 7G (D280-D281): the audit table above is now generated between AUDIT-TABLE markers by `python3 scripts/audit-offline-calls.py` (re-run after any switch). Status corrections since 7D-2: switched since then: MobileAppSimulator quick triage (7D-4), FieldCoverageMap van booking (7D-5), ClinicalIntakeWizard (7D-6), TelehealthHistory (7D-2), SmartInventoryDashboard restock was already switched (7D-3); not switched by decision: SaasProgressAuditor (D229), PatientPortal (patient-auth decision), sync review (no API yet); offline-only by nature: export/import JSON (TopBar, SystemAdminHub), snapshots (SystemRecoveryModule), login (LoginView). In the table, an offlineDb call in a switched component is its flag-OFF branch unless listed otherwise.
+
+## Switched (12c, D780-D789): generic register module screen
+| Screen | File | Client / flags |
+|---|---|---|
+| Records, counts, history, catalogue of 39 configurable modules (sidebar "More modules") | `RegisterModuleScreen.tsx`, `RegisterCatalogue.tsx` | `registerApi` / each module's own `api.<module>` flag (registry generated from the OpenAPI spec). No offline path exists for these modules, so nothing is replaced. |

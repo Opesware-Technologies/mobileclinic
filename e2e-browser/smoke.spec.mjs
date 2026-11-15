@@ -312,3 +312,46 @@ test('hospital_operations + revenue_cycle ON: pharmacy desk dispense shows the s
     await page.getByText(/1 line\(s\) are UNPRICED/).waitFor();
   });
 });
+
+test('medical_waste ON (mortuary OFF): More modules lists only the ON module; create a record, move to the next state, read the history; Idempotency-Key sent', async () => {
+  const MW = '/api/v1/medical-waste';
+  const type = { id: 't1', code: 'sharps', name: 'Synthetic sharps', active: true, flow: ['collected', 'stored', 'disposed'], fields: [{ name: 'bags', type: 'number' }], version: 1 };
+  const records = [];
+  const api = mockApi({ medical_waste: true, mortuary: false }, {
+    [`GET ${MW}/catalogue`]: () => ({ status: 200, body: { items: [type], nextCursor: null } }),
+    [`GET ${MW}/records`]: () => ({ status: 200, body: { items: records, nextCursor: null } }),
+    [`POST ${MW}/records`]: (r) => {
+      const rec = { id: 'mw-1', kind: r.body.kind, status: 'collected', title: r.body.title, payload: r.body.payload, flagged: false, version: 1, updatedAt: '2026-11-14T08:00:00Z' };
+      records.push(rec);
+      return { status: 201, body: rec };
+    },
+    [`POST ${MW}/records/mw-1/transitions`]: (r) => { Object.assign(records[0], { status: r.body.to, version: 2 }); return { status: 200, body: records[0] }; },
+    [`GET ${MW}/records/mw-1/history`]: () => ({ status: 200, body: { items: [
+      { fromStatus: null, toStatus: 'collected', at: '2026-11-14T08:00:00Z', actor: 'syn-admin' },
+      { fromStatus: 'collected', toStatus: 'stored', at: '2026-11-14T09:00:00Z', actor: 'syn-admin' }] } }),
+  });
+  await scenario('register_medical_waste', api, 'admin', async (page) => {
+    await page.getByRole('button', { name: 'Medical Waste Management' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Mortuary' }).count(), 0);
+    await nav(page, 'Medical Waste Management');
+    await page.getByRole('heading', { name: 'Medical Waste Management' }).waitFor();
+    await page.getByRole('button', { name: 'New record' }).click();
+    const form = page.getByTestId('reg-form');
+    await form.getByLabel('Form kind').selectOption('sharps');
+    await form.getByLabel('Title').fill('Synthetic sharps box');
+    await form.getByLabel('bags').fill('2');
+    const sent = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith(`${MW}/records`));
+    await form.getByRole('button', { name: 'Create record' }).click();
+    const req = await sent;
+    assert.ok(req.headers()['idempotency-key']);
+    assert.deepEqual(req.postDataJSON().payload, { bags: 2 });
+    await page.getByText('Record created.').waitFor();
+    const moved = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/records/mw-1/transitions'));
+    await page.getByRole('button', { name: /Move to stored/ }).click();
+    assert.deepEqual((await moved).postDataJSON(), { to: 'stored' });
+    await page.getByText('Moved to stored.').waitFor();
+    await page.getByRole('button', { name: /History: Synthetic sharps box/ }).click();
+    await page.getByTestId('reg-history').getByText('syn-admin').first().waitFor();
+    assert.equal(api.requests.filter((r) => r.path.startsWith('/api/v1/mortuary')).length, 0);
+  });
+});

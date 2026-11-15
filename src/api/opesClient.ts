@@ -33,7 +33,9 @@ export type ApiModule =
   | 'transplant_management'
   | 'clinical_nutrition'
   | 'home_health_palliative'
-  | 'dietary_food_services';
+  | 'dietary_food_services'
+  | 'medical_waste' | 'facility_preparedness' | 'staff_learning' | 'medical_education'
+  | 'mortuary' | 'patient_transport' | 'ambulance_fleet' | 'visitor_security';
 
 /** Per-tenant switches delivered by the server (platform.tenant_feature_flags: api.<module>). Absent = OFF. */
 export type ModuleFlags = Partial<Record<ApiModule, boolean>>;
