@@ -5,8 +5,8 @@ Audited against `openapi/opes-v1.json` on 2026-11-15. "Contract" = a typed path 
 | Screen | Contract in openapi? | Wired? | Next action |
 |---|---|---|---|
 | DoctorConsultation prescriptions | Yes: `/api/v1/orders-medication/prescription-orders` | Yes, draft PR `fe/doctor-rx-lifecycle` (based on `fe/rx-lifecycle-fefo`, PR #206, not yet on main) | Merge #206 first |
-| Staff shifts (ResourcePlanner) | Yes: `/api/v1/workforce/staff-shifts` (+ `/start`, `/completion`, `/absence`) | No: needs a typed client in `workforceApi.ts` plus a source hook; UI fields map 1:1 to `StaffShiftRequest` (userId, userName, startTime, endTime, role, assignedArea) | Frontend task, flag `api.workforce`. Gap: the UI sends a user name only; the contract also requires `userId`. |
-| TB DOTS (SpecializedClinics) | Yes: `/api/v1/specialties/tb-dots-records` | No: needs client in `specialtiesApi.ts` | Frontend task, flag `api.specialties`. UI fields match `TbDotsRequest`. `phase`, `geneXpertStatus` and `status` are free `string` in the contract while the UI uses closed sets: backend should publish enums. |
+| Staff shifts (ResourcePlanner) | Yes: `/api/v1/workforce/staff-shifts` (+ `/start`, `/completion`, `/absence`) | Yes, draft PR `fe/staff-shifts` (typed client in `workforceApi.ts`); UI fields map 1:1 to `StaffShiftRequest` (userId, userName, startTime, endTime, role, assignedArea) | Draft PR `fe/staff-shifts`: userId comes from the server staff list. |
+| TB DOTS (SpecializedClinics) | Yes: `/api/v1/specialties/tb-dots-records` | Yes, draft PR `fe/tb-dots` | Flag `api.specialties`. UI fields match `TbDotsRequest`. The generated types already carry the enums for `phase`, `geneXpertStatus` and `status`, so no backend enum request is needed. |
 | Sync review queue | Yes: `/api/v1/platform/sync-review` | Already wired (`syncReviewApi.ts`) | None |
 | PaymentGatewayManager | Yes: `/api/v1/revenue-cycle/payment-gateways`, `/{id}/ping`, `/gateway-logs` | Partly (`gatewayRefusal.ts` only) | Frontend task, flag `api.revenue_cycle` |
 | Vitals history (PatientVitalsTrend) | No | No | Backend, see below |
