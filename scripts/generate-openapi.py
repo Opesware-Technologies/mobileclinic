@@ -1618,6 +1618,146 @@ def typed_w1_rx(paths, schemas):
     wd["description"] += " W1 (D1018): dispensing goes through a PHARMACIST-VERIFIED prescription order of the same consultation (400 when there is none) and is narrowed to the pharmacist; the stock, dispensing record and invoice line are tied to that order."
 
 
+def typed_g1_ordering(paths, schemas):
+    """G1 modules 8, 9, 10 (D1330-D1344): order-set catalogue, verbal orders, ordering settings, medication reconciliation, refill worklist, CDS rule catalogue. Flag api.orders_medication (default OFF => 404).
+    Catalogues start empty and settings UNSET; nothing clinical is defined by the platform."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre, conf, unp = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}, {"409": P}, {"422": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    tag, prod = ["orders_medication"], "platform"
+    root = "/api/v1/orders-medication"
+    dt = lambda: s_("string", format="date-time")
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    # ---- order sets ----
+    schemas["OrderSetItem"] = {"type": "object", "required": ["kind", "reference", "label"], "properties": {"kind": s_("string", enum=["medication", "lab", "imaging", "procedure", "consult", "other"]),
+        "reference": s_("string", maxLength=200), "label": s_("string", maxLength=200), "note": nul("string", maxLength=500)}}
+    schemas["OrderSetRequest"] = {"type": "object", "required": ["facilityId", "name"], "properties": {"facilityId": s_("string"), "name": s_("string", minLength=1, maxLength=200), "description": nul("string", maxLength=1000),
+        "items": {"type": "array", "maxItems": 100, "items": ref("OrderSetItem")}}}
+    schemas["OrderSet"] = {"type": "object", "required": ["id", "facilityId", "name", "status", "items", "contentRev", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "name": s_("string"), "description": s_("string"),
+        "status": s_("string", enum=["draft", "active", "retired"]), "items": arr(ref("OrderSetItem")), "contentRev": s_("integer"), "createdBy": s_("string"), "updatedBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("OrderSetPage", "OrderSet")
+    paths[root + "/order-sets"] = {
+        "get": {"tags": tag, "operationId": "listOrderSets", "x-opes-product": prod, "description": "Clinic-authored order sets (empty until the clinic writes one). Admin, clinician or saas_admin.", "parameters": [q("status", enum=["draft", "active", "retired"])] + cl,
+                "responses": {**jok("200", "Page", ref("OrderSetPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createOrderSet", "x-opes-product": prod, "description": "Admin only. Created as draft. The platform ships no order-set content. Idempotent.", "parameters": [idp],
+                 "requestBody": jbody("OrderSetRequest"), "responses": {**jok("201", "Created", ref("OrderSet")), **bad, **forb, **conf, **err}}}
+    paths[root + "/order-sets/{id}"] = {
+        "get": {"tags": tag, "operationId": "getOrderSet", "x-opes-product": prod, "description": "Admin, clinician or saas_admin.", "parameters": [pid], "responses": {**jok("200", "OK", ref("OrderSet")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateOrderSet", "x-opes-product": prod, "description": "Admin only. Keeps the earlier content as a revision; the set returns to draft.", "parameters": [pid, ifm],
+                "requestBody": jbody("OrderSetRequest"), "responses": {**jok("200", "Updated", ref("OrderSet")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    for act, op, d in (("activation", "activateOrderSet", "draft -> active; an empty set is refused (422)."), ("retirement", "retireOrderSet", "Retires the set.")):
+        paths[root + "/order-sets/{id}/" + act] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + d, "parameters": [pid, ifm],
+            "responses": {**jok("200", "OK", ref("OrderSet")), **forb, **nf, **conf, **pre, **unp, **err}}}
+    # ---- verbal orders ----
+    vstate = s_("string", enum=["recorded", "cosigned", "rejected"])
+    schemas["VerbalOrderRequest"] = {"type": "object", "required": ["facilityId", "patientId", "channel", "orderText", "prescriberId", "readBack"], "properties": {"facilityId": s_("string"), "patientId": s_("string"),
+        "encounterId": nul("string"), "channel": s_("string", enum=["verbal", "telephone"]), "orderText": s_("string", minLength=1, maxLength=2000), "prescriberId": s_("string", description="The prescriber who gave the order; must differ from the recorder"),
+        "readBack": s_("boolean", description="Must be true: the order was read back to the prescriber")}}
+    schemas["VerbalOrder"] = {"type": "object", "required": ["id", "facilityId", "patientId", "channel", "orderText", "prescriberId", "recordedBy", "readBack", "state", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"),
+        "patientId": s_("string"), "encounterId": nul("string"), "channel": s_("string"), "orderText": s_("string"), "prescriberId": s_("string"), "recordedBy": s_("string"), "readBack": s_("boolean"), "state": vstate,
+        "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "rejectReason": nul("string"), "overdue": nul("boolean", description="null while the clinic has not set verbal_order_cosign_hours (UNSET)"),
+        "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("VerbalOrderPage", "VerbalOrder")
+    schemas["OrderingReasonRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500)}}
+    paths[root + "/verbal-orders"] = {
+        "get": {"tags": tag, "operationId": "listVerbalOrders", "x-opes-product": prod, "description": "Admin, clinician or saas_admin.", "parameters": [q("patientId"), q("state", enum=["recorded", "cosigned", "rejected"])] + cl,
+                "responses": {**jok("200", "Page", ref("VerbalOrderPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "recordVerbalOrder", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician only. Needs readBack = true and a prescriber other than the recorder. Idempotent.", "parameters": [idp],
+                 "requestBody": jbody("VerbalOrderRequest"), "responses": {**jok("201", "Recorded", ref("VerbalOrder")), **bad, **forb, **conf, **err}}}
+    paths[root + "/verbal-orders/{id}"] = {"get": {"tags": tag, "operationId": "getVerbalOrder", "x-opes-product": prod, "description": "Admin, clinician or saas_admin.", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("VerbalOrder")), **forb, **nf, **err}}}
+    paths[root + "/verbal-orders/{id}/cosignature"] = {"post": {"tags": tag, "operationId": "cosignVerbalOrder", "x-opes-product": prod, "description": "Clinician only, and only the prescriber named on the order (never the recorder).",
+        "parameters": [pid, ifm], "responses": {**jok("200", "Co-signed", ref("VerbalOrder")), **forb, **nf, **conf, **pre, **err}}}
+    paths[root + "/verbal-orders/{id}/rejection"] = {"post": {"tags": tag, "operationId": "rejectVerbalOrder", "x-opes-product": prod, "description": "Clinician only, only the named prescriber, with a reason.",
+        "parameters": [pid, ifm], "requestBody": jbody("OrderingReasonRequest"), "responses": {**jok("200", "Rejected", ref("VerbalOrder")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    # ---- settings ----
+    skey = s_("string", enum=["verbal_order_cosign_hours", "refill_request_expiry_days"])
+    schemas["OrderingSetting"] = {"type": "object", "required": ["key", "value", "version"], "properties": {"key": skey, "value": s_("integer"), "setBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["OrderingSettingList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("OrderingSetting"))}}
+    schemas["OrderingSettingRequest"] = {"type": "object", "required": ["value"], "properties": {"value": s_("integer", minimum=1, maximum=100000)}}
+    paths[root + "/ordering-settings"] = {"get": {"tags": tag, "operationId": "listOrderingSettings", "x-opes-product": prod, "description": "Only the settings the clinic has set; a setting with no row is UNSET.",
+        "responses": {**jok("200", "Settings", ref("OrderingSettingList")), **forb, **err}}}
+    paths[root + "/ordering-settings/{key}"] = {"put": {"tags": tag, "operationId": "putOrderingSetting", "x-opes-product": prod, "description": "Admin only. If-Match is the current version, 0 while UNSET. Versioned and audited.",
+        "parameters": [{"name": "key", "in": "path", "required": True, "schema": skey}, ifm], "requestBody": jbody("OrderingSettingRequest"), "responses": {**jok("200", "Set", ref("OrderingSetting")), **bad, **forb, **pre, **err}}}
+    # ---- reconciliation ----
+    schemas["ReconciliationLineInput"] = {"type": "object", "required": ["medicationName", "source"], "properties": {"medicationName": s_("string", minLength=1, maxLength=200), "dose": nul("string"), "frequency": nul("string"),
+        "source": s_("string", enum=["patient_reported", "prescription", "pharmacy_record", "other"]), "decision": s_("string", enum=["unreviewed", "continue", "stop", "change"], default="unreviewed"), "note": nul("string", maxLength=500)}}
+    schemas["MedicationReconciliationRequest"] = {"type": "object", "required": ["facilityId", "patientId", "context"], "properties": {"facilityId": s_("string"), "patientId": s_("string"), "encounterId": nul("string"),
+        "context": s_("string", enum=["outpatient", "admission", "transfer", "discharge"]), "lines": {"type": "array", "maxItems": 100, "items": ref("ReconciliationLineInput")}}}
+    schemas["MedicationReconciliationLines"] = {"type": "object", "required": ["lines"], "properties": {"lines": {"type": "array", "maxItems": 100, "items": ref("ReconciliationLineInput")}}}
+    schemas["MedicationReconciliation"] = {"type": "object", "required": ["id", "facilityId", "patientId", "context", "state", "lines", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"),
+        "encounterId": nul("string"), "context": s_("string"), "state": s_("string", enum=["draft", "completed"]), "lines": arr(ref("ReconciliationLineInput")), "completedBy": nul("string"), "completedAt": nul("string", format="date-time"),
+        "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("MedicationReconciliationPage", "MedicationReconciliation")
+    paths[root + "/medication-reconciliations"] = {
+        "get": {"tags": tag, "operationId": "listMedicationReconciliations", "x-opes-product": prod, "description": "Admin, clinician, pharmacist or saas_admin.", "parameters": [q("patientId"), q("state", enum=["draft", "completed"])] + cl,
+                "responses": {**jok("200", "Page", ref("MedicationReconciliationPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createMedicationReconciliation", "x-opes-product": prod, "description": "Clinician only. The clinician decides every line; the platform suggests nothing. Idempotent.", "parameters": [idp],
+                 "requestBody": jbody("MedicationReconciliationRequest"), "responses": {**jok("201", "Created", ref("MedicationReconciliation")), **bad, **forb, **conf, **err}}}
+    paths[root + "/medication-reconciliations/{id}"] = {
+        "get": {"tags": tag, "operationId": "getMedicationReconciliation", "x-opes-product": prod, "description": "Admin, clinician, pharmacist or saas_admin.", "parameters": [pid], "responses": {**jok("200", "OK", ref("MedicationReconciliation")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateMedicationReconciliation", "x-opes-product": prod, "description": "Clinician only, draft only; replaces the lines.", "parameters": [pid, ifm],
+                "requestBody": jbody("MedicationReconciliationLines"), "responses": {**jok("200", "Updated", ref("MedicationReconciliation")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    paths[root + "/medication-reconciliations/{id}/completion"] = {"post": {"tags": tag, "operationId": "completeMedicationReconciliation", "x-opes-product": prod,
+        "description": "Clinician only. Needs at least one line and no unreviewed line.", "parameters": [pid, ifm], "responses": {**jok("200", "Completed", ref("MedicationReconciliation")), **forb, **nf, **conf, **pre, **err}}}
+    # ---- refill worklist ----
+    schemas["RefillRequestBody"] = {"type": "object", "required": ["facilityId", "patientId", "medicationName", "kind"], "properties": {"facilityId": s_("string"), "patientId": s_("string"), "prescriptionOrderId": nul("string"),
+        "medicationName": s_("string", minLength=1, maxLength=200), "kind": s_("string", enum=["refill", "renewal"]), "note": nul("string", maxLength=500)}}
+    schemas["RefillRequest"] = {"type": "object", "required": ["id", "facilityId", "patientId", "medicationName", "kind", "state", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"),
+        "prescriptionOrderId": nul("string"), "medicationName": s_("string"), "kind": s_("string"), "note": s_("string"), "state": s_("string", enum=["requested", "approved", "denied"]), "requestedBy": s_("string"),
+        "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "denyReason": nul("string"), "expired": nul("boolean", description="null while refill_request_expiry_days is UNSET"),
+        "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("RefillRequestPage", "RefillRequest")
+    paths[root + "/refill-requests"] = {
+        "get": {"tags": tag, "operationId": "listRefillRequests", "x-opes-product": prod, "description": "The refill / renewal worklist. Admin, clinician, pharmacist or saas_admin.", "parameters": [q("patientId"), q("state", enum=["requested", "approved", "denied"])] + cl,
+                "responses": {**jok("200", "Page", ref("RefillRequestPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createRefillRequest", "x-opes-product": prod, "description": "Admin or clinician. Idempotent.", "parameters": [idp], "requestBody": jbody("RefillRequestBody"),
+                 "responses": {**jok("201", "Requested", ref("RefillRequest")), **bad, **forb, **conf, **err}}}
+    paths[root + "/refill-requests/{id}"] = {"get": {"tags": tag, "operationId": "getRefillRequest", "x-opes-product": prod, "description": "Admin, clinician, pharmacist or saas_admin.", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("RefillRequest")), **forb, **nf, **err}}}
+    paths[root + "/refill-requests/{id}/approval"] = {"post": {"tags": tag, "operationId": "approveRefillRequest", "x-opes-product": prod, "description": "Clinician only. Creates no prescription and moves no stock.",
+        "parameters": [pid, ifm], "responses": {**jok("200", "Approved", ref("RefillRequest")), **forb, **nf, **conf, **pre, **err}}}
+    paths[root + "/refill-requests/{id}/denial"] = {"post": {"tags": tag, "operationId": "denyRefillRequest", "x-opes-product": prod, "description": "Clinician only, with a reason.",
+        "parameters": [pid, ifm], "requestBody": jbody("OrderingReasonRequest"), "responses": {**jok("200", "Denied", ref("RefillRequest")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    # ---- CDS rules ----
+    kinds = ["drug_drug", "drug_allergy", "drug_condition", "critical_value", "preventive_reminder"]
+    params = {"type": "object", "additionalProperties": nul("string"), "description": "name -> value; null = UNSET. critical_value uses analyte, low, high (decimal strings)."}
+    schemas["CdsRuleRequest"] = {"type": "object", "required": ["facilityId", "kind", "name", "severity"], "properties": {"facilityId": s_("string"), "kind": s_("string", enum=kinds), "name": s_("string", minLength=1, maxLength=200),
+        "severity": s_("string", enum=["info", "warning", "critical"], description="A display label chosen by the clinic, not a clinical grading"), "message": nul("string", maxLength=1000), "params": params}}
+    schemas["CdsRuleUpdateRequest"] = {"type": "object", "required": ["name", "severity"], "properties": {"name": s_("string", minLength=1, maxLength=200), "severity": s_("string", enum=["info", "warning", "critical"]),
+        "message": nul("string", maxLength=1000), "params": params}}
+    schemas["CdsRule"] = {"type": "object", "required": ["id", "facilityId", "kind", "name", "severity", "params", "status", "contentRev", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "kind": s_("string", enum=kinds),
+        "name": s_("string"), "severity": s_("string"), "message": s_("string"), "params": params, "status": s_("string", enum=["draft", "active", "retired"]), "contentRev": s_("integer"), "createdBy": s_("string"), "updatedBy": s_("string"),
+        "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("CdsRulePage", "CdsRule")
+    schemas["CdsEvaluationRequest"] = {"type": "object", "required": ["facilityId", "analyte", "value"], "properties": {"facilityId": s_("string"), "analyte": s_("string"), "value": s_("number")}}
+    schemas["CdsEvaluation"] = {"type": "object", "required": ["configured", "alerts"], "properties": {"configured": s_("boolean", description="false when the clinic has no active critical-value rule for the analyte: nothing was checked and nothing is implied"),
+        "alerts": arr({"type": "object", "required": ["ruleId", "name", "severity", "direction"], "properties": {"ruleId": s_("string"), "name": s_("string"), "severity": s_("string"), "message": s_("string"),
+            "direction": s_("string", enum=["below_low", "above_high"])}})}}
+    cr = root + "/cds-rules"
+    paths[cr] = {
+        "get": {"tags": tag, "operationId": "listCdsRules", "x-opes-product": prod, "description": "Clinic-authored decision-support rules (empty until the clinic writes one). Admin, clinician or saas_admin.",
+                "parameters": [q("kind", enum=kinds), q("status", enum=["draft", "active", "retired"])] + cl, "responses": {**jok("200", "Page", ref("CdsRulePage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createCdsRule", "x-opes-product": prod, "description": "CLINICAL-RISK. Admin only. Created as draft; the platform defines no rule or threshold. Idempotent.", "parameters": [idp],
+                 "requestBody": jbody("CdsRuleRequest"), "responses": {**jok("201", "Created", ref("CdsRule")), **bad, **forb, **conf, **err}}}
+    paths[cr + "/{id}"] = {
+        "get": {"tags": tag, "operationId": "getCdsRule", "x-opes-product": prod, "description": "Admin, clinician or saas_admin.", "parameters": [pid], "responses": {**jok("200", "OK", ref("CdsRule")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateCdsRule", "x-opes-product": prod, "description": "Admin only. Keeps the earlier version; the rule returns to draft.", "parameters": [pid, ifm],
+                "requestBody": jbody("CdsRuleUpdateRequest"), "responses": {**jok("200", "Updated", ref("CdsRule")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    for act, op, d in (("activation", "activateCdsRule", "draft -> active. A critical_value rule with an UNSET analyte or both bounds UNSET is refused (422)."), ("retirement", "retireCdsRule", "Retires the rule.")):
+        paths[cr + "/{id}/" + act] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + d, "parameters": [pid, ifm], "responses": {**jok("200", "OK", ref("CdsRule")), **forb, **nf, **conf, **pre, **unp, **err}}}
+    paths[cr + "/evaluations"] = {"post": {"tags": tag, "operationId": "evaluateCdsCriticalValue", "x-opes-product": prod,
+        "description": "Admin or clinician. Compares a value with the clinic's OWN active critical-value bounds (strictly below low or above high). Writes nothing. configured=false means no rule exists: it never implies the value is safe.",
+        "requestBody": jbody("CdsEvaluationRequest"), "responses": {**jok("200", "Evaluation", ref("CdsEvaluation")), **bad, **forb, **err}}}
+
+
 def typed_research(paths, schemas):
     """Typed data-licensing agreements, scrubbing log and de-identification pipeline configuration (Pass 4A, D46-D48). Flag api.research_ctms (default OFF). FINANCE/LEGAL-RISK. Whole XAF. export-jobs stays generic (D49)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3490,6 +3630,7 @@ def build():
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     typed_w1_rx(paths, schemas)
+    typed_g1_ordering(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)
     for _m in MODULES_C:
         tags.append({"name": _m[0]})

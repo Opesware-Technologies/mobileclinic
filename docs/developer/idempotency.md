@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (164)
+## Operations that require the header (169)
 
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
@@ -95,17 +95,22 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/mortuary/records`
 - `POST /api/v1/occupational-health/catalogue-entries`
 - `POST /api/v1/occupational-health/records`
+- `POST /api/v1/orders-medication/cds-rules`
 - `POST /api/v1/orders-medication/dispensations`
 - `POST /api/v1/orders-medication/medication-orders`
+- `POST /api/v1/orders-medication/medication-reconciliations`
+- `POST /api/v1/orders-medication/order-sets`
 - `POST /api/v1/orders-medication/prescription-orders`
 - `POST /api/v1/orders-medication/prescription-orders/{id}/dispensings`
 - `POST /api/v1/orders-medication/prescription-orders/{id}/returns`
+- `POST /api/v1/orders-medication/refill-requests`
 - `POST /api/v1/orders-medication/stock-counts`
 - `POST /api/v1/orders-medication/stock-dispenses`
 - `POST /api/v1/orders-medication/stock-lots`
 - `POST /api/v1/orders-medication/stock-lots/{id}/decrements`
 - `POST /api/v1/orders-medication/stock-lots/{id}/status-transitions`
 - `POST /api/v1/orders-medication/stock-shortfalls/{id}/resolutions`
+- `POST /api/v1/orders-medication/verbal-orders`
 - `POST /api/v1/outpatient-clinical/clinician-inbox-tasks`
 - `POST /api/v1/outpatient-clinical/emergency/form-records`
 - `POST /api/v1/outpatient-clinical/emergency/visits`

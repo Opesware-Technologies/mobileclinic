@@ -1,13 +1,33 @@
 # Platform
 
-Product slug: `platform`. 97 operations.
+Product slug: `platform`. 127 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/orders-medication/cds-rules` | listCdsRules |
+| POST | `/api/v1/orders-medication/cds-rules` | createCdsRule |
+| POST | `/api/v1/orders-medication/cds-rules/evaluations` | evaluateCdsCriticalValue |
+| GET | `/api/v1/orders-medication/cds-rules/{id}` | getCdsRule |
+| PUT | `/api/v1/orders-medication/cds-rules/{id}` | updateCdsRule |
+| POST | `/api/v1/orders-medication/cds-rules/{id}/activation` | activateCdsRule |
+| POST | `/api/v1/orders-medication/cds-rules/{id}/retirement` | retireCdsRule |
 | POST | `/api/v1/orders-medication/dosing/paediatric-doses` | calculatePaediatricDose |
 | GET | `/api/v1/orders-medication/dosing/regimen-map` | listRegimenMap |
 | PUT | `/api/v1/orders-medication/dosing/regimen-map/{drugId}` | setRegimenMapEntry |
 | POST | `/api/v1/orders-medication/dosing/suggestions` | suggestDosing |
+| GET | `/api/v1/orders-medication/medication-reconciliations` | listMedicationReconciliations |
+| POST | `/api/v1/orders-medication/medication-reconciliations` | createMedicationReconciliation |
+| GET | `/api/v1/orders-medication/medication-reconciliations/{id}` | getMedicationReconciliation |
+| PUT | `/api/v1/orders-medication/medication-reconciliations/{id}` | updateMedicationReconciliation |
+| POST | `/api/v1/orders-medication/medication-reconciliations/{id}/completion` | completeMedicationReconciliation |
+| GET | `/api/v1/orders-medication/order-sets` | listOrderSets |
+| POST | `/api/v1/orders-medication/order-sets` | createOrderSet |
+| GET | `/api/v1/orders-medication/order-sets/{id}` | getOrderSet |
+| PUT | `/api/v1/orders-medication/order-sets/{id}` | updateOrderSet |
+| POST | `/api/v1/orders-medication/order-sets/{id}/activation` | activateOrderSet |
+| POST | `/api/v1/orders-medication/order-sets/{id}/retirement` | retireOrderSet |
+| GET | `/api/v1/orders-medication/ordering-settings` | listOrderingSettings |
+| PUT | `/api/v1/orders-medication/ordering-settings/{key}` | putOrderingSetting |
 | GET | `/api/v1/orders-medication/prescription-orders` | listPrescriptionOrders |
 | POST | `/api/v1/orders-medication/prescription-orders` | createPrescriptionOrder |
 | GET | `/api/v1/orders-medication/prescription-orders/{id}` | getPrescriptionOrder |
@@ -18,6 +38,16 @@ Product slug: `platform`. 97 operations.
 | POST | `/api/v1/orders-medication/prescription-orders/{id}/rejection` | rejectPrescriptionOrder |
 | POST | `/api/v1/orders-medication/prescription-orders/{id}/returns` | returnPrescriptionDispensing |
 | POST | `/api/v1/orders-medication/prescription-orders/{id}/verification` | verifyPrescriptionOrder |
+| GET | `/api/v1/orders-medication/refill-requests` | listRefillRequests |
+| POST | `/api/v1/orders-medication/refill-requests` | createRefillRequest |
+| GET | `/api/v1/orders-medication/refill-requests/{id}` | getRefillRequest |
+| POST | `/api/v1/orders-medication/refill-requests/{id}/approval` | approveRefillRequest |
+| POST | `/api/v1/orders-medication/refill-requests/{id}/denial` | denyRefillRequest |
+| GET | `/api/v1/orders-medication/verbal-orders` | listVerbalOrders |
+| POST | `/api/v1/orders-medication/verbal-orders` | recordVerbalOrder |
+| GET | `/api/v1/orders-medication/verbal-orders/{id}` | getVerbalOrder |
+| POST | `/api/v1/orders-medication/verbal-orders/{id}/cosignature` | cosignVerbalOrder |
+| POST | `/api/v1/orders-medication/verbal-orders/{id}/rejection` | rejectVerbalOrder |
 | GET | `/api/v1/platform/api-clients` | listApiClients |
 | POST | `/api/v1/platform/api-clients` | createApiClient |
 | GET | `/api/v1/platform/api-clients/{id}/keys` | listApiKeys |
@@ -101,6 +131,172 @@ Product slug: `platform`. 97 operations.
 | GET | `/api/v1/platform/webhooks/subscriptions/{id}` | getWebhookSubscription |
 | PUT | `/api/v1/platform/webhooks/subscriptions/{id}` | updateWebhookSubscription |
 | POST | `/api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | rotateWebhookSecret |
+
+### `GET /api/v1/orders-medication/cds-rules`
+
+Operation: `listCdsRules`  
+Tag: orders_medication
+
+Clinic-authored decision-support rules (empty until the clinic writes one). Admin, clinician or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (drug_drug, drug_allergy, drug_condition, critical_value, preventive_reminder) |
+| `status` | query | no | string (draft, active, retired) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CdsRulePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/cds-rules`
+
+Operation: `createCdsRule`  
+Tag: orders_medication
+
+CLINICAL-RISK. Admin only. Created as draft; the platform defines no rule or threshold. Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CdsRuleRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `kind` | string (drug_drug, drug_allergy, drug_condition, critical_value, preventive_reminder) | yes |
+| `message` | string or null | no |
+| `name` | string | yes |
+| `params` | object | no |
+| `severity` | string (info, warning, critical) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CdsRule |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/cds-rules/evaluations`
+
+Operation: `evaluateCdsCriticalValue`  
+Tag: orders_medication
+
+Admin or clinician. Compares a value with the clinic's OWN active critical-value bounds (strictly below low or above high). Writes nothing. configured=false means no rule exists: it never implies the value is safe.
+
+Request body: `CdsEvaluationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `analyte` | string | yes |
+| `facilityId` | string | yes |
+| `value` | number | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Evaluation | CdsEvaluation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/cds-rules/{id}`
+
+Operation: `getCdsRule`  
+Tag: orders_medication
+
+Admin, clinician or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CdsRule |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/cds-rules/{id}`
+
+Operation: `updateCdsRule`  
+Tag: orders_medication
+
+Admin only. Keeps the earlier version; the rule returns to draft.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `CdsRuleUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `message` | string or null | no |
+| `name` | string | yes |
+| `params` | object | no |
+| `severity` | string (info, warning, critical) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CdsRule |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/cds-rules/{id}/activation`
+
+Operation: `activateCdsRule`  
+Tag: orders_medication
+
+Admin only. draft -> active. A critical_value rule with an UNSET analyte or both bounds UNSET is refused (422).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CdsRule |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/cds-rules/{id}/retirement`
+
+Operation: `retireCdsRule`  
+Tag: orders_medication
+
+Admin only. Retires the rule.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CdsRule |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/orders-medication/dosing/paediatric-doses`
 
@@ -194,6 +390,303 @@ Request body: `DosingSuggestionRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/medication-reconciliations`
+
+Operation: `listMedicationReconciliations`  
+Tag: orders_medication
+
+Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `state` | query | no | string (draft, completed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | MedicationReconciliationPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/medication-reconciliations`
+
+Operation: `createMedicationReconciliation`  
+Tag: orders_medication
+
+Clinician only. The clinician decides every line; the platform suggests nothing. Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MedicationReconciliationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `context` | string (outpatient, admission, transfer, discharge) | yes |
+| `encounterId` | string or null | no |
+| `facilityId` | string | yes |
+| `lines` | array of ReconciliationLineInput | no |
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | MedicationReconciliation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/medication-reconciliations/{id}`
+
+Operation: `getMedicationReconciliation`  
+Tag: orders_medication
+
+Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MedicationReconciliation |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/medication-reconciliations/{id}`
+
+Operation: `updateMedicationReconciliation`  
+Tag: orders_medication
+
+Clinician only, draft only; replaces the lines.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `MedicationReconciliationLines`
+
+| Field | Type | Required |
+|---|---|---|
+| `lines` | array of ReconciliationLineInput | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | MedicationReconciliation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/medication-reconciliations/{id}/completion`
+
+Operation: `completeMedicationReconciliation`  
+Tag: orders_medication
+
+Clinician only. Needs at least one line and no unreviewed line.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Completed | MedicationReconciliation |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/order-sets`
+
+Operation: `listOrderSets`  
+Tag: orders_medication
+
+Clinic-authored order sets (empty until the clinic writes one). Admin, clinician or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, active, retired) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OrderSetPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/order-sets`
+
+Operation: `createOrderSet`  
+Tag: orders_medication
+
+Admin only. Created as draft. The platform ships no order-set content. Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OrderSetRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `description` | string or null | no |
+| `facilityId` | string | yes |
+| `items` | array of OrderSetItem | no |
+| `name` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OrderSet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/order-sets/{id}`
+
+Operation: `getOrderSet`  
+Tag: orders_medication
+
+Admin, clinician or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OrderSet |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/order-sets/{id}`
+
+Operation: `updateOrderSet`  
+Tag: orders_medication
+
+Admin only. Keeps the earlier content as a revision; the set returns to draft.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OrderSetRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `description` | string or null | no |
+| `facilityId` | string | yes |
+| `items` | array of OrderSetItem | no |
+| `name` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | OrderSet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/order-sets/{id}/activation`
+
+Operation: `activateOrderSet`  
+Tag: orders_medication
+
+Admin only. draft -> active; an empty set is refused (422).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OrderSet |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/order-sets/{id}/retirement`
+
+Operation: `retireOrderSet`  
+Tag: orders_medication
+
+Admin only. Retires the set.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OrderSet |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/ordering-settings`
+
+Operation: `listOrderingSettings`  
+Tag: orders_medication
+
+Only the settings the clinic has set; a setting with no row is UNSET.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Settings | OrderingSettingList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/ordering-settings/{key}`
+
+Operation: `putOrderingSetting`  
+Tag: orders_medication
+
+Admin only. If-Match is the current version, 0 while UNSET. Versioned and audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `key` | path | yes | string (verbal_order_cosign_hours, refill_request_expiry_days) |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OrderingSettingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `value` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Set | OrderingSetting |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/orders-medication/prescription-orders`
@@ -444,6 +937,243 @@ Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescr
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Verified | PrescriptionOrder |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/refill-requests`
+
+Operation: `listRefillRequests`  
+Tag: orders_medication
+
+The refill / renewal worklist. Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `state` | query | no | string (requested, approved, denied) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RefillRequestPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/refill-requests`
+
+Operation: `createRefillRequest`  
+Tag: orders_medication
+
+Admin or clinician. Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RefillRequestBody`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `kind` | string (refill, renewal) | yes |
+| `medicationName` | string | yes |
+| `note` | string or null | no |
+| `patientId` | string | yes |
+| `prescriptionOrderId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Requested | RefillRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/refill-requests/{id}`
+
+Operation: `getRefillRequest`  
+Tag: orders_medication
+
+Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RefillRequest |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/refill-requests/{id}/approval`
+
+Operation: `approveRefillRequest`  
+Tag: orders_medication
+
+Clinician only. Creates no prescription and moves no stock.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved | RefillRequest |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/refill-requests/{id}/denial`
+
+Operation: `denyRefillRequest`  
+Tag: orders_medication
+
+Clinician only, with a reason.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OrderingReasonRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Denied | RefillRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/verbal-orders`
+
+Operation: `listVerbalOrders`  
+Tag: orders_medication
+
+Admin, clinician or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `state` | query | no | string (recorded, cosigned, rejected) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | VerbalOrderPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/verbal-orders`
+
+Operation: `recordVerbalOrder`  
+Tag: orders_medication
+
+CLINICAL-RISK. Clinician only. Needs readBack = true and a prescriber other than the recorder. Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `VerbalOrderRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `channel` | string (verbal, telephone) | yes |
+| `encounterId` | string or null | no |
+| `facilityId` | string | yes |
+| `orderText` | string | yes |
+| `patientId` | string | yes |
+| `prescriberId` | string | yes |
+| `readBack` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | VerbalOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/verbal-orders/{id}`
+
+Operation: `getVerbalOrder`  
+Tag: orders_medication
+
+Admin, clinician or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VerbalOrder |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/verbal-orders/{id}/cosignature`
+
+Operation: `cosignVerbalOrder`  
+Tag: orders_medication
+
+Clinician only, and only the prescriber named on the order (never the recorder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Co-signed | VerbalOrder |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/verbal-orders/{id}/rejection`
+
+Operation: `rejectVerbalOrder`  
+Tag: orders_medication
+
+Clinician only, only the named prescriber, with a reason.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OrderingReasonRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | VerbalOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |

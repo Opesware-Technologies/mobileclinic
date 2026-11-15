@@ -3345,5 +3345,123 @@
  ],
  "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
+ ],
+ "GET /api/v1/orders-medication/order-sets": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/order-sets": [
+  "admin"
+ ],
+ "GET /api/v1/orders-medication/order-sets/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/orders-medication/order-sets/{id}": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/order-sets/{id}/activation": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/order-sets/{id}/retirement": [
+  "admin"
+ ],
+ "GET /api/v1/orders-medication/verbal-orders": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/verbal-orders": [
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/verbal-orders/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/verbal-orders/{id}/cosignature": [
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/verbal-orders/{id}/rejection": [
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/ordering-settings": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/orders-medication/ordering-settings/{key}": [
+  "admin"
+ ],
+ "GET /api/v1/orders-medication/medication-reconciliations": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/medication-reconciliations": [
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/medication-reconciliations/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "PUT /api/v1/orders-medication/medication-reconciliations/{id}": [
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/medication-reconciliations/{id}/completion": [
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/refill-requests": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/refill-requests": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/refill-requests/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/refill-requests/{id}/approval": [
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/refill-requests/{id}/denial": [
+  "clinician"
+ ],
+ "GET /api/v1/orders-medication/cds-rules": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/orders-medication/cds-rules": [
+  "admin"
+ ],
+ "GET /api/v1/orders-medication/cds-rules/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/orders-medication/cds-rules/{id}": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/cds-rules/{id}/activation": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/cds-rules/{id}/retirement": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/cds-rules/evaluations": [
+  "admin",
+  "clinician"
  ]
 }
