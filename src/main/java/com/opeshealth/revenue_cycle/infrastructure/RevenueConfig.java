@@ -71,6 +71,17 @@ public class RevenueConfig {
         return new com.opeshealth.revenue_cycle.application.ChargePostingService(tx, repo, tariffs, catalogue, dir, events, clock, invoiceStart).withAudit(auditRecorder);
     }
 
+    @Bean com.opeshealth.revenue_cycle.application.PricingRepository pricingRepository(JdbcTemplate jdbc) { return new JdbcPricingRepository(jdbc); }
+
+    /** Easy pricing configuration (D801-D809): readiness, CSV price import/export, starter template, settings. */
+    @Bean
+    com.opeshealth.revenue_cycle.application.PricingService pricingService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.CatalogueRepository catalogue, com.opeshealth.revenue_cycle.application.TariffRepository tariffs,
+            com.opeshealth.revenue_cycle.application.PricingRepository pricing, RevenueEvents events, Clock clock, org.springframework.beans.factory.ObjectProvider<com.opeshealth.inpatient_acute.application.InpatientService> inpatient) {
+        var svc = new com.opeshealth.revenue_cycle.application.PricingService(tx, catalogue, tariffs, pricing, events, clock).withAudit(auditRecorder);
+        var ip = inpatient.getIfAvailable();
+        return ip == null ? svc : svc.withWards(new InpatientWardCategories(ip));
+    }
+
     @Bean com.opeshealth.revenue_cycle.application.TariffRepository tariffRepository(JdbcTemplate jdbc) { return new JdbcTariffRepository(jdbc); }
 
     @Bean

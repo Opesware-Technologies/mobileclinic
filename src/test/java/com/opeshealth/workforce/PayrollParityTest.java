@@ -33,7 +33,7 @@ class PayrollParityTest {
             n++;
             JsonNode in = v.get("in");
             JsonNode o = v.get("out");
-            var r = CameroonPayroll.calculate(in.get("baseSalaryXaf").asDouble(), in.get("onCallAllowanceXaf").asDouble(), in.get("clinicalRiskAllowanceXaf").asDouble(), in.get("transportHousingAllowanceXaf").asDouble());
+            var r = CameroonPayroll.calculate(com.opeshealth.workforce.PayrollFixtures.ported(), in.get("baseSalaryXaf").asDouble(), in.get("onCallAllowanceXaf").asDouble(), in.get("clinicalRiskAllowanceXaf").asDouble(), in.get("transportHousingAllowanceXaf").asDouble());
             boolean ok = same(r.grossSalaryXaf(), o.get("grossSalaryXaf")) && same(r.cnpsPvidEmployeeXaf(), o.get("cnpsPvidEmployeeXaf")) && same(r.irppTaxXaf(), o.get("irppTaxXaf"))
                     && same(r.cacSurtaxXaf(), o.get("cacSurtaxXaf")) && same(r.creditFoncierEmployeeXaf(), o.get("creditFoncierEmployeeXaf")) && same(r.ravTaxXaf(), o.get("ravTaxXaf"))
                     && same(r.tdlTaxXaf(), o.get("tdlTaxXaf")) && same(r.totalEmployeeDeductionsXaf(), o.get("totalEmployeeDeductionsXaf"))
@@ -54,13 +54,13 @@ class PayrollParityTest {
 
     @Test
     void aFewHandCheckedExamples() {
-        var r = CameroonPayroll.calculate(200000, 0, 0, 0);
+        var r = CameroonPayroll.calculate(com.opeshealth.workforce.PayrollFixtures.ported(), 200000, 0, 0, 0);
         assertThat(r.grossSalaryXaf()).isEqualTo(200000);
         assertThat(r.cnpsPvidEmployeeXaf()).isEqualTo(8400);            // 4.2% of 200,000
         assertThat(r.ravTaxXaf()).isEqualTo(1950);                      // gross >= 100,000 and < 300,000
         assertThat(r.tdlTaxXaf()).isEqualTo(750);
         assertThat(r.totalEmployerCnpsXaf()).isEqualTo(14000 + 8400 + 3500);
-        var rich = CameroonPayroll.calculate(2000000, 0, 0, 0);
+        var rich = CameroonPayroll.calculate(com.opeshealth.workforce.PayrollFixtures.ported(), 2000000, 0, 0, 0);
         assertThat(rich.cnpsPvidEmployeeXaf()).isEqualTo(31500);        // capped at the 750,000 ceiling
         assertThat(rich.cnpsWorkInjuryEmployerXaf()).isEqualTo(35000);  // uncapped 1.75%
     }

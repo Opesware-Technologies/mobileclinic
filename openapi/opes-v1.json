@@ -4910,7 +4910,9 @@
                 "laboratory",
                 "pharmacy",
                 "inpatient_bed",
-                "procedure"
+                "procedure",
+                "imaging",
+                "package"
               ]
             }
           },
@@ -9193,7 +9195,8 @@
                 "lab_test",
                 "imaging",
                 "service",
-                "bed"
+                "bed",
+                "package"
               ]
             }
           },
@@ -15437,6 +15440,315 @@
           }
         },
         "summary": "previewCpInvoice"
+      }
+    },
+    "/api/v1/revenue-cycle/pricing/readiness": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getPricingReadiness",
+        "x-opes-product": "billing-payments",
+        "description": "Every catalogued item, ward category and posted invoice line that has no price, with counts per category and a ready flag. Read: admin, clinician, saas_admin.",
+        "responses": {
+          "200": {
+            "description": "Readiness",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingReadiness"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPricingReadiness"
+      }
+    },
+    "/api/v1/revenue-cycle/pricing/export": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "exportPriceList",
+        "x-opes-product": "billing-payments",
+        "description": "The clinic's whole price list as CSV in the import format (header kind,code,name,tariffCode,category,standardPriceXaf,subsidizedPriceXaf,cnpsCoPayPercentage,isTaxExempt,ledgerAccountCode,ledgerAccountName). Unpriced items have blank price columns. Audited (EXPORT_DATA).",
+        "responses": {
+          "200": {
+            "description": "CSV",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "exportPriceList"
+      }
+    },
+    "/api/v1/revenue-cycle/pricing/import": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "importPriceList",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. Upserts tariffs from CSV (standardPriceXaf required; tariffCode or code; optional kind, name, category, subsidizedPriceXaf, cnpsCoPayPercentage, isTaxExempt, ledgerAccountCode, ledgerAccountName). kind+code also links the catalogue item to the tariff. Whole XAF only. dryRun=true counts and lists per-row reasons; apply is all or nothing and idempotent; every change is audited and a price change writes the tariff journal entry.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingCsvRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "importPriceList"
+      }
+    },
+    "/api/v1/revenue-cycle/pricing/starter-template": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "importStarterTemplate",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. CSV of item NAMES only (header kind,name[,code]) into the catalogue with NO price; the clinic then fills the prices. A price column is refused. Idempotent.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingCsvRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StarterImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "importStarterTemplate"
+      }
+    },
+    "/api/v1/revenue-cycle/pricing/settings": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getPricingSettings",
+        "x-opes-product": "billing-payments",
+        "description": "The clinic's currency display and default tax rate (all null until configured).",
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingSettings"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPricingSettings"
+      },
+      "put": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "setPricingSettings",
+        "x-opes-product": "billing-payments",
+        "description": "Admin only. Full replace; audited.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setPricingSettings"
+      }
+    },
+    "/api/v1/platform/control-plane/statutory-parameters": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpStatutoryParameters",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Versioned statutory parameter sets (law as data), newest first.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpStatutorySet"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpStatutoryParameters"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "addCpStatutoryParameterSet",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Adds a NEW set (insert-only; a correction is a later effective date). Role checked before the body. Audited (CONFIG_UPDATED).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpStatutorySetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpStatutorySet"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addCpStatutoryParameterSet"
       }
     },
     "/api/v1/platform/user-memberships": {
@@ -41400,7 +41712,9 @@
               "laboratory",
               "pharmacy",
               "inpatient_bed",
-              "procedure"
+              "procedure",
+              "imaging",
+              "package"
             ]
           },
           "minsanteTariffCode": {
@@ -41524,7 +41838,9 @@
               "laboratory",
               "pharmacy",
               "inpatient_bed",
-              "procedure"
+              "procedure",
+              "imaging",
+              "package"
             ]
           },
           "minsanteTariffCode": {
@@ -45506,7 +45822,8 @@
               "lab_test",
               "imaging",
               "service",
-              "bed"
+              "bed",
+              "package"
             ]
           },
           "code": {
@@ -45578,7 +45895,8 @@
               "lab_test",
               "imaging",
               "service",
-              "bed"
+              "bed",
+              "package"
             ]
           },
           "code": {
@@ -45645,7 +45963,8 @@
               "lab_test",
               "imaging",
               "service",
-              "bed"
+              "bed",
+              "package"
             ]
           },
           "code": {
@@ -51912,6 +52231,451 @@
           },
           "note": {
             "type": "string"
+          }
+        }
+      },
+      "PricingCsvRequest": {
+        "type": "object",
+        "required": [
+          "csv"
+        ],
+        "properties": {
+          "csv": {
+            "type": "string",
+            "description": "The CSV file content (header row required; at most 2000 rows)"
+          },
+          "dryRun": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "true = validate and count only, nothing is written (no row, no audit entry). Default false."
+          }
+        }
+      },
+      "PricingReject": {
+        "type": "object",
+        "required": [
+          "row",
+          "reason"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "description": "1-based data row of the file"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "PriceImportResult": {
+        "type": "object",
+        "required": [
+          "dryRun",
+          "created",
+          "updated",
+          "unchanged",
+          "linked",
+          "rejected",
+          "rejects",
+          "rejectsTruncated"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "integer",
+            "description": "New tariffs"
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Existing tariffs whose price or fields changed"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "linked": {
+            "type": "integer",
+            "description": "Catalogue items newly linked to their tariff"
+          },
+          "rejected": {
+            "type": "integer",
+            "description": "Dry run only (a real import fails whole on the first bad row)"
+          },
+          "rejects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PricingReject"
+            }
+          },
+          "rejectsTruncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StarterImportResult": {
+        "type": "object",
+        "required": [
+          "dryRun",
+          "created",
+          "unchanged",
+          "rejected",
+          "rejects",
+          "rejectsTruncated",
+          "itemsNeedingPrice"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "created": {
+            "type": "integer",
+            "description": "New catalogue items, created with NO price"
+          },
+          "unchanged": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "rejects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PricingReject"
+            }
+          },
+          "rejectsTruncated": {
+            "type": "boolean"
+          },
+          "itemsNeedingPrice": {
+            "type": "integer",
+            "description": "Items created by this call; they stay unpriced until the clinic prices them"
+          }
+        }
+      },
+      "PricingCategoryCount": {
+        "type": "object",
+        "required": [
+          "category",
+          "catalogued",
+          "priced",
+          "unpriced",
+          "zeroPriced"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "medication",
+              "lab_test",
+              "imaging",
+              "service",
+              "bed",
+              "package"
+            ]
+          },
+          "catalogued": {
+            "type": "integer"
+          },
+          "priced": {
+            "type": "integer"
+          },
+          "unpriced": {
+            "type": "integer",
+            "description": "No tariff linked, or the linked tariff does not exist"
+          },
+          "zeroPriced": {
+            "type": "integer",
+            "description": "Linked tariff has price 0: confirm it is really free"
+          }
+        }
+      },
+      "PricingGap": {
+        "type": "object",
+        "required": [
+          "category",
+          "code",
+          "name",
+          "reason"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "medication",
+              "lab_test",
+              "imaging",
+              "service",
+              "bed",
+              "package"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "NO_TARIFF_LINKED",
+              "TARIFF_NOT_FOUND",
+              "ZERO_PRICE"
+            ]
+          }
+        }
+      },
+      "PricingReadiness": {
+        "type": "object",
+        "required": [
+          "ready",
+          "catalogued",
+          "unpricedItems",
+          "zeroPricedItems",
+          "unpricedInvoiceLines",
+          "wardsWithoutBedPrice",
+          "categories",
+          "gaps",
+          "gapsTruncated",
+          "currencyConfigured",
+          "taxConfigured"
+        ],
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "description": "true when something is catalogued and no item, ward category or posted invoice line is unpriced"
+          },
+          "catalogued": {
+            "type": "integer"
+          },
+          "unpricedItems": {
+            "type": "integer"
+          },
+          "zeroPricedItems": {
+            "type": "integer"
+          },
+          "unpricedInvoiceLines": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Charge lines posted with no tariff and not yet priced by the cashier"
+          },
+          "wardsWithoutBedPrice": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Ward category (e.g. icu) with no priced bed tariff"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PricingCategoryCount"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PricingGap"
+            }
+          },
+          "gapsTruncated": {
+            "type": "boolean",
+            "description": "true when more than 500 gaps exist (only the first 500 are listed)"
+          },
+          "currencyConfigured": {
+            "type": "boolean"
+          },
+          "taxConfigured": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PricingSettings": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "currencyCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currencySymbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currencyDecimals": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 4
+          },
+          "taxLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "defaultTaxRateBp": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Basis points (100 = 1 %). Stored and shown; not applied to invoices automatically."
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PricingSettingsRequest": {
+        "type": "object",
+        "description": "Full replace: an absent field clears it. Nothing is defaulted.",
+        "properties": {
+          "currencyCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z]{3,8}$"
+          },
+          "currencySymbol": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 8
+          },
+          "currencyDecimals": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 4
+          },
+          "taxLabel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40
+          },
+          "defaultTaxRateBp": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      },
+      "CpStatutorySet": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "effectiveFrom",
+          "status",
+          "params",
+          "sourceNote"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string",
+            "description": "e.g. cm_payroll"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unconfirmed",
+              "confirmed"
+            ]
+          },
+          "params": {
+            "type": "string",
+            "description": "The JSON document of the set, as text"
+          },
+          "sourceNote": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpStatutorySetRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "effectiveFrom",
+          "params",
+          "sourceNote"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,39}$"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "params": {
+            "type": "object",
+            "description": "The parameter document. For cm_payroll the keys are listed in docs/PRICING.md; a payroll set that does not parse completely is refused."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unconfirmed",
+              "confirmed"
+            ],
+            "default": "unconfirmed",
+            "description": "confirmed only after a payroll expert confirmed the values"
+          },
+          "sourceNote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "The legal source"
           }
         }
       },

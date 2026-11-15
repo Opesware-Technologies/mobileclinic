@@ -20,6 +20,8 @@ public interface TariffRepository {
     /** The tariff whose tariff code equals {@code ref}, else whose name equals it (case-insensitive); empty when the clinic configured none. */
     Optional<TariffPrice> findTariffByCodeOrName(String tenantId, String ref);
     Optional<TariffPrice> findTariff(String tenantId, String id, boolean forUpdate);
+    /** Strictly by tariff code (case-insensitive), never by name; used by the bulk price import. */
+    Optional<TariffPrice> findTariffByCode(String tenantId, String tariffCode, boolean forUpdate);
     /** Optimistic save: false when the stored version is not {@code before.version()}. */
     boolean saveTariff(String tenantId, TariffPrice before, TariffPrice after);
     Page<TariffPrice> tariffs(String tenantId, Category category, String cursor, int limit);

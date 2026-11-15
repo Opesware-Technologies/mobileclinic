@@ -30,8 +30,8 @@ public class WorkforceConfig {
 
     @Bean
     com.opeshealth.workforce.application.WorkforceMigrationService workforceMigrationService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events,
-            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock) {
-        return new com.opeshealth.workforce.application.WorkforceMigrationService(tx, repo, events, runs, clock);
+            com.opeshealth.platform.application.migration.MigrationRuns runs, Clock clock, com.opeshealth.workforce.application.PayrollParameters payrollParameters) {
+        return new com.opeshealth.workforce.application.WorkforceMigrationService(tx, repo, events, runs, clock).withPayrollParameters(payrollParameters);
     }
 
     /** Pass 6E: staff shifts (end > start, no overlap); POST /api/v1/workforce/migrations/staff-shifts. */
@@ -41,8 +41,10 @@ public class WorkforceConfig {
         return new com.opeshealth.workforce.application.ShiftMigrationService(tx, repo, events, runs, clock);
     }
 
+    @Bean com.opeshealth.workforce.application.PayrollParameters payrollParameters(JdbcTemplate jdbc) { return new JdbcPayrollParameters(jdbc); }
+
     @Bean
-    StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new StaffService(tx, repo, events, idem, clock).withAudit(auditRecorder); }
+    StaffService staffService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock, com.opeshealth.workforce.application.PayrollParameters payrollParameters) { return new StaffService(tx, repo, events, idem, clock).withAudit(auditRecorder).withPayrollParameters(payrollParameters); }
 
     @Bean
     ShiftService shiftService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new ShiftService(tx, repo, events, idem, clock).withAudit(auditRecorder); }

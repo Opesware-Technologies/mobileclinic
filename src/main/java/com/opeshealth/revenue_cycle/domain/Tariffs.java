@@ -16,7 +16,7 @@ public final class Tariffs {
 
     private static void req(String v, String what) { if (v == null || v.isBlank()) throw new TariffValidationException(what + " is required"); }
 
-    public enum Category { CONSULTATION, LABORATORY, PHARMACY, INPATIENT_BED, PROCEDURE;
+    public enum Category { CONSULTATION, LABORATORY, PHARMACY, INPATIENT_BED, PROCEDURE, IMAGING, PACKAGE;
         public String db() { return name().toLowerCase(); }
         public static Category fromDb(String s) { return valueOf(s.toUpperCase()); }
     }

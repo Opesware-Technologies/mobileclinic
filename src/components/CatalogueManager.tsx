@@ -23,7 +23,7 @@ import { problemText } from './DeskQueue';
 export const canManageCatalogue = (role: AppRole) => role === 'admin';
 export const MAX_IMPORT_ROWS = 2000;
 
-const KIND_LABEL: Record<CatalogueKind, string> = { medication: 'Medications', lab_test: 'Lab tests', imaging: 'Imaging', service: 'Services', bed: 'Beds' };
+const KIND_LABEL: Record<CatalogueKind, string> = { medication: 'Medications', lab_test: 'Lab tests', imaging: 'Imaging', service: 'Services', bed: 'Beds', package: 'Packages' };
 type TabId = CatalogueKind | 'tariffs' | 'import';
 
 // ---- pure import helpers (exported for tests) ---------------------------------------------------------------------

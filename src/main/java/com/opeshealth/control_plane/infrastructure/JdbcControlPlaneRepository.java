@@ -150,6 +150,23 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
         jdbc.queryForObject("select platform.cp_set_pricing(?, ?, ?, ?, ?)", Integer.class, s.minMonthlyFeeXaf(), s.maxMonthlyFeeXaf(), s.quarterlyDiscountPct(), s.annualDiscountPct(), s.trialMonths());
     }
 
+    // ---- statutory parameter sets (V34600) ----------------------------------------------------------------------------------------
+    @Override
+    public List<StatutorySet> statutorySets(String code) {
+        return jdbc.query("select set_id, code, effective_from, status, params, source_note, created_at, created_by from platform.cp_list_statutory_sets(?)",
+                (rs, i) -> new StatutorySet(rs.getLong(1), rs.getString(2), rs.getDate(3).toString(), rs.getString(4), rs.getString(5), rs.getString(6), instant(rs, "created_at"), rs.getString(8)), code);
+    }
+
+    @Override
+    public long addStatutorySet(String code, java.time.LocalDate effectiveFrom, String paramsJson, String status, String sourceNote) {
+        try {
+            Long id = jdbc.queryForObject("select platform.cp_add_statutory_set(?, ?, ?, ?, ?)", Long.class, code, java.sql.Date.valueOf(effectiveFrom), paramsJson, status, sourceNote);
+            return id == null ? 0 : id;
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            throw new DuplicateException("a parameter set with this code and effective date already exists");
+        }
+    }
+
     @Override
     public List<PlanDetail> planDetails() {
         return jdbc.query("select plan_id, display_name, monthly_fee_xaf, max_beds, max_active_staff_users, max_facilities, api_modules from platform.cp_list_plan_details()",

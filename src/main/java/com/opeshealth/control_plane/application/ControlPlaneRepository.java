@@ -29,6 +29,14 @@ public interface ControlPlaneRepository {
 
     record TrialRow(String status, Instant startedAt, Instant endsAt) {}
 
+    /** A versioned statutory parameter set (D800), e.g. code cm_payroll; {@code params} is the JSON document. */
+    record StatutorySet(long id, String code, String effectiveFrom, String status, String params, String sourceNote, Instant createdAt, String createdBy) {}
+
+    List<StatutorySet> statutorySets(String code);
+
+    /** Inserts a new set; @throws DuplicateException when the code already has a set with this effective date. */
+    long addStatutorySet(String code, java.time.LocalDate effectiveFrom, String paramsJson, String status, String sourceNote);
+
     void bindActor(String actorId);
 
     PricingRow pricing();

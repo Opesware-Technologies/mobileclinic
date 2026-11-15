@@ -82,6 +82,21 @@ public class InpatientService {
         return tx.execute(ctx, () -> repo.wards(ctx.tenantId(), ctx.allowedFacilityIds(), cursor, bounded(limit)));
     }
 
+    /** The distinct ward categories (lower-case, e.g. icu) of the wards the caller may see; used by the pricing-readiness check of revenue_cycle (a ward category needs a priced bed tariff). No domain type leaves this package. */
+    public java.util.List<String> wardCategories(TenantContext ctx) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> {
+            java.util.Set<String> out = new java.util.TreeSet<>();
+            String cursor = null;
+            do {
+                var page = repo.wards(ctx.tenantId(), ctx.allowedFacilityIds(), cursor, 200);
+                page.items().forEach(w -> out.add(w.category().db()));
+                cursor = page.nextCursor();
+            } while (cursor != null);
+            return new java.util.ArrayList<>(out);
+        });
+    }
+
     public Page<Bed> beds(TenantContext ctx, String wardId, BedStatus status, String cursor, int limit) {
         requireRole(ctx, READ_ROLES);
         return tx.execute(ctx, () -> repo.beds(ctx.tenantId(), wardId, status, ctx.allowedFacilityIds(), cursor, bounded(limit)));

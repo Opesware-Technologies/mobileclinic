@@ -215,6 +215,40 @@ public class ControlPlaneService {
         });
     }
 
+    // ---- statutory parameter sets (D800) -------------------------------------------------------------------------------------------
+    public record StatutoryInput(String code, String effectiveFrom, String paramsJson, String status, String sourceNote) {}
+
+    public List<ControlPlaneRepository.StatutorySet> statutorySets(TenantContext ctx, String code) {
+        return run(ctx, () -> repo.statutorySets(code == null || code.isBlank() ? null : code.trim()));
+    }
+
+    /**
+     * Adds a NEW versioned set (insert-only: a correction is a later effective date). The role is checked first; then the document is validated (a payroll set must parse completely).
+     * Audited as CONFIG_UPDATED in the same transaction. Law, not a price: the platform admin records what the law says and marks it confirmed only after an expert confirmed it.
+     */
+    public ControlPlaneRepository.StatutorySet addStatutorySet(TenantContext ctx, StatutoryInput in) {
+        return run(ctx, () -> {
+            if (in == null) throw new ControlPlaneException(Kind.INVALID, "request body is required");
+            String code = in.code() == null ? "" : in.code().trim();
+            if (!code.matches("^[a-z][a-z0-9_]{1,39}$")) throw new ControlPlaneException(Kind.INVALID, "code must be lower-case letters, digits and underscores");
+            java.time.LocalDate from;
+            try { from = java.time.LocalDate.parse(in.effectiveFrom()); } catch (RuntimeException e) { throw new ControlPlaneException(Kind.INVALID, "effectiveFrom must be yyyy-MM-dd"); }
+            String status = in.status() == null ? "unconfirmed" : in.status();
+            if (!status.equals("unconfirmed") && !status.equals("confirmed")) throw new ControlPlaneException(Kind.INVALID, "status must be unconfirmed or confirmed");
+            if (in.sourceNote() == null || in.sourceNote().isBlank() || in.sourceNote().length() > 500) throw new ControlPlaneException(Kind.INVALID, "sourceNote (the legal source, 1-500 characters) is required");
+            if (in.paramsJson() == null || in.paramsJson().isBlank()) throw new ControlPlaneException(Kind.INVALID, "params is required");
+            if (code.equals("cm_payroll")) {
+                try { com.opeshealth.workforce.application.PayrollParameterJson.parse(0, in.paramsJson()); }
+                catch (IllegalArgumentException e) { throw new ControlPlaneException(Kind.INVALID, "invalid cm_payroll parameters: " + e.getMessage()); }
+            } else if (!in.paramsJson().trim().startsWith("{")) throw new ControlPlaneException(Kind.INVALID, "params must be a JSON object");
+            long id;
+            try { id = repo.addStatutorySet(code, from, in.paramsJson(), status, in.sourceNote().trim()); }
+            catch (ControlPlaneRepository.DuplicateException e) { throw new ControlPlaneException(Kind.CONFLICT, e.getMessage()); }
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Statutory parameter set " + code + " effective " + from + " added (" + status + ", set " + id + ")");
+            return repo.statutorySets(code).stream().filter(x -> x.id() == id).findFirst().orElseThrow();
+        });
+    }
+
     public List<PlanDetail> planDetails(TenantContext ctx) { return run(ctx, repo::planDetails); }
 
     /** Replaces one plan's entitlements (null limit = unlimited; empty modules = none). Takes effect on the next create (limits) and the next provisioning (modules). */
