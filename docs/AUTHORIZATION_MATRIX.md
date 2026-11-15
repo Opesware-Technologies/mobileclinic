@@ -391,11 +391,14 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/orders-medication/prescriptions` | (none) | api.orders_medication | admin, clinician | never |  |
 | `GET /api/v1/orders-medication/prescriptions/{id}` | (none) | api.orders_medication | saas_admin, admin, clinician | never |  |
 | `PUT /api/v1/orders-medication/prescriptions/{id}` | (none) | api.orders_medication | admin, clinician | never |  |
+| `POST /api/v1/orders-medication/stock-dispenses` | e-prescribing-pharmacy | api.orders_medication | pharmacist | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/stock-lots` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
 | `POST /api/v1/orders-medication/stock-lots` | e-prescribing-pharmacy | api.orders_medication | admin, clinician | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/stock-lots/{id}` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
 | `POST /api/v1/orders-medication/stock-lots/{id}/decrements` | e-prescribing-pharmacy | api.orders_medication | admin, clinician | scope e-prescribing-pharmacy:write |  |
+| `GET /api/v1/orders-medication/stock-lots/{id}/fefo-recommendation` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician, pharmacist | scope e-prescribing-pharmacy:read |  |
 | `GET /api/v1/orders-medication/stock-lots/{id}/movements` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
+| `POST /api/v1/orders-medication/stock-lots/{id}/status-transitions` | e-prescribing-pharmacy | api.orders_medication | pharmacist | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/stock-shortfalls` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
 | `POST /api/v1/orders-medication/stock-shortfalls/{id}/resolve` | e-prescribing-pharmacy | api.orders_medication | admin, clinician | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/stock-summaries/{id}` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
@@ -784,16 +787,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 279 of 766
-- research_officer: 17 of 766
-- admin: 684 of 766
-- clinician: 525 of 766
-- patient: 6 of 766
-- fhir_partner: 4 of 766
-- platform_admin: 35 of 766
-- triage_nurse: 9 of 766
-- pharmacist: 8 of 766
-- cashier: 14 of 766
-- lab_technician: 12 of 766
-- radiographer: 11 of 766
-- hr_payroll: 16 of 766
+- saas_admin: 280 of 769
+- research_officer: 17 of 769
+- admin: 685 of 769
+- clinician: 526 of 769
+- patient: 6 of 769
+- fhir_partner: 4 of 769
+- platform_admin: 35 of 769
+- triage_nurse: 9 of 769
+- pharmacist: 11 of 769
+- cashier: 14 of 769
+- lab_technician: 12 of 769
+- radiographer: 11 of 769
+- hr_payroll: 16 of 769

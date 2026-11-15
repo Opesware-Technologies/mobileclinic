@@ -1,15 +1,18 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 9 operations.
+Product slug: `e-prescribing-pharmacy`. 12 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | POST | `/api/v1/orders-medication/migrations` | runStockMigration |
+| POST | `/api/v1/orders-medication/stock-dispenses` | dispenseStockFefo |
 | GET | `/api/v1/orders-medication/stock-lots` | listStockLots |
 | POST | `/api/v1/orders-medication/stock-lots` | receiveStock |
 | GET | `/api/v1/orders-medication/stock-lots/{id}` | getStockLot |
 | POST | `/api/v1/orders-medication/stock-lots/{id}/decrements` | decrementStockLot |
+| GET | `/api/v1/orders-medication/stock-lots/{id}/fefo-recommendation` | getStockFefoRecommendation |
 | GET | `/api/v1/orders-medication/stock-lots/{id}/movements` | listStockMovements |
+| POST | `/api/v1/orders-medication/stock-lots/{id}/status-transitions` | changeStockLotStatus |
 | GET | `/api/v1/orders-medication/stock-shortfalls` | listStockShortfalls |
 | POST | `/api/v1/orders-medication/stock-shortfalls/{id}/resolve` | resolveStockShortfall |
 | GET | `/api/v1/orders-medication/stock-summaries/{id}` | getStockSummary |
@@ -35,12 +38,41 @@ Request body: `StockMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/orders-medication/stock-dispenses`
+
+Operation: `dispenseStockFefo`  
+Tag: orders_medication
+
+Pharmacist only. Dispenses from the earliest-expiring valid lot (spilling to the next). A chosen lot that is not the first-expiring one needs overrideReason (recorded on the ledger and audited); an expired, recalled or quarantined lot is refused with 409 whoever asks. Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `StockDispenseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `chosenLotId` | string or null | no |
+| `facilityId` | string | yes |
+| `medicationRef` | string | yes |
+| `overrideReason` | string or null | no |
+| `quantity` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Dispensed | StockDispense |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/orders-medication/stock-lots`
 
 Operation: `listStockLots`  
 Tag: orders_medication
 
-Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).
+Pharmacy lot list. sort=fefo orders by earliest expiry first (a lot without an expiry date last). Dispensing enforces FEFO.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -74,7 +106,7 @@ Request body: `StockReceiveRequest`
 |---|---|---|
 | `batchNumber` | string | yes |
 | `category` | string (antibiotic, analgesic, antimalarial, antidiabetic, antihypertensive, respiratory, supplies) | yes |
-| `expiryDate` | string (date) | yes |
+| `expiryDate` | string or null (date) | no |
 | `facilityId` | string | yes |
 | `form` | string (tablet, syrup, injection, cream, solution, kit) | yes |
 | `genericName` | string or null | no |
@@ -111,7 +143,7 @@ Tag: orders_medication
 Operation: `decrementStockLot`  
 Tag: orders_medication
 
-Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.
+Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key. 409 for an expired, recalled or quarantined lot; 403 when the lot is not the first-expiring valid lot of its item (use POST stock-dispenses with a pharmacist authorisation).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -132,6 +164,24 @@ Request body: `StockDecrementRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/orders-medication/stock-lots/{id}/fefo-recommendation`
+
+Operation: `getStockFefoRecommendation`  
+Tag: orders_medication
+
+The first-expiring valid lot with stock for the item that this lot belongs to. Expired, recalled and quarantined lots are never recommended.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Recommendation | StockFefoRecommendation |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/orders-medication/stock-lots/{id}/movements`
 
 Operation: `listStockMovements`  
@@ -148,6 +198,36 @@ Append-only ledger, newest first.
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Page | StockMovementPage |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/stock-lots/{id}/status-transitions`
+
+Operation: `changeStockLotStatus`  
+Tag: orders_medication
+
+Pharmacist only. Moves a lot between available, quarantined, recalled and expired with a mandatory reason; audited and written to an append-only event table. Recalled and expired are final.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `StockLotStatusChangeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `expectedVersion` | integer (int64) | yes |
+| `expiryDate` | string or null (date) | no |
+| `reason` | string | yes |
+| `status` | string (available, quarantined, recalled, expired) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Lot after the change | StockLot |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/orders-medication/stock-shortfalls`

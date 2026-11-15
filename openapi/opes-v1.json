@@ -2168,7 +2168,7 @@
         ],
         "operationId": "listStockLots",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).",
+        "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (a lot without an expiry date last). Dispensing enforces FEFO.",
         "parameters": [
           {
             "name": "q",
@@ -2335,7 +2335,7 @@
         ],
         "operationId": "decrementStockLot",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.",
+        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key. 409 for an expired, recalled or quarantined lot; 403 when the lot is not the first-expiring valid lot of its item (use POST stock-dispenses with a pharmacist authorisation).",
         "parameters": [
           {
             "name": "id",
@@ -37997,6 +37997,159 @@
         "summary": "transitionEmergencyVisit"
       }
     },
+    "/api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getStockFefoRecommendation",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "The first-expiring valid lot with stock for the item that this lot belongs to. Expired, recalled and quarantined lots are never recommended.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recommendation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockFefoRecommendation"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStockFefoRecommendation"
+      }
+    },
+    "/api/v1/orders-medication/stock-lots/{id}/status-transitions": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "changeStockLotStatus",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Moves a lot between available, quarantined, recalled and expired with a mandatory reason; audited and written to an append-only event table. Recalled and expired are final.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockLotStatusChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lot after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "changeStockLotStatus"
+      }
+    },
+    "/api/v1/orders-medication/stock-dispenses": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "dispenseStockFefo",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Dispenses from the earliest-expiring valid lot (spilling to the next). A chosen lot that is not the first-expiring one needs overrideReason (recorded on the ledger and audited); an expired, recalled or quarantined lot is refused with 409 whoever asks. Idempotent on the key.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockDispenseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dispensed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockDispense"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dispenseStockFefo"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -40199,8 +40352,7 @@
           "form",
           "quantity",
           "minThreshold",
-          "batchNumber",
-          "expiryDate"
+          "batchNumber"
         ],
         "properties": {
           "facilityId": {
@@ -40258,9 +40410,12 @@
             "minLength": 1
           },
           "expiryDate": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date",
-            "description": "An existing batch must keep its expiry; a different expiry needs a new batch number"
+            "description": "An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8)."
           }
         }
       },
@@ -40272,11 +40427,12 @@
           "category",
           "form",
           "batchNumber",
-          "expiryDate",
           "stockQuantity",
           "lowStock",
           "expired",
-          "version"
+          "version",
+          "status",
+          "usable"
         ],
         "properties": {
           "id": {
@@ -40327,13 +40483,30 @@
             "type": "string"
           },
           "expiryDate": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "stockQuantity": {
             "type": "integer",
             "minimum": 0,
             "description": "Projection of the ledger; never negative"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "quarantined",
+              "recalled",
+              "expired"
+            ],
+            "description": "Effective status today: an available lot past its expiry date reads expired"
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "True only for an available, unexpired lot; every other lot is a hard dispensing block with no override"
           },
           "lowStock": {
             "type": "boolean",
@@ -40435,7 +40608,7 @@
           },
           "expiredLot": {
             "type": "boolean",
-            "description": "Dispensed from a lot past its expiry (flagged, never blocked)"
+            "description": "Legacy flag; a lot past its expiry can no longer be dispensed (W2)"
           },
           "actor": {
             "type": "string"
@@ -40443,6 +40616,25 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "fefoRecommendedLot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The first-expiring valid lot at the time, when a pharmacist chose a different one"
+          },
+          "fefoOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fefoAuthorisedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -68535,6 +68727,145 @@
               "null"
             ],
             "maxLength": 4000
+          }
+        }
+      },
+      "StockLotStatusChangeRequest": {
+        "type": "object",
+        "required": [
+          "status",
+          "reason",
+          "expectedVersion"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "quarantined",
+              "recalled",
+              "expired"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The lot version read; a stale value is refused with 409"
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Required to release a lot that was received without an expiry date; an existing expiry cannot be rewritten"
+          }
+        }
+      },
+      "StockDispenseRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "medicationRef",
+          "quantity"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "medicationRef": {
+            "type": "string",
+            "description": "Any lot id of the medication; the item is identified by name at the facility"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "chosenLotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Omit for automatic FEFO. A lot other than the first-expiring valid lot needs overrideReason"
+          },
+          "overrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "StockDispense": {
+        "type": "object",
+        "required": [
+          "requested",
+          "deducted",
+          "missing",
+          "replay"
+        ],
+        "properties": {
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requested": {
+            "type": "integer"
+          },
+          "deducted": {
+            "type": "integer"
+          },
+          "missing": {
+            "type": "integer",
+            "description": "Recorded as an open shortfall"
+          },
+          "replay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StockFefoRecommendation": {
+        "type": "object",
+        "required": [
+          "lotId",
+          "usableLots"
+        ],
+        "properties": {
+          "lotId": {
+            "type": "string"
+          },
+          "recommended": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StockLot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usableLots": {
+            "type": "integer"
           }
         }
       },

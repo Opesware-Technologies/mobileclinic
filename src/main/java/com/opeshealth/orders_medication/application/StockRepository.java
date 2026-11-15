@@ -18,7 +18,22 @@ public interface StockRepository {
     Optional<StockLot> findLotByNameAndBatch(String tenantId, String facilityId, String name, String batch, boolean forUpdate);
     void insertLot(String tenantId, StockLot lot);
     /** Appends a ledger entry and moves the projection in the same statement sequence; returns the new balance. */
-    int applyMovement(String tenantId, StockLot lot, StockMovement.Kind kind, int quantity, String reference, String reason, boolean expiredLot, String actor, Instant at);
+    default int applyMovement(String tenantId, StockLot lot, StockMovement.Kind kind, int quantity, String reference, String reason, boolean expiredLot, String actor, Instant at) {
+        return applyMovement(tenantId, lot, kind, quantity, reference, reason, expiredLot, actor, at, null);
+    }
+
+    /** As above, carrying the pharmacist's FEFO authorisation when a non-first-expiring lot was chosen. Refuses (StockLot.StockValidationException) a movement that would take the balance below zero. */
+    int applyMovement(String tenantId, StockLot lot, StockMovement.Kind kind, int quantity, String reference, String reason, boolean expiredLot, String actor, Instant at, FefoAuthorisation fefo);
+
+    /** The pharmacist authorisation recorded on a dispense that is not the first-expiring valid lot of the item. */
+    record FefoAuthorisation(String recommendedLotId, String reason, String authorisedBy) {}
+
+    /** Every lot of one item (same facility, case-insensitive name), earliest expiry first, lots without an expiry date last. */
+    List<StockLot> itemLots(String tenantId, String facilityId, String name, boolean forUpdate);
+
+    /** Optimistic status change; false when the lot's version is no longer {@code expectedVersion}. Bumps the version. {@code expiry} replaces the expiry date only when non-null. */
+    boolean updateStatus(String tenantId, String lotId, long expectedVersion, StockLot.Status status, java.time.LocalDate expiry);
+    void insertStatusEvent(String tenantId, String facilityId, String lotId, StockLot.Status from, StockLot.Status to, String reason, java.time.LocalDate expiry, String actor, Instant at);
 
     /** True when a dispense movement for this lot and reference already exists (the replay guard of {@code StockService.dispense}). */
     boolean dispensed(String tenantId, String lotId, String reference);

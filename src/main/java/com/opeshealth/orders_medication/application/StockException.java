@@ -1,7 +1,10 @@
 package com.opeshealth.orders_medication.application;
 
 public class StockException extends RuntimeException {
-    public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, IDEMPOTENCY_CONFLICT }
+    public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, IDEMPOTENCY_CONFLICT,
+        /** The lot is expired, recalled, quarantined (or has no expiry date): a hard block, no override exists. */ LOT_BLOCKED,
+        /** The chosen lot is not the first-expiring valid lot and no pharmacist authorisation with a reason was given. */ FEFO_OVERRIDE_REQUIRED,
+        /** Optimistic concurrency: the record changed since it was read. */ VERSION_CONFLICT }
 
     private final Kind kind;
 

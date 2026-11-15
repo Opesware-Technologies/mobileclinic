@@ -558,7 +558,7 @@ export interface paths {
         };
         /**
          * listStockLots
-         * @description Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).
+         * @description Pharmacy lot list. sort=fefo orders by earliest expiry first (a lot without an expiry date last). Dispensing enforces FEFO.
          */
         get: operations["listStockLots"];
         put?: never;
@@ -601,7 +601,7 @@ export interface paths {
         put?: never;
         /**
          * decrementStockLot
-         * @description Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.
+         * @description Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key. 409 for an expired, recalled or quarantined lot; 403 when the lot is not the first-expiring valid lot of its item (use POST stock-dispenses with a pharmacist authorisation).
          */
         post: operations["decrementStockLot"];
         delete?: never;
@@ -10900,6 +10900,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getStockFefoRecommendation
+         * @description The first-expiring valid lot with stock for the item that this lot belongs to. Expired, recalled and quarantined lots are never recommended.
+         */
+        get: operations["getStockFefoRecommendation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-lots/{id}/status-transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * changeStockLotStatus
+         * @description Pharmacist only. Moves a lot between available, quarantined, recalled and expired with a mandatory reason; audited and written to an append-only event table. Recalled and expired are final.
+         */
+        post: operations["changeStockLotStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/stock-dispenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * dispenseStockFefo
+         * @description Pharmacist only. Dispenses from the earliest-expiring valid lot (spilling to the next). A chosen lot that is not the first-expiring one needs overrideReason (recorded on the ledger and audited); an expired, recalled or quarantined lot is refused with 409 whoever asks. Idempotent on the key.
+         */
+        post: operations["dispenseStockFefo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -11481,9 +11541,9 @@ export interface components {
             batchNumber: string;
             /**
              * Format: date
-             * @description An existing batch must keep its expiry; a different expiry needs a new batch number
+             * @description An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8).
              */
-            expiryDate: string;
+            expiryDate?: string | null;
         };
         StockLot: {
             id: string;
@@ -11498,9 +11558,16 @@ export interface components {
             minThreshold?: number;
             batchNumber: string;
             /** Format: date */
-            expiryDate: string;
+            expiryDate?: string | null;
             /** @description Projection of the ledger; never negative */
             stockQuantity: number;
+            /**
+             * @description Effective status today: an available lot past its expiry date reads expired
+             * @enum {string}
+             */
+            status: "available" | "quarantined" | "recalled" | "expired";
+            /** @description True only for an available, unexpired lot; every other lot is a hard dispensing block with no override */
+            usable: boolean;
             /** @description stockQuantity <= minThreshold */
             lowStock: boolean;
             expired: boolean;
@@ -11528,11 +11595,15 @@ export interface components {
             balanceAfter: number;
             reference?: string | null;
             reason?: string | null;
-            /** @description Dispensed from a lot past its expiry (flagged, never blocked) */
+            /** @description Legacy flag; a lot past its expiry can no longer be dispensed (W2) */
             expiredLot?: boolean;
             actor: string;
             /** Format: date-time */
             occurredAt: string;
+            /** @description The first-expiring valid lot at the time, when a pharmacist chose a different one */
+            fefoRecommendedLot?: string | null;
+            fefoOverrideReason?: string | null;
+            fefoAuthorisedBy?: string | null;
         };
         StockMovementPage: {
             items: components["schemas"]["StockMovement"][];
@@ -19316,6 +19387,45 @@ export interface components {
                 [key: string]: unknown;
             };
             notes?: string | null;
+        };
+        StockLotStatusChangeRequest: {
+            /** @enum {string} */
+            status: "available" | "quarantined" | "recalled" | "expired";
+            reason: string;
+            /**
+             * Format: int64
+             * @description The lot version read; a stale value is refused with 409
+             */
+            expectedVersion: number;
+            /**
+             * Format: date
+             * @description Required to release a lot that was received without an expiry date; an existing expiry cannot be rewritten
+             */
+            expiryDate?: string | null;
+        };
+        StockDispenseRequest: {
+            facilityId: string;
+            /** @description Any lot id of the medication; the item is identified by name at the facility */
+            medicationRef: string;
+            quantity: number;
+            /** @description Omit for automatic FEFO. A lot other than the first-expiring valid lot needs overrideReason */
+            chosenLotId?: string | null;
+            overrideReason?: string | null;
+        };
+        StockDispense: {
+            lotId?: string | null;
+            name?: string | null;
+            unit?: string | null;
+            requested: number;
+            deducted: number;
+            /** @description Recorded as an open shortfall */
+            missing: number;
+            replay: boolean;
+        };
+        StockFefoRecommendation: {
+            lotId: string;
+            recommended?: components["schemas"]["StockLot"] | null;
+            usableLots: number;
         };
         SyncChange: {
             opId: string;
@@ -40530,6 +40640,94 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStockFefoRecommendation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recommendation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockFefoRecommendation"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeStockLotStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLotStatusChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Lot after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLot"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dispenseStockFefo: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockDispenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Dispensed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockDispense"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
