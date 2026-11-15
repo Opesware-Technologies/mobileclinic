@@ -627,7 +627,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/research-ctms/licensing-agreements/{facilityId}/ledger` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/signature` | de-identified-research-data | api.research_ctms | admin | scope de-identified-research-data:write |  |
 | `POST /api/v1/research-ctms/migrations` | de-identified-research-data | api.research_ctms | admin | scope de-identified-research-data:write |  |
-| `POST /api/v1/research-ctms/pharmacy-dispensations/ingest` | de-identified-research-data | api.research_ctms | ? | scope de-identified-research-data:write |  |
+| `POST /api/v1/research-ctms/pharmacy-dispensations/ingest` | de-identified-research-data | api.research_ctms | research_officer, admin | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/pipelines` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/pipelines` | de-identified-research-data | api.research_ctms | research_officer, admin | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/pipelines/{id}` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin | scope de-identified-research-data:read |  |
@@ -635,8 +635,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/research-ctms/pipelines/{id}/retirement` | de-identified-research-data | api.research_ctms | research_officer, admin | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/scrubbing-logs` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/scrubbing-logs` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write |  |
-| `GET /api/v1/research-ctms/scrubbing-logs/export` | de-identified-research-data | api.research_ctms | ? | scope de-identified-research-data:read |  |
-| `POST /api/v1/research-ctms/study-salts/{protocolId}/rotation` | de-identified-research-data | api.research_ctms | ? | scope de-identified-research-data:write |  |
+| `GET /api/v1/research-ctms/scrubbing-logs/export` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
+| `POST /api/v1/research-ctms/study-salts/{protocolId}/rotation` | de-identified-research-data | api.research_ctms | admin | scope de-identified-research-data:write |  |
 | `GET /api/v1/revenue-cycle/cashier-shifts` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/cashier-shifts` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/cashier-shifts/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
@@ -840,10 +840,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 287 of 822
-- research_officer: 17 of 822
-- admin: 715 of 822
-- clinician: 542 of 822
+- saas_admin: 288 of 822
+- research_officer: 19 of 822
+- admin: 718 of 822
+- clinician: 543 of 822
 - patient: 6 of 822
 - fhir_partner: 4 of 822
 - platform_admin: 46 of 822
