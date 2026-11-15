@@ -162,7 +162,7 @@ public class MoneyControls {
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new RevenueException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                return reconciliation(ctx, paymentId).orElseThrow();
+                { var rep = reconciliation(ctx, paymentId).orElseThrow(); requireFacilityOfPayment(ctx, paymentId); return rep; }
             }
             Payment p = repo.findPayment(ctx.tenantId(), paymentId).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "payment not found"));
             if (!ctx.canAccessFacility(p.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
@@ -174,6 +174,11 @@ public class MoneyControls {
             idempotency.remember(ctx.tenantId(), key, hash, paymentId);
             return reconciliation(ctx, paymentId).orElseThrow();
         });
+    }
+
+    private void requireFacilityOfPayment(TenantContext ctx, String paymentId) {
+        Payment p = repo.findPayment(ctx.tenantId(), paymentId).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "payment not found"));
+        if (!ctx.canAccessFacility(p.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
     }
 
     private Optional<Reconciliation> reconciliation(TenantContext ctx, String paymentId) {
@@ -204,7 +209,7 @@ public class MoneyControls {
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new RevenueException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                return find(ctx, prior.get().resultId()).orElseThrow();
+                { var rep = find(ctx, prior.get().resultId()).orElseThrow(); if (!ctx.canAccessFacility(rep.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed"); return rep; }
             }
             Payment p = repo.findPayment(ctx.tenantId(), paymentId).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "payment not found"));
             if (!ctx.canAccessFacility(p.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
@@ -228,21 +233,21 @@ public class MoneyControls {
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new RevenueException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                return find(ctx, id).orElseThrow();
+                { var rep = find(ctx, id).orElseThrow(); if (!ctx.canAccessFacility(rep.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed"); return rep; }
             }
             Refund r = find(ctx, id).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "refund not found"));
             if (!ctx.canAccessFacility(r.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             if (!"requested".equals(r.status())) throw new RevenueException(Kind.VERSION_CONFLICT, "the refund was already decided");
             if (r.requestedBy().equals(ctx.actorId())) throw new RevenueException(Kind.FORBIDDEN, "dual control: the person who requested a refund cannot decide it");
+            int n = jdbc.update("update revenue_cycle.refund set status = ?, decided_by = ?, decided_at = ?, decision_reason = ? where tenant_id = ? and id = ? and status = 'requested'",
+                    approve ? "approved" : "rejected", ctx.actorId(), ts(now()), why, ctx.tenantId(), id);
+            if (n != 1) throw new RevenueException(Kind.VERSION_CONFLICT, "the refund was already decided");
             if (approve) {
                 Invoice before = repo.findInvoice(ctx.tenantId(), r.invoiceId(), true).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "invoice not found"));
                 Invoice after;
                 try { after = before.withRefund(r.amount()); } catch (BillingValidationException e) { throw new RevenueException(Kind.INVALID, e.getMessage()); }
                 if (!repo.saveInvoice(ctx.tenantId(), before, after)) throw new RevenueException(Kind.VERSION_CONFLICT, "invoice changed concurrently");
             }
-            int n = jdbc.update("update revenue_cycle.refund set status = ?, decided_by = ?, decided_at = ?, decision_reason = ? where tenant_id = ? and id = ? and status = 'requested'",
-                    approve ? "approved" : "rejected", ctx.actorId(), ts(now()), why, ctx.tenantId(), id);
-            if (n != 1) throw new RevenueException(Kind.VERSION_CONFLICT, "the refund was already decided");
             audit.record(ctx, r.facilityId(), "RECORD_PAYMENT", id, "Refund of " + r.amount() + " XAF " + (approve ? "APPROVED" : "REJECTED") + "; reason: " + cut(why, 200));
             idempotency.remember(ctx.tenantId(), key, hash, id);
             return find(ctx, id).orElseThrow();

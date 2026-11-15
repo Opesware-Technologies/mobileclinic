@@ -41,7 +41,8 @@ class MoneyRulesE2eTest extends E2eBase {
         var admin2 = loginAs(T, "admin", "adm-2");
         var cashier = loginAs(T, "cashier", "cash-1");
         String pid = json(post("/api/v1/patient-access/patients", admin, "{\"facilityId\":\"fac_a\",\"fullName\":\"Test Person\",\"age\":30,\"gender\":\"female\",\"phone\":\"+237600000505\",\"village\":\"V\",\"preferredLanguage\":\"fr\"}", "mr-p1").andExpect(status().isCreated())).get("id").asString();
-        post("/api/v1/revenue-cycle/tariff-prices", admin, "{\"category\":\"consultation\",\"minsanteTariffCode\":\"MR-1\",\"name\":\"Synthetic visit\",\"standardPriceXaf\":1000,\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic\",\"isTaxExempt\":false}", "mr-t1").andExpect(status().isCreated());
+        post("/api/v1/revenue-cycle/tariff-prices", admin, "{\"category\":\"consultation\",\"minsanteTariffCode\":\"MR-1\",\"name\":\"Synthetic visit\",\"standardPriceXaf\":1000,\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic\",\"isTaxExempt\":false}", "mr-t1").andExpect(status().isAccepted());
+        approveTariffDrafts(T, loginAs(T, "admin", "u-checker-" + T));
 
         // ---- the switch: role first, reason and key required, replay safe -----------------------------------------------------------------------
         send("PUT", BASE + "/money-rules", cashier, "{\"enforce\":true,\"reason\":\"x\"}", "mr-s0").andExpect(status().isForbidden());
