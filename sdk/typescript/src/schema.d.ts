@@ -5570,6 +5570,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/control-plane/tenants/{id}/subscription-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpTenantSubscriptionPayments
+         * @description platform_admin only; role checked before the body. One clinic's subscription payment records, newest first (D1450).
+         */
+        get: operations["listCpTenantSubscriptionPayments"];
+        put?: never;
+        /**
+         * recordCpSubscriptionPayment
+         * @description platform_admin only; role checked before the body. Records what a clinic paid (insert-only; the amount is payer data, never a price). Same Idempotency-Key returns the original; the same key with a different body is 409. Audited.
+         */
+        post: operations["recordCpSubscriptionPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/subscription-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCpSubscriptionPayments
+         * @description platform_admin only; role checked before the body. Every clinic's subscription payment records, newest first, bounded (D1450).
+         */
+        get: operations["listCpSubscriptionPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/user-memberships": {
         parameters: {
             query?: never;
@@ -16815,6 +16859,31 @@ export interface components {
             totalDueXaf: number;
             unpriced: string[];
             complete: boolean;
+        };
+        CpSubscriptionPayment: {
+            /** Format: int64 */
+            id: number;
+            tenantId: string;
+            hospitalName: string;
+            planName: string;
+            /**
+             * Format: int64
+             * @description Payer-entered amount in minor-unit-free currency units; data, not a price
+             */
+            amount: number;
+            currency: string;
+            provider: string;
+            idempotencyKey: string;
+            /** Format: date-time */
+            recordedAt: string;
+            recordedBy: string;
+        };
+        CpSubscriptionPaymentRequest: {
+            planName: string;
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            provider: string;
         };
         UserMembership: {
             /** @description External identity (Firebase uid); belongs to exactly one tenant */
@@ -30882,6 +30951,91 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpTenantSubscriptionPayments: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSubscriptionPayment"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordCpSubscriptionPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpSubscriptionPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSubscriptionPayment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCpSubscriptionPayments: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSubscriptionPayment"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

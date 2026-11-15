@@ -18013,6 +18013,184 @@
         "summary": "proposeCpContractTerms"
       }
     },
+    "/api/v1/platform/control-plane/tenants/{id}/subscription-payments": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpTenantSubscriptionPayments",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. One clinic's subscription payment records, newest first (D1450).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpSubscriptionPayment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpTenantSubscriptionPayments"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "recordCpSubscriptionPayment",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Records what a clinic paid (insert-only; the amount is payer data, never a price). Same Idempotency-Key returns the original; the same key with a different body is 409. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpSubscriptionPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpSubscriptionPayment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordCpSubscriptionPayment"
+      }
+    },
+    "/api/v1/platform/control-plane/subscription-payments": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpSubscriptionPayments",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Every clinic's subscription payment records, newest first, bounded (D1450).",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpSubscriptionPayment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpSubscriptionPayments"
+      }
+    },
     "/api/v1/platform/user-memberships": {
       "get": {
         "tags": [
@@ -58901,6 +59079,86 @@
           },
           "complete": {
             "type": "boolean"
+          }
+        }
+      },
+      "CpSubscriptionPayment": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "hospitalName",
+          "planName",
+          "amount",
+          "currency",
+          "provider",
+          "idempotencyKey",
+          "recordedAt",
+          "recordedBy"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "hospitalName": {
+            "type": "string"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Payer-entered amount in minor-unit-free currency units; data, not a price"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recordedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpSubscriptionPaymentRequest": {
+        "type": "object",
+        "required": [
+          "planName",
+          "amount",
+          "currency",
+          "provider"
+        ],
+        "properties": {
+          "planName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 60
           }
         }
       },

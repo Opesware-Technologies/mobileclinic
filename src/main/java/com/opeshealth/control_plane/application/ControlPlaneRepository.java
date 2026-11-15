@@ -76,6 +76,14 @@ public interface ControlPlaneRepository {
     List<TrialCampaignRow> trialCampaigns();
     List<ContractTermsRow> contractTerms(String tenantId);
 
+    // ---- subscription payment records (D1450)
+    record SubscriptionPaymentRow(long id, String tenantId, String hospitalName, String planName, long amount, String currency, String provider, String idempotencyKey, Instant recordedAt, String recordedBy) {}
+    /** Insert-only; a retry with the same (tenant, key) returns the original id. @throws UnknownReferenceException unknown tenant */
+    record Recorded(long id, boolean created) {}
+    Recorded recordSubscriptionPayment(String tenantId, String hospitalName, String planName, long amount, String currency, String provider, String idempotencyKey);
+    /** Newest first; tenant null = all. */
+    List<SubscriptionPaymentRow> subscriptionPayments(String tenantId, Long id, int limit);
+
     List<TenantRow> tenants(String tenantId, String after, int limit);
 
     /** @throws DuplicateException tenant id, facility or MINSANTE code already exists */
