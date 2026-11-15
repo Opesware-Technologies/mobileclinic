@@ -35,7 +35,7 @@ class DosingParityTest {
             double w = v.get("weight").asDouble();
             double age = v.get("age").asDouble();
             Texts t = new Texts(v.at("/texts/freqTDS").asString(), v.at("/texts/contraindicatedChild").asString());
-            Suggestion s = DosingSuggestions.suggest(it.get("name").asString(), it.get("category").asString(), it.get("form").asString(), it.get("unit").asString(), w, age,
+            Suggestion s = DosingSuggestions.suggest(legacyRegimen(it.get("name").asString(), it.get("category").asString()), it.get("form").asString(), it.get("unit").asString(), w, age,
                     DosingSuggestions.isPediatricPatient(age, w), t);
             JsonNode o = v.get("out");
             String expectedWarning = o.has("warningNote") ? o.get("warningNote").asString() : null;
@@ -53,31 +53,53 @@ class DosingParityTest {
         assertThat(mismatches).as("dosing mismatches").isEmpty();
     }
 
+    /**
+     * TEST-ONLY reproduction of the old TypeScript selection (name substring / category), so the golden vectors still prove the number logic is unchanged.
+     * Production code no longer selects a regimen this way (W1, D1011): the regimen comes from the clinic's drug-identifier mapping.
+     */
+    static DosingSuggestions.Regimen legacyRegimen(String itemName, String itemCategory) {
+        String name = itemName.toLowerCase(), cat = itemCategory.toLowerCase();
+        if (name.contains("artemether") || name.contains("coartem") || cat.equals("antimalarial")) return DosingSuggestions.Regimen.ARTEMETHER_LUMEFANTRINE;
+        if (name.contains("paracetamol") || name.contains("acetaminophen") || cat.equals("analgesic")) return DosingSuggestions.Regimen.PARACETAMOL;
+        if (name.contains("amoxicillin") || cat.equals("antibiotic")) return DosingSuggestions.Regimen.AMOXICILLIN;
+        if (name.contains("rehydration") || name.contains("ors") || cat.equals("supplies")) return DosingSuggestions.Regimen.ORS;
+        if (name.contains("metformin") || cat.equals("antidiabetic")) return DosingSuggestions.Regimen.METFORMIN;
+        if (name.contains("amlodipine") || cat.equals("antihypertensive")) return DosingSuggestions.Regimen.AMLODIPINE;
+        if (name.contains("salbutamol") || cat.equals("respiratory")) return DosingSuggestions.Regimen.SALBUTAMOL;
+        return DosingSuggestions.Regimen.GENERIC;
+    }
+
     @Test
-    void defaultWeightAndPediatricRuleMatchTypeScript() {
+    void pediatricRuleMatchesTypeScript() {
         List<String> mismatches = new ArrayList<>();
-        for (JsonNode v : golden.get("weights")) {
-            Double initial = v.get("initialWeight").isNull() ? null : v.get("initialWeight").asDouble();
-            double actual = DosingSuggestions.defaultWeightKg(initial, v.get("age").asDouble(), v.get("gender").asString());
-            if (actual != v.get("out").asDouble() && mismatches.size() < 5) mismatches.add(v + " actual=" + actual);
-        }
         for (JsonNode v : golden.get("pediatric")) {
             if (DosingSuggestions.isPediatricPatient(v.get("age").asDouble(), v.get("weight").asDouble()) != v.get("out").asBoolean() && mismatches.size() < 5) mismatches.add(v.toString());
         }
-        assertThat(golden.get("weights").size()).isEqualTo(1092);
         assertThat(mismatches).isEmpty();
+    }
+
+    @Test
+    void noWeightIsInferredFromAgeOrSex() {
+        // D1009: the age/sex weight estimate (defaultWeightKg) no longer exists; the weight is always the measured one
+        assertThat(java.util.Arrays.stream(DosingSuggestions.class.getDeclaredMethods()).map(java.lang.reflect.Method::getName)).doesNotContain("defaultWeightKg");
     }
 
     @Test
     void documentedQuirksArePreservedNotFixed() {
         Texts en = new Texts("3 times a day (TDS)", "Not indicated for young pediatric patients without specialist order");
-        // the drug is picked by name substring or category, not by an identifier
-        assertThat(DosingSuggestions.suggest("Torsemide 10mg", "antihypertensive", "tablet", "strips", 70, 40, false, en).formulaReason()).startsWith("Adult Rehydration");
-        assertThat(DosingSuggestions.suggest("Ibuprofen 400mg", "analgesic", "tablet", "strips", 70, 40, false, en).formulaReason()).startsWith("Adult Standard: 500–1000mg");
+        var para = DosingSuggestions.Regimen.PARACETAMOL;
         // no maximum-dose or interaction logic: the paediatric dose text scales with weight without any cap
-        assertThat(DosingSuggestions.suggest("Paracetamol", "analgesic", "tablet", "strips", 39, 11, true, en).formulaReason()).contains("~527mg based on 39 kg");
+        assertThat(DosingSuggestions.suggest(para, "tablet", "strips", 39, 11, true, en).formulaReason()).contains("~527mg based on 39 kg");
         // weight printing follows JavaScript (no trailing .0)
-        assertThat(DosingSuggestions.suggest("Paracetamol", "analgesic", "tablet", "strips", 12.5, 3, true, en).formulaReason()).contains("based on 12.5 kg");
-        assertThat(DosingSuggestions.suggest("Amoxicillin", "antibiotic", "tablet", "strips", 12, 3, true, en).formulaReason()).contains("for 12 kg");
+        assertThat(DosingSuggestions.suggest(para, "tablet", "strips", 12.5, 3, true, en).formulaReason()).contains("based on 12.5 kg");
+        assertThat(DosingSuggestions.suggest(DosingSuggestions.Regimen.AMOXICILLIN, "tablet", "strips", 12, 3, true, en).formulaReason()).contains("for 12 kg");
+    }
+
+    @Test
+    void aDrugNameIsNeverMatchedBySubstring() {
+        // the old selector put "Torsemide" (contains "ors") on the ORS regimen; production code now has no name or category input at all
+        assertThat(legacyRegimen("Torsemide 10mg", "antihypertensive")).isEqualTo(DosingSuggestions.Regimen.ORS);   // the defect, reproduced only in this test helper
+        assertThat(java.util.Arrays.stream(DosingSuggestions.class.getDeclaredMethods()).filter(m -> m.getName().equals("suggest"))
+                .flatMap(m -> java.util.Arrays.stream(m.getParameterTypes())).filter(t -> t == String.class).count()).isEqualTo(2);   // form and unit only
     }
 }

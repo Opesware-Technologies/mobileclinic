@@ -106,6 +106,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             OWNER.update("insert into platform.tenants (tenant_id, display_name) values ('ten_x','Tenant X'),('ten_y','Tenant Y') on conflict do nothing");
             for (String t : List.of(X, Y)) for (String f : java.util.stream.Stream.concat(MODULE_FLAGS.stream(), java.util.stream.Stream.of("api.platform_admin")).toList())
                 OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values (?,?,true) on conflict (tenant_id, flag) do update set enabled = true", t, f);
+            for (String t : List.of(X, Y)) enableClinicalGates(t);   // W1: the owner tenant and the attacker tenant both have the clinical gates ON, so a gate is not what keeps X's data away
         } catch (Exception e) { throw new ExceptionInInitializerError(e); }
     }
 

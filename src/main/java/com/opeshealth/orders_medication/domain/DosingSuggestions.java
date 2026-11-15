@@ -6,9 +6,11 @@ import static com.opeshealth.orders_medication.domain.JsNumber.str;
  * Weight-based dosing suggestions (checklist 9/10/16; BR-008). EXACT port of {@code suggestRegimen} in src/lib/dosing.ts (extracted verbatim from
  * PrescriptionHelper.tsx), verified against 4,290 golden vectors generated from the TypeScript code in English and French (DosingParityTest).
  * CLINICAL-RISK: not clinically validated; every regimen, weight band, quantity and wording is exactly what the app has always shown.
+ * Runs only behind the per-tenant gate {@code dosing_suggestions}.
  *
- * <p>Quirks kept on purpose (docs/CLINICAL_REVIEW_TODO.md): the drug is chosen by free-text name SUBSTRING or by category, so "Torsemide" (contains
- * "ors") gets the ORS regimen and any "analgesic" gets the paracetamol regimen; there is no allergy, interaction, renal or maximum-dose check; fixed
+ * <p>W1 changes (D1009, D1011): the regimen is chosen by the clinic's mapping of a DRUG IDENTIFIER (never by a substring of the name or by category, which put
+ * "Torsemide" on the ORS regimen), and the weight is always the measured weight (the age/sex weight estimate was removed). Quirks kept on purpose
+ * (docs/CLINICAL_REVIEW_TODO.md): there is no allergy, interaction, renal or maximum-dose check; fixed
  * quantities are not derived from the dose; two regimens are contraindicated under 18 years (metformin, amlodipine).
  */
 public final class DosingSuggestions {
@@ -20,21 +22,14 @@ public final class DosingSuggestions {
     public record Suggestion(boolean suitable, String dosage, String frequency, int durationDays, int quantityDispensed, String instructions, String formulaReason, String warningNote,
                              boolean pediatricRegimen) {}
 
-    /** Default weight when none is recorded: 0-1y 8 kg, 1-5y (age*2)+8, 6-12y min(38, (age*3)+3), adults 70 (male) / 65 (otherwise). */
-    public static double defaultWeightKg(Double initialWeight, double patientAge, String patientGender) {
-        if (initialWeight != null && initialWeight > 0) return initialWeight;
-        if (patientAge <= 1) return 8;
-        if (patientAge <= 5) return patientAge * 2 + 8;
-        if (patientAge < 12) return Math.min(38, patientAge * 3 + 3);
-        return "male".equals(patientGender) ? 70 : 65;
-    }
-
     /** Paediatric regimen when the patient is under 12 OR weighs under 40 kg. */
     public static boolean isPediatricPatient(double patientAge, double currentWeight) { return patientAge < 12 || currentWeight < 40; }
 
-    public static Suggestion suggest(String itemName, String itemCategory, String itemForm, String itemUnit, double currentWeight, double patientAge, boolean isPediatric, Texts t) {
-        String name = itemName.toLowerCase();
-        String cat = itemCategory.toLowerCase();
+    /** The regimen family a drug identifier is mapped to by the clinic (orders_medication.drug_regimen_map). Selecting by name or category is NOT done (W1, D1011). */
+    public enum Regimen { ARTEMETHER_LUMEFANTRINE, PARACETAMOL, AMOXICILLIN, ORS, METFORMIN, AMLODIPINE, SALBUTAMOL, GENERIC }
+
+    /** The weight is the MEASURED weight of the patient; there is no default and no estimate from age or sex (W1, D1009). */
+    public static Suggestion suggest(Regimen regimen, String itemForm, String itemUnit, double currentWeight, double patientAge, boolean isPediatric, Texts t) {
         boolean suitable = true;
         String dosage = "500mg";
         String frequency = t.freqTDS();
@@ -46,7 +41,7 @@ public final class DosingSuggestions {
         boolean isPediatricRegimen = isPediatric;
 
         // 1. Artemether + Lumefantrine (Coartem)
-        if (name.contains("artemether") || name.contains("coartem") || cat.equals("antimalarial")) {
+        if (regimen == Regimen.ARTEMETHER_LUMEFANTRINE) {
             durationDays = 3;
             frequency = "2 times a day (BD)";
             if (currentWeight < 15) {
@@ -71,7 +66,7 @@ public final class DosingSuggestions {
         }
 
         // 2. Paracetamol 500mg
-        else if (name.contains("paracetamol") || name.contains("acetaminophen") || cat.equals("analgesic")) {
+        else if (regimen == Regimen.PARACETAMOL) {
             durationDays = 3;
             if (isPediatric) {
                 long doseMg = Math.round(currentWeight * 13.5);
@@ -98,7 +93,7 @@ public final class DosingSuggestions {
         }
 
         // 3. Amoxicillin 500mg
-        else if (name.contains("amoxicillin") || cat.equals("antibiotic")) {
+        else if (regimen == Regimen.AMOXICILLIN) {
             durationDays = 5;
             frequency = "3 times a day (TDS)";
             if (isPediatric) {
@@ -124,7 +119,7 @@ public final class DosingSuggestions {
         }
 
         // 4. Oral Rehydration Salts (ORS)
-        else if (name.contains("rehydration") || name.contains("ors") || cat.equals("supplies")) {
+        else if (regimen == Regimen.ORS) {
             durationDays = 3;
             frequency = "As needed for hydration";
             if (isPediatric) {
@@ -142,7 +137,7 @@ public final class DosingSuggestions {
         }
 
         // 5. Metformin 500mg
-        else if (name.contains("metformin") || cat.equals("antidiabetic")) {
+        else if (regimen == Regimen.METFORMIN) {
             if (patientAge < 18) {
                 suitable = false;
                 warningNote = t.contraindicatedChild();
@@ -162,7 +157,7 @@ public final class DosingSuggestions {
         }
 
         // 6. Amlodipine 5mg
-        else if (name.contains("amlodipine") || cat.equals("antihypertensive")) {
+        else if (regimen == Regimen.AMLODIPINE) {
             if (patientAge < 18) {
                 suitable = false;
                 warningNote = t.contraindicatedChild();
@@ -182,7 +177,7 @@ public final class DosingSuggestions {
         }
 
         // 7. Salbutamol Inhaler 100mcg
-        else if (name.contains("salbutamol") || cat.equals("respiratory")) {
+        else if (regimen == Regimen.SALBUTAMOL) {
             dosage = "1 - 2 puffs (100-200mcg)";
             frequency = "As needed for wheezing (PRN)";
             durationDays = 30;
@@ -198,7 +193,7 @@ public final class DosingSuggestions {
         }
 
         // 8. Generic / other stocked items
-        else {
+        else {   // Regimen.GENERIC
             dosage = isPediatric ? "1/2 tablet" : "1 tablet";
             frequency = t.freqTDS();
             durationDays = 5;

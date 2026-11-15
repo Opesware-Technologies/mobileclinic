@@ -6,12 +6,13 @@ package com.opeshealth.orders_medication.domain;
  * into any ordering, dispensing or API path and blocks nothing.
  */
 public interface PrescribingGuard {
-    enum Outcome { NO_GUARD_CONFIGURED, ALLOWED, BLOCKED }
+    /** The ONLY outcome: no safety guard exists. There is deliberately no ALLOWED outcome, so nothing can present this placeholder as an active safety guard (W1, D1013). */
+    enum Outcome { NOT_CONFIGURED }
 
-    /** @param reason human-readable explanation; for {@link Outcome#NO_GUARD_CONFIGURED} the fixed text {@link #NO_GUARD_REASON} */
+    /** @param reason human-readable explanation; for {@link Outcome#NOT_CONFIGURED} the fixed text {@link #NO_GUARD_REASON} */
     record Verdict(Outcome outcome, String reason) {}
 
-    String NO_GUARD_REASON = "no guard configured";
+    String NO_GUARD_REASON = "NOT_CONFIGURED: no prescribing safety guard is active; a clinician and a pharmacist must check dose, weight, allergy and interactions";
 
     /** A requested dose of {@code mg} for a patient weighing {@code weightKg} of the item {@code medicationId}. Any argument may be null/NaN: the default ignores them. */
     Verdict check(String medicationId, Double weightKg, Double mg);
