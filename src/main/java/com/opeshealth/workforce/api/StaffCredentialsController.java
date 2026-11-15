@@ -42,9 +42,9 @@ public class StaffCredentialsController extends WorkforceApi {
         return page(service.list(gate(), staffId, parse(status, Status::fromDb, "status"), cursor, bounded(limit)));
     }
 
-    /** Active credentials expiring on or before today + withinDays (required: the alert window is a clinic decision, no default). */
+    /** Active credentials expiring on or before today + withinDays (optional, caller-supplied, no default: when absent every credential with an expiry date is listed). */
     @GetMapping("/expiring")
-    public CredentialPage expiring(@RequestParam int withinDays, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+    public CredentialPage expiring(@RequestParam(required = false) String withinDays, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         return page(service.expiring(gate(), withinDays, cursor, bounded(limit)));
     }
 

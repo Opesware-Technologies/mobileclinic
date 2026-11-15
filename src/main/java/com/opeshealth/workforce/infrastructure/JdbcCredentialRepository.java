@@ -53,8 +53,9 @@ public class JdbcCredentialRepository implements CredentialRepository {
 
     @Override
     public Page<Credential> expiring(String t, LocalDate until, Set<String> scope, String cursor, int limit) {
-        StringBuilder sql = new StringBuilder("select " + COLS + " from workforce.staff_credential where tenant_id = ? and status = 'active' and expires_on is not null and expires_on <= ?");
-        List<Object> args = new ArrayList<>(List.of(t, until));
+        StringBuilder sql = new StringBuilder("select " + COLS + " from workforce.staff_credential where tenant_id = ? and status = 'active' and expires_on is not null");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (until != null) { sql.append(" and expires_on <= ?"); args.add(until); }
         scope(sql, args, scope);
         if (cursor != null) {   // cursor = "<expires_on>|<id>"
             String[] p = cursor.split("\\|", 2);

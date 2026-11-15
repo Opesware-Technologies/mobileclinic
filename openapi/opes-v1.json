@@ -12300,7 +12300,7 @@
           {
             "name": "withinDays",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 0,

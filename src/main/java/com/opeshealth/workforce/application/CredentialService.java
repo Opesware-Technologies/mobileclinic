@@ -104,12 +104,26 @@ public class CredentialService {
         return tx.execute(ctx, () -> repo.list(ctx.tenantId(), staffId, status, ctx.allowedFacilityIds(), cursor, clamp(limit)));
     }
 
-    /** Active credentials expiring on or before today (UTC) plus {@code withinDays}; already expired ones are included. The window is the caller's choice (no default). */
-    public Page<Credential> expiring(TenantContext ctx, int withinDays, String cursor, int limit) {
+    /** Active credentials with an expiry date, expiring on or before today (UTC) plus {@code withinDays}; already expired ones are included. The window is the caller's choice (no default): when it is absent every credential with an expiry date is listed, no window filter. */
+    public Page<Credential> expiring(TenantContext ctx, Integer withinDays, String cursor, int limit) {
         requireRole(ctx, READ_ROLES);
-        if (withinDays < 0 || withinDays > 3660) throw new WorkforceException(Kind.INVALID, "withinDays must be between 0 and 3660");
-        LocalDate until = LocalDate.now(clock.withZone(ZoneOffset.UTC)).plusDays(withinDays);
-        return tx.execute(ctx, () -> repo.expiring(ctx.tenantId(), until, ctx.allowedFacilityIds(), cursor, clamp(limit)));
+        LocalDate until = null;
+        if (withinDays != null) {
+            if (withinDays < 0 || withinDays > 3660) throw new WorkforceException(Kind.INVALID, "withinDays must be between 0 and 3660");
+            until = LocalDate.now(clock.withZone(ZoneOffset.UTC)).plusDays(withinDays);
+        }
+        LocalDate bound = until;
+        return tx.execute(ctx, () -> repo.expiring(ctx.tenantId(), bound, ctx.allowedFacilityIds(), cursor, clamp(limit)));
+    }
+
+    /** As above with the raw query value: the role is checked before the value is parsed. */
+    public Page<Credential> expiring(TenantContext ctx, String rawWithinDays, String cursor, int limit) {
+        requireRole(ctx, READ_ROLES);
+        Integer days = null;
+        if (rawWithinDays != null && !rawWithinDays.isBlank()) {
+            try { days = Integer.valueOf(rawWithinDays.trim()); } catch (NumberFormatException e) { throw new WorkforceException(Kind.INVALID, "withinDays must be an integer"); }
+        }
+        return expiring(ctx, days, cursor, limit);
     }
 
     private void saveOrConflict(TenantContext ctx, Credential before, Credential after) {

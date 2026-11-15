@@ -107,12 +107,12 @@ class CredentialServiceTest {
         svc.register(a, in("s4", "E4", null), "e4");                        // no expiry
         var sus = svc.register(a, in("s5", "E5", TODAY.plusDays(1)), "e5");
         svc.changeStatus(a, sus.id(), Status.SUSPENDED, 1);
-        assertThat(svc.expiring(a, 0, null, 50).items()).extracting("number").containsExactly("E1");
-        assertThat(svc.expiring(a, 30, null, 50).items()).extracting("number").containsExactly("E1", "E2");
-        var p1 = svc.expiring(a, 365, null, 2);
+        assertThat(svc.expiring(a, (Integer) 0, null, 50).items()).extracting("number").containsExactly("E1");
+        assertThat(svc.expiring(a, (Integer) 30, null, 50).items()).extracting("number").containsExactly("E1", "E2");
+        var p1 = svc.expiring(a, (Integer) 365, null, 2);
         assertThat(p1.nextCursor()).isNotNull();
-        assertThat(svc.expiring(a, 365, p1.nextCursor(), 2).items()).extracting("number").containsExactly("E3");
-        assertThat(fail(() -> svc.expiring(a, -1, null, 5)).kind()).isEqualTo(Kind.INVALID);
+        assertThat(svc.expiring(a, (Integer) 365, p1.nextCursor(), 2).items()).extracting("number").containsExactly("E3");
+        assertThat(fail(() -> svc.expiring(a, (Integer) (-1), null, 5)).kind()).isEqualTo(Kind.INVALID);
     }
 
     @Test
@@ -153,6 +153,7 @@ class CredentialServiceTest {
         String id = new tools.jackson.databind.json.JsonMapper().readTree(res.getResponse().getContentAsString()).get("id").asText();
         mvc.perform(post("/api/v1/workforce/staff-credentials/" + id + "/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"suspended\"}")).andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/workforce/staff-credentials/" + id + "/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"suspended\"}").header("If-Match", "\"1\"")).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/workforce/staff-credentials/expiring")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/workforce/staff-credentials/expiring")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/workforce/staff-credentials/expiring?withinDays=abc")).andExpect(status().isBadRequest());
     }
 }
