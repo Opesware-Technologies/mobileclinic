@@ -97,7 +97,7 @@ public class InpatientService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new InpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.findAdmission(ctx.tenantId(), prior.get().resultId(), false).orElseThrow();
+                    { var replayed = repo.findAdmission(ctx.tenantId(), prior.get().resultId(), false).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
                 }
             }
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "patient not found"));
@@ -171,7 +171,7 @@ public class InpatientService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new InpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.findNote(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    { var replayed = repo.findNote(ctx.tenantId(), prior.get().resultId()).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
                 }
             }
             Admission a = loadAdmission(ctx, in.admissionId(), false);
@@ -206,7 +206,7 @@ public class InpatientService {
             var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new InpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                return repo.findFlowsheet(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                { var replayed = repo.findFlowsheet(ctx.tenantId(), prior.get().resultId()).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
             }
             UnitType unit = parseEnum(in.unitType(), UnitType::fromDb, "unit type");
             VentilatorMode mode = parseEnum(in.ventilatorMode(), VentilatorMode::fromDb, "ventilator mode");

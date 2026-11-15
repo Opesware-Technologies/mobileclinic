@@ -59,7 +59,7 @@ public class StockService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.findLot(ctx.tenantId(), prior.get().resultId(), false).orElseThrow();
+                    { var replayed = repo.findLot(ctx.tenantId(), prior.get().resultId(), false).orElseThrow(); if (!ctx.canAccessFacility(replayed.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed"); return replayed; }   // D521: replay re-checks facility access
                 }
             }
             Instant now = Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MICROS);

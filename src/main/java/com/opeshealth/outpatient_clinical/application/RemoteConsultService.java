@@ -65,7 +65,7 @@ public class RemoteConsultService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new OutpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return consults.find(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    { var replayed = consults.find(ctx.tenantId(), prior.get().resultId()).orElseThrow(); if (!ctx.canAccessFacility(replayed.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed"); return replayed; }   // D521: replay re-checks facility access
                 }
             }
             var pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
@@ -107,7 +107,9 @@ public class RemoteConsultService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new OutpatientException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return new Escalated(consults.find(ctx.tenantId(), prior.get().resultId()).orElseThrow(), outpatient.findFollowUp(ctx.tenantId(), followUpId).orElseThrow());
+                    var replayed = consults.find(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    if (!ctx.canAccessFacility(replayed.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");   // D521
+                    return new Escalated(replayed, outpatient.findFollowUp(ctx.tenantId(), followUpId).orElseThrow());
                 }
             }
             FollowUp fu = outpatient.findFollowUp(ctx.tenantId(), followUpId).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "follow-up not found"));

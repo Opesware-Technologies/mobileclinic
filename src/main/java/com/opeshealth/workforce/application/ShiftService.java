@@ -51,7 +51,7 @@ public class ShiftService {
                 var prior = idempotency.find(ctx.tenantId(), key);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(IdempotencyKeys.sha256(material))) throw new WorkforceException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.findShift(ctx.tenantId(), prior.get().resultId(), false).orElseThrow();
+                    { var replayed = repo.findShift(ctx.tenantId(), prior.get().resultId(), false).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
                 }
             }
             Shift s = valid(() -> new Shift(UUID.randomUUID().toString(), in.facilityId(), in.userId(), in.userName(), in.startTime(), in.endTime(), in.role(), in.assignedArea(), ShiftStatus.SCHEDULED, ctx.actorId(), now(), 1));

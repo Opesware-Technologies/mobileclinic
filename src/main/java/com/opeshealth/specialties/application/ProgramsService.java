@@ -54,7 +54,7 @@ public class ProgramsService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new SpecialtiesException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.findPregnancy(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    { var replayed = repo.findPregnancy(ctx.tenantId(), prior.get().resultId()).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
                 }
             }
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new SpecialtiesException(Kind.NOT_FOUND, "patient not found"));
@@ -95,7 +95,7 @@ public class ProgramsService {
                 var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new SpecialtiesException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return repo.findHiv(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    { var replayed = repo.findHiv(ctx.tenantId(), prior.get().resultId()).orElseThrow(); requireFacility(ctx, replayed.facilityId()); return replayed; }   // D521: replay re-checks facility access
                 }
             }
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new SpecialtiesException(Kind.NOT_FOUND, "patient not found"));

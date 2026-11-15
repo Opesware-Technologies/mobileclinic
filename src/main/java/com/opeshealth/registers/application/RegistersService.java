@@ -56,7 +56,7 @@ public class RegistersService {
         return tx.execute(ctx, () -> {
             String material = module + "|record|" + in;
             var replay = replay(ctx, key, material);
-            if (replay != null) return repo.find(ctx.tenantId(), module, replay, false).orElseThrow();
+            if (replay != null) { var replayed = repo.find(ctx.tenantId(), module, replay, false).orElseThrow(); if (!ctx.canAccessFacility(replayed.facilityId())) throw new RegistersException(Kind.NOT_FOUND, "record not found"); return replayed; }   // D521: replay re-checks facility access
             Form form = m.form(in.formKey() == null ? "" : in.formKey()).orElseThrow(() -> new RegistersException(Kind.INVALID, "unknown form; allowed: " + m.forms().stream().map(Form::key).toList()));
             Instant now = now();
             RegisterRecord r = valid(() -> new RegisterRecord(UUID.randomUUID().toString(), module, form.key(), blank(in.facilityId()), text(in.title(), "title", 200, true), text(in.subjectRef(), "subjectRef", 120, false),
