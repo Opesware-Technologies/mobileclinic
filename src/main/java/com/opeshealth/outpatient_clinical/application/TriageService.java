@@ -54,8 +54,11 @@ public class TriageService {
         this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock;
     }
 
-    public TriageOutcome record(TenantContext ctx, TriageInput in, String idempotencyKey) {
-        requireRole(ctx, CLINICAL_WRITE_ROLES);
+    public TriageOutcome record(TenantContext ctx, TriageInput in, String idempotencyKey) { return record(ctx, in, idempotencyKey, CLINICAL_WRITE_ROLES); }
+
+    /** Same as {@link #record(TenantContext, TriageInput, String)} for an explicit role set: the nursing triage route (D1072) lets a nurse record triage; the checks and the effects are identical. */
+    public TriageOutcome record(TenantContext ctx, TriageInput in, String idempotencyKey, Set<String> roles) {
+        requireRole(ctx, roles);
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null && idempotency != null) {

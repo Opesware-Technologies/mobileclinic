@@ -1110,6 +1110,16 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/encounters/{id}/addenda": [
+  "admin",
+  "clinician",
+  "saas_admin"
+ ],
+ "GET /api/v1/outpatient-clinical/encounters/{id}/signature": [
+  "admin",
+  "clinician",
+  "saas_admin"
+ ],
  "GET /api/v1/outpatient-clinical/fhir-bundle": [
   "saas_admin",
   "admin",
@@ -1129,6 +1139,9 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/record-access-log": [
+  "admin"
  ],
  "GET /api/v1/outpatient-clinical/remote-consults": [
   "saas_admin",
@@ -2623,8 +2636,10 @@
  "POST /api/v1/outpatient-clinical/encounters": [
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/encounters/{id}/addenda": [
+  "clinician"
+ ],
  "POST /api/v1/outpatient-clinical/follow-ups/bulk": [
-  "admin",
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult": [
@@ -2632,7 +2647,6 @@
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/follow-ups/{id}/status": [
-  "admin",
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/migrations": [
@@ -2640,6 +2654,14 @@
  ],
  "POST /api/v1/outpatient-clinical/migrations/remote-consults": [
   "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/nursing/follow-ups/{id}/status": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/nursing/preconsults": [
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/outpatient-clinical/preconsults": [
   "clinician"

@@ -356,3 +356,10 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - **Discharge content (D1067)**: the eight sections are mandatory; the wording of "condition at discharge" and any coded values are the clinical lead's. Nothing is pre-filled.
 - **Ward rounds and NEWS2** stay manual until the clinical and nursing leads validate them (W1 gate `news2_scoring` is separate).
 - **Gate (D1050)**: `inpatient_bed_controls` stays OFF until the nursing lead and clinical lead have signed and the census is signed.
+
+## W3 consultation records (Q-C14; D1069-D1074): placeholders, nothing is seeded
+- **Who is an "authorised treating clinician" (D1070)**: approximated by a clinician login with access to the note's facility. A care-team or encounter-assignment list is not built; the clinical lead decides whether addenda must be limited to the recording doctor or an assigned team.
+- **Doctor versus nurse (D1071, D1072)**: the doctor rule uses the record's `clinicianRole` and the `nurse` / `doctor` login roles; the clinical and nursing leads confirm which staff are qualified nurses for triage and nursing follow-ups. There is no ward-clerk role.
+- **Sensitive categories (D1073)**: every encounter is logged today. The list of highly sensitive categories (HIV, pregnancy, mental-health type) and who may read them is W4 configuration data and a privacy officer decision.
+- **Retention of the access log**: how long it is kept is the privacy officer's decision; nothing deletes it.
+- **Gate (D1050)**: `consultation_record_controls` stays OFF until the clinical lead has signed.

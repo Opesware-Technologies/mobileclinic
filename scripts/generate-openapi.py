@@ -1304,6 +1304,53 @@ def typed_w3_inpatient(paths, schemas):
     dc["description"] = dc.get("description", "") + " With the tenant gate inpatient_bed_controls ON this is refused (400): use structured-discharge."
 
 
+def typed_w3_consultation(paths, schemas):
+    """W3 consultation record controls (D1069-D1074): signed immutable notes, addenda with a reason and a link to the original, the access log of every view, addition and correction,
+    and the nursing routes. Behind the tenant gate consultation_record_controls (default OFF => 403 FEATURE_NOT_ENABLED) and the flag api.outpatient_clinical."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf = {"default": P}, {"400": P}, {"403": P}, {"404": P}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    tag, prod = ["outpatient_clinical"], "clinical-records"
+    base = "/api/v1/outpatient-clinical"
+    gated = " Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default)."
+    schemas["EncounterAddendumRequest"] = {"type": "object", "required": ["reason", "text"], "properties": {"kind": s_("string", enum=["addendum", "correction"], default="addendum"),
+        "reason": s_("string", maxLength=1000, description="Mandatory"), "text": s_("string", maxLength=20000), "correctsField": nul("string", maxLength=80, description="Only for a correction: which part of the note it corrects")}}
+    schemas["EncounterAddendum"] = {"type": "object", "required": ["id", "encounterId", "seq", "kind", "reason", "text", "author", "authorRole", "createdAt"], "properties": {"id": s_("string"), "encounterId": s_("string", description="The signed note this refers to; the note itself is never changed"),
+        "seq": s_("integer", description="1, 2, ... per note"), "kind": s_("string", enum=["addendum", "correction"]), "reason": s_("string"), "text": s_("string"), "correctsField": nul("string"), "author": s_("string"), "authorRole": s_("string"),
+        "createdAt": s_("string", format="date-time")}}
+    schemas["EncounterAddendumList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("EncounterAddendum"))}}
+    schemas["EncounterSignature"] = {"type": "object", "required": ["encounterId", "signedBy", "signerRole", "signedAt"], "properties": {"encounterId": s_("string"), "signedBy": s_("string"), "signerRole": s_("string"), "signedAt": s_("string", format="date-time")}}
+    schemas["RecordAccess"] = {"type": "object", "required": ["id", "occurredAt", "actor", "actorRoles", "patientId", "recordType", "action"], "properties": {"id": s_("string"), "occurredAt": s_("string", format="date-time"), "actor": s_("string"), "actorRoles": s_("string"),
+        "facilityId": nul("string"), "patientId": s_("string"), "recordType": s_("string", enum=["encounter", "encounter_list", "encounter_addendum", "fhir_bundle"]), "recordId": nul("string"), "action": s_("string", enum=["view", "add", "correct"])}}
+    schemas["RecordAccessPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RecordAccess")), "nextCursor": nul("string")}}
+    paths[base + "/encounters/{id}/addenda"] = {
+        "get": {"tags": tag, "operationId": "listEncounterAddenda", "x-opes-product": prod, "description": "The addenda of a signed note, oldest first. Reading them is logged." + gated, "parameters": [pid],
+                "responses": {**jok("200", "OK", ref("EncounterAddendumList")), **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "addEncounterAddendum", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician only (an administrator and a nurse login cannot). Appends a timestamped, attributable addendum or correction with a mandatory reason and a link to the original; the signed note is never edited. Idempotent." + gated,
+                 "parameters": [pid, idp], "requestBody": jbody("EncounterAddendumRequest"), "responses": {**jok("201", "Added", ref("EncounterAddendum")), **bad, **forb, **nf, "409": P, **err}}}
+    paths[base + "/encounters/{id}/signature"] = {"get": {"tags": tag, "operationId": "getEncounterSignature", "x-opes-product": prod, "description": "Who signed the note and when (notes recorded while the gate was OFF have none: 404). Logged." + gated, "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("EncounterSignature")), **forb, **nf, **err}}}
+    paths[base + "/record-access-log"] = {"get": {"tags": tag, "operationId": "listRecordAccessLog", "x-opes-product": prod, "description": "Who viewed, added or corrected which clinical record and when, newest first. Admin only; reading the log is not itself logged." + gated,
+        "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("RecordAccessPage")), **forb, **err}}}
+    paths[base + "/nursing/preconsults"] = {"post": {"tags": tag, "operationId": "recordNursingTriage", "x-opes-product": prod, "description": "Triage by a nurse (triage_nurse) or a clinician: the same request, checks and effects as POST /preconsults. Idempotent." + gated,
+        "parameters": [idp], "requestBody": jbody("TriageRequest"), "responses": {**jok("201", "Recorded", ref("TriageOutcome")), **bad, **forb, **nf, **err}}}
+    paths[base + "/nursing/follow-ups/{id}/status"] = {"post": {"tags": tag, "operationId": "updateNursingFollowUpStatus", "x-opes-product": prod, "description": "Nursing follow-up: a nurse (triage_nurse) or a clinician updates the status; same effects as the clinician route." + gated,
+        "parameters": [pid], "requestBody": jbody("FollowUpStatusRequest"), "responses": {**jok("200", "Updated", ref("FollowUp")), **bad, **forb, **nf, **err}}}
+    # additive behaviour of the existing routes
+    en = paths[base + "/encounters"]["post"]
+    en["description"] = en.get("description", "") + " With the tenant gate consultation_record_controls ON: a doctor records the consultation (clinicianRole doctor; a nurse login or a nurse-role record is refused with 403); the note is signed by the authenticated clinician and the addition is logged. The note is immutable; corrections are addenda."
+    for m, path in (("get", "/encounters"), ("get", "/encounters/{id}")):
+        op = paths[base + path][m]
+        op["description"] = op.get("description", "") + " With the tenant gate consultation_record_controls ON each view is logged (who, which record, when)."
+    fu = paths[base + "/follow-ups/{id}/status"]["post"]
+    fu["description"] = fu.get("description", "") + " With the tenant gate consultation_record_controls ON an administrator cannot change a follow-up (403); nurses use /nursing/follow-ups/{id}/status."
+
+
 def typed_pay_config(paths, schemas):
     """Clinic salary configuration (D830-D839): grades/scales, per-employee pay components (versioned), pay period settings, readiness, CSV tools. Flag api.workforce (default OFF => 404). No salary, rate or grade is defined here: the clinic enters every figure."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3334,6 +3381,7 @@ def build():
     typed_pay_config(paths, schemas)
     typed_w3_diagnostics(paths, schemas)
     typed_w3_inpatient(paths, schemas)
+    typed_w3_consultation(paths, schemas)
     typed_platform_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)

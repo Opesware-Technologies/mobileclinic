@@ -1843,6 +1843,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": " With the tenant gate consultation_record_controls ON each view is logged (who, which record, when).",
         "summary": "listPatientEncounters"
       },
       "post": {
@@ -1851,7 +1852,7 @@
         ],
         "operationId": "recordEncounter",
         "x-opes-product": "clinical-records",
-        "description": "CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).",
+        "description": "CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication). With the tenant gate consultation_record_controls ON: a doctor records the consultation (clinicianRole doctor; a nurse login or a nurse-role record is refused with 403); the note is signed by the authenticated clinician and the addition is logged. The note is immutable; corrections are addenda.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -1986,6 +1987,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "description": " With the tenant gate consultation_record_controls ON each view is logged (who, which record, when).",
         "summary": "getEncounter"
       }
     },
@@ -2080,7 +2082,7 @@
         ],
         "operationId": "updateFollowUpStatus",
         "x-opes-product": "clinical-records",
-        "description": "Any status may follow any other; every update stamps last contact.",
+        "description": "Any status may follow any other; every update stamps last contact. With the tenant gate consultation_record_controls ON an administrator cannot change a follow-up (403); nurses use /nursing/follow-ups/{id}/status.",
         "parameters": [
           {
             "name": "id",
@@ -3402,7 +3404,7 @@
         ],
         "operationId": "admitPatient",
         "x-opes-product": "inpatient-ward-management",
-        "description": "CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database).",
+        "description": "CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database). With the tenant gate inpatient_bed_controls ON: clinician only; one active admission per patient (409), a signed current census (422 NOT_CONFIGURED), a recorded ward capacity that is not exceeded, and a reserved bed only for its reserved patient.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -3442,6 +3444,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
             "$ref": "#/components/responses/Problem"
           }
         },
@@ -3493,7 +3498,7 @@
         ],
         "operationId": "dischargePatient",
         "x-opes-product": "inpatient-ward-management",
-        "description": "CLINICAL-RISK. Summary required; the bed moves to cleaning.",
+        "description": "CLINICAL-RISK. Summary required; the bed moves to cleaning. With the tenant gate inpatient_bed_controls ON this is refused (400): use structured-discharge.",
         "parameters": [
           {
             "name": "id",
@@ -17447,6 +17452,805 @@
           }
         },
         "summary": "getRadiologyProvenance"
+      }
+    },
+    "/api/v1/inpatient-acute/census": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "getCensus",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "The facility's ward and bed census status: signed or not, current or stale. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Census"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCensus"
+      }
+    },
+    "/api/v1/inpatient-acute/census-signoffs": {
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "signCensus",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Admin, clinician or triage_nurse (role before body). The server snapshots the wards, capacities and bed labels; admission is refused until a current census is signed. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CensusSignoffRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Signed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Census"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "signCensus"
+      }
+    },
+    "/api/v1/inpatient-acute/admissions/{id}/transfer": {
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "transferAdmission",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "CLINICAL-RISK. Clinician or triage_nurse. Releases the old bed (cleaning) and occupies the new one in ONE transaction on the SAME admission; the target must be available (or reserved for this patient), in the same facility, inside the ward capacity. Idempotent; If-Match is the admission version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BedTransferRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transferred admission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admission"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "transferAdmission"
+      }
+    },
+    "/api/v1/inpatient-acute/admissions/{id}/transfers": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "listAdmissionTransfers",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "The linked transfer history of one admission. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BedTransferList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listAdmissionTransfers"
+      }
+    },
+    "/api/v1/inpatient-acute/admissions/{id}/structured-discharge": {
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "dischargeAdmissionSigned",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "CLINICAL-RISK. Clinician only. Every section is required (write none explicitly); the summary is signed and never edited; the bed moves to cleaning. With the gate ON the plain discharge is refused (400). Idempotent; If-Match is the admission version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructuredDischargeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Discharged admission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admission"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dischargeAdmissionSigned"
+      }
+    },
+    "/api/v1/inpatient-acute/admissions/{id}/discharge-summary": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "getDischargeSummary",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "The signed structured discharge summary. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DischargeSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDischargeSummary"
+      }
+    },
+    "/api/v1/inpatient-acute/bed-reservations": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "listBedReservations",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Newest first, at most 200. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "activeOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BedReservationList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listBedReservations"
+      },
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "reserveBed",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Clinician or triage_nurse. An available bed becomes reserved for one patient until expiresAt; only that patient can take it. Lapsed reservations expire when the bed is touched or through the sweep; each is audited. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BedReservationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reserved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BedReservation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "reserveBed"
+      }
+    },
+    "/api/v1/inpatient-acute/bed-reservations/{id}/cancel": {
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "cancelBedReservation",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Clinician or triage_nurse. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version; 412 on mismatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BedReservation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "cancelBedReservation"
+      }
+    },
+    "/api/v1/inpatient-acute/bed-reservations/expire": {
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "expireBedReservations",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Expires every lapsed reservation of the caller's facilities (admin, clinician, triage_nurse). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).",
+        "responses": {
+          "200": {
+            "description": "Count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpiredReservations"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "expireBedReservations"
+      }
+    },
+    "/api/v1/outpatient-clinical/encounters/{id}/addenda": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listEncounterAddenda",
+        "x-opes-product": "clinical-records",
+        "description": "The addenda of a signed note, oldest first. Reading them is logged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncounterAddendumList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEncounterAddenda"
+      },
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "addEncounterAddendum",
+        "x-opes-product": "clinical-records",
+        "description": "CLINICAL-RISK. Clinician only (an administrator and a nurse login cannot). Appends a timestamped, attributable addendum or correction with a mandatory reason and a link to the original; the signed note is never edited. Idempotent. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncounterAddendumRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncounterAddendum"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addEncounterAddendum"
+      }
+    },
+    "/api/v1/outpatient-clinical/encounters/{id}/signature": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "getEncounterSignature",
+        "x-opes-product": "clinical-records",
+        "description": "Who signed the note and when (notes recorded while the gate was OFF have none: 404). Logged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncounterSignature"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEncounterSignature"
+      }
+    },
+    "/api/v1/outpatient-clinical/record-access-log": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listRecordAccessLog",
+        "x-opes-product": "clinical-records",
+        "description": "Who viewed, added or corrected which clinical record and when, newest first. Admin only; reading the log is not itself logged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordAccessPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRecordAccessLog"
+      }
+    },
+    "/api/v1/outpatient-clinical/nursing/preconsults": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "recordNursingTriage",
+        "x-opes-product": "clinical-records",
+        "description": "Triage by a nurse (triage_nurse) or a clinician: the same request, checks and effects as POST /preconsults. Idempotent. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordNursingTriage"
+      }
+    },
+    "/api/v1/outpatient-clinical/nursing/follow-ups/{id}/status": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "updateNursingFollowUpStatus",
+        "x-opes-product": "clinical-records",
+        "description": "Nursing follow-up: a nurse (triage_nurse) or a clinician updates the status; same effects as the clinician route. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUp"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateNursingFollowUpStatus"
       }
     },
     "/api/v1/platform/control-plane/price-catalogue": {
@@ -56602,6 +57406,600 @@
               "null"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "WardCount": {
+        "type": "object",
+        "required": [
+          "wardId",
+          "name",
+          "capacity",
+          "beds",
+          "occupied"
+        ],
+        "properties": {
+          "wardId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "description": "The clinic's recorded capacity; 0 = not recorded"
+          },
+          "beds": {
+            "type": "integer"
+          },
+          "occupied": {
+            "type": "integer",
+            "description": "Active admissions in the ward"
+          }
+        }
+      },
+      "Census": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "signed",
+          "current",
+          "wards",
+          "problems"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "signed": {
+            "type": "boolean"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "false when wards, capacities or bed labels changed since the signature"
+          },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "wards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WardCount"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Why the census cannot be signed yet (a ward without a recorded capacity, more beds than capacity)"
+            }
+          }
+        }
+      },
+      "CensusSignoffRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "reference"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Free text: where the signed paper census is filed"
+          }
+        }
+      },
+      "BedTransferRequest": {
+        "type": "object",
+        "required": [
+          "toBedId",
+          "reason"
+        ],
+        "properties": {
+          "toBedId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "BedTransfer": {
+        "type": "object",
+        "required": [
+          "id",
+          "fromWardId",
+          "fromBedId",
+          "toWardId",
+          "toBedId",
+          "reason",
+          "transferredBy",
+          "transferredAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fromWardId": {
+            "type": "string"
+          },
+          "fromBedId": {
+            "type": "string"
+          },
+          "toWardId": {
+            "type": "string"
+          },
+          "toBedId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "transferredBy": {
+            "type": "string"
+          },
+          "transferredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BedTransferList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BedTransfer"
+            }
+          }
+        }
+      },
+      "StructuredDischargeRequest": {
+        "type": "object",
+        "required": [
+          "diagnosis",
+          "course",
+          "medicationReconciliation",
+          "procedures",
+          "condition",
+          "followUp",
+          "referrals",
+          "alerts",
+          "signed"
+        ],
+        "properties": {
+          "diagnosis": {
+            "type": "string"
+          },
+          "course": {
+            "type": "string"
+          },
+          "medicationReconciliation": {
+            "type": "string"
+          },
+          "procedures": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string",
+            "description": "Condition at discharge, as the clinician states it"
+          },
+          "followUp": {
+            "type": "string"
+          },
+          "referrals": {
+            "type": "string"
+          },
+          "alerts": {
+            "type": "string"
+          },
+          "signed": {
+            "type": "boolean",
+            "description": "Must be true: the clinician signs the summary"
+          }
+        }
+      },
+      "DischargeSummary": {
+        "type": "object",
+        "required": [
+          "admissionId",
+          "diagnosis",
+          "course",
+          "medicationReconciliation",
+          "procedures",
+          "condition",
+          "followUp",
+          "referrals",
+          "alerts",
+          "signedBy",
+          "signedAt"
+        ],
+        "properties": {
+          "admissionId": {
+            "type": "string"
+          },
+          "diagnosis": {
+            "type": "string"
+          },
+          "course": {
+            "type": "string"
+          },
+          "medicationReconciliation": {
+            "type": "string"
+          },
+          "procedures": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "followUp": {
+            "type": "string"
+          },
+          "referrals": {
+            "type": "string"
+          },
+          "alerts": {
+            "type": "string"
+          },
+          "signedBy": {
+            "type": "string"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BedReservationRequest": {
+        "type": "object",
+        "required": [
+          "bedId",
+          "patientId",
+          "expiresAt"
+        ],
+        "properties": {
+          "bedId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Required: every reservation expires"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "BedReservation": {
+        "type": "object",
+        "required": [
+          "id",
+          "bedId",
+          "patientId",
+          "reservedBy",
+          "reservedAt",
+          "expiresAt",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bedId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reservedBy": {
+            "type": "string"
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "consumed",
+              "expired",
+              "cancelled"
+            ]
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BedReservationList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BedReservation"
+            }
+          }
+        }
+      },
+      "ExpiredReservations": {
+        "type": "object",
+        "required": [
+          "expired"
+        ],
+        "properties": {
+          "expired": {
+            "type": "integer"
+          }
+        }
+      },
+      "EncounterAddendumRequest": {
+        "type": "object",
+        "required": [
+          "reason",
+          "text"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "addendum",
+              "correction"
+            ],
+            "default": "addendum"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Mandatory"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "correctsField": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80,
+            "description": "Only for a correction: which part of the note it corrects"
+          }
+        }
+      },
+      "EncounterAddendum": {
+        "type": "object",
+        "required": [
+          "id",
+          "encounterId",
+          "seq",
+          "kind",
+          "reason",
+          "text",
+          "author",
+          "authorRole",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": "string",
+            "description": "The signed note this refers to; the note itself is never changed"
+          },
+          "seq": {
+            "type": "integer",
+            "description": "1, 2, ... per note"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "addendum",
+              "correction"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "correctsField": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "author": {
+            "type": "string"
+          },
+          "authorRole": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EncounterAddendumList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EncounterAddendum"
+            }
+          }
+        }
+      },
+      "EncounterSignature": {
+        "type": "object",
+        "required": [
+          "encounterId",
+          "signedBy",
+          "signerRole",
+          "signedAt"
+        ],
+        "properties": {
+          "encounterId": {
+            "type": "string"
+          },
+          "signedBy": {
+            "type": "string"
+          },
+          "signerRole": {
+            "type": "string"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RecordAccess": {
+        "type": "object",
+        "required": [
+          "id",
+          "occurredAt",
+          "actor",
+          "actorRoles",
+          "patientId",
+          "recordType",
+          "action"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "actorRoles": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "recordType": {
+            "type": "string",
+            "enum": [
+              "encounter",
+              "encounter_list",
+              "encounter_addendum",
+              "fhir_bundle"
+            ]
+          },
+          "recordId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "view",
+              "add",
+              "correct"
+            ]
+          }
+        }
+      },
+      "RecordAccessPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordAccess"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

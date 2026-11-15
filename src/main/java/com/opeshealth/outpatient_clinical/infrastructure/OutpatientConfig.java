@@ -48,14 +48,25 @@ public class OutpatientConfig {
     @Bean OutpatientEvents outpatientEvents(JdbcTemplate jdbc) { return new OutboxOutpatientEvents(jdbc); }
     @Bean(name = "outpatientPatientDirectory") PatientDirectory patientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 
+    @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.W3Gates w3Gates;
+
+    @Bean com.opeshealth.outpatient_clinical.application.W3OutpatientRepository w3OutpatientRepository(JdbcTemplate jdbc) { return new JdbcW3OutpatientRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.outpatient_clinical.application.ConsultationControlsService consultationControlsService(TenantScopedTransactions tx, OutpatientRepository repo,
+            com.opeshealth.outpatient_clinical.application.W3OutpatientRepository w3, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.outpatient_clinical.application.ConsultationControlsService(tx, repo, w3, idem, w3Gates, clock).withAudit(auditRecorder);
+    }
+
     @Bean
     TriageService triageService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock) {
         return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
     }
 
     @Bean
-    EncounterService encounterService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock) {
-        return new EncounterService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
+    EncounterService encounterService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock,
+                                      com.opeshealth.outpatient_clinical.application.ConsultationControlsService controls) {
+        return new EncounterService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withControls(controls);
     }
 
     @Bean ConsultRepository consultRepository(JdbcTemplate jdbc) { return new JdbcConsultRepository(jdbc); }
@@ -67,15 +78,15 @@ public class OutpatientConfig {
 
     @Bean
     FollowUpService followUpService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, Clock clock) {
-        return new FollowUpService(tx, repo, dir, events, clock);
+        return new FollowUpService(tx, repo, dir, events, clock).withGates(w3Gates);
     }
 
     /** Sync handlers run inside the sync batch's transaction: same services, but joined to the caller's transaction (see CallerTransaction). One bean per entity (SyncService collects EntitySyncHandler beans). */
     private java.util.List<com.opeshealth.platform.application.EntitySyncHandler> syncSet(OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock,
                                                                                                 tools.jackson.databind.json.JsonMapper mapper, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.outpatient_clinical.infrastructure.sync.OutpatientSyncHandlers.of(new TriageService(joined, repo, dir, events, idem, clock).withAudit(auditRecorder), new EncounterService(joined, repo, dir, events, idem, clock).withAudit(auditRecorder),
-                new FollowUpService(joined, repo, dir, events, clock), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
+        return com.opeshealth.outpatient_clinical.infrastructure.sync.OutpatientSyncHandlers.of(new TriageService(joined, repo, dir, events, idem, clock).withAudit(auditRecorder), new EncounterService(joined, repo, dir, events, idem, clock).withAudit(auditRecorder).withControls(new com.opeshealth.outpatient_clinical.application.ConsultationControlsService(joined, repo, new JdbcW3OutpatientRepository(jdbc), idem, w3Gates, clock).withAudit(auditRecorder)),
+                new FollowUpService(joined, repo, dir, events, clock).withGates(w3Gates), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
     }
 
     @Bean com.opeshealth.platform.application.EntitySyncHandler preconsultSyncHandler(OutpatientRepository repo, @org.springframework.beans.factory.annotation.Qualifier("outpatientPatientDirectory") PatientDirectory dir,
