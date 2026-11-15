@@ -1573,6 +1573,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/general-ledger/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listGlAccounts
+         * @description Admin or saas_admin. The clinic's own chart of accounts (nothing is seeded).
+         */
+        get: operations["listGlAccounts"];
+        put?: never;
+        /**
+         * createGlAccount
+         * @description Admin. Clinic-entered account; the code is unique per tenant. Audited.
+         */
+        post: operations["createGlAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/general-ledger/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listGlEntries
+         * @description Admin or saas_admin. Newest first.
+         */
+        get: operations["listGlEntries"];
+        put?: never;
+        /**
+         * proposeGlEntry
+         * @description Admin. Records a DRAFT journal entry (maker). Debits must equal credits (400 otherwise); nothing is posted until a DIFFERENT admin approves. Audited.
+         */
+        post: operations["proposeGlEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/general-ledger/entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getGlEntry
+         * @description Admin or saas_admin. Returns an ETag for If-Match on approve/reject.
+         */
+        get: operations["getGlEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/general-ledger/entries/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approveGlEntry
+         * @description Admin, a DIFFERENT user than the maker (409 SEPARATION_OF_DUTIES; the database refuses it too). Posts the entry; posted entries are append-only. Period close is an owner decision and not built. Audited.
+         */
+        post: operations["approveGlEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/general-ledger/entries/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectGlEntry
+         * @description Admin, not the maker. A reason is required. Audited.
+         */
+        post: operations["rejectGlEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/pregnancy-records": {
         parameters: {
             query?: never;
@@ -13300,6 +13408,55 @@ export interface components {
             items: components["schemas"]["JournalEntry"][];
             nextCursor?: string | null;
         };
+        GlAccountRequest: {
+            code: string;
+            name: string;
+            /** @enum {string} */
+            accountType: "asset" | "liability" | "equity" | "revenue" | "expense";
+        };
+        GlAccount: {
+            id: string;
+            code: string;
+            name: string;
+            accountType: string;
+            createdBy: string;
+            createdAt: string;
+        };
+        GlAccountPage: {
+            items: components["schemas"]["GlAccount"][];
+            nextCursor?: string | null;
+        };
+        GlLine: {
+            accountCode: string;
+            /** @enum {string} */
+            side: "debit" | "credit";
+            amount: number;
+        };
+        GlEntryRequest: {
+            entryDate: string;
+            description: string;
+            lines: components["schemas"]["GlLine"][];
+        };
+        GlEntry: {
+            id: string;
+            entryDate: string;
+            description: string;
+            lines: components["schemas"]["GlLine"][];
+            /** @enum {string} */
+            status: "draft" | "approved" | "rejected";
+            maker: string;
+            madeAt: string;
+            checker?: string;
+            decidedAt?: string;
+            decisionNote?: string;
+        };
+        GlEntryPage: {
+            items: components["schemas"]["GlEntry"][];
+            nextCursor?: string | null;
+        };
+        GlDecisionRequest: {
+            note?: string;
+        };
         PregnancyRequest: {
             patientId: string;
             /** Format: date */
@@ -24031,6 +24188,213 @@ export interface operations {
                     "application/json": components["schemas"]["JournalEntry"];
                 };
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listGlAccounts: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlAccountPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createGlAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GlAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlAccount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listGlEntries: {
+        parameters: {
+            query?: {
+                status?: "draft" | "approved" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlEntryPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    proposeGlEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GlEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getGlEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlEntry"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    approveGlEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GlDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Posted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectGlEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GlDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GlEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];

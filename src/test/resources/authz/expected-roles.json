@@ -3345,5 +3345,29 @@
  ],
  "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
+ ],
+ "GET /api/v1/revenue-cycle/general-ledger/accounts": [
+  "admin",
+  "saas_admin"
+ ],
+ "POST /api/v1/revenue-cycle/general-ledger/accounts": [
+  "admin"
+ ],
+ "GET /api/v1/revenue-cycle/general-ledger/entries": [
+  "admin",
+  "saas_admin"
+ ],
+ "POST /api/v1/revenue-cycle/general-ledger/entries": [
+  "admin"
+ ],
+ "GET /api/v1/revenue-cycle/general-ledger/entries/{id}": [
+  "admin",
+  "saas_admin"
+ ],
+ "POST /api/v1/revenue-cycle/general-ledger/entries/{id}/approve": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/general-ledger/entries/{id}/reject": [
+  "admin"
  ]
 }

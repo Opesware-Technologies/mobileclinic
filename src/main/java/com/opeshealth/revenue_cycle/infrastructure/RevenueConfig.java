@@ -82,6 +82,11 @@ public class RevenueConfig {
         return ip == null ? svc : svc.withWards(new InpatientWardCategories(ip));
     }
 
+    @Bean
+    com.opeshealth.revenue_cycle.application.GeneralLedgerService generalLedgerService(TenantScopedTransactions tx, JdbcTemplate jdbc, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.GeneralLedgerService(tx, new JdbcGeneralLedgerRepository(jdbc), idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean com.opeshealth.revenue_cycle.application.TariffRepository tariffRepository(JdbcTemplate jdbc) { return new JdbcTariffRepository(jdbc); }
 
     @Bean

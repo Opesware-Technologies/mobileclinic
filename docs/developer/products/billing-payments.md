@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 52 operations.
+Product slug: `billing-payments`. 59 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -15,6 +15,13 @@ Product slug: `billing-payments`. 52 operations.
 | PUT | `/api/v1/revenue-cycle/catalogue-items/{id}` | updateCatalogueItem |
 | GET | `/api/v1/revenue-cycle/gateway-logs` | listGatewayLogs |
 | POST | `/api/v1/revenue-cycle/gateway-logs` | recordGatewayLog |
+| GET | `/api/v1/revenue-cycle/general-ledger/accounts` | listGlAccounts |
+| POST | `/api/v1/revenue-cycle/general-ledger/accounts` | createGlAccount |
+| GET | `/api/v1/revenue-cycle/general-ledger/entries` | listGlEntries |
+| POST | `/api/v1/revenue-cycle/general-ledger/entries` | proposeGlEntry |
+| GET | `/api/v1/revenue-cycle/general-ledger/entries/{id}` | getGlEntry |
+| POST | `/api/v1/revenue-cycle/general-ledger/entries/{id}/approve` | approveGlEntry |
+| POST | `/api/v1/revenue-cycle/general-ledger/entries/{id}/reject` | rejectGlEntry |
 | GET | `/api/v1/revenue-cycle/invoices` | listInvoices |
 | POST | `/api/v1/revenue-cycle/invoices` | createInvoice |
 | GET | `/api/v1/revenue-cycle/invoices/{id}` | getInvoice |
@@ -315,6 +322,174 @@ Request body: `GatewayLogRequest`
 | 201 | Recorded | GatewayLog |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/general-ledger/accounts`
+
+Operation: `listGlAccounts`  
+Tag: general_ledger
+
+Admin or saas_admin. The clinic's own chart of accounts (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | GlAccountPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/general-ledger/accounts`
+
+Operation: `createGlAccount`  
+Tag: general_ledger
+
+Admin. Clinic-entered account; the code is unique per tenant. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `GlAccountRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `accountType` | string (asset, liability, equity, revenue, expense) | yes |
+| `code` | string | yes |
+| `name` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | GlAccount |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/general-ledger/entries`
+
+Operation: `listGlEntries`  
+Tag: general_ledger
+
+Admin or saas_admin. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, approved, rejected) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | GlEntryPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/general-ledger/entries`
+
+Operation: `proposeGlEntry`  
+Tag: general_ledger
+
+Admin. Records a DRAFT journal entry (maker). Debits must equal credits (400 otherwise); nothing is posted until a DIFFERENT admin approves. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `GlEntryRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `description` | string | yes |
+| `entryDate` | string | yes |
+| `lines` | array of GlLine | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Draft recorded | GlEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/general-ledger/entries/{id}`
+
+Operation: `getGlEntry`  
+Tag: general_ledger
+
+Admin or saas_admin. Returns an ETag for If-Match on approve/reject.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | GlEntry |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/general-ledger/entries/{id}/approve`
+
+Operation: `approveGlEntry`  
+Tag: general_ledger
+
+Admin, a DIFFERENT user than the maker (409 SEPARATION_OF_DUTIES; the database refuses it too). Posts the entry; posted entries are append-only. Period close is an owner decision and not built. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `GlDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Posted | GlEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/general-ledger/entries/{id}/reject`
+
+Operation: `rejectGlEntry`  
+Tag: general_ledger
+
+Admin, not the maker. A reason is required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `GlDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | GlEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
