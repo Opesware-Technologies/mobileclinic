@@ -2999,6 +2999,8 @@ def typed_g5_ltc(paths, schemas):
     """Module 96 Long-Term Care Resident Plan (US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019; verification required). Flag api.long_term_care (default OFF => 404)."""
 def typed_g5_school(paths, schemas):
     """Module 97 School Health Screening and Parent Notification (WHO and UNESCO Global standards for health-promoting schools (2021); verification required). Flag api.school_health (default OFF => 404)."""
+def typed_g5_corr(paths, schemas):
+    """Module 98 Correctional Sick-Call Requests (UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018); verification required). Flag api.correctional_health (default OFF => 404)."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
@@ -3119,6 +3121,18 @@ def typed_g5_school(paths, schemas):
     c = {"tags": ["school_health"], "x-opes-product": "clinical-records"}
     fl = "Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). "
     base = "/api/v1/school-screening/screenings"
+    sts = ["received", "triaged", "seen", "closed"]
+    schemas["SickCallRequestCreateRequest"] = {"type": "object", "required": ["facilityId", "patientId", "complaint"], "properties": {"facilityId": {"type": "string"}, "patientId": {"type": "string"}, "complaint": {"type": "string", "maxLength": 2000}}}
+    schemas["SickCallRequest"] = {"type": "object", "required": ["id", "facilityId", "patientId", "values", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "values": {"type": "object", "additionalProperties": s_("string"), "description": "Typed values as entered, plus <action>By / <action>At for each completed step"},
+        "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["SickCallRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SickCallRequest"}), "nextCursor": nul("string")}}
+    schemas["SickCallRequestList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SickCallRequest"})}}
+    schemas["SickCallRequestTriageRequest"] = {"type": "object", "required": ["urgency", "triageNote"], "properties": {"urgency": {"type": "string", "enum": ["routine", "urgent", "emergency"]}, "triageNote": {"type": "string", "maxLength": 2000}, "followUpBy": {"type": "string", "format": "date"}}}
+    schemas["SickCallRequestConsultationRequest"] = {"type": "object", "required": ["clinicalNote"], "properties": {"clinicalNote": {"type": "string", "maxLength": 4000}}}
+    schemas["SickCallRequestClosureRequest"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": {"type": "string", "maxLength": 2000}}}
+    c = {"tags": ["correctional_health"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). "
+    base = "/api/v1/sick-call/sick-call-requests"
     def op(oid, desc, params, body, okc, okd, okschema):
         d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
         if body: d["requestBody"] = jbody(body)
@@ -3181,6 +3195,13 @@ def typed_g5_school(paths, schemas):
     paths[base + "/{id}/parent-notification"] = {"post": op("parentNotificationSchoolScreening", "assessed -> notified.", [pid, ifm], "SchoolScreeningParentNotificationRequest", "200", "OK", "SchoolScreening")}
     paths[base + "/{id}/referral"] = {"post": op("referralSchoolScreening", "notified -> referred.", [pid, ifm], "SchoolScreeningReferralRequest", "200", "OK", "SchoolScreening")}
     paths[base + "/{id}/closure"] = {"post": op("closureSchoolScreening", "assessed/notified/referred -> closed.", [pid, ifm], "SchoolScreeningClosureRequest", "200", "OK", "SchoolScreening")}
+    paths[base] = {"post": op("createSickCallRequest", "Creates a record in state received.", [idp], "SickCallRequestCreateRequest", "201", "Created", "SickCallRequest"),
+        "get": op("listSickCallRequest", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "SickCallRequestPage")}
+    paths[base + "/follow-up-due"] = {"get": op("listSickCallRequestFollowUpDue", "Records in triaged whose followUpBy is on or before asOf (default today, UTC).", [{"name": "asOf", "in": "query", "schema": s_("string", format="date")}], None, "200", "OK", "SickCallRequestList")}
+    paths[base + "/{id}"] = {"get": op("getSickCallRequest", "", [pid], None, "200", "OK", "SickCallRequest")}
+    paths[base + "/{id}/triage"] = {"post": op("triageSickCallRequest", "received -> triaged.", [pid, ifm], "SickCallRequestTriageRequest", "200", "OK", "SickCallRequest")}
+    paths[base + "/{id}/consultation"] = {"post": op("consultationSickCallRequest", "triaged -> seen.", [pid, ifm], "SickCallRequestConsultationRequest", "200", "OK", "SickCallRequest")}
+    paths[base + "/{id}/closure"] = {"post": op("closureSickCallRequest", "seen -> closed.", [pid, ifm], "SickCallRequestClosureRequest", "200", "OK", "SickCallRequest")}
 
 
 def typed_tenant_flag_admin(paths, schemas):
@@ -4339,6 +4360,7 @@ def build():
     typed_g5_sw(paths, schemas)
     typed_g5_ltc(paths, schemas)
     typed_g5_school(paths, schemas)
+    typed_g5_corr(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
