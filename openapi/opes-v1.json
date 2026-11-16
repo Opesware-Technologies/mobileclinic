@@ -46884,6 +46884,938 @@
         "summary": "reviewSpecialtyPackNeurologyAssessment"
       }
     },
+    "/api/v1/inpatient-acute/paediatrics/growth-references": {
+      "post": {
+        "tags": [
+          "neonatal"
+        ],
+        "x-opes-product": "inpatient-ward-management",
+        "operationId": "importPaediatricGrowthReference",
+        "description": "Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports one LMS table (indicator + sex) with its source and version; becomes the active set, the earlier one is kept inactive. Audited UPDATE_SYSTEM_CONFIG.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Imported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaediatricReferenceSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaediatricGrowthImportRequest"
+              }
+            }
+          }
+        },
+        "summary": "importPaediatricGrowthReference"
+      },
+      "get": {
+        "tags": [
+          "neonatal"
+        ],
+        "x-opes-product": "inpatient-ward-management",
+        "operationId": "listPaediatricGrowthReferences",
+        "description": "Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200, without the rows.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaediatricReferenceSetList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPaediatricGrowthReferences"
+      }
+    },
+    "/api/v1/inpatient-acute/paediatrics/growth-zscores": {
+      "post": {
+        "tags": [
+          "neonatal"
+        ],
+        "x-opes-product": "inpatient-ward-management",
+        "operationId": "calculatePaediatricZScore",
+        "description": "Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. LMS z-score from the active imported table; stores nothing. Age is interpolated between rows and refused outside the table.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaediatricZScore"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaediatricZScoreRequest"
+              }
+            }
+          }
+        },
+        "summary": "calculatePaediatricZScore"
+      }
+    },
+    "/api/v1/inpatient-acute/paediatrics/immunisation-schedules": {
+      "post": {
+        "tags": [
+          "neonatal"
+        ],
+        "x-opes-product": "inpatient-ward-management",
+        "operationId": "importPaediatricImmunisationSchedule",
+        "description": "Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports the clinic's immunisation schedule (the WHO EPI schedule as the clinic adopts it) with source and version. Audited UPDATE_SYSTEM_CONFIG.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Imported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaediatricReferenceSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaediatricScheduleImportRequest"
+              }
+            }
+          }
+        },
+        "summary": "importPaediatricImmunisationSchedule"
+      },
+      "get": {
+        "tags": [
+          "neonatal"
+        ],
+        "x-opes-product": "inpatient-ward-management",
+        "operationId": "listPaediatricImmunisationSchedules",
+        "description": "Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaediatricReferenceSetList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPaediatricImmunisationSchedules"
+      }
+    },
+    "/api/v1/inpatient-acute/paediatrics/immunisation-assessments": {
+      "post": {
+        "tags": [
+          "neonatal"
+        ],
+        "x-opes-product": "inpatient-ward-management",
+        "operationId": "assessPaediatricImmunisation",
+        "description": "Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. Due / overdue / upcoming / given per scheduled dose against the date of birth; stores nothing.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaediatricAssessment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaediatricAssessmentRequest"
+              }
+            }
+          }
+        },
+        "summary": "assessPaediatricImmunisation"
+      }
+    },
+    "/api/v1/specialties/oncology/tnm-references": {
+      "post": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "importOncologyTnmReference",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin. Imports one stage-grouping table (site + AJCC/UICC + edition); becomes the active set for that site and system. Audited UPDATE_SYSTEM_CONFIG.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Imported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyReferenceSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OncologyTnmImportRequest"
+              }
+            }
+          }
+        },
+        "summary": "importOncologyTnmReference"
+      },
+      "get": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "listOncologyTnmReferences",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyReferenceSetList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOncologyTnmReferences"
+      }
+    },
+    "/api/v1/specialties/oncology/ctcae-catalogues": {
+      "post": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "importOncologyCtcaeCatalogue",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin. Imports the CTCAE term catalogue with each term's defined grades and the CTCAE version. Audited UPDATE_SYSTEM_CONFIG.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Imported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyReferenceSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OncologyCtcaeImportRequest"
+              }
+            }
+          }
+        },
+        "summary": "importOncologyCtcaeCatalogue"
+      },
+      "get": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "listOncologyCtcaeCatalogues",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyReferenceSetList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOncologyCtcaeCatalogues"
+      }
+    },
+    "/api/v1/specialties/oncology/ctcae-catalogues/{id}/terms": {
+      "get": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "listOncologyCtcaeTerms",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; ordered by code; q matches code or name.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyCtcaeTermPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOncologyCtcaeTerms"
+      }
+    },
+    "/api/v1/specialties/oncology/icdo-validation": {
+      "get": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "validateOncologyIcdo",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician. ICD-O-3 FORMAT check of a topography (C00-C80) and/or morphology (nnnn/b[g]); does not check that the code exists.",
+        "parameters": [
+          {
+            "name": "topography",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "morphology",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyIcdoValidation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "validateOncologyIcdo"
+      }
+    },
+    "/api/v1/specialties/oncology/staging-records": {
+      "post": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "createOncologyStaging",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. clinician. Stage group from the imported grouping table; the AJCC/UICC edition is recorded on the record. Immutable; emits specialties.oncology.staging_recorded (ids only); audited CREATE_ENCOUNTER.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyStaging"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OncologyStagingRequest"
+              }
+            }
+          }
+        },
+        "summary": "createOncologyStaging"
+      },
+      "get": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "listOncologyStagings",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, in the caller's facility scope.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyStagingPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOncologyStagings"
+      }
+    },
+    "/api/v1/specialties/oncology/staging-records/{id}": {
+      "get": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "getOncologyStaging",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyStaging"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getOncologyStaging"
+      }
+    },
+    "/api/v1/specialties/oncology/adverse-events": {
+      "post": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "createOncologyAdverseEvent",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. clinician. The grade must be one the imported CTCAE term defines. Immutable; emits specialties.oncology.adverse_event_recorded (ids and grade only); audited CREATE_ENCOUNTER.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyAdverseEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OncologyAdverseEventRequest"
+              }
+            }
+          }
+        },
+        "summary": "createOncologyAdverseEvent"
+      },
+      "get": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "listOncologyAdverseEvents",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, in the caller's facility scope.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyAdverseEventPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listOncologyAdverseEvents"
+      }
+    },
+    "/api/v1/specialties/oncology/adverse-events/{id}": {
+      "get": {
+        "tags": [
+          "oncology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "getOncologyAdverseEvent",
+        "description": "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OncologyAdverseEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getOncologyAdverseEvent"
+      }
+    },
     "/api/v1/specialties/ent/records": {
       "get": {
         "tags": [
@@ -82842,28 +83774,49 @@
       "PaediatricDose": {
         "type": "object",
         "required": [
-          "mg",
-          "guard",
-          "notice"
+          "vaccineCode",
+          "doseNumber",
+          "label",
+          "minAgeDays",
+          "dueAgeDays"
         ],
         "properties": {
-          "mg": {
-            "type": "number"
-          },
-          "ml": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "guard": {
+          "vaccineCode": {
             "type": "string",
-            "enum": [
-              "NOT_CONFIGURED"
-            ]
+            "maxLength": 40
           },
-          "notice": {
-            "type": "string"
+          "doseNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "minAgeDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dueAgeDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "overdueAfterDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Age in days after which the dose is overdue; null = never overdue"
+          },
+          "minIntervalDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Minimum days after the previous dose of the same vaccine"
           }
         }
       },
@@ -91569,6 +92522,1012 @@
             "items": {
               "$ref": "#/components/schemas/SpecialtyPackChecklistSummary"
             }
+          }
+        }
+      },
+      "PaediatricGrowthRow": {
+        "type": "object",
+        "required": [
+          "age",
+          "l",
+          "m",
+          "s"
+        ],
+        "properties": {
+          "age": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Age in the table's unit (days or months)"
+          },
+          "l": {
+            "type": "number"
+          },
+          "m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "s": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      },
+      "PaediatricGrowthImportRequest": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "sex",
+          "ageUnit",
+          "source",
+          "version",
+          "rows"
+        ],
+        "properties": {
+          "indicator": {
+            "type": "string",
+            "enum": [
+              "weight_for_age",
+              "length_for_age",
+              "height_for_age",
+              "bmi_for_age",
+              "head_circumference_for_age"
+            ]
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "female",
+              "male"
+            ]
+          },
+          "ageUnit": {
+            "type": "string",
+            "enum": [
+              "days",
+              "months"
+            ]
+          },
+          "tailAdjustment": {
+            "type": "boolean",
+            "description": "Apply the published restricted adjustment beyond +/-3 SD (set from the imported table's own documentation); default false"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Where the table comes from (publication, edition, URL)"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaediatricGrowthRow"
+            }
+          }
+        }
+      },
+      "PaediatricScheduleImportRequest": {
+        "type": "object",
+        "required": [
+          "source",
+          "version",
+          "doses"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "doses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaediatricDose"
+            }
+          }
+        }
+      },
+      "PaediatricReferenceSet": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "ageUnit",
+          "tailAdjustment",
+          "source",
+          "version",
+          "rowCount",
+          "active",
+          "importedBy",
+          "importedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "growth_lms",
+              "epi_schedule"
+            ]
+          },
+          "indicator": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "weight_for_age",
+              "length_for_age",
+              "height_for_age",
+              "bmi_for_age",
+              "head_circumference_for_age",
+              null
+            ]
+          },
+          "sex": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "female",
+              "male",
+              null
+            ]
+          },
+          "ageUnit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tailAdjustment": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "importedBy": {
+            "type": "string"
+          },
+          "importedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaediatricReferenceSetList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaediatricReferenceSet"
+            }
+          }
+        }
+      },
+      "PaediatricZScoreRequest": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "sex",
+          "dateOfBirth",
+          "measuredOn",
+          "value"
+        ],
+        "properties": {
+          "indicator": {
+            "type": "string",
+            "enum": [
+              "weight_for_age",
+              "length_for_age",
+              "height_for_age",
+              "bmi_for_age",
+              "head_circumference_for_age"
+            ]
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "female",
+              "male"
+            ]
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "measuredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "kg for weight, cm for length/height/head circumference, kg/m2 for BMI (the unit of the imported table)"
+          }
+        }
+      },
+      "PaediatricZScore": {
+        "type": "object",
+        "required": [
+          "indicator",
+          "sex",
+          "ageDays",
+          "age",
+          "ageUnit",
+          "zScore",
+          "interpolated",
+          "tailAdjusted",
+          "referenceSetId",
+          "source",
+          "version"
+        ],
+        "properties": {
+          "indicator": {
+            "type": "string"
+          },
+          "sex": {
+            "type": "string"
+          },
+          "ageDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "age": {
+            "type": "number",
+            "description": "Age in the imported table's unit"
+          },
+          "ageUnit": {
+            "type": "string"
+          },
+          "zScore": {
+            "type": "number"
+          },
+          "interpolated": {
+            "type": "boolean",
+            "description": "L, M, S linearly interpolated between two table rows"
+          },
+          "tailAdjusted": {
+            "type": "boolean"
+          },
+          "referenceSetId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "PaediatricGivenDose": {
+        "type": "object",
+        "required": [
+          "vaccineCode",
+          "doseNumber",
+          "givenOn"
+        ],
+        "properties": {
+          "vaccineCode": {
+            "type": "string"
+          },
+          "doseNumber": {
+            "type": "integer"
+          },
+          "givenOn": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "PaediatricAssessmentRequest": {
+        "type": "object",
+        "required": [
+          "dateOfBirth",
+          "asOf"
+        ],
+        "properties": {
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "given": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaediatricGivenDose"
+            }
+          }
+        }
+      },
+      "PaediatricDoseStatus": {
+        "type": "object",
+        "required": [
+          "vaccineCode",
+          "doseNumber",
+          "label",
+          "status",
+          "dueOn"
+        ],
+        "properties": {
+          "vaccineCode": {
+            "type": "string"
+          },
+          "doseNumber": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "given",
+              "upcoming",
+              "due",
+              "overdue"
+            ]
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "overdueFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "givenOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "PaediatricAssessment": {
+        "type": "object",
+        "required": [
+          "scheduleId",
+          "source",
+          "version",
+          "ageDays",
+          "doses"
+        ],
+        "properties": {
+          "scheduleId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "ageDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "doses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaediatricDoseStatus"
+            }
+          }
+        }
+      },
+      "OncologyTnmRule": {
+        "type": "object",
+        "required": [
+          "t",
+          "n",
+          "m",
+          "stageGroup"
+        ],
+        "properties": {
+          "t": {
+            "type": "string",
+            "maxLength": 12,
+            "description": "T category as the imported table spells it; '*' = any"
+          },
+          "n": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "m": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "stageGroup": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      },
+      "OncologyTnmImportRequest": {
+        "type": "object",
+        "required": [
+          "siteCode",
+          "stagingSystem",
+          "edition",
+          "source",
+          "rules"
+        ],
+        "properties": {
+          "siteCode": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "The clinic's own key for the cancer site / staging chapter"
+          },
+          "stagingSystem": {
+            "type": "string",
+            "enum": [
+              "AJCC",
+              "UICC"
+            ]
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Edition of the manual the table comes from"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OncologyTnmRule"
+            }
+          }
+        }
+      },
+      "OncologyCtcaeTerm": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "grades"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "soc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "description": "Grades the imported term defines, 1-5 strictly increasing"
+          }
+        }
+      },
+      "OncologyCtcaeImportRequest": {
+        "type": "object",
+        "required": [
+          "edition",
+          "source",
+          "terms"
+        ],
+        "properties": {
+          "edition": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "CTCAE version, e.g. the label printed on the imported file"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OncologyCtcaeTerm"
+            }
+          }
+        }
+      },
+      "OncologyReferenceSet": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "edition",
+          "source",
+          "rowCount",
+          "active",
+          "importedBy",
+          "importedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tnm_grouping",
+              "ctcae_catalogue"
+            ]
+          },
+          "siteCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stagingSystem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AJCC",
+              "UICC",
+              null
+            ]
+          },
+          "edition": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "rowCount": {
+            "type": "integer"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "importedBy": {
+            "type": "string"
+          },
+          "importedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OncologyReferenceSetList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OncologyReferenceSet"
+            }
+          }
+        }
+      },
+      "OncologyCtcaeTermView": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "grades"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "soc": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "OncologyCtcaeTermPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OncologyCtcaeTermView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OncologyIcdoCheck": {
+        "type": "object",
+        "required": [
+          "valid"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OncologyIcdoValidation": {
+        "type": "object",
+        "required": [
+          "valid",
+          "topography",
+          "morphology"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "description": "FORMAT only: whether the code exists is not checked"
+          },
+          "topography": {
+            "$ref": "#/components/schemas/OncologyIcdoCheck"
+          },
+          "morphology": {
+            "$ref": "#/components/schemas/OncologyIcdoCheck"
+          }
+        }
+      },
+      "OncologyStagingRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "patientId",
+          "tnmReferenceId",
+          "basis",
+          "t",
+          "n",
+          "m",
+          "stagedOn"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "tnmReferenceId": {
+            "type": "string",
+            "description": "The imported TNM grouping whose edition applies; recorded on the staging"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "clinical",
+              "pathological"
+            ]
+          },
+          "t": {
+            "type": "string"
+          },
+          "n": {
+            "type": "string"
+          },
+          "m": {
+            "type": "string"
+          },
+          "stagedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "icdoTopography": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icdoMorphology": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          }
+        }
+      },
+      "OncologyStaging": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "patientId",
+          "tnmReferenceId",
+          "stagingSystem",
+          "edition",
+          "siteCode",
+          "basis",
+          "t",
+          "n",
+          "m",
+          "stageGroup",
+          "stagedOn",
+          "recordedBy",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "tnmReferenceId": {
+            "type": "string"
+          },
+          "stagingSystem": {
+            "type": "string",
+            "enum": [
+              "AJCC",
+              "UICC"
+            ]
+          },
+          "edition": {
+            "type": "string"
+          },
+          "siteCode": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "clinical",
+              "pathological"
+            ]
+          },
+          "t": {
+            "type": "string"
+          },
+          "n": {
+            "type": "string"
+          },
+          "m": {
+            "type": "string"
+          },
+          "stageGroup": {
+            "type": "string",
+            "description": "From the imported grouping table; never computed from built-in rules"
+          },
+          "icdoTopography": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icdoMorphology": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stagedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OncologyStagingPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OncologyStaging"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "OncologyAdverseEventRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "patientId",
+          "catalogueId",
+          "termCode",
+          "grade",
+          "onsetDate"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "catalogueId": {
+            "type": "string"
+          },
+          "termCode": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Must be one of the grades the imported term defines"
+          },
+          "onsetDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          }
+        }
+      },
+      "OncologyAdverseEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "patientId",
+          "catalogueId",
+          "edition",
+          "termCode",
+          "termName",
+          "grade",
+          "onsetDate",
+          "recordedBy",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "catalogueId": {
+            "type": "string"
+          },
+          "edition": {
+            "type": "string"
+          },
+          "termCode": {
+            "type": "string"
+          },
+          "termName": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "integer"
+          },
+          "onsetDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OncologyAdverseEventPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OncologyAdverseEvent"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
