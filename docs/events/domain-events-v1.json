@@ -1126,6 +1126,60 @@
         "schemaVersion": 1
       }
     ],
+    "retention_policy": [
+      {
+        "eventType": "retention_policy.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "retention_policy.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "retention_policy.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "retention_policy.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "retention_policy.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
+    "partner_ecosystem": [
+      {
+        "eventType": "partner_ecosystem.catalogue_item.saved",
+        "aggregateType": "register_record_type",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "partner_ecosystem.record.created",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "partner_ecosystem.record.updated",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "partner_ecosystem.record.status_changed",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "partner_ecosystem.record.out_of_range",
+        "aggregateType": "register_record",
+        "schemaVersion": 1
+      }
+    ],
     "biomedical_equipment": [
       {
         "eventType": "biomedical_equipment.record.created",

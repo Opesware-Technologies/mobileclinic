@@ -3549,6 +3549,8 @@ REGISTERS = [
     ("ambulance_fleet", "ambulance-fleet", "resource-scheduling", "AmbulanceFleet"),
     ("mortuary", "mortuary", "clinical-records", "Mortuary"),
     ("visitor_security", "visitor-security", "resource-scheduling", "VisitorSecurity"),
+    ("retention_policy", "retention-policy", "clinical-records", "RetentionPolicy"),
+    ("partner_ecosystem", "partner-ecosystem", "resource-scheduling", "PartnerEcosystem"),
 ]
 
 

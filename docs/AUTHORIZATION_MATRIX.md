@@ -547,6 +547,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/outpatient-clinical/remote-consults` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/remote-consults/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/remote-consults/{id}/status` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
+| `PUT /api/v1/partner-ecosystem/catalogue/{id}` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/records` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/partner-ecosystem/records` | resource-scheduling | api.partner_ecosystem | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/records/{id}` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `PUT /api/v1/partner-ecosystem/records/{id}` | resource-scheduling | api.partner_ecosystem | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/records/{id}/history` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/partner-ecosystem/records/{id}/transitions` | resource-scheduling | api.partner_ecosystem | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/reports/status-times` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `GET /api/v1/partner-ecosystem/reports/summary` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `GET /api/v1/patient-access/appointments` | (none) | api.patient_access | saas_admin, admin, clinician | never |  |
 | `POST /api/v1/patient-access/appointments` | (none) | api.patient_access | admin, clinician | never |  |
 | `GET /api/v1/patient-access/appointments/{id}` | (none) | api.patient_access | saas_admin, admin, clinician | never |  |
@@ -767,6 +778,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/research-ctms/scrubbing-logs` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/scrubbing-logs/export` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/study-salts/{protocolId}/rotation` | de-identified-research-data | api.research_ctms | admin | scope de-identified-research-data:write |  |
+| `GET /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | admin | scope clinical-records:write |  |
+| `PUT /api/v1/retention-policy/catalogue/{id}` | clinical-records | api.retention_policy | admin | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/records` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/retention-policy/records` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/records/{id}` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `PUT /api/v1/retention-policy/records/{id}` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/records/{id}/history` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/retention-policy/records/{id}/transitions` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/reports/status-times` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/retention-policy/reports/summary` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/revenue-cycle/cashier-shifts` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/cashier-shifts` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/cashier-shifts/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
@@ -995,16 +1017,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 325 of 977
-- research_officer: 19 of 977
-- admin: 853 of 977
-- clinician: 621 of 977
-- patient: 6 of 977
-- fhir_partner: 4 of 977
-- platform_admin: 61 of 977
-- triage_nurse: 10 of 977
-- pharmacist: 31 of 977
-- cashier: 19 of 977
-- lab_technician: 13 of 977
-- radiographer: 12 of 977
-- hr_payroll: 20 of 977
+- saas_admin: 337 of 999
+- research_officer: 19 of 999
+- admin: 875 of 999
+- clinician: 639 of 999
+- patient: 6 of 999
+- fhir_partner: 4 of 999
+- platform_admin: 61 of 999
+- triage_nurse: 10 of 999
+- pharmacist: 31 of 999
+- cashier: 19 of 999
+- lab_technician: 13 of 999
+- radiographer: 12 of 999
+- hr_payroll: 20 of 999
