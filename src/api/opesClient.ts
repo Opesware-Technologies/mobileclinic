@@ -81,6 +81,7 @@ export function createOpesApiClient(opts: ApiClientOptions) {
       throw new ApiProblem(res.status, problem);
     }
     if (res.status === 204) return undefined as T;
+    if ((res.headers?.get?.('content-type') ?? '').startsWith('text/csv')) return (await res.text()) as unknown as T;
     return (await res.json()) as T;
   }
 
