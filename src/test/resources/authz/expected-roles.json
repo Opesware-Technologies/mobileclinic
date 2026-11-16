@@ -430,6 +430,36 @@
   "clinician",
   "radiographer"
  ],
+ "GET /api/v1/diagnostics/standards/anatomic-pathology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/anatomic-pathology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/procedure-diagnostics/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/procedure-diagnostics/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/dietary-food-services/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -1155,6 +1185,201 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/operations-pack/ambulance-fleet/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/ambulance-fleet/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/ambulance-fleet/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/cssd/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/cssd/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/cssd/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/dietary-food-services/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/dietary-food-services/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/dietary-food-services/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/facility-preparedness/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/facility-preparedness/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/facility-preparedness/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/housekeeping/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/housekeeping/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/housekeeping/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/infection-control/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/infection-control/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/infection-control/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/linen-laundry/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/linen-laundry/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/linen-laundry/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/medical-education/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/medical-education/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/medical-education/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/medical-waste/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/medical-waste/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/medical-waste/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/mortuary/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/mortuary/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/mortuary/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/patient-transport/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/patient-transport/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/patient-transport/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/staff-learning/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/staff-learning/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/staff-learning/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/visitor-security/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/visitor-security/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/operations-pack/visitor-security/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/orders-medication/cds-rules": [
   "saas_admin",
   "admin",
@@ -1399,6 +1624,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/patient-queue/board": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/service-points": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/settings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/tickets": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/tickets/summary": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/tickets/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history": [
   "saas_admin",
   "admin",
@@ -1430,6 +1685,31 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/appointments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/appointments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/settings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/visit-types": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/waitlist": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/partner-ecosystem/catalogue": [
   "saas_admin",
@@ -2434,6 +2714,81 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/standards/cardiology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/cardiology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/cardiology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/dental/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/dental/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/dental/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ent/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ent/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ent/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/neurology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/neurology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/neurology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ophthalmology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ophthalmology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ophthalmology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/tb-dots-records": [
   "admin",
   "clinician"
@@ -2983,6 +3338,22 @@
   "clinician",
   "radiographer"
  ],
+ "POST /api/v1/diagnostics/standards/anatomic-pathology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/dietary-food-services/catalogue-entries": [
   "admin"
  ],
@@ -3388,6 +3759,110 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/operations-pack/ambulance-fleet/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/ambulance-fleet/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/cssd/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/cssd/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/dietary-food-services/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/dietary-food-services/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/facility-preparedness/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/facility-preparedness/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/housekeeping/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/housekeeping/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/infection-control/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/infection-control/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/linen-laundry/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/linen-laundry/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/medical-education/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/medical-education/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/medical-waste/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/medical-waste/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/mortuary/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/mortuary/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/patient-transport/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/patient-transport/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/staff-learning/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/staff-learning/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/visitor-security/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/operations-pack/visitor-security/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/orders-medication/cds-rules": [
   "admin"
  ],
@@ -3612,6 +4087,19 @@
  "POST /api/v1/outpatient-clinical/migrations/remote-consults": [
   "admin"
  ],
+ "POST /api/v1/outpatient-clinical/patient-queue/service-points": [
+  "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/patient-queue/tickets": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/outpatient-clinical/preconsults": [
   "clinician"
  ],
@@ -3645,6 +4133,39 @@
  "POST /api/v1/outpatient-clinical/remote-consults/{id}/status": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/appointments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/appointments/series": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/visit-types": [
+  "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/waitlist": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/partner-ecosystem/catalogue": [
   "admin"
@@ -4262,6 +4783,46 @@
  "POST /api/v1/specialties/rehabilitation/records": [
   "clinician"
  ],
+ "POST /api/v1/specialties/standards/cardiology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/cardiology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/dental/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/dental/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ent/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ent/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/neurology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/neurology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ophthalmology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ophthalmology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/specialties/tb-dots-records": [
   "clinician"
  ],
@@ -4396,6 +4957,15 @@
  "PUT /api/v1/diagnostics/procedure-records/{id}": [
   "clinician"
  ],
+ "PUT /api/v1/diagnostics/standards/anatomic-pathology/checklists/{code}": [
+  "admin"
+ ],
+ "PUT /api/v1/diagnostics/standards/anatomic-pathology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/diagnostics/standards/procedure-diagnostics/rule-config/{ruleCode}": [
+  "admin"
+ ],
  "PUT /api/v1/facility-preparedness/catalogue/{id}": [
   "admin"
  ],
@@ -4462,6 +5032,45 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/operations-pack/ambulance-fleet/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/cssd/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/dietary-food-services/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/facility-preparedness/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/housekeeping/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/infection-control/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/linen-laundry/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/medical-education/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/medical-waste/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/mortuary/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/patient-transport/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/staff-learning/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/operations-pack/visitor-security/rule-config/{ruleCode}": [
+  "admin"
+ ],
  "PUT /api/v1/orders-medication/cds-rules/{id}": [
   "admin"
  ],
@@ -4501,7 +5110,19 @@
  "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
  ],
+ "PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/patient-queue/settings/{key}": [
+  "admin"
+ ],
  "PUT /api/v1/outpatient-clinical/referral-directory/{id}/active": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/scheduling/settings/{key}": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/scheduling/visit-types/{code}": [
   "admin"
  ],
  "PUT /api/v1/partner-ecosystem/catalogue/{id}": [
@@ -4644,6 +5265,21 @@
  ],
  "PUT /api/v1/specialties/rehabilitation/records/{id}": [
   "clinician"
+ ],
+ "PUT /api/v1/specialties/standards/cardiology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/standards/dental/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/standards/ent/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/standards/neurology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/standards/ophthalmology/rule-config/{ruleCode}": [
+  "admin"
  ],
  "PUT /api/v1/staff-learning/catalogue/{id}": [
   "admin"

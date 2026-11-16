@@ -54,6 +54,12 @@ describe('SaasPlatformAdmin -> control plane', () => {
     expect(reqs.filter((r) => r.path.startsWith(CP))).toHaveLength(0);
   });
 
+  it('ON: exactly one Subscription payments panel on the platform admin screen', async () => {
+    installApi(['platform_admin'], cpHandler(() => ({ status: 200, body: {} })));
+    view();
+    await waitFor(() => expect(screen.getAllByTestId('subscription-payments-panel')).toHaveLength(1));
+  });
+
   it('(b) ON: server tenants, subscription PUT, reason-required time-boxed impersonation', async () => {
     const reqs = installApi(['platform_admin'], cpHandler((r) => {
       if (r.path.endsWith('/impersonations')) return { status: 201, body: { sessionId: 'imp-1', tenantId: 'srv-tenant', startedAt: '2026-11-14T10:00:00Z', expiresAt: '2026-11-14T10:30:00Z', grantedRoles: ['admin'] } };

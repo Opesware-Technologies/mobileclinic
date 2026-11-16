@@ -111,6 +111,20 @@ public final class ApiProducts {
         PREFIXES.put(api + "home-health-palliative", "clinical-records");
         PREFIXES.put(api + "dietary-food-services", "resource-scheduling");
         /*MODC-END*/
+        // D5400: standards-based typed depth of modules 60-69, 72, 73, 75 (same product as the module's own registers)
+        PREFIXES.put(api + "operations-pack/cssd", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/housekeeping", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/dietary-food-services", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/linen-laundry", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/medical-waste", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/mortuary", "clinical-records");
+        PREFIXES.put(api + "operations-pack/patient-transport", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/ambulance-fleet", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/visitor-security", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/facility-preparedness", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/staff-learning", "hr-payroll");
+        PREFIXES.put(api + "operations-pack/medical-education", "hr-payroll");
+        PREFIXES.put(api + "operations-pack/infection-control", "clinical-records");
     }
 
     private ApiProducts() {}
