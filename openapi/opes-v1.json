@@ -13789,7 +13789,7 @@
           "patient_access"
         ],
         "operationId": "listGatewayNodes",
-        "x-opes-product": "patient-access",
+        "x-opes-product": "patient-health-id",
         "description": "Admin only.",
         "responses": {
           "200": {
@@ -13822,7 +13822,7 @@
           "patient_access"
         ],
         "operationId": "createGatewayNode",
-        "x-opes-product": "patient-access",
+        "x-opes-product": "patient-health-id",
         "description": "Admin only. Metadata only; the server never calls the endpoint. Idempotent per Idempotency-Key.",
         "parameters": [
           {
@@ -13875,7 +13875,7 @@
           "patient_access"
         ],
         "operationId": "updateGatewayNode",
-        "x-opes-product": "patient-access",
+        "x-opes-product": "patient-health-id",
         "description": "Admin only.",
         "parameters": [
           {
@@ -13942,7 +13942,7 @@
           "patient_access"
         ],
         "operationId": "deleteGatewayNode",
-        "x-opes-product": "patient-access",
+        "x-opes-product": "patient-health-id",
         "description": "Admin only. 412 when the version differs or runs reference the node (disable it instead).",
         "parameters": [
           {
@@ -13991,7 +13991,7 @@
           "patient_access"
         ],
         "operationId": "listInteropTestRuns",
-        "x-opes-product": "patient-access",
+        "x-opes-product": "patient-health-id",
         "description": "Admin only. Newest first, at most 100.",
         "parameters": [
           {
@@ -14034,7 +14034,7 @@
           "patient_access"
         ],
         "operationId": "recordInteropTestRun",
-        "x-opes-product": "patient-access",
+        "x-opes-product": "patient-health-id",
         "description": "Admin only. Insert-only log of an operator-supplied result; nothing is dispatched.",
         "parameters": [
           {
@@ -14095,7 +14095,7 @@
           "patient_access"
         ],
         "operationId": "searchMpiLocal",
-        "x-opes-product": "patient-access",
+        "x-opes-product": "patient-health-id",
         "description": "Searches the LOCAL registry with the existing duplicate rule (national health id or phone). No external call.",
         "requestBody": {
           "required": true,
@@ -14140,7 +14140,7 @@
           "patient_access"
         ],
         "operationId": "checkMpiImport",
-        "x-opes-product": "patient-access",
+        "x-opes-product": "patient-health-id",
         "description": "Reports whether an MPI patient would duplicate a local one. Creates nothing; import dispatch is configuration only.",
         "requestBody": {
           "required": true,

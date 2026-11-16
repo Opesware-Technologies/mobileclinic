@@ -2027,7 +2027,7 @@ def typed_integration_gateway(paths, schemas):
     arr = lambda items: {"type": "array", "items": items}
     P = {"$ref": "#/components/responses/Problem"}
     err, bad, forb, nf, pre, conf = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}, {"409": P}
-    tag, prod = ["patient_access"], "patient-access"
+    tag, prod = ["patient_access"], "patient-health-id"
     idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
     ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=1), "description": "Current version of the node (412 on mismatch)"}
     pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}

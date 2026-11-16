@@ -123,7 +123,10 @@ public class GatewayService {
 
     public List<InteropTestRun> runs(TenantContext ctx, String nodeId) {
         admin(ctx);
-        return tx.execute(ctx, () -> repo.listRuns(ctx.tenantId(), nodeId, 100));
+        return tx.execute(ctx, () -> {
+            if (repo.findNode(ctx.tenantId(), nodeId).isEmpty()) throw new PatientAccessException(Kind.NOT_FOUND, "node not found");
+            return repo.listRuns(ctx.tenantId(), nodeId, 100);
+        });
     }
 
     private List<MpiMatch> matches(TenantContext ctx, String nhid, String phone) {

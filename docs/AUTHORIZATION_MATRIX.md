@@ -472,14 +472,14 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/consent-records/{id}/advance` | (none) | api.consent | admin, clinician | never |  |
 | `POST /api/v1/patient-access/consent-records/{id}/withdraw` | (none) | api.consent | admin, clinician | never |  |
 | `GET /api/v1/patient-access/duplicate-candidates` | patient-health-id | api.patient_access | admin, clinician | scope patient-health-id:read |  |
-| `POST /api/v1/patient-access/gateway/mpi/import-check` | patient-access | api.integration_gateway | admin | scope patient-access:write |  |
-| `POST /api/v1/patient-access/gateway/mpi/search` | patient-access | api.integration_gateway | admin | scope patient-access:write |  |
-| `GET /api/v1/patient-access/gateway/nodes` | patient-access | api.integration_gateway | admin | scope patient-access:read |  |
-| `POST /api/v1/patient-access/gateway/nodes` | patient-access | api.integration_gateway | admin | scope patient-access:write |  |
-| `DELETE /api/v1/patient-access/gateway/nodes/{id}` | patient-access | api.integration_gateway | admin | scope patient-access:write |  |
-| `PUT /api/v1/patient-access/gateway/nodes/{id}` | patient-access | api.integration_gateway | admin | scope patient-access:write |  |
-| `GET /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-access | api.integration_gateway | admin | scope patient-access:read |  |
-| `POST /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-access | api.integration_gateway | admin | scope patient-access:write |  |
+| `POST /api/v1/patient-access/gateway/mpi/import-check` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `POST /api/v1/patient-access/gateway/mpi/search` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/gateway/nodes` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/gateway/nodes` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `DELETE /api/v1/patient-access/gateway/nodes/{id}` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `PUT /api/v1/patient-access/gateway/nodes/{id}` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
 | `POST /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | admin, clinician | scope billing-claims:write |  |
 | `GET /api/v1/patient-access/insurance-policies/{id}` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
