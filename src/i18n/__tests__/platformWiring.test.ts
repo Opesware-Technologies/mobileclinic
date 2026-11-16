@@ -5,7 +5,7 @@ import { PLATFORM_FR_KEYS, platformT } from '../platformWiring';
 const FILES = ['MySubscriptionPanel', 'BillingAdminPanel', 'GatewayNodesPanel', 'ResearchOpsPanels'];
 
 describe('platform wiring i18n', () => {
-  it('every t(\'...\') string used by the panels has a French entry that differs from English', () => {
+  it('every t(\'...\') string used by the panels has a French entry', () => {
     const missing: string[] = [];
     for (const f of FILES) {
       const src = readFileSync(`src/components/${f}.tsx`, 'utf8');

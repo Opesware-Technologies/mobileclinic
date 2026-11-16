@@ -112,7 +112,7 @@ export const SubscriptionPaymentsPanel: React.FC<Props> = ({ language, tenants }
     if (!api) return;
     let live = true;
     (tenantId ? api.listTenantPayments(tenantId) : api.listPayments()).then(
-      (r) => { if (live) { setRows(r); setError(null); } },
+      (r) => { if (live) { setRows(Array.isArray(r) ? r : []); setError(null); } },
       (e) => { if (live) { setRows(null); setError(`${t('Payments not loaded')}: ${problemMessage(e)}`); } });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
