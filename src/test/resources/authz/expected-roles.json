@@ -3660,5 +3660,101 @@
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"
+ ],
+ "GET /api/v1/retention-policy/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/retention-policy/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/partner-ecosystem/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/retention-policy/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/partner-ecosystem/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/retention-policy/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/partner-ecosystem/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/retention-policy/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/partner-ecosystem/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/retention-policy/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/partner-ecosystem/records/{id}": [
+  "admin",
+  "clinician"
  ]
 }

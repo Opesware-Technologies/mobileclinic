@@ -510,6 +510,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/outpatient-clinical/remote-consults` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/remote-consults/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/remote-consults/{id}/status` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:read |  |
+| `POST /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:write |  |
+| `PUT /api/v1/partner-ecosystem/catalogue/{id}` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/records` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:read |  |
+| `POST /api/v1/partner-ecosystem/records` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/records/{id}` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:read |  |
+| `PUT /api/v1/partner-ecosystem/records/{id}` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/records/{id}/history` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:read |  |
+| `POST /api/v1/partner-ecosystem/records/{id}/transitions` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:write |  |
+| `GET /api/v1/partner-ecosystem/reports/status-times` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:read |  |
+| `GET /api/v1/partner-ecosystem/reports/summary` | resource-scheduling | api.partner_ecosystem | ? | scope resource-scheduling:read |  |
 | `GET /api/v1/patient-access/appointments` | (none) | api.patient_access | saas_admin, admin, clinician | never |  |
 | `POST /api/v1/patient-access/appointments` | (none) | api.patient_access | admin, clinician | never |  |
 | `GET /api/v1/patient-access/appointments/{id}` | (none) | api.patient_access | saas_admin, admin, clinician | never |  |
@@ -698,6 +709,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/research-ctms/pipelines/{id}/retirement` | de-identified-research-data | api.research_ctms | research_officer, admin | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/scrubbing-logs` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/scrubbing-logs` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write |  |
+| `GET /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | ? | scope clinical-records:read |  |
+| `POST /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | ? | scope clinical-records:write |  |
+| `PUT /api/v1/retention-policy/catalogue/{id}` | clinical-records | api.retention_policy | ? | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/records` | clinical-records | api.retention_policy | ? | scope clinical-records:read |  |
+| `POST /api/v1/retention-policy/records` | clinical-records | api.retention_policy | ? | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/records/{id}` | clinical-records | api.retention_policy | ? | scope clinical-records:read |  |
+| `PUT /api/v1/retention-policy/records/{id}` | clinical-records | api.retention_policy | ? | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/records/{id}/history` | clinical-records | api.retention_policy | ? | scope clinical-records:read |  |
+| `POST /api/v1/retention-policy/records/{id}/transitions` | clinical-records | api.retention_policy | ? | scope clinical-records:write |  |
+| `GET /api/v1/retention-policy/reports/status-times` | clinical-records | api.retention_policy | ? | scope clinical-records:read |  |
+| `GET /api/v1/retention-policy/reports/summary` | clinical-records | api.retention_policy | ? | scope clinical-records:read |  |
 | `GET /api/v1/revenue-cycle/cashier-shifts` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/cashier-shifts` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/cashier-shifts/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
@@ -870,28 +892,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/visitor-security/records/{id}/transitions` | resource-scheduling | api.visitor_security | admin, clinician | scope resource-scheduling:write |  |
 | `GET /api/v1/visitor-security/reports/status-times` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `GET /api/v1/visitor-security/reports/summary` | resource-scheduling | api.visitor_security | saas_admin, admin, clinician | scope resource-scheduling:read |  |
-| `GET /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `POST /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | admin | scope clinical-records:write |  |
-| `PUT /api/v1/retention-policy/catalogue/{id}` | clinical-records | api.retention_policy | admin | scope clinical-records:write |  |
-| `GET /api/v1/retention-policy/records` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `POST /api/v1/retention-policy/records` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
-| `GET /api/v1/retention-policy/records/{id}` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `PUT /api/v1/retention-policy/records/{id}` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
-| `GET /api/v1/retention-policy/records/{id}/history` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `POST /api/v1/retention-policy/records/{id}/transitions` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
-| `GET /api/v1/retention-policy/reports/status-times` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `GET /api/v1/retention-policy/reports/summary` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `GET /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
-| `POST /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
-| `PUT /api/v1/partner-ecosystem/catalogue/{id}` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
-| `GET /api/v1/partner-ecosystem/records` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
-| `POST /api/v1/partner-ecosystem/records` | resource-scheduling | api.partner_ecosystem | admin, clinician | scope resource-scheduling:write |  |
-| `GET /api/v1/partner-ecosystem/records/{id}` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
-| `PUT /api/v1/partner-ecosystem/records/{id}` | resource-scheduling | api.partner_ecosystem | admin, clinician | scope resource-scheduling:write |  |
-| `GET /api/v1/partner-ecosystem/records/{id}/history` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
-| `POST /api/v1/partner-ecosystem/records/{id}/transitions` | resource-scheduling | api.partner_ecosystem | admin, clinician | scope resource-scheduling:write |  |
-| `GET /api/v1/partner-ecosystem/reports/status-times` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
-| `GET /api/v1/partner-ecosystem/reports/summary` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/workforce/migrations` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `POST /api/v1/workforce/migrations/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/pay-changes` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
@@ -937,16 +937,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 314 of 897
-- research_officer: 17 of 897
-- admin: 782 of 897
-- clinician: 587 of 897
-- patient: 6 of 897
-- fhir_partner: 4 of 897
-- platform_admin: 58 of 897
-- triage_nurse: 9 of 897
-- pharmacist: 30 of 897
-- cashier: 18 of 897
-- lab_technician: 12 of 897
-- radiographer: 11 of 897
-- hr_payroll: 20 of 897
+- saas_admin: 314 of 919
+- research_officer: 17 of 919
+- admin: 782 of 919
+- clinician: 587 of 919
+- patient: 6 of 919
+- fhir_partner: 4 of 919
+- platform_admin: 58 of 919
+- triage_nurse: 9 of 919
+- pharmacist: 30 of 919
+- cashier: 18 of 919
+- lab_technician: 12 of 919
+- radiographer: 11 of 919
+- hr_payroll: 20 of 919
