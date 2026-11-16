@@ -1,5 +1,9 @@
 # Certification register
 
+> **VERIFICATION REQUIRED BEFORE CERTIFICATION.** The IDSR (3rd ed., 2019) priority-disease case definitions and the WHO EPI schedule were transcribed in condensed form
+> by the build agent and have NOT been checked against the printed editions. The certification reviewer must compare every catalogue row to the source text and correct any
+> divergence before these modules are switched on. Thresholds follow the documented IDSR methods; tenants can override the catalogue and schedule.
+
 Every rule below follows a published industry standard (owner instruction: use published standards, no placeholders where one exists). Status `pending` means the rule is implemented
 from the cited standard and covered by golden-vector tests, but has NOT been independently certified or clinically signed off. Where a catalogue is a condensed transcription (IDSR case
 definitions, EPI schedule) the verbatim check against the printed edition is part of certification. All module flags default OFF.
