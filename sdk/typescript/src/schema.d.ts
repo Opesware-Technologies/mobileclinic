@@ -279,6 +279,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/patients/age-bracket-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPatientAgeBracketStats
+         * @description Patient counts per age bracket over the caller's facility scope (the patient directory header numbers).
+         */
+        get: operations["getPatientAgeBracketStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-access/patients/{id}": {
         parameters: {
             query?: never;
@@ -14952,6 +14972,16 @@ export interface components {
             /** @enum {string|null} */
             preferredLanguage?: "en" | "fr" | "es" | "pidgin" | "fulfulde" | null;
         };
+        /** @description Counts per age bracket, as offlineSqlEngine.getAgeBracketStats (D1540); total = pediatric + adult + geriatric */
+        AgeBracketStats: {
+            total: number;
+            /** @description age < 15 */
+            pediatric: number;
+            /** @description age 15-64 */
+            adult: number;
+            /** @description age >= 65 */
+            geriatric: number;
+        };
         PatientPage: {
             items: components["schemas"]["Patient"][];
             nextCursor?: string | null;
@@ -26052,6 +26082,29 @@ export interface operations {
                 };
             };
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPatientAgeBracketStats: {
+        parameters: {
+            query?: {
+                includeArchived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgeBracketStats"];
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };

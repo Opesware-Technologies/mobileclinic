@@ -1476,6 +1476,42 @@
         "summary": "updatePatientNumbering"
       }
     },
+    "/api/v1/patient-access/patients/age-bracket-stats": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "getPatientAgeBracketStats",
+        "x-opes-product": "patient-health-id",
+        "description": "Patient counts per age bracket over the caller's facility scope (the patient directory header numbers).",
+        "parameters": [
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgeBracketStats"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPatientAgeBracketStats"
+      }
+    },
     "/api/v1/patient-access/patients/{id}": {
       "get": {
         "tags": [
@@ -51711,6 +51747,33 @@
               "fulfulde",
               null
             ]
+          }
+        }
+      },
+      "AgeBracketStats": {
+        "type": "object",
+        "required": [
+          "total",
+          "pediatric",
+          "adult",
+          "geriatric"
+        ],
+        "description": "Counts per age bracket, as offlineSqlEngine.getAgeBracketStats (D1540); total = pediatric + adult + geriatric",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "pediatric": {
+            "type": "integer",
+            "description": "age < 15"
+          },
+          "adult": {
+            "type": "integer",
+            "description": "age 15-64"
+          },
+          "geriatric": {
+            "type": "integer",
+            "description": "age >= 65"
           }
         }
       },
