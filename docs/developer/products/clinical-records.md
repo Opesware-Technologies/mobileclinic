@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 171 operations.
+Product slug: `clinical-records`. 176 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -11,6 +11,10 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/clinical-media/records/{id}` | getClinicalMediaRecord |
 | PATCH | `/api/v1/clinical-media/records/{id}` | updateClinicalMediaRecord |
 | GET | `/api/v1/clinical-media/reports/counts` | getClinicalMediaCounts |
+| GET | `/api/v1/clinical-nutrition/assessments` | listClinicalNutritionAssessments |
+| POST | `/api/v1/clinical-nutrition/assessments` | recordClinicalNutritionAssessment |
+| GET | `/api/v1/clinical-nutrition/assessments/{id}` | getClinicalNutritionAssessment |
+| POST | `/api/v1/clinical-nutrition/assessments/{id}/review` | reviewClinicalNutritionAssessment |
 | GET | `/api/v1/clinical-nutrition/catalogue-entries` | listClinicalNutritionCatalogueEntries |
 | POST | `/api/v1/clinical-nutrition/catalogue-entries` | createClinicalNutritionCatalogueEntry |
 | GET | `/api/v1/clinical-nutrition/records` | listClinicalNutritionRecords |
@@ -18,6 +22,7 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/clinical-nutrition/records/{id}` | getClinicalNutritionRecord |
 | PATCH | `/api/v1/clinical-nutrition/records/{id}` | updateClinicalNutritionRecord |
 | GET | `/api/v1/clinical-nutrition/reports/counts` | getClinicalNutritionCounts |
+| GET | `/api/v1/clinical-nutrition/standards` | listClinicalNutritionStandards |
 | GET | `/api/v1/contact-centre/catalogue-entries` | listContactCentreCatalogueEntries |
 | POST | `/api/v1/contact-centre/catalogue-entries` | createContactCentreCatalogueEntry |
 | GET | `/api/v1/contact-centre/records` | listContactCentreRecords |
@@ -328,6 +333,110 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | ClinicalMediaCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/clinical-nutrition/assessments`
+
+Operation: `listClinicalNutritionAssessments`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalNutritionAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-nutrition/assessments`
+
+Operation: `recordClinicalNutritionAssessment`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalNutritionAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalNutritionAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-nutrition/assessments/{id}`
+
+Operation: `getClinicalNutritionAssessment`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalNutritionAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-nutrition/assessments/{id}/review`
+
+Operation: `reviewClinicalNutritionAssessment`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ClinicalNutritionReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ClinicalNutritionAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/clinical-nutrition/catalogue-entries`
 
 Operation: `listClinicalNutritionCatalogueEntries`  
@@ -478,6 +587,23 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | ClinicalNutritionCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-nutrition/standards`
+
+Operation: `listClinicalNutritionStandards`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalNutritionStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/contact-centre/catalogue-entries`
