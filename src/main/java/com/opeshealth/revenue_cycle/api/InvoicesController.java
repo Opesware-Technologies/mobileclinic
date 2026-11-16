@@ -54,7 +54,7 @@ public class InvoicesController extends RevenueApi {
         } catch (com.opeshealth.revenue_cycle.domain.Billing.BillingValidationException e) {
             throw new RevenueException(Kind.INVALID, e.getMessage());
         }
-        var input = new BillingService.InvoiceInput(in.patientId(), due, parse(in.status(), Status::fromDb, "status"), lines, in.tax() == null ? 0 : in.tax(), in.discount() == null ? 0 : in.discount(), in.insurancePolicyId());
+        var input = new BillingService.InvoiceInput(in.patientId(), due, parse(in.status(), Status::fromDb, "status"), lines, in.tax() == null ? 0 : in.tax(), in.discount() == null ? 0 : in.discount(), in.insurancePolicyId(), in.priceOverrideReason());
         return RevenueDtos.view(service.createInvoice(ctx, input, key));
     }
 
@@ -68,7 +68,7 @@ public class InvoicesController extends RevenueApi {
         var price = in.unitPrice();
         if (price == null || price.isNull() || price.isMissingNode()) throw new RevenueException(Kind.INVALID, "unitPrice is required");
         if (!price.isIntegralNumber() || !price.canConvertToLong()) throw new RevenueException(Kind.INVALID, "unitPrice must be a whole number of XAF");
-        var r = service.priceLine(ctx, id, at, price.asLong());
+        var r = service.priceLine(ctx, id, at, price.asLong(), in.overrideReason());
         return new PricedLineView(RevenueDtos.view(r.invoice()), r.position(), r.replay());
     }
 
@@ -85,6 +85,6 @@ public class InvoicesController extends RevenueApi {
     public PaymentView pay(@PathVariable String id, @RequestBody PaymentRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
         requireKey(key);
-        return RevenueDtos.view(service.recordPayment(ctx, new BillingService.PaymentInput(id, in.amount(), parse(in.method(), Method::fromDb, "method"), in.provider(), in.reference()), key));
+        return RevenueDtos.view(service.recordPayment(ctx, new BillingService.PaymentInput(id, in.amount(), parse(in.method(), Method::fromDb, "method"), in.provider(), in.reference(), in.proofReference()), key));
     }
 }

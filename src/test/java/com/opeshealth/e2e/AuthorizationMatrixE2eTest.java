@@ -86,6 +86,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             if (!"platform".equals(tag)) return "api." + tag;
             if (path.startsWith("/api/v1/platform/control-plane")) return "api.platform_admin";
             if (path.startsWith("/api/v1/platform/webhooks")) return "api.webhooks";
+            if (path.startsWith("/api/v1/platform/my-subscription")) return "api.platform_subscription";
             if (path.startsWith("/api/v1/platform/api-clients") || path.startsWith("/api/v1/platform/api-keys") || path.startsWith("/api/v1/platform/api-usage")) return "api.keys";
             return "";
         }
@@ -307,6 +308,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                       + "select tenant_id, 'azs-pay-' || id, id, 1, date '2000-01-01', 100000, now(), 'azs-seed' from workforce.staff_employee where tenant_id = ? on conflict do nothing", X);   // D834: a payslip needs the clinic's pay configuration (synthetic test figure), so the payslip routes still have real rows to attack
               harvested = harvest();
             }
+            // dual control (refund decisions): the seeded refund was requested by someone other than the admin who will decide it
+            OWNER.update("update revenue_cycle.refund set requested_by = 'u-seed-requester' where tenant_id = ?", X);
             System.out.println("AUTHZ harvested tables: " + harvested.keySet());
             return harvested;
         }
