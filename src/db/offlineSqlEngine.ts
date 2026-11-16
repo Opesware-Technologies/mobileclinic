@@ -4362,7 +4362,7 @@ class OfflineSqlEngine {
     // Map each patient with realistic facility attribution
     const rawPatients = this.getPatients();
     const patients = rawPatients.map((p, idx) => {
-      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[idx % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...p,
         facilityId: assignedTenant.id,
@@ -4374,7 +4374,7 @@ class OfflineSqlEngine {
     // Map encounters & consultations
     const rawEncounters = this.getEncounters();
     const encounters = rawEncounters.map((enc, idx) => {
-      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[idx % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...enc,
         facilityId: assignedTenant.id,
@@ -4406,7 +4406,7 @@ class OfflineSqlEngine {
     // Map triage intakes
     const rawQueue = this.getPreconsultQueue();
     const preconsults = rawQueue.map((pc, idx) => {
-      const assignedTenant = tenants[(idx + 1) % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[(idx + 1) % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...pc,
         facilityId: assignedTenant.id,
@@ -4418,7 +4418,7 @@ class OfflineSqlEngine {
     // Map lab orders
     const rawLabOrders = this.getLabOrders();
     const labOrders = rawLabOrders.map((lo, idx) => {
-      const assignedTenant = tenants[(idx + 2) % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[(idx + 2) % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...lo,
         facilityId: assignedTenant.id,
@@ -4430,7 +4430,7 @@ class OfflineSqlEngine {
     // Map inpatient admissions
     const rawAdmissions = this.getAdmissions();
     const admissions = rawAdmissions.map((adm: InpatientAdmission, idx: number) => {
-      const assignedTenant = tenants[(idx + 3) % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[(idx + 3) % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...adm,
         facilityId: assignedTenant.id,
@@ -4442,7 +4442,7 @@ class OfflineSqlEngine {
     // Map staff directory
     const rawStaff = this.getStaffEmployees();
     const staff = rawStaff.map((st, idx) => {
-      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[idx % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...st,
         facilityId: assignedTenant.id,
@@ -4454,7 +4454,7 @@ class OfflineSqlEngine {
     // Map revenue vouchers
     const rawJournal = this.getAccountingJournal();
     const invoices = rawJournal.map((jrn, idx) => {
-      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[idx % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...jrn,
         facilityId: assignedTenant.id,
