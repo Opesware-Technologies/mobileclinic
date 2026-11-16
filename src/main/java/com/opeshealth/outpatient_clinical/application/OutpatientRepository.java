@@ -23,6 +23,9 @@ public interface OutpatientRepository {
     /** Marks every WAITING visit of the patient as completed by this encounter; returns how many. */
     int closeWaitingPreconsults(String tenantId, String patientId, String encounterId);
 
+    /** Triage and encounter (nursing/clinician) vitals of one patient, newest first (recorded_at desc, id desc), keyset-paged; rows with no value at all are skipped. */
+    Page<com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint> vitalsHistory(String tenantId, String patientId, Set<String> facilityScope, String cursor, int limit);
+
     void insertEncounter(String tenantId, Encounter e);
     Optional<Encounter> findEncounter(String tenantId, String id);
     Page<Encounter> encountersOfPatient(String tenantId, String patientId, Set<String> facilityScope, String cursor, int limit);

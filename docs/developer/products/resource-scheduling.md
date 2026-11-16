@@ -1,6 +1,6 @@
 # Scheduling and resources
 
-Product slug: `resource-scheduling`. 101 operations.
+Product slug: `resource-scheduling`. 115 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -15,6 +15,13 @@ Product slug: `resource-scheduling`. 101 operations.
 | POST | `/api/v1/ambulance-fleet/records/{id}/transitions` | moveAmbulanceFleetRecord |
 | GET | `/api/v1/ambulance-fleet/reports/status-times` | listAmbulanceFleetStatusTimes |
 | GET | `/api/v1/ambulance-fleet/reports/summary` | getAmbulanceFleetSummary |
+| GET | `/api/v1/biomedical-equipment/catalogue-entries` | listBiomedicalEquipmentCatalogueEntries |
+| POST | `/api/v1/biomedical-equipment/catalogue-entries` | createBiomedicalEquipmentCatalogueEntry |
+| GET | `/api/v1/biomedical-equipment/records` | listBiomedicalEquipmentRecords |
+| POST | `/api/v1/biomedical-equipment/records` | createBiomedicalEquipmentRecord |
+| GET | `/api/v1/biomedical-equipment/records/{id}` | getBiomedicalEquipmentRecord |
+| PATCH | `/api/v1/biomedical-equipment/records/{id}` | updateBiomedicalEquipmentRecord |
+| GET | `/api/v1/biomedical-equipment/reports/counts` | getBiomedicalEquipmentCounts |
 | GET | `/api/v1/cssd/catalogue-entries` | listCssdCatalogueEntries |
 | POST | `/api/v1/cssd/catalogue-entries` | createCssdCatalogueEntry |
 | GET | `/api/v1/cssd/records` | listCssdRecords |
@@ -65,6 +72,13 @@ Product slug: `resource-scheduling`. 101 operations.
 | GET | `/api/v1/housekeeping/records/{id}` | getHousekeepingRecord |
 | PATCH | `/api/v1/housekeeping/records/{id}` | updateHousekeepingRecord |
 | GET | `/api/v1/housekeeping/reports/counts` | getHousekeepingCounts |
+| GET | `/api/v1/inventory-procurement/catalogue-entries` | listInventoryProcurementCatalogueEntries |
+| POST | `/api/v1/inventory-procurement/catalogue-entries` | createInventoryProcurementCatalogueEntry |
+| GET | `/api/v1/inventory-procurement/records` | listInventoryProcurementRecords |
+| POST | `/api/v1/inventory-procurement/records` | createInventoryProcurementRecord |
+| GET | `/api/v1/inventory-procurement/records/{id}` | getInventoryProcurementRecord |
+| PATCH | `/api/v1/inventory-procurement/records/{id}` | updateInventoryProcurementRecord |
+| GET | `/api/v1/inventory-procurement/reports/counts` | getInventoryProcurementCounts |
 | GET | `/api/v1/linen-laundry/catalogue-entries` | listLinenLaundryCatalogueEntries |
 | POST | `/api/v1/linen-laundry/catalogue-entries` | createLinenLaundryCatalogueEntry |
 | GET | `/api/v1/linen-laundry/records` | listLinenLaundryRecords |
@@ -371,6 +385,158 @@ Counts per record type and state (plain sums of recorded quantities per unit); n
 |---|---|---|
 | 200 | OK | RegisterSummary |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/biomedical-equipment/catalogue-entries`
+
+Operation: `listBiomedicalEquipmentCatalogueEntries`  
+Tag: biomedical_equipment
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BiomedicalEquipmentCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/biomedical-equipment/catalogue-entries`
+
+Operation: `createBiomedicalEquipmentCatalogueEntry`  
+Tag: biomedical_equipment
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BiomedicalEquipmentCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | BiomedicalEquipmentCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/biomedical-equipment/records`
+
+Operation: `listBiomedicalEquipmentRecords`  
+Tag: biomedical_equipment
+
+Blueprint module 59. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (equipment_registry_record, preventive_maintenance_schedule, calibration_record, breakdown_ticket) |
+| `status` | query | no | string (recorded, reported, triaged, repaired, back_in_service) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BiomedicalEquipmentRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/biomedical-equipment/records`
+
+Operation: `createBiomedicalEquipmentRecord`  
+Tag: biomedical_equipment
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BiomedicalEquipmentRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (equipment_registry_record, preventive_maintenance_schedule, calibration_record, breakdown_ticket) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | BiomedicalEquipmentRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/biomedical-equipment/records/{id}`
+
+Operation: `getBiomedicalEquipmentRecord`  
+Tag: biomedical_equipment
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BiomedicalEquipmentRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/biomedical-equipment/records/{id}`
+
+Operation: `updateBiomedicalEquipmentRecord`  
+Tag: biomedical_equipment
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `BiomedicalEquipmentRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded, reported, triaged, repaired, back_in_service) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | BiomedicalEquipmentRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/biomedical-equipment/reports/counts`
+
+Operation: `getBiomedicalEquipmentCounts`  
+Tag: biomedical_equipment
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | BiomedicalEquipmentCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/cssd/catalogue-entries`
@@ -1528,6 +1694,158 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | HousekeepingCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inventory-procurement/catalogue-entries`
+
+Operation: `listInventoryProcurementCatalogueEntries`  
+Tag: inventory_procurement
+
+Clinic-configurable catalogue (nothing is seeded).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `catalogueKey` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | InventoryProcurementCataloguePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inventory-procurement/catalogue-entries`
+
+Operation: `createInventoryProcurementCatalogueEntry`  
+Tag: inventory_procurement
+
+Admin only. A code is unique per catalogue (case-insensitive).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `InventoryProcurementCatalogueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueKey` | string | yes |
+| `code` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | InventoryProcurementCatalogueEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inventory-procurement/records`
+
+Operation: `listInventoryProcurementRecords`  
+Tag: inventory_procurement
+
+Blueprint module 58. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `formKey` | query | no | string (supplier_record, requisition, purchase_order, reorder_level) |
+| `status` | query | no | string (recorded, requested, approved, quoted, ordered, goods_received, draft, sent, received, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | InventoryProcurementRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inventory-procurement/records`
+
+Operation: `createInventoryProcurementRecord`  
+Tag: inventory_procurement
+
+Admin or clinician (placeholder). Idempotent.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `InventoryProcurementRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `formKey` | string (supplier_record, requisition, purchase_order, reorder_level) | yes |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | InventoryProcurementRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inventory-procurement/records/{id}`
+
+Operation: `getInventoryProcurementRecord`  
+Tag: inventory_procurement
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | InventoryProcurementRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PATCH /api/v1/inventory-procurement/records/{id}`
+
+Operation: `updateInventoryProcurementRecord`  
+Tag: inventory_procurement
+
+Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `InventoryProcurementRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `data` | object or null | no |
+| `expectedVersion` | integer (int64) | yes |
+| `status` | string or null (recorded, requested, approved, quoted, ordered, goods_received, draft, sent, received, closed) | no |
+| `title` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | InventoryProcurementRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inventory-procurement/reports/counts`
+
+Operation: `getInventoryProcurementCounts`  
+Tag: inventory_procurement
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | InventoryProcurementCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/linen-laundry/catalogue-entries`

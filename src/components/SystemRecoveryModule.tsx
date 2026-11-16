@@ -343,7 +343,7 @@ export const SystemRecoveryModule: React.FC = () => {
                           <Clock className="w-3 h-3 text-slate-400" />
                           <span>{new Date(snap.timestamp).toLocaleString()}</span>
                           <span>·</span>
-                          <span>{((snap.size || 48200) / 1024).toFixed(1)} KB</span>
+                          <span>{snap.size ? `${(snap.size / 1024).toFixed(1)} KB` : 'size not recorded'}</span>
                         </div>
                       </div>
                     </div>

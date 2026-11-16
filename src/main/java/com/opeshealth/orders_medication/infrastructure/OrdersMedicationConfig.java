@@ -50,9 +50,33 @@ public class OrdersMedicationConfig {
         return new com.opeshealth.orders_medication.application.RxLegacyMigrationService(tx, repo, new JdbcLegacyPrescriptionReader(jdbc), runs, mapper, clock);
     }
 
+    /** Dosing regimens, weight bands and the paediatric definition as configurable, versioned data (D1206). */
     @Bean
-    com.opeshealth.orders_medication.application.DosingService dosingService(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, com.opeshealth.platform.application.ClinicalGates gates) {
-        return new com.opeshealth.orders_medication.application.DosingService(tx, new JdbcRegimenMapRepository(jdbc), clock).withGates(gates).withAudit(auditRecorder);
+    com.opeshealth.platform.application.RuleFamilyDefinition dosingRuleFamily() { return new com.opeshealth.orders_medication.application.DosingRulePolicy(); }
+
+    @Bean
+    com.opeshealth.orders_medication.application.DosingService dosingService(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, com.opeshealth.platform.application.ClinicalGates gates,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RulePolicies> policies) {
+        return new com.opeshealth.orders_medication.application.DosingService(tx, new JdbcRegimenMapRepository(jdbc), clock).withGates(gates).withAudit(auditRecorder)
+                .withRulePolicies(policies.getIfAvailable(() -> com.opeshealth.platform.application.RulePolicies.LEGACY));
+    }
+
+    @Bean com.opeshealth.orders_medication.application.OrderingRepository orderingRepository(JdbcTemplate jdbc, JsonMapper mapper) { return new JdbcOrderingRepository(jdbc, mapper); }
+
+    @Bean
+    com.opeshealth.orders_medication.application.CpoeService cpoeService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.OrderingRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.orders_medication.application.CpoeService(tx, repo, events, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.orders_medication.application.MedicationManagementService medicationManagementService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.OrderingRepository repo, StockEvents events,
+            IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.orders_medication.application.MedicationManagementService(tx, repo, events, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.orders_medication.application.CdsRuleService cdsRuleService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.OrderingRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.orders_medication.application.CdsRuleService(tx, repo, events, idem, clock).withAudit(auditRecorder);
     }
 
     @Bean
