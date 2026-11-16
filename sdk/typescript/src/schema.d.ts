@@ -12772,6 +12772,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient-acute/nursing/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNursingFormRecords
+         * @description Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 19 (blueprint 2.5). Answers stored as entered: no Braden, Morse, GCS, pain, VTE or high-alert rule is computed or enforced. Newest first.
+         */
+        get: operations["listNursingFormRecords"];
+        put?: never;
+        /**
+         * createNursingFormRecord
+         * @description Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 19 (blueprint 2.5). Answers stored as entered: no Braden, Morse, GCS, pain, VTE or high-alert rule is computed or enforced.
+         */
+        post: operations["createNursingFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/nursing/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNursingFormRecord
+         * @description Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getNursingFormRecord"];
+        /**
+         * updateNursingFormRecord
+         * @description Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateNursingFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/critical-care/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCriticalCareFormRecords
+         * @description Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 21 (blueprint 2.6). SOFA, APACHE II, RASS and CAM-ICU are stored as entered: nothing is scored and no escalation is triggered. Newest first.
+         */
+        get: operations["listCriticalCareFormRecords"];
+        put?: never;
+        /**
+         * createCriticalCareFormRecord
+         * @description Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 21 (blueprint 2.6). SOFA, APACHE II, RASS and CAM-ICU are stored as entered: nothing is scored and no escalation is triggered.
+         */
+        post: operations["createCriticalCareFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/critical-care/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCriticalCareFormRecord
+         * @description Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getCriticalCareFormRecord"];
+        /**
+         * updateCriticalCareFormRecord
+         * @description Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateCriticalCareFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/maternity/form-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMaternityFormRecords
+         * @description Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair. Newest first.
+         */
+        get: operations["listMaternityFormRecords"];
+        put?: never;
+        /**
+         * createMaternityFormRecord
+         * @description Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair.
+         */
+        post: operations["createMaternityFormRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/maternity/form-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMaternityFormRecord
+         * @description Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician.
+         */
+        get: operations["getMaternityFormRecord"];
+        /**
+         * updateMaternityFormRecord
+         * @description Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+         */
+        put: operations["updateMaternityFormRecord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": {
         parameters: {
             query?: never;
@@ -22778,6 +22922,46 @@ export interface components {
                 [key: string]: unknown;
             };
             notes?: string | null;
+        };
+        NursingFormRecordRequest: {
+            /** @enum {string} */
+            kind: "inpatient_admission_assessment" | "nursing_care_plan" | "sbar_handover" | "intake_output_chart" | "blood_glucose_insulin_chart" | "iv_infusion_cannula_chart" | "patient_education_record" | "discharge_planning_checklist" | "inpatient_discharge_summary" | "braden_scale" | "morse_fall_risk" | "neuro_observation_gcs" | "pain_assessment" | "vte_risk_assessment" | "pressure_injury_wound" | "medication_administration_record" | "controlled_substance_count_log" | "high_alert_double_check" | "blood_transfusion_monitoring";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        CriticalCareFormRecordRequest: {
+            /** @enum {string} */
+            kind: "sofa_apache_score_sheet" | "sedation_delirium_chart" | "ventilator_weaning_flow_sheet" | "abg_log" | "central_arterial_line_record" | "tele_icu_escalation_log" | "icu_admission_discharge_criteria";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+        };
+        MaternityFormRecordRequest: {
+            /** @enum {string} */
+            kind: "anc_card" | "birth_preparedness_plan" | "partograph" | "labour_delivery_record" | "caesarean_checklist" | "postnatal_care_mother" | "pmtct_pair_register" | "family_planning_log" | "cervical_screening" | "maternal_death_notification";
+            patientId?: string | null;
+            /** @description Used only when no patient is named */
+            facilityId?: string | null;
+            reference?: string | null;
+            /** @description Form answers as entered (JSON object; shape-checked only, no field list is defined yet) */
+            answers?: {
+                [key: string]: unknown;
+            };
+            notes?: string | null;
+            linkedPatientId?: string | null;
         };
         StockLotStatusChangeRequest: {
             /** @enum {string} */
@@ -47618,6 +47802,366 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNursingFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "inpatient_admission_assessment" | "nursing_care_plan" | "sbar_handover" | "intake_output_chart" | "blood_glucose_insulin_chart" | "iv_infusion_cannula_chart" | "patient_education_record" | "discharge_planning_checklist" | "inpatient_discharge_summary" | "braden_scale" | "morse_fall_risk" | "neuro_observation_gcs" | "pain_assessment" | "vte_risk_assessment" | "pressure_injury_wound" | "medication_administration_record" | "controlled_substance_count_log" | "high_alert_double_check" | "blood_transfusion_monitoring";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNursingFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NursingFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNursingFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNursingFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCriticalCareFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "sofa_apache_score_sheet" | "sedation_delirium_chart" | "ventilator_weaning_flow_sheet" | "abg_log" | "central_arterial_line_record" | "tele_icu_escalation_log" | "icu_admission_discharge_criteria";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createCriticalCareFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriticalCareFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCriticalCareFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateCriticalCareFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMaternityFormRecords: {
+        parameters: {
+            query?: {
+                kind?: "anc_card" | "birth_preparedness_plan" | "partograph" | "labour_delivery_record" | "caesarean_checklist" | "postnatal_care_mother" | "pmtct_pair_register" | "family_planning_log" | "cervical_screening" | "maternal_death_notification";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMaternityFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaternityFormRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMaternityFormRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMaternityFormRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
