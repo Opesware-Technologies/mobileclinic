@@ -506,6 +506,16 @@
     ],
     "governance": [
       {
+        "eventType": "governance.document-template.created",
+        "aggregateType": "document-template",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "governance.document-template.updated",
+        "aggregateType": "document-template",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "governance.terminology.imported",
         "aggregateType": "terminology_import",
         "schemaVersion": 1
