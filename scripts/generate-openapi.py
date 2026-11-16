@@ -1527,7 +1527,7 @@ def typed_audit_and_ai(paths, schemas):
         "facilityId": nul("string"), "modelName": s_("string"), "modelVersion": nul("string"), "metricName": s_("string"), "metricValue": s_("number"), "sampleSize": nul("integer"), "periodStart": s_("string", format="date"),
         "periodEnd": s_("string", format="date"), "notes": nul("string"), "recordedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
     page("AiServicesMonitoringPage", "AiServicesMonitoringRecord")
-    lim = [{"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", default=50)}]
+    lim = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
     sb = base + "/ai-services"
     paths[sb + "/decisions"] = {
         "post": {"tags": tag, "operationId": "recordAiServicesDecision", "x-opes-product": prod, "description": "Admin or clinician. Flag api.ai_services (404 when OFF). Logs a human ACCEPT / EDIT / REJECT of an AI suggestion with a sign-off reference; insert-only (no update, no If-Match). Idempotency-Key required.",

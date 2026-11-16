@@ -28491,8 +28491,8 @@ export interface operations {
         parameters: {
             query?: {
                 suggestionRef?: string;
-                cursor?: string;
-                limit?: number;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
             };
             header?: never;
             path?: never;
@@ -28573,8 +28573,8 @@ export interface operations {
     listAiServicesMonitoring: {
         parameters: {
             query?: {
-                cursor?: string;
-                limit?: number;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
             };
             header?: never;
             path?: never;

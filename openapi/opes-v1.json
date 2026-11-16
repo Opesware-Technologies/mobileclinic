@@ -10976,19 +10976,10 @@
             }
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "default": 50
-            }
+            "$ref": "#/components/parameters/Limit"
           }
         ],
         "responses": {
@@ -11125,19 +11116,10 @@
         "description": "Admin only. Newest first.",
         "parameters": [
           {
-            "name": "cursor",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "default": 50
-            }
+            "$ref": "#/components/parameters/Limit"
           }
         ],
         "responses": {
