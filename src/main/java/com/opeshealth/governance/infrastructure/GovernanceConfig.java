@@ -150,5 +150,10 @@ public class GovernanceConfig {
     com.opeshealth.governance.application.correctionalhealth.CorrectionalHealthService correctionalhealthService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.correctionalhealth.CorrectionalHealthService(tx, new JdbcCorrectionalHealthRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    /** Module 99 Adverse Drug Reaction Reports (flag api.vigilance). */
+    @Bean
+    com.opeshealth.governance.application.vigilance.VigilanceService vigilanceService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.vigilance.VigilanceService(tx, new JdbcVigilanceRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
     }
 }
