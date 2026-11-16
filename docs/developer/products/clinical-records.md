@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 171 operations.
+Product slug: `clinical-records`. 176 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -32,6 +32,10 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/correctional-health/records/{id}` | getCorrectionalHealthRecord |
 | PATCH | `/api/v1/correctional-health/records/{id}` | updateCorrectionalHealthRecord |
 | GET | `/api/v1/correctional-health/reports/counts` | getCorrectionalHealthCounts |
+| GET | `/api/v1/dermatology-wound-care/assessments` | listDermatologyWoundCareAssessments |
+| POST | `/api/v1/dermatology-wound-care/assessments` | recordDermatologyWoundCareAssessment |
+| GET | `/api/v1/dermatology-wound-care/assessments/{id}` | getDermatologyWoundCareAssessment |
+| POST | `/api/v1/dermatology-wound-care/assessments/{id}/review` | reviewDermatologyWoundCareAssessment |
 | GET | `/api/v1/dermatology-wound-care/catalogue-entries` | listDermatologyWoundCareCatalogueEntries |
 | POST | `/api/v1/dermatology-wound-care/catalogue-entries` | createDermatologyWoundCareCatalogueEntry |
 | GET | `/api/v1/dermatology-wound-care/records` | listDermatologyWoundCareRecords |
@@ -39,6 +43,7 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/dermatology-wound-care/records/{id}` | getDermatologyWoundCareRecord |
 | PATCH | `/api/v1/dermatology-wound-care/records/{id}` | updateDermatologyWoundCareRecord |
 | GET | `/api/v1/dermatology-wound-care/reports/counts` | getDermatologyWoundCareCounts |
+| GET | `/api/v1/dermatology-wound-care/standards` | listDermatologyWoundCareStandards |
 | GET | `/api/v1/fertility-ivf/catalogue-entries` | listFertilityIvfCatalogueEntries |
 | POST | `/api/v1/fertility-ivf/catalogue-entries` | createFertilityIvfCatalogueEntry |
 | GET | `/api/v1/fertility-ivf/records` | listFertilityIvfRecords |
@@ -784,6 +789,110 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | CorrectionalHealthCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/dermatology-wound-care/assessments`
+
+Operation: `listDermatologyWoundCareAssessments`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DermatologyWoundCareAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/dermatology-wound-care/assessments`
+
+Operation: `recordDermatologyWoundCareAssessment`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DermatologyWoundCareAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DermatologyWoundCareAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dermatology-wound-care/assessments/{id}`
+
+Operation: `getDermatologyWoundCareAssessment`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DermatologyWoundCareAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/dermatology-wound-care/assessments/{id}/review`
+
+Operation: `reviewDermatologyWoundCareAssessment`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `DermatologyWoundCareReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | DermatologyWoundCareAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/dermatology-wound-care/catalogue-entries`
 
 Operation: `listDermatologyWoundCareCatalogueEntries`  
@@ -934,6 +1043,23 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | DermatologyWoundCareCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/dermatology-wound-care/standards`
+
+Operation: `listDermatologyWoundCareStandards`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DermatologyWoundCareStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/fertility-ivf/catalogue-entries`
