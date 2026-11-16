@@ -15,6 +15,7 @@ import { useApiFlag } from '../api/apiFlags';
 import { toProblemInfo, type ProblemInfo } from '../api/apiCommon';
 import { usePolling } from '../api/usePolling';
 import { createWorkflowApi, type Desk, type DispenseResult, type Invoice, type WorkItem, type WorkflowApi } from '../api/workflowApi';
+import { createPricingMoneyApi } from '../api/pricingMoneyApi';
 import { wfT, type WfLanguage } from '../i18n/workflowScreens';
 
 /** Mirrors the server (WorkflowService.WORK_ROLES): only these roles may act; saas_admin can read. */
@@ -257,6 +258,27 @@ const ActionForm: React.FC<{ api: WorkflowApi; form: FormState; t: (s: string) =
   );
 };
 
+/** Prices ONE unpriced line at the unit price the cashier types (whole XAF). Server flag OFF: never rendered (revenueOn false). */
+const LinePricer: React.FC<{ invoiceId: string; position: number; t: (s: string) => string; onDone: () => void }> = ({ invoiceId, position, t, onDone }) => {
+  const api = useModuleApi('revenue_cycle', createPricingMoneyApi);
+  const [v, setV] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!api) return null;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setMsg(null);
+    if (!/^\d+$/.test(v) || Number(v) <= 0) return setMsg(t('Price must be a whole number of XAF.'));
+    try { await api.priceLine(invoiceId, position, Number(v)); setV(''); onDone(); }
+    catch (err) { setMsg(problemText(toProblemInfo(err), t)); }
+  };
+  return (
+    <form onSubmit={submit} className="inline-flex gap-1 ml-2 items-center" aria-label={`${t('Price line')} ${position + 1}`}>
+      <input aria-label={`${t('Unit price (XAF)')} ${position + 1}`} className="border rounded px-1 w-24" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} />
+      <button type="submit" className="px-2 border rounded">{t('Set price')}</button>
+      {msg && <span role="alert" className="text-red-800">{msg}</span>}
+    </form>
+  );
+};
+
 /** Cashier: the patient's open invoice as the server holds it. Unpriced lines are flagged for the clinic to price (never priced here). */
 const CashierInvoice: React.FC<{ api: WorkflowApi; item: WorkItem; revenueOn: boolean; t: (s: string) => string }> = ({ api, item, revenueOn, t }) => {
   const load = useMemo(() => (revenueOn ? () => api.listPatientInvoices(item.patientId) : null), [api, item.patientId, revenueOn]);
@@ -282,6 +304,7 @@ const CashierInvoice: React.FC<{ api: WorkflowApi; item: WorkItem; revenueOn: bo
               {inv.lines.map((l, i) => (
                 <li key={i} className={l.unpriced ? 'font-semibold text-amber-800' : ''}>
                   {l.description} × {l.quantity} = {l.total.toLocaleString()} XAF{l.unpriced ? ` — ${t('UNPRICED')}` : ''}
+                  {l.unpriced && <LinePricer invoiceId={inv.id} position={i} t={t} onDone={poll.refresh} />}
                 </li>
               ))}
             </ul>
