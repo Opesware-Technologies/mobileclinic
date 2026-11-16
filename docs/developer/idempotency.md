@@ -99,7 +99,6 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/medical-waste/records`
 - `POST /api/v1/medico-legal-roi/catalogue-entries`
 - `POST /api/v1/medico-legal-roi/records`
-- `POST /api/v1/medico-legal-roi/requests`
 - `POST /api/v1/mortuary/catalogue`
 - `POST /api/v1/mortuary/records`
 - `POST /api/v1/occupational-health/catalogue-entries`
@@ -147,6 +146,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `PUT /api/v1/platform/sensitive-categories`
 - `POST /api/v1/platform/webhooks/subscriptions`
 - `POST /api/v1/public-health/public-health-alerts`
+- `POST /api/v1/release-of-information/requests`
 - `POST /api/v1/research-ctms/deid-exports`
 - `POST /api/v1/research-ctms/licensing-agreements`
 - `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/cash-payouts`

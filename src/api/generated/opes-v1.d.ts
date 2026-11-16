@@ -11968,7 +11968,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medico-legal-roi/requests": {
+    "/api/v1/release-of-information/requests": {
         parameters: {
             query?: never;
             header?: never;
@@ -11992,7 +11992,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medico-legal-roi/requests/{id}": {
+    "/api/v1/release-of-information/requests/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12012,7 +12012,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medico-legal-roi/requests/{id}/authority-check": {
+    "/api/v1/release-of-information/requests/{id}/authority-check": {
         parameters: {
             query?: never;
             header?: never;
@@ -12032,7 +12032,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medico-legal-roi/requests/{id}/redactions": {
+    "/api/v1/release-of-information/requests/{id}/redactions": {
         parameters: {
             query?: never;
             header?: never;
@@ -12056,7 +12056,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medico-legal-roi/requests/{id}/approval": {
+    "/api/v1/release-of-information/requests/{id}/approval": {
         parameters: {
             query?: never;
             header?: never;
@@ -12076,7 +12076,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medico-legal-roi/requests/{id}/denial": {
+    "/api/v1/release-of-information/requests/{id}/denial": {
         parameters: {
             query?: never;
             header?: never;
@@ -12096,7 +12096,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medico-legal-roi/requests/{id}/release": {
+    "/api/v1/release-of-information/requests/{id}/release": {
         parameters: {
             query?: never;
             header?: never;
@@ -12116,7 +12116,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/medico-legal-roi/disclosure-accounting": {
+    "/api/v1/release-of-information/disclosure-accounting": {
         parameters: {
             query?: never;
             header?: never;

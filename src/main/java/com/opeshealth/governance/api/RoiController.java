@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
  * service before any body or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/medico-legal-roi")
+@RequestMapping("/api/v1/release-of-information")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class RoiController {
     public static final String FLAG = "api.medico_legal_roi";

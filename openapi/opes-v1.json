@@ -40597,7 +40597,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/medico-legal-roi/requests": {
+    "/api/v1/release-of-information/requests": {
       "post": {
         "tags": [
           "medico_legal_roi"
@@ -40714,7 +40714,7 @@
         "summary": "listRoiRequests"
       }
     },
-    "/api/v1/medico-legal-roi/requests/{id}": {
+    "/api/v1/release-of-information/requests/{id}": {
       "get": {
         "tags": [
           "medico_legal_roi"
@@ -40765,7 +40765,7 @@
         "summary": "getRoiRequest"
       }
     },
-    "/api/v1/medico-legal-roi/requests/{id}/authority-check": {
+    "/api/v1/release-of-information/requests/{id}/authority-check": {
       "post": {
         "tags": [
           "medico_legal_roi"
@@ -40836,7 +40836,7 @@
         "summary": "checkRoiAuthority"
       }
     },
-    "/api/v1/medico-legal-roi/requests/{id}/redactions": {
+    "/api/v1/release-of-information/requests/{id}/redactions": {
       "post": {
         "tags": [
           "medico_legal_roi"
@@ -40946,7 +40946,7 @@
         "summary": "listRoiRedactions"
       }
     },
-    "/api/v1/medico-legal-roi/requests/{id}/approval": {
+    "/api/v1/release-of-information/requests/{id}/approval": {
       "post": {
         "tags": [
           "medico_legal_roi"
@@ -41007,7 +41007,7 @@
         "summary": "approveRoiRequest"
       }
     },
-    "/api/v1/medico-legal-roi/requests/{id}/denial": {
+    "/api/v1/release-of-information/requests/{id}/denial": {
       "post": {
         "tags": [
           "medico_legal_roi"
@@ -41078,7 +41078,7 @@
         "summary": "denyRoiRequest"
       }
     },
-    "/api/v1/medico-legal-roi/requests/{id}/release": {
+    "/api/v1/release-of-information/requests/{id}/release": {
       "post": {
         "tags": [
           "medico_legal_roi"
@@ -41149,7 +41149,7 @@
         "summary": "releaseRoiRequest"
       }
     },
-    "/api/v1/medico-legal-roi/disclosure-accounting": {
+    "/api/v1/release-of-information/disclosure-accounting": {
       "get": {
         "tags": [
           "medico_legal_roi"
