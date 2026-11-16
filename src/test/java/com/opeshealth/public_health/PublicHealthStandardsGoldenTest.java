@@ -35,6 +35,7 @@ class PublicHealthStandardsGoldenTest {
         assertThat(IdsrStandard.evaluate("measles", 2024, 10, t, 6, 6, h).status()).isEqualTo("ALERT");       // > Q3 5.5
         assertThat(IdsrStandard.evaluate("measles", 2024, 10, t, 10, 10, h).status()).isEqualTo("EPIDEMIC");  // > 5 + 2*2.138 = 9.276
         assertThat(IdsrStandard.evaluate("measles", 2024, 10, t, 10, 10, List.of(1L, 2L)).status()).isEqualTo("INSUFFICIENT_DATA");
+        assertThat(IdsrStandard.evaluate("measles", 2024, 10, t, 1, 1, List.of(0L, 0L, 0L, 0L, 0L)).status()).isEqualTo("INSUFFICIENT_DATA");   // no recorded history is not zero cases
     }
 
     @Test void singleCaseAlertAndMeningitisIncidence() {

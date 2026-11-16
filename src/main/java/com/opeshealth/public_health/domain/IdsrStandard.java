@@ -193,7 +193,7 @@ public final class IdsrStandard {
                 return new Evaluation(code, isoYear, isoWeek, windowCases, st, t.method(), t.alertCount(), t.epidemicCount(), t.epidemicCount() == null ? "no epidemic threshold configured: an epidemic is declared by the health authority" : null);
             }
             case "HISTORICAL" -> {
-                if (history == null || history.size() < MIN_HISTORY_POINTS) return new Evaluation(code, isoYear, isoWeek, windowCases, "INSUFFICIENT_DATA", t.method(), null, null, "need at least " + MIN_HISTORY_POINTS + " prior years of data for this week");
+                if (history == null || history.size() < MIN_HISTORY_POINTS || history.stream().allMatch(x -> x == 0)) return new Evaluation(code, isoYear, isoWeek, windowCases, "INSUFFICIENT_DATA", t.method(), null, null, "need at least " + MIN_HISTORY_POINTS + " prior years with recorded cases for this week (no history is not the same as zero cases)");
                 double alert = thirdQuartile(history);
                 double epi = mean(history) + 2 * sampleSd(history);
                 String st = windowCases > epi ? "EPIDEMIC" : windowCases > alert ? "ALERT" : "NORMAL";
