@@ -77,12 +77,13 @@ describe('SecureCommsPanel', () => {
     render(<SecureCommsPanel />);
     expect(await screen.findByText(/Synthetic ward thread/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Thread title'), { target: { value: 'Handover' } });
+    fireEvent.change(screen.getByLabelText('Thread recipients'), { target: { value: 'u2' } });
     fireEvent.click(screen.getByText('Start thread'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST')).toBe(true));
     const post = reqs.find((r) => r.method === 'POST')!;
     expect(post.path).toBe(`${S}/threads`);
     expect(post.headers['Idempotency-Key']).toMatch(/\S{8,}/);
-    expect(post.body).toEqual({ title: 'Handover' });
+    expect(post.body).toEqual({ title: 'Handover', members: [{ actorId: 'u2' }] });
   });
   it('ON: opening a thread reads its messages', async () => {
     const reqs = installApi(['secure_comms']);
