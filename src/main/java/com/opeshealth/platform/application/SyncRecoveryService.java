@@ -173,6 +173,7 @@ public class SyncRecoveryService {
             sql.append(" order by o.created_at, o.op_id limit ").append(n + 1);
             List<DeviceOp> rows = new ArrayList<>(jdbc.query(sql.toString(), (rs, i) -> new DeviceOp(rs.getString("op_id"), rs.getString("status"), rs.getString("facility_id"), ts(rs.getObject("created_at")),
                     rs.getString("rejected_id"), rs.getString("rejected_status"), rs.getString("reason")), args.toArray()));
+            if (rows.isEmpty() && cursor == null) throw new SyncReviewException(Kind.NOT_FOUND, "device not found");   // unknown, other tenant's or invisible device
             String next = null;
             if (rows.size() > n) { rows = new ArrayList<>(rows.subList(0, n)); next = rows.get(n - 1).opId(); }
             return new DeviceOpPage(rows, next);

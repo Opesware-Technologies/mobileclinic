@@ -1383,6 +1383,24 @@
  "GET /api/v1/platform/roles/permission-history": [
   "admin"
  ],
+ "GET /api/v1/platform/sync-recovery/operations": [
+  "admin"
+ ],
+ "GET /api/v1/platform/sync-recovery/operations/{id}": [
+  "admin"
+ ],
+ "POST /api/v1/platform/sync-recovery/operations/{id}/discard": [
+  "admin"
+ ],
+ "POST /api/v1/platform/sync-recovery/operations/{id}/retry": [
+  "admin"
+ ],
+ "GET /api/v1/platform/sync/devices": [
+  "admin"
+ ],
+ "GET /api/v1/platform/sync/devices/{deviceId}/operations": [
+  "admin"
+ ],
  "GET /api/v1/platform/sync-review": [
   "admin"
  ],
