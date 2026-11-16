@@ -109,6 +109,21 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
                 integer(rs, "grace_period_days"), rs.getString("post_grace_action"), rs.getString("note"), rs.getLong("approval_id"), rs.getTimestamp("created_at").toInstant(), rs.getString("created_by")), tenantId);
     }
 
+    @Override
+    public Recorded recordSubscriptionPayment(String tenantId, String hospitalName, String planName, long amount, String currency, String provider, String idempotencyKey) {
+        try {
+            return jdbc.queryForObject("select id, created from platform.cp_record_subscription_payment(?, ?, ?, ?, ?, ?, ?)", (rs, i) -> new Recorded(rs.getLong(1), rs.getBoolean(2)), tenantId, hospitalName, planName, amount, currency, provider, idempotencyKey);
+        } catch (DataIntegrityViolationException e) {
+            throw new UnknownReferenceException("unknown tenant");
+        }
+    }
+
+    @Override
+    public List<SubscriptionPaymentRow> subscriptionPayments(String tenantId, Long id, int limit) {
+        return jdbc.query("select * from platform.cp_list_subscription_payments(?, ?, ?)", (rs, i) -> new SubscriptionPaymentRow(rs.getLong("id"), rs.getString("tenant_id"), rs.getString("hospital_name"), rs.getString("plan_name"),
+                rs.getLong("amount"), rs.getString("currency"), rs.getString("provider"), rs.getString("idempotency_key"), rs.getTimestamp("recorded_at").toInstant(), rs.getString("recorded_by")), tenantId, id, limit);
+    }
+
     private static List<String> list(ResultSet rs, String col) throws SQLException {
         Array a = rs.getArray(col);
         return a == null ? List.of() : Arrays.stream((Object[]) a.getArray()).map(String::valueOf).toList();

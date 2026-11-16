@@ -19,6 +19,9 @@ public interface RoleRepository {
     List<RoleRow> roles();
     /** roleKey to (code to allowed), including denied entries. */
     Map<String, Map<String, Boolean>> permissionMatrix();
+    /** Row-locks the role's permission rows until the transaction ends, so a concurrent change of the same role waits (If-Match is then checked on committed state). */
+    void lockRolePermissions(String roleKey);
+
     boolean setPermission(String roleKey, String code, boolean allowed, Instant now, String by);
     void insertPermissionEvent(String tenantId, PermissionEvent e);
     void insertAssignmentEvent(String tenantId, AssignmentEvent e);

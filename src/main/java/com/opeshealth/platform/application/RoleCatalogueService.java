@@ -125,6 +125,7 @@ public class RoleCatalogueService implements PermissionChecker {
         requireAdmin(ctx);
         return tx.execute(ctx, () -> {
             seed(ctx);
+            repo.lockRolePermissions(roleKey);   // serialises changes of one role: the escalation check and If-Match below see committed state, not a stale snapshot
             Map<String, Map<String, Boolean>> matrix = repo.permissionMatrix();
             Map<String, Boolean> role = matrix.get(roleKey);
             if (role == null) throw new RoleException(Kind.NOT_FOUND, "unknown role");

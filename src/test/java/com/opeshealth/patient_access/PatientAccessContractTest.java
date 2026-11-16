@@ -58,7 +58,7 @@ class PatientAccessContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(14);   // 6 patient + 2 numbering + 1 migration + 5 insurance operations
+        assertThat(declared).hasSize(15);   // 6 patient + 2 numbering + 1 migration + 5 insurance operations + age-bracket-stats
     }
 
     @Test

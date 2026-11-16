@@ -61,7 +61,7 @@ class RoleCatalogueTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE rc_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_r' || g, 'R' || g FROM generate_series(1, 4) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_r' || g, 'R' || g FROM generate_series(1, 6) g");
         }
         owner = new JdbcTemplate(pg.getPostgresDatabase());
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("rc_login", "postgres"), "rc_login", "x");
@@ -292,5 +292,55 @@ class RoleCatalogueTest {
         mvc.perform(get("/api/v1/platform/roles/assignments").param("subjectId", "u9")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/platform/roles/assignment-history")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/platform/roles/permission-history")).andExpect(status().isOk());
+    }
+
+    // ---- If-Match (optimistic concurrency on one role's permission state) --------------------------------------------------------------
+
+    private static String etagOf(TenantContext c, String roleKey) { return service.listRoles(c).stream().filter(v -> v.roleKey().equals(roleKey)).findFirst().orElseThrow().etag(); }
+
+    @Test
+    void ifMatchIsCheckedAgainstTheCurrentRoleStateAndTheRoleIsRefusedBeforeTheBody() throws Exception {
+        TenantContext admin = ctx("ten_r5", "e-adm", "admin");
+        String first = etagOf(admin, "senior_doctor");
+        String url = "/api/v1/platform/roles/senior_doctor/permissions/manage_hr";
+        TenantContextHolder.set(ctx("ten_r5", "e-clin", "clinician"));   // refused role: 403 with no body, a bad body or a stale validator (never 400/412 first)
+        mvc.perform(put(url)).andExpect(status().isForbidden());
+        mvc.perform(put(url).header("If-Match", "\"stale\"").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        TenantContextHolder.set(admin);
+        mvc.perform(put(url).header("If-Match", "\"stale\"").contentType(MediaType.APPLICATION_JSON).content("{\"allowed\":true}")).andExpect(status().isPreconditionFailed());
+        assertThat(etagOf(admin, "senior_doctor")).as("a refused write changes nothing").isEqualTo(first);
+        String second = mvc.perform(put(url).header("If-Match", first).contentType(MediaType.APPLICATION_JSON).content("{\"allowed\":true}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.etag").exists()).andReturn().getResponse().getHeader("ETag");
+        assertThat(second).isNotEqualTo(first).isEqualTo(etagOf(admin, "senior_doctor"));
+        mvc.perform(put(url).header("If-Match", first).contentType(MediaType.APPLICATION_JSON).content("{\"allowed\":false}")).andExpect(status().isPreconditionFailed());
+        // the validator is per tenant state: another tenant's untouched role still has the seed validator, and its own writes do not move this one
+        assertThat(etagOf(ctx("ten_r6", "e-adm6", "admin"), "senior_doctor")).isEqualTo(first);
+        assertThat(owner.queryForObject("select count(*) from platform.role_permission_events where tenant_id = 'ten_r5'", Integer.class)).as("only the accepted change is in the history").isEqualTo(1);
+    }
+
+    @Test
+    void ifMatchSeesAConcurrentCommittedChangeOfTheSameRole() throws Exception {
+        TenantContext admin = ctx("ten_r6", "c-adm", "admin");
+        String stale = etagOf(admin, "triage_nurse");
+        String before = "select allowed from platform.role_permissions where tenant_id = 'ten_r6' and role_key = 'triage_nurse' and permission_code = 'clinical_consult'";
+        boolean was = owner.queryForObject(before, Boolean.class);
+        var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try (Connection other = pg.getPostgresDatabase().getConnection(); Statement s = other.createStatement()) {
+            other.setAutoCommit(false);   // a concurrent writer that has changed another permission of the same role and not committed yet
+            s.executeUpdate("update platform.role_permissions set allowed = not allowed where tenant_id = 'ten_r6' and role_key = 'triage_nurse' and permission_code = 'manage_hr'");
+            var racing = pool.submit(() -> service.setPermission(admin, "triage_nurse", "clinical_consult", !was, "racing", stale));
+            long deadline = System.currentTimeMillis() + 20_000;
+            while (owner.queryForObject("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and usename = 'rc_login'", Integer.class) == 0) {
+                assertThat(racing.isDone()).as("the second writer must wait for the first, not decide on a stale snapshot").isFalse();
+                assertThat(System.currentTimeMillis()).isLessThan(deadline);
+                Thread.sleep(50);
+            }
+            other.commit();
+            assertThatThrownBy(() -> racing.get(20, java.util.concurrent.TimeUnit.SECONDS)).hasCauseInstanceOf(RoleException.class)
+                    .satisfies(e -> assertThat(((RoleException) e.getCause()).kind()).isEqualTo(RoleException.Kind.PRECONDITION_FAILED));
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(owner.queryForObject(before, Boolean.class)).as("the stale write was not applied").isEqualTo(was);
     }
 }

@@ -2,6 +2,9 @@
 -- Tenant isolation is NOT weakened: opes_app gets no cross-tenant SELECT. The read happens only inside one SECURITY DEFINER function owned by
 -- opes_platform_admin (V1770 pattern), which fails closed without app.platform_actor (cp_guard) and returns tenant, facility, kind and a count only
 -- (no id, name, jsonb or any clinical content). The service writes a CLINICAL_ACCESS platform-audit entry per call, in the same transaction.
+-- The definer role needs USAGE on the five module schemas to resolve the tables (it had it on platform only, V1070). USAGE alone exposes no row:
+-- the role is NOLOGIN, NOBYPASSRLS and holds SELECT on exactly these five tables, readable only while running AS that role (policy below).
+GRANT USAGE ON SCHEMA patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute TO opes_platform_admin;
 GRANT SELECT ON patient_access.patient, outpatient_clinical.encounter, orders_medication.prescriptions, diagnostics.lab_order, inpatient_acute.admission TO opes_platform_admin;
 CREATE POLICY platform_admin_counts_read ON patient_access.patient AS PERMISSIVE FOR SELECT TO opes_platform_admin USING (current_user = 'opes_platform_admin');
 CREATE POLICY platform_admin_counts_read ON outpatient_clinical.encounter AS PERMISSIVE FOR SELECT TO opes_platform_admin USING (current_user = 'opes_platform_admin');
