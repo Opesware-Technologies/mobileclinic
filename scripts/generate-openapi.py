@@ -3003,6 +3003,8 @@ def typed_g5_corr(paths, schemas):
     """Module 98 Correctional Sick-Call Requests (UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018); verification required). Flag api.correctional_health (default OFF => 404)."""
 def typed_g5_vig(paths, schemas):
     """Module 99 Adverse Drug Reaction Reports (WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report; verification required). Flag api.vigilance (default OFF => 404)."""
+def typed_g5_mdm(paths, schemas):
+    """Module 83 Master Data Items (ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship); verification required). Flag api.data_master (default OFF => 404)."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
@@ -3147,6 +3149,17 @@ def typed_g5_vig(paths, schemas):
     c = {"tags": ["vigilance"], "x-opes-product": "clinical-records"}
     fl = "Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. "
     base = "/api/v1/adr-reporting/adr-reports"
+    sts = ["draft", "approved", "retired"]
+    schemas["MasterDataItemCreateRequest"] = {"type": "object", "required": ["domain", "code", "nameEn", "nameFr"], "properties": {"domain": {"type": "string", "maxLength": 40}, "code": {"type": "string", "maxLength": 60}, "nameEn": {"type": "string", "maxLength": 200}, "nameFr": {"type": "string", "maxLength": 200}}}
+    schemas["MasterDataItem"] = {"type": "object", "required": ["id", "values", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"), "values": {"type": "object", "additionalProperties": s_("string"), "description": "Typed values as entered, plus <action>By / <action>At for each completed step"},
+        "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["MasterDataItemPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/MasterDataItem"}), "nextCursor": nul("string")}}
+    schemas["MasterDataItemList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/MasterDataItem"})}}
+    schemas["MasterDataItemApprovalRequest"] = {"type": "object", "required": [], "properties": {"approvalNote": {"type": "string", "maxLength": 500}}}
+    schemas["MasterDataItemRetirementRequest"] = {"type": "object", "required": ["retirementReason"], "properties": {"retirementReason": {"type": "string", "maxLength": 500}}}
+    c = {"tags": ["data_master"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). "
+    base = "/api/v1/master-data-items/items"
     def op(oid, desc, params, body, okc, okd, okschema):
         d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
         if body: d["requestBody"] = jbody(body)
@@ -3222,6 +3235,11 @@ def typed_g5_vig(paths, schemas):
     paths[base + "/{id}/causality-assessment"] = {"post": op("causalityAssessmentAdrReport", "reported -> assessed.", [pid, ifm], "AdrReportCausalityAssessmentRequest", "200", "OK", "AdrReport")}
     paths[base + "/{id}/regulator-submission"] = {"post": op("regulatorSubmissionAdrReport", "assessed -> submitted.", [pid, ifm], "AdrReportRegulatorSubmissionRequest", "200", "OK", "AdrReport")}
     paths[base + "/{id}/closure"] = {"post": op("closureAdrReport", "assessed/submitted -> closed.", [pid, ifm], "AdrReportClosureRequest", "200", "OK", "AdrReport")}
+    paths[base] = {"post": op("createMasterDataItem", "Creates a record in state draft.", [idp], "MasterDataItemCreateRequest", "201", "Created", "MasterDataItem"),
+        "get": op("listMasterDataItem", "Newest first.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "MasterDataItemPage")}
+    paths[base + "/{id}"] = {"get": op("getMasterDataItem", "", [pid], None, "200", "OK", "MasterDataItem")}
+    paths[base + "/{id}/approval"] = {"post": op("approvalMasterDataItem", "draft -> approved.", [pid, ifm], "MasterDataItemApprovalRequest", "200", "OK", "MasterDataItem")}
+    paths[base + "/{id}/retirement"] = {"post": op("retirementMasterDataItem", "approved -> retired.", [pid, ifm], "MasterDataItemRetirementRequest", "200", "OK", "MasterDataItem")}
 
 
 def typed_tenant_flag_admin(paths, schemas):
@@ -4382,6 +4400,7 @@ def build():
     typed_g5_school(paths, schemas)
     typed_g5_corr(paths, schemas)
     typed_g5_vig(paths, schemas)
+    typed_g5_mdm(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})

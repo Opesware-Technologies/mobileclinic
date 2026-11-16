@@ -95,6 +95,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/linen-laundry/records`
 - `POST /api/v1/long-term-care/catalogue-entries`
 - `POST /api/v1/long-term-care/records`
+- `POST /api/v1/master-data-items/items`
 - `POST /api/v1/medical-education/catalogue`
 - `POST /api/v1/medical-education/records`
 - `POST /api/v1/medical-waste/catalogue`

@@ -155,5 +155,10 @@ public class GovernanceConfig {
     com.opeshealth.governance.application.vigilance.VigilanceService vigilanceService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.vigilance.VigilanceService(tx, new JdbcVigilanceRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    /** Module 83 Master Data Items (flag api.data_master). */
+    @Bean
+    com.opeshealth.governance.application.masterdata.MasterDataService masterdataService(TenantScopedTransactions tx, JdbcTemplate jdbc, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.masterdata.MasterDataService(tx, new JdbcMasterDataRepository(jdbc), events, idem, clock).withAudit(auditRecorder);
     }
 }
