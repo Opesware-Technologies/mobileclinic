@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 171 operations.
+Product slug: `clinical-records`. 176 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -154,6 +154,10 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
 | PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
 | GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
+| GET | `/api/v1/sports-pain-integrative/assessments` | listSportsPainIntegrativeAssessments |
+| POST | `/api/v1/sports-pain-integrative/assessments` | recordSportsPainIntegrativeAssessment |
+| GET | `/api/v1/sports-pain-integrative/assessments/{id}` | getSportsPainIntegrativeAssessment |
+| POST | `/api/v1/sports-pain-integrative/assessments/{id}/review` | reviewSportsPainIntegrativeAssessment |
 | GET | `/api/v1/sports-pain-integrative/catalogue-entries` | listSportsPainIntegrativeCatalogueEntries |
 | POST | `/api/v1/sports-pain-integrative/catalogue-entries` | createSportsPainIntegrativeCatalogueEntry |
 | GET | `/api/v1/sports-pain-integrative/records` | listSportsPainIntegrativeRecords |
@@ -161,6 +165,7 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/sports-pain-integrative/records/{id}` | getSportsPainIntegrativeRecord |
 | PATCH | `/api/v1/sports-pain-integrative/records/{id}` | updateSportsPainIntegrativeRecord |
 | GET | `/api/v1/sports-pain-integrative/reports/counts` | getSportsPainIntegrativeCounts |
+| GET | `/api/v1/sports-pain-integrative/standards` | listSportsPainIntegrativeStandards |
 | GET | `/api/v1/transplant-management/catalogue-entries` | listTransplantManagementCatalogueEntries |
 | POST | `/api/v1/transplant-management/catalogue-entries` | createTransplantManagementCatalogueEntry |
 | GET | `/api/v1/transplant-management/records` | listTransplantManagementRecords |
@@ -3525,6 +3530,110 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | SchoolHealthCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/sports-pain-integrative/assessments`
+
+Operation: `listSportsPainIntegrativeAssessments`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SportsPainIntegrativeAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sports-pain-integrative/assessments`
+
+Operation: `recordSportsPainIntegrativeAssessment`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SportsPainIntegrativeAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SportsPainIntegrativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sports-pain-integrative/assessments/{id}`
+
+Operation: `getSportsPainIntegrativeAssessment`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SportsPainIntegrativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sports-pain-integrative/assessments/{id}/review`
+
+Operation: `reviewSportsPainIntegrativeAssessment`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SportsPainIntegrativeReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | SportsPainIntegrativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/sports-pain-integrative/catalogue-entries`
 
 Operation: `listSportsPainIntegrativeCatalogueEntries`  
@@ -3675,6 +3784,23 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | SportsPainIntegrativeCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sports-pain-integrative/standards`
+
+Operation: `listSportsPainIntegrativeStandards`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SportsPainIntegrativeStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/transplant-management/catalogue-entries`
