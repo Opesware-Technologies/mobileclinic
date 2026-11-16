@@ -3329,6 +3329,20 @@ def typed_platform_pricing(paths, schemas):
         "post": {"tags": tag, "operationId": "proposeCpContractTerms", "x-opes-product": prod, "security": sec, "description": who + "PROPOSES one version of a clinic's contract terms (insert-only); a different platform_admin approves. Emergency care is never blocked by any value.", "parameters": [pid],
                  "requestBody": jbody("CpContractTermsRequest"), "responses": {**jok("202", "Proposed as a draft", ref("CpChange")), "400": pr, "403": pr, "404": pr, "default": pr}}}
 
+    schemas["CpSubscriptionPayment"] = {"type": "object", "required": ["id", "tenantId", "hospitalName", "planName", "amount", "currency", "provider", "idempotencyKey", "recordedAt", "recordedBy"], "properties": {
+        "id": {"type": "integer", "format": "int64"}, "tenantId": {"type": "string"}, "hospitalName": {"type": "string"}, "planName": {"type": "string"}, "amount": {"type": "integer", "format": "int64", "description": "Payer-entered amount in minor-unit-free currency units; data, not a price"},
+        "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}, "provider": {"type": "string"}, "idempotencyKey": {"type": "string"}, "recordedAt": {"type": "string", "format": "date-time"}, "recordedBy": {"type": "string"}}}
+    schemas["CpSubscriptionPaymentRequest"] = {"type": "object", "required": ["planName", "amount", "currency", "provider"], "properties": {
+        "planName": {"type": "string", "maxLength": 120}, "amount": {"type": "integer", "format": "int64", "minimum": 0}, "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}, "provider": {"type": "string", "maxLength": 60}}}
+    sp = "/api/v1/platform/control-plane"
+    idk = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "maxLength": 80}}
+    paths[sp + "/tenants/{id}/subscription-payments"] = {
+        "get": {"tags": tag, "operationId": "listCpTenantSubscriptionPayments", "x-opes-product": prod, "security": sec, "description": who + "One clinic's subscription payment records, newest first (D1450).", "parameters": [pid, {"name": "limit", "in": "query", "schema": {"type": "integer", "default": 50}}], "responses": {**jok("200", "Payments", arr(ref("CpSubscriptionPayment"))), "400": pr, "403": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "recordCpSubscriptionPayment", "x-opes-product": prod, "security": sec, "description": who + "Records what a clinic paid (insert-only; the amount is payer data, never a price). Same Idempotency-Key returns the original; the same key with a different body is 409. Audited.", "parameters": [pid, idk],
+                 "requestBody": jbody("CpSubscriptionPaymentRequest"), "responses": {**jok("201", "Recorded", ref("CpSubscriptionPayment")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[sp + "/subscription-payments"] = {"get": {"tags": tag, "operationId": "listCpSubscriptionPayments", "x-opes-product": prod, "security": sec, "description": who + "Every clinic's subscription payment records, newest first, bounded (D1450).",
+        "parameters": [{"name": "limit", "in": "query", "schema": {"type": "integer", "default": 50}}], "responses": {**jok("200", "Payments", arr(ref("CpSubscriptionPayment"))), "400": pr, "403": pr, "default": pr}}}
+
 
 def typed_platform_ops_6n(paths, schemas):
     """Pass 6N (D350-D352): per-tenant usage (existing metering only) and tenant health for the platform administrator. Product 'platform' (no API key access).
