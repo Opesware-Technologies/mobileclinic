@@ -298,6 +298,60 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/device-interop/imaging/study-references": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/device-interop/imaging/study-references/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/device-interop/imaging/study-references/{id}/dicomweb": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/device-interop/imaging/study-references/{id}/fhir": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/device-interop/lab-interface/messages": [
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/device-interop/lab-interface/order-results": [
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/device-interop/lab-interface/order-results/{id}": [
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/device-interop/remote-monitoring/devices": [
+  "admin",
+  "clinician",
+  "fhir_partner"
+ ],
+ "GET /api/v1/device-interop/remote-monitoring/devices/{id}": [
+  "admin",
+  "clinician",
+  "fhir_partner"
+ ],
+ "GET /api/v1/device-interop/remote-monitoring/patients/{patientId}/observations": [
+  "admin",
+  "clinician",
+  "fhir_partner"
+ ],
  "GET /api/v1/diagnostics/blood-bank/form-records": [
   "admin",
   "clinician"
@@ -2188,6 +2242,31 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/device-interop/imaging/study-references": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/device-interop/lab-interface/messages": [
+  "admin",
+  "lab_technician"
+ ],
+ "POST /api/v1/device-interop/lab-interface/order-results/{id}/assign": [
+  "admin",
+  "lab_technician"
+ ],
+ "POST /api/v1/device-interop/lab-interface/order-results/{id}/reject": [
+  "admin",
+  "lab_technician"
+ ],
+ "POST /api/v1/device-interop/remote-monitoring/devices": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/device-interop/remote-monitoring/observations": [
+  "admin",
+  "clinician",
+  "fhir_partner"
+ ],
  "POST /api/v1/diagnostics/blood-bank/form-records": [
   "clinician"
  ],
@@ -3118,6 +3197,14 @@
   "clinician"
  ],
  "PUT /api/v1/analytics-ai/ai-decisions/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/device-interop/imaging/study-references/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/device-interop/remote-monitoring/devices/{id}": [
   "admin",
   "clinician"
  ],
