@@ -4579,6 +4579,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/gateway/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listGatewayNodes
+         * @description Admin only.
+         */
+        get: operations["listGatewayNodes"];
+        put?: never;
+        /**
+         * createGatewayNode
+         * @description Admin only. Metadata only; the server never calls the endpoint. Idempotent per Idempotency-Key.
+         */
+        post: operations["createGatewayNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/gateway/nodes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * updateGatewayNode
+         * @description Admin only.
+         */
+        put: operations["updateGatewayNode"];
+        post?: never;
+        /**
+         * deleteGatewayNode
+         * @description Admin only. 412 when the version differs or runs reference the node (disable it instead).
+         */
+        delete: operations["deleteGatewayNode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/gateway/nodes/{id}/test-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listInteropTestRuns
+         * @description Admin only. Newest first, at most 100.
+         */
+        get: operations["listInteropTestRuns"];
+        put?: never;
+        /**
+         * recordInteropTestRun
+         * @description Admin only. Insert-only log of an operator-supplied result; nothing is dispatched.
+         */
+        post: operations["recordInteropTestRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/gateway/mpi/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * searchMpiLocal
+         * @description Searches the LOCAL registry with the existing duplicate rule (national health id or phone). No external call.
+         */
+        post: operations["searchMpiLocal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/gateway/mpi/import-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * checkMpiImport
+         * @description Reports whether an MPI patient would duplicate a local one. Creates nothing; import dispatch is configuration only.
+         */
+        post: operations["checkMpiImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/my-subscription": {
         parameters: {
             query?: never;
@@ -17652,6 +17764,60 @@ export interface components {
             /** @enum {string} */
             decision: "accept_server" | "reapply_client" | "reject";
             note?: string | null;
+        };
+        GatewayNodeInput: {
+            name: string;
+            /** @enum {string} */
+            kind: "mpi" | "fhir" | "hl7v2" | "other";
+            /** @description https only; no embedded credentials */
+            endpointUrl: string;
+            /** @description The NAME of a secret held elsewhere; never a secret value */
+            secretRef?: string | null;
+            /** @default false */
+            enabled: boolean;
+        };
+        GatewayNode: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "mpi" | "fhir" | "hl7v2" | "other";
+            endpointUrl: string;
+            secretRef?: string | null;
+            enabled: boolean;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        InteropTestRunInput: {
+            /** @enum {string} */
+            outcome: "passed" | "failed" | "skipped";
+            note?: string | null;
+        };
+        InteropTestRun: {
+            id: string;
+            nodeId: string;
+            outcome: string;
+            note?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        /** @description At least one of the two is required */
+        MpiQuery: {
+            nationalHealthId?: string | null;
+            phone?: string | null;
+        };
+        MpiMatch: {
+            patientId: string;
+            clinicNumber: string;
+            fullName: string;
+            matchedFields: ("nationalHealthId" | "phone")[];
+        };
+        MpiImportCheck: {
+            /** @enum {string} */
+            status: "new" | "duplicate";
+            matches: components["schemas"]["MpiMatch"][];
         };
         MySubscriptionEntitlements: {
             maxBeds?: number | null;
@@ -32434,6 +32600,233 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listGatewayNodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nodes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayNode"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createGatewayNode: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GatewayNodeInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayNode"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateGatewayNode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the node (412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GatewayNodeInput"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayNode"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteGatewayNode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the node (412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInteropTestRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Runs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteropTestRun"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordInteropTestRun: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InteropTestRunInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InteropTestRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    searchMpiLocal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MpiQuery"];
+            };
+        };
+        responses: {
+            /** @description Matches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MpiMatch"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    checkMpiImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MpiQuery"];
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MpiImportCheck"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
