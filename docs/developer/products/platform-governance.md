@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 96 operations.
+Product slug: `platform-governance`. 105 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -27,6 +27,15 @@ Product slug: `platform-governance`. 96 operations.
 | GET | `/api/v1/clinical-coding-cdi/reports/counts` | getClinicalCodingCdiCounts |
 | GET | `/api/v1/committees-policies/catalogue-entries` | listCommitteesPoliciesCatalogueEntries |
 | POST | `/api/v1/committees-policies/catalogue-entries` | createCommitteesPoliciesCatalogueEntry |
+| GET | `/api/v1/committees-policies/policy-documents` | listPolicyDocuments |
+| POST | `/api/v1/committees-policies/policy-documents` | createPolicyDocument |
+| GET | `/api/v1/committees-policies/policy-documents/review-due` | listPolicyDocumentsReviewDue |
+| GET | `/api/v1/committees-policies/policy-documents/{id}` | getPolicyDocument |
+| GET | `/api/v1/committees-policies/policy-documents/{id}/acknowledgements` | listPolicyAcknowledgements |
+| POST | `/api/v1/committees-policies/policy-documents/{id}/acknowledgements` | acknowledgePolicyDocument |
+| POST | `/api/v1/committees-policies/policy-documents/{id}/publication` | publishPolicyDocument |
+| POST | `/api/v1/committees-policies/policy-documents/{id}/retirement` | retirePolicyDocument |
+| POST | `/api/v1/committees-policies/policy-documents/{id}/revision` | revisePolicyDocument |
 | GET | `/api/v1/committees-policies/records` | listCommitteesPoliciesRecords |
 | POST | `/api/v1/committees-policies/records` | createCommitteesPoliciesRecord |
 | GET | `/api/v1/committees-policies/records/{id}` | getCommitteesPoliciesRecord |
@@ -602,6 +611,220 @@ Request body: `CommitteesPoliciesCatalogueRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/committees-policies/policy-documents`
+
+Operation: `listPolicyDocuments`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, published, retired) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PolicyDocumentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/committees-policies/policy-documents`
+
+Operation: `createPolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Creates a draft (version 1).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PolicyDocumentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | yes |
+| `ownerId` | string | yes |
+| `reviewIntervalDays` | integer | yes |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/committees-policies/policy-documents/review-due`
+
+Operation: `listPolicyDocumentsReviewDue`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Published documents whose next review date is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PolicyDocumentList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/committees-policies/policy-documents/{id}`
+
+Operation: `getPolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/committees-policies/policy-documents/{id}/acknowledgements`
+
+Operation: `listPolicyAcknowledgements`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Receipts for a version (default the current one); admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `docVersion` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PolicyAcknowledgementList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/committees-policies/policy-documents/{id}/acknowledgements`
+
+Operation: `acknowledgePolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. The caller acknowledges the current published version; repeating is harmless.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Acknowledged | PolicyReadReceipt |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/committees-policies/policy-documents/{id}/publication`
+
+Operation: `publishPolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. draft -> published; next review date = publication date + the owner's interval.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Published | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/committees-policies/policy-documents/{id}/retirement`
+
+Operation: `retirePolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Retires a document; never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Retired | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/committees-policies/policy-documents/{id}/revision`
+
+Operation: `revisePolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. published -> draft with version + 1; staff must acknowledge the new version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PolicyDocumentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | yes |
+| `ownerId` | string | yes |
+| `reviewIntervalDays` | integer | yes |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revised | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/committees-policies/records`
