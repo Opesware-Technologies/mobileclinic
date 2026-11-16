@@ -159,11 +159,8 @@ export const OPERATIONS = {
   createPrescriptionOrder: { method: "post", path: "/api/v1/orders-medication/prescription-orders", product: "platform", idempotencyRequired: true },
   createProcedureRecord: { method: "post", path: "/api/v1/diagnostics/procedure-records", product: "lab-imaging-results", idempotencyRequired: true },
   createPublicHealthAlert: { method: "post", path: "/api/v1/public-health/public-health-alerts", product: "public-health-surveillance", idempotencyRequired: true },
-<<<<<<< HEAD
   createReferral: { method: "post", path: "/api/v1/outpatient-clinical/referrals", product: "clinical-records", idempotencyRequired: true },
-=======
   createRefillRequest: { method: "post", path: "/api/v1/orders-medication/refill-requests", product: "platform", idempotencyRequired: true },
->>>>>>> origin/main
   createRehabilitationForm: { method: "post", path: "/api/v1/specialties/rehabilitation/records", product: "specialty-programs", idempotencyRequired: true },
   createRemoteConsult: { method: "post", path: "/api/v1/outpatient-clinical/remote-consults", product: "clinical-records", idempotencyRequired: true },
   createSchedulingAppointment: { method: "post", path: "/api/v1/outpatient-clinical/scheduling/appointments", product: "clinical-records", idempotencyRequired: true },
@@ -382,21 +379,15 @@ export const OPERATIONS = {
   getQueueBoard: { method: "get", path: "/api/v1/outpatient-clinical/patient-queue/board", product: "clinical-records", idempotencyRequired: false },
   getQueueTicket: { method: "get", path: "/api/v1/outpatient-clinical/patient-queue/tickets/{id}", product: "clinical-records", idempotencyRequired: false },
   getRadiologyStudy: { method: "get", path: "/api/v1/diagnostics/radiology-studies/{id}", product: "lab-imaging-results", idempotencyRequired: false },
-<<<<<<< HEAD
   getReferral: { method: "get", path: "/api/v1/outpatient-clinical/referrals/{id}", product: "clinical-records", idempotencyRequired: false },
-=======
   getRefillRequest: { method: "get", path: "/api/v1/orders-medication/refill-requests/{id}", product: "platform", idempotencyRequired: false },
   getRefund: { method: "get", path: "/api/v1/revenue-cycle/refunds/{id}", product: "billing-payments", idempotencyRequired: false },
->>>>>>> origin/main
   getRehabilitationForm: { method: "get", path: "/api/v1/specialties/rehabilitation/records/{id}", product: "specialty-programs", idempotencyRequired: false },
   getRemoteConsult: { method: "get", path: "/api/v1/outpatient-clinical/remote-consults/{id}", product: "clinical-records", idempotencyRequired: false },
   getResourceBooking: { method: "get", path: "/api/v1/hospital-operations/bookings/{id}", product: "resource-scheduling", idempotencyRequired: false },
   getRoleAssignments: { method: "get", path: "/api/v1/platform/roles/assignments", product: "platform", idempotencyRequired: false },
-<<<<<<< HEAD
-  getSchedulingAppointment: { method: "get", path: "/api/v1/outpatient-clinical/scheduling/appointments/{id}", product: "clinical-records", idempotencyRequired: false },
-=======
   getRulePolicy: { method: "get", path: "/api/v1/platform/rule-policies/{family}", product: "platform", idempotencyRequired: false },
->>>>>>> origin/main
+  getSchedulingAppointment: { method: "get", path: "/api/v1/outpatient-clinical/scheduling/appointments/{id}", product: "clinical-records", idempotencyRequired: false },
   getSchoolHealthCounts: { method: "get", path: "/api/v1/school-health/reports/counts", product: "clinical-records", idempotencyRequired: false },
   getSchoolHealthRecord: { method: "get", path: "/api/v1/school-health/records/{id}", product: "clinical-records", idempotencyRequired: false },
   getSportsPainIntegrativeCounts: { method: "get", path: "/api/v1/sports-pain-integrative/reports/counts", product: "clinical-records", idempotencyRequired: false },
@@ -614,13 +605,10 @@ export const OPERATIONS = {
   listPublicHealthAlerts: { method: "get", path: "/api/v1/public-health/public-health-alerts", product: "public-health-surveillance", idempotencyRequired: false },
   listQueueTickets: { method: "get", path: "/api/v1/outpatient-clinical/patient-queue/tickets", product: "clinical-records", idempotencyRequired: false },
   listRadiologyStudies: { method: "get", path: "/api/v1/diagnostics/radiology-studies", product: "lab-imaging-results", idempotencyRequired: false },
-<<<<<<< HEAD
   listReferralSettings: { method: "get", path: "/api/v1/outpatient-clinical/referrals/settings", product: "clinical-records", idempotencyRequired: false },
   listReferrals: { method: "get", path: "/api/v1/outpatient-clinical/referrals", product: "clinical-records", idempotencyRequired: false },
-=======
   listRefillRequests: { method: "get", path: "/api/v1/orders-medication/refill-requests", product: "platform", idempotencyRequired: false },
   listRefunds: { method: "get", path: "/api/v1/revenue-cycle/refunds", product: "billing-payments", idempotencyRequired: false },
->>>>>>> origin/main
   listRegimenMap: { method: "get", path: "/api/v1/orders-medication/dosing/regimen-map", product: "platform", idempotencyRequired: false },
   listRehabilitationForms: { method: "get", path: "/api/v1/specialties/rehabilitation/records", product: "specialty-programs", idempotencyRequired: false },
   listRemoteConsults: { method: "get", path: "/api/v1/outpatient-clinical/remote-consults", product: "clinical-records", idempotencyRequired: false },
@@ -628,22 +616,16 @@ export const OPERATIONS = {
   listRoleAssignmentHistory: { method: "get", path: "/api/v1/platform/roles/assignment-history", product: "platform", idempotencyRequired: false },
   listRolePermissionHistory: { method: "get", path: "/api/v1/platform/roles/permission-history", product: "platform", idempotencyRequired: false },
   listRoles: { method: "get", path: "/api/v1/platform/roles", product: "platform", idempotencyRequired: false },
-<<<<<<< HEAD
+  listRulePolicyFamilies: { method: "get", path: "/api/v1/platform/rule-policies", product: "platform", idempotencyRequired: false },
+  listRulePolicyVersions: { method: "get", path: "/api/v1/platform/rule-policies/{family}/versions", product: "platform", idempotencyRequired: false },
   listSchedulingAppointments: { method: "get", path: "/api/v1/outpatient-clinical/scheduling/appointments", product: "clinical-records", idempotencyRequired: false },
   listSchedulingSettings: { method: "get", path: "/api/v1/outpatient-clinical/scheduling/settings", product: "clinical-records", idempotencyRequired: false },
   listSchoolHealthCatalogueEntries: { method: "get", path: "/api/v1/school-health/catalogue-entries", product: "clinical-records", idempotencyRequired: false },
   listSchoolHealthRecords: { method: "get", path: "/api/v1/school-health/records", product: "clinical-records", idempotencyRequired: false },
   listScrubbingLogs: { method: "get", path: "/api/v1/research-ctms/scrubbing-logs", product: "de-identified-research-data", idempotencyRequired: false },
-  listServicePoints: { method: "get", path: "/api/v1/outpatient-clinical/patient-queue/service-points", product: "clinical-records", idempotencyRequired: false },
-=======
-  listRulePolicyFamilies: { method: "get", path: "/api/v1/platform/rule-policies", product: "platform", idempotencyRequired: false },
-  listRulePolicyVersions: { method: "get", path: "/api/v1/platform/rule-policies/{family}/versions", product: "platform", idempotencyRequired: false },
-  listSchoolHealthCatalogueEntries: { method: "get", path: "/api/v1/school-health/catalogue-entries", product: "clinical-records", idempotencyRequired: false },
-  listSchoolHealthRecords: { method: "get", path: "/api/v1/school-health/records", product: "clinical-records", idempotencyRequired: false },
-  listScrubbingLogs: { method: "get", path: "/api/v1/research-ctms/scrubbing-logs", product: "de-identified-research-data", idempotencyRequired: false },
   listSensitiveCategories: { method: "get", path: "/api/v1/platform/sensitive-categories", product: "platform", idempotencyRequired: false },
   listSensitiveReads: { method: "get", path: "/api/v1/platform/sensitive-reads", product: "platform", idempotencyRequired: false },
->>>>>>> origin/main
+  listServicePoints: { method: "get", path: "/api/v1/outpatient-clinical/patient-queue/service-points", product: "clinical-records", idempotencyRequired: false },
   listSportsPainIntegrativeCatalogueEntries: { method: "get", path: "/api/v1/sports-pain-integrative/catalogue-entries", product: "clinical-records", idempotencyRequired: false },
   listSportsPainIntegrativeRecords: { method: "get", path: "/api/v1/sports-pain-integrative/records", product: "clinical-records", idempotencyRequired: false },
   listStaffEmployees: { method: "get", path: "/api/v1/workforce/staff-employees", product: "hr-payroll", idempotencyRequired: false },
@@ -706,11 +688,8 @@ export const OPERATIONS = {
   provisionCpTenant: { method: "post", path: "/api/v1/platform/control-plane/tenants", product: "platform", idempotencyRequired: false },
   publishUserClaims: { method: "post", path: "/api/v1/platform/user-memberships/{subjectId}/claims-publication", product: "platform", idempotencyRequired: false },
   putEmployeePayConfiguration: { method: "put", path: "/api/v1/workforce/pay-configurations/employees/{employeeId}", product: "hr-payroll", idempotencyRequired: false },
-<<<<<<< HEAD
-  putPatientQueueSetting: { method: "put", path: "/api/v1/outpatient-clinical/patient-queue/settings/{key}", product: "clinical-records", idempotencyRequired: false },
-=======
   putOrderingSetting: { method: "put", path: "/api/v1/orders-medication/ordering-settings/{key}", product: "platform", idempotencyRequired: false },
->>>>>>> origin/main
+  putPatientQueueSetting: { method: "put", path: "/api/v1/outpatient-clinical/patient-queue/settings/{key}", product: "clinical-records", idempotencyRequired: false },
   putPayPeriodSettings: { method: "put", path: "/api/v1/workforce/pay-period-settings", product: "hr-payroll", idempotencyRequired: false },
   putPayScale: { method: "put", path: "/api/v1/workforce/pay-scales/{gradeCode}", product: "hr-payroll", idempotencyRequired: false },
   putReferralSetting: { method: "put", path: "/api/v1/outpatient-clinical/referrals/settings/{key}", product: "clinical-records", idempotencyRequired: false },
@@ -745,12 +724,9 @@ export const OPERATIONS = {
   requestAdmission: { method: "post", path: "/api/v1/hospital-operations/admission-requests", product: "clinical-records", idempotencyRequired: true },
   requestNerScrub: { method: "post", path: "/api/v1/analytics-ai/ner-scrub-requests", product: "analytics-ai", idempotencyRequired: false },
   requestPatientMerge: { method: "post", path: "/api/v1/patient-access/merge-requests", product: "patient-health-id", idempotencyRequired: true },
-<<<<<<< HEAD
+  requestRefund: { method: "post", path: "/api/v1/revenue-cycle/refunds", product: "billing-payments", idempotencyRequired: true },
   rescheduleSchedulingAppointment: { method: "post", path: "/api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule", product: "clinical-records", idempotencyRequired: false },
   resolveAppointmentWaitlistEntry: { method: "post", path: "/api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions", product: "clinical-records", idempotencyRequired: false },
-=======
-  requestRefund: { method: "post", path: "/api/v1/revenue-cycle/refunds", product: "billing-payments", idempotencyRequired: true },
->>>>>>> origin/main
   resolveStockShortfall: { method: "post", path: "/api/v1/orders-medication/stock-shortfalls/{id}/resolve", product: "e-prescribing-pharmacy", idempotencyRequired: false },
   resolveStockShortfallTyped: { method: "post", path: "/api/v1/orders-medication/stock-shortfalls/{id}/resolutions", product: "e-prescribing-pharmacy", idempotencyRequired: true },
   resolveSyncReviewItem: { method: "post", path: "/api/v1/platform/sync-review/{reviewId}/resolution", product: "platform", idempotencyRequired: false },

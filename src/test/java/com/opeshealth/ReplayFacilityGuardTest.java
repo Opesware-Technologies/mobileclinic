@@ -57,6 +57,9 @@ class ReplayFacilityGuardTest {
             Map.entry("TariffLedgerService:findTariff", "tariff prices are tenant-scoped, no facility"),
             Map.entry("TariffLedgerService:findChange", "tariff changes are tenant-scoped, no facility"),
             Map.entry("TenantFlagAdminService:?", "platform flag administration, no facility"),
+            Map.entry("SchedulingService:?", "visit types are a tenant-wide clinic catalogue (admin only), no facility (D1302); appointments and waitlist replays are re-checked"),
+            Map.entry("QueueService:?", "service points are a tenant-wide clinic catalogue (admin only), no facility (D1307); ticket replays are re-checked"),
+            Map.entry("ReferralService:?", "the external physician directory is tenant-wide (admin only), no facility (D1311); referral replays are re-checked"),
             Map.entry("WebhookService:findSubscription", "webhook subscriptions are tenant-scoped, no facility"),
             Map.entry("WorkflowService:?", "the administer replay echoes the request and returns no stored data")));
 

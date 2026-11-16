@@ -98,7 +98,7 @@ public class SchedulingService {
         return tx.execute(ctx, () -> {
             String hash = IdempotencyKeys.sha256("appt|" + c);
             var prior = replay(idempotency, ctx, key, hash, id -> loadAllowed(ctx, id));
-            if (prior.isPresent()) return prior.get();
+            if (prior.isPresent()) return visible(ctx, prior.get(), prior.get().facilityId());
             Appointment a = build(ctx, c, UUID.randomUUID().toString(), null, now());
             insertChecked(ctx, a);
             if (idempotency != null) idempotency.remember(ctx.tenantId(), key, hash, a.id());
@@ -192,7 +192,7 @@ public class SchedulingService {
             String hash = IdempotencyKeys.sha256("wait|" + in);
             var prior = replay(idempotency, ctx, key, hash, id -> repo.findWaitlist(ctx.tenantId(), id).map(w -> { facility(ctx, w.facilityId()); return w; })
                     .orElseThrow(() -> new Failure(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key used by another resource")));
-            if (prior.isPresent()) return prior.get();
+            if (prior.isPresent()) return visible(ctx, prior.get(), prior.get().facilityId());
             facility(ctx, fac);
             patients.find(ctx, pat).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "patient not found"));
             activeVisitType(ctx, vt);
@@ -281,4 +281,7 @@ public class SchedulingService {
     }
 
     private Instant now() { return micros(Instant.now(clock)); }
+
+    /** Replay re-check (D521): a stored result is only returned to a caller who may still access its facility. */
+    private static <T> T visible(TenantContext ctx, T v, String facilityId) { facility(ctx, facilityId); return v; }
 }

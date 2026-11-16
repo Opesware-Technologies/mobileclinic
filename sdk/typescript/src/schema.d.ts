@@ -10453,11 +10453,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/scheduling/settings": {
-=======
-    "/api/v1/orders-medication/order-sets": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -10465,7 +10461,6 @@ export interface paths {
             cookie?: never;
         };
         /**
-<<<<<<< HEAD
          * listSchedulingSettings
          * @description Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).
          */
@@ -10596,54 +10591,25 @@ export interface paths {
          * @description Flag api.outpatient_clinical (default OFF => 404). Creates a visit type (code, nameEn, nameFr, colour, defaultMinutes, active). Admin only.
          */
         post: operations["createVisitType"];
-=======
-         * listOrderSets
-         * @description Clinic-authored order sets (empty until the clinic writes one). Admin, clinician or saas_admin.
-         */
-        get: operations["listOrderSets"];
-        put?: never;
-        /**
-         * createOrderSet
-         * @description Admin only. Created as draft. The platform ships no order-set content. Idempotent.
-         */
-        post: operations["createOrderSet"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/scheduling/visit-types/{code}": {
-=======
-    "/api/v1/orders-medication/order-sets/{id}": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-<<<<<<< HEAD
         get?: never;
         /**
          * updateVisitType
          * @description Flag api.outpatient_clinical (default OFF => 404). Updates a visit type. Admin only.
          */
         put: operations["updateVisitType"];
-=======
-        /**
-         * getOrderSet
-         * @description Admin, clinician or saas_admin.
-         */
-        get: operations["getOrderSet"];
-        /**
-         * updateOrderSet
-         * @description Admin only. Keeps the earlier content as a revision; the set returns to draft.
-         */
-        put: operations["updateOrderSet"];
->>>>>>> origin/main
         post?: never;
         delete?: never;
         options?: never;
@@ -10651,7 +10617,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/scheduling/appointments": {
         parameters: {
             query?: never;
@@ -10677,9 +10642,6 @@ export interface paths {
         trace?: never;
     };
     "/api/v1/outpatient-clinical/scheduling/appointments/series": {
-=======
-    "/api/v1/orders-medication/order-sets/{id}/activation": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -10689,24 +10651,16 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-<<<<<<< HEAD
          * createSchedulingAppointmentSeries
          * @description Flag api.outpatient_clinical (default OFF => 404). Recurring visits (first, intervalDays, occurrences); needs the recurrence_max_occurrences setting; all or none. Read and operate admin|clinician|triage_nurse (placeholders).
          */
         post: operations["createSchedulingAppointmentSeries"];
-=======
-         * activateOrderSet
-         * @description Admin only. draft -> active; an empty set is refused (422).
-         */
-        post: operations["activateOrderSet"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/scheduling/appointments/{id}": {
         parameters: {
             query?: never;
@@ -10728,9 +10682,6 @@ export interface paths {
         trace?: never;
     };
     "/api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions": {
-=======
-    "/api/v1/orders-medication/order-sets/{id}/retirement": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -10740,72 +10691,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-<<<<<<< HEAD
          * transitionSchedulingAppointment
          * @description Flag api.outpatient_clinical (default OFF => 404). action confirm|check_in|no_show|cancel (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
          */
         post: operations["transitionSchedulingAppointment"];
-=======
-         * retireOrderSet
-         * @description Admin only. Retires the set.
-         */
-        post: operations["retireOrderSet"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule": {
-=======
-    "/api/v1/orders-medication/verbal-orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listVerbalOrders
-         * @description Admin, clinician or saas_admin.
-         */
-        get: operations["listVerbalOrders"];
-        put?: never;
-        /**
-         * recordVerbalOrder
-         * @description CLINICAL-RISK. Clinician only. Needs readBack = true and a prescriber other than the recorder. Idempotent.
-         */
-        post: operations["recordVerbalOrder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders-medication/verbal-orders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getVerbalOrder
-         * @description Admin, clinician or saas_admin.
-         */
-        get: operations["getVerbalOrder"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders-medication/verbal-orders/{id}/cosignature": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -10815,24 +10711,16 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-<<<<<<< HEAD
          * rescheduleSchedulingAppointment
          * @description Flag api.outpatient_clinical (default OFF => 404). New slot (startsAt, endsAt, providerId, roomId); the old appointment becomes rescheduled. Read and operate admin|clinician|triage_nurse (placeholders).
          */
         post: operations["rescheduleSchedulingAppointment"];
-=======
-         * cosignVerbalOrder
-         * @description Clinician only, and only the prescriber named on the order (never the recorder).
-         */
-        post: operations["cosignVerbalOrder"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/scheduling/waitlist": {
         parameters: {
             query?: never;
@@ -10858,9 +10746,6 @@ export interface paths {
         trace?: never;
     };
     "/api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions": {
-=======
-    "/api/v1/orders-medication/verbal-orders/{id}/rejection": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -10870,28 +10755,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-<<<<<<< HEAD
          * resolveAppointmentWaitlistEntry
          * @description Flag api.outpatient_clinical (default OFF => 404). action book (+ appointmentId) or cancel. Read and operate admin|clinician|triage_nurse (placeholders).
          */
         post: operations["resolveAppointmentWaitlistEntry"];
-=======
-         * rejectVerbalOrder
-         * @description Clinician only, only the named prescriber, with a reason.
-         */
-        post: operations["rejectVerbalOrder"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/patient-queue/service-points": {
-=======
-    "/api/v1/orders-medication/ordering-settings": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -10899,7 +10773,6 @@ export interface paths {
             cookie?: never;
         };
         /**
-<<<<<<< HEAD
          * listServicePoints
          * @description Flag api.outpatient_clinical (default OFF => 404). Clinic-authored service points. Read and operate admin|clinician|triage_nurse (placeholders).
          */
@@ -10910,25 +10783,13 @@ export interface paths {
          * @description Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.
          */
         post: operations["createServicePoint"];
-=======
-         * listOrderingSettings
-         * @description Only the settings the clinic has set; a setting with no row is UNSET.
-         */
-        get: operations["listOrderingSettings"];
-        put?: never;
-        post?: never;
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/patient-queue/service-points/{code}": {
-=======
-    "/api/v1/orders-medication/ordering-settings/{key}": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -10937,17 +10798,10 @@ export interface paths {
         };
         get?: never;
         /**
-<<<<<<< HEAD
          * updateServicePoint
          * @description Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.
          */
         put: operations["updateServicePoint"];
-=======
-         * putOrderingSetting
-         * @description Admin only. If-Match is the current version, 0 while UNSET. Versioned and audited.
-         */
-        put: operations["putOrderingSetting"];
->>>>>>> origin/main
         post?: never;
         delete?: never;
         options?: never;
@@ -10955,11 +10809,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/patient-queue/tickets": {
-=======
-    "/api/v1/orders-medication/medication-reconciliations": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -10967,7 +10817,6 @@ export interface paths {
             cookie?: never;
         };
         /**
-<<<<<<< HEAD
          * listQueueTickets
          * @description Flag api.outpatient_clinical (default OFF => 404). Newest check-in first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).
          */
@@ -10978,29 +10827,13 @@ export interface paths {
          * @description Flag api.outpatient_clinical (default OFF => 404). Check-in: facilityId, patientId, servicePointCode, appointmentId optional. Token label is service point code plus a per-day number. Read and operate admin|clinician|triage_nurse (placeholders).
          */
         post: operations["checkInQueueTicket"];
-=======
-         * listMedicationReconciliations
-         * @description Admin, clinician, pharmacist or saas_admin.
-         */
-        get: operations["listMedicationReconciliations"];
-        put?: never;
-        /**
-         * createMedicationReconciliation
-         * @description Clinician only. The clinician decides every line; the platform suggests nothing. Idempotent.
-         */
-        post: operations["createMedicationReconciliation"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/patient-queue/tickets/summary": {
-=======
-    "/api/v1/orders-medication/medication-reconciliations/{id}": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -11008,23 +10841,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-<<<<<<< HEAD
          * summarizeQueueTickets
          * @description Flag api.outpatient_clinical (default OFF => 404). Counts by service point and status. Read and operate admin|clinician|triage_nurse (placeholders).
          */
         get: operations["summarizeQueueTickets"];
         put?: never;
-=======
-         * getMedicationReconciliation
-         * @description Admin, clinician, pharmacist or saas_admin.
-         */
-        get: operations["getMedicationReconciliation"];
-        /**
-         * updateMedicationReconciliation
-         * @description Clinician only, draft only; replaces the lines.
-         */
-        put: operations["updateMedicationReconciliation"];
->>>>>>> origin/main
         post?: never;
         delete?: never;
         options?: never;
@@ -11032,7 +10853,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/patient-queue/tickets/{id}": {
         parameters: {
             query?: never;
@@ -11054,9 +10874,6 @@ export interface paths {
         trace?: never;
     };
     "/api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions": {
-=======
-    "/api/v1/orders-medication/medication-reconciliations/{id}/completion": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -11066,28 +10883,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-<<<<<<< HEAD
          * transitionQueueTicket
          * @description Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
          */
         post: operations["transitionQueueTicket"];
-=======
-         * completeMedicationReconciliation
-         * @description Clinician only. Needs at least one line and no unreviewed line.
-         */
-        post: operations["completeMedicationReconciliation"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/patient-queue/board": {
-=======
-    "/api/v1/orders-medication/refill-requests": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -11095,41 +10901,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-<<<<<<< HEAD
          * getQueueBoard
          * @description Flag api.outpatient_clinical (default OFF => 404). Waiting-room display feed: token labels only, no patient data. Read and operate admin|clinician|triage_nurse (placeholders).
          */
         get: operations["getQueueBoard"];
-=======
-         * listRefillRequests
-         * @description The refill / renewal worklist. Admin, clinician, pharmacist or saas_admin.
-         */
-        get: operations["listRefillRequests"];
-        put?: never;
-        /**
-         * createRefillRequest
-         * @description Admin or clinician. Idempotent.
-         */
-        post: operations["createRefillRequest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders-medication/refill-requests/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getRefillRequest
-         * @description Admin, clinician, pharmacist or saas_admin.
-         */
-        get: operations["getRefillRequest"];
->>>>>>> origin/main
         put?: never;
         post?: never;
         delete?: never;
@@ -11138,7 +10913,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/referrals/physicians": {
         parameters: {
             query?: never;
@@ -11252,9 +11026,6 @@ export interface paths {
         trace?: never;
     };
     "/api/v1/outpatient-clinical/referrals/{id}/transitions": {
-=======
-    "/api/v1/orders-medication/refill-requests/{id}/approval": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -11264,28 +11035,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-<<<<<<< HEAD
          * transitionReferral
          * @description Flag api.outpatient_clinical (default OFF => 404). action send|accept|seen|close (+ note); strictly linear. Directory writes admin; clinical work admin|clinician.
          */
         post: operations["transitionReferral"];
-=======
-         * approveRefillRequest
-         * @description Clinician only. Creates no prescription and moves no stock.
-         */
-        post: operations["approveRefillRequest"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-<<<<<<< HEAD
     "/api/v1/outpatient-clinical/referrals/{id}/counter-referral": {
-=======
-    "/api/v1/orders-medication/refill-requests/{id}/denial": {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -11295,12 +11055,370 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-<<<<<<< HEAD
          * counterReferReferral
          * @description Flag api.outpatient_clinical (default OFF => 404). Clinician-authored counter-referral text (summary); only from seen. Directory writes admin; clinical work admin|clinician.
          */
         post: operations["counterReferReferral"];
-=======
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/order-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOrderSets
+         * @description Clinic-authored order sets (empty until the clinic writes one). Admin, clinician or saas_admin.
+         */
+        get: operations["listOrderSets"];
+        put?: never;
+        /**
+         * createOrderSet
+         * @description Admin only. Created as draft. The platform ships no order-set content. Idempotent.
+         */
+        post: operations["createOrderSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/order-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOrderSet
+         * @description Admin, clinician or saas_admin.
+         */
+        get: operations["getOrderSet"];
+        /**
+         * updateOrderSet
+         * @description Admin only. Keeps the earlier content as a revision; the set returns to draft.
+         */
+        put: operations["updateOrderSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/order-sets/{id}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * activateOrderSet
+         * @description Admin only. draft -> active; an empty set is refused (422).
+         */
+        post: operations["activateOrderSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/order-sets/{id}/retirement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * retireOrderSet
+         * @description Admin only. Retires the set.
+         */
+        post: operations["retireOrderSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/verbal-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listVerbalOrders
+         * @description Admin, clinician or saas_admin.
+         */
+        get: operations["listVerbalOrders"];
+        put?: never;
+        /**
+         * recordVerbalOrder
+         * @description CLINICAL-RISK. Clinician only. Needs readBack = true and a prescriber other than the recorder. Idempotent.
+         */
+        post: operations["recordVerbalOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/verbal-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getVerbalOrder
+         * @description Admin, clinician or saas_admin.
+         */
+        get: operations["getVerbalOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/verbal-orders/{id}/cosignature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cosignVerbalOrder
+         * @description Clinician only, and only the prescriber named on the order (never the recorder).
+         */
+        post: operations["cosignVerbalOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/verbal-orders/{id}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectVerbalOrder
+         * @description Clinician only, only the named prescriber, with a reason.
+         */
+        post: operations["rejectVerbalOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/ordering-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOrderingSettings
+         * @description Only the settings the clinic has set; a setting with no row is UNSET.
+         */
+        get: operations["listOrderingSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/ordering-settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putOrderingSetting
+         * @description Admin only. If-Match is the current version, 0 while UNSET. Versioned and audited.
+         */
+        put: operations["putOrderingSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/medication-reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMedicationReconciliations
+         * @description Admin, clinician, pharmacist or saas_admin.
+         */
+        get: operations["listMedicationReconciliations"];
+        put?: never;
+        /**
+         * createMedicationReconciliation
+         * @description Clinician only. The clinician decides every line; the platform suggests nothing. Idempotent.
+         */
+        post: operations["createMedicationReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/medication-reconciliations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMedicationReconciliation
+         * @description Admin, clinician, pharmacist or saas_admin.
+         */
+        get: operations["getMedicationReconciliation"];
+        /**
+         * updateMedicationReconciliation
+         * @description Clinician only, draft only; replaces the lines.
+         */
+        put: operations["updateMedicationReconciliation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/medication-reconciliations/{id}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * completeMedicationReconciliation
+         * @description Clinician only. Needs at least one line and no unreviewed line.
+         */
+        post: operations["completeMedicationReconciliation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/refill-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRefillRequests
+         * @description The refill / renewal worklist. Admin, clinician, pharmacist or saas_admin.
+         */
+        get: operations["listRefillRequests"];
+        put?: never;
+        /**
+         * createRefillRequest
+         * @description Admin or clinician. Idempotent.
+         */
+        post: operations["createRefillRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/refill-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getRefillRequest
+         * @description Admin, clinician, pharmacist or saas_admin.
+         */
+        get: operations["getRefillRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/refill-requests/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approveRefillRequest
+         * @description Clinician only. Creates no prescription and moves no stock.
+         */
+        post: operations["approveRefillRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/refill-requests/{id}/denial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
          * denyRefillRequest
          * @description Clinician only, with a reason.
          */
@@ -11413,7 +11531,6 @@ export interface paths {
          * @description Admin or clinician. Compares a value with the clinic's OWN active critical-value bounds (strictly below low or above high). Writes nothing. configured=false means no rule exists: it never implies the value is safe.
          */
         post: operations["evaluateCdsCriticalValue"];
->>>>>>> origin/main
         delete?: never;
         options?: never;
         head?: never;
@@ -21300,7 +21417,6 @@ export interface components {
              */
             dryRun: boolean;
         };
-<<<<<<< HEAD
         /** @description Clinic setting; value null = UNSET */
         G1FlowSetting: {
             [key: string]: unknown;
@@ -21348,7 +21464,7 @@ export interface components {
         /** @description Request body, see the operation description */
         G1FlowRequest: {
             [key: string]: unknown;
-=======
+        };
         OrderSetItem: {
             /** @enum {string} */
             kind: "medication" | "lab" | "imaging" | "procedure" | "consult" | "other";
@@ -21599,7 +21715,6 @@ export interface components {
                 /** @enum {string} */
                 direction: "below_low" | "above_high";
             }[];
->>>>>>> origin/main
         };
         ConsentRecordSignatory: {
             /** @enum {string} */
@@ -42547,36 +42662,21 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-<<<<<<< HEAD
     listSchedulingSettings: {
         parameters: {
             query?: never;
-=======
-    listOrderSets: {
-        parameters: {
-            query?: {
-                status?: "draft" | "active" | "retired";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
->>>>>>> origin/main
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-<<<<<<< HEAD
             /** @description OK */
-=======
-            /** @description Page */
->>>>>>> origin/main
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1FlowSetting"][];
                 };
             };
@@ -42610,14 +42710,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["G1FlowSetting"];
-=======
-                    "application/json": components["schemas"]["OrderSetPage"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-<<<<<<< HEAD
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
@@ -42764,12 +42860,6 @@ export interface operations {
         };
     };
     createVisitType: {
-=======
-            default: components["responses"]["Problem"];
-        };
-    };
-    createOrderSet: {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header: {
@@ -42780,34 +42870,21 @@ export interface operations {
         };
         requestBody: {
             content: {
-<<<<<<< HEAD
                 "application/json": components["schemas"]["G1FlowRequest"];
             };
         };
         responses: {
             /** @description OK */
-=======
-                "application/json": components["schemas"]["OrderSetRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
->>>>>>> origin/main
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1VisitType"];
-=======
-                    "application/json": components["schemas"]["OrderSet"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-<<<<<<< HEAD
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
@@ -42831,22 +42908,6 @@ export interface operations {
                 "application/json": components["schemas"]["G1FlowRequest"];
             };
         };
-=======
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getOrderSet: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
->>>>>>> origin/main
         responses: {
             /** @description OK */
             200: {
@@ -42854,43 +42915,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1VisitType"];
-=======
-                    "application/json": components["schemas"]["OrderSet"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    updateOrderSet: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OrderSetRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderSet"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
@@ -42901,7 +42926,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-<<<<<<< HEAD
     listSchedulingAppointments: {
         parameters: {
             query?: {
@@ -42912,75 +42936,6 @@ export interface operations {
                 status?: string;
                 from?: string;
                 to?: string;
-=======
-    activateOrderSet: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderSet"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            422: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    retireOrderSet: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderSet"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            422: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listVerbalOrders: {
-        parameters: {
-            query?: {
-                patientId?: string;
-                state?: "recorded" | "cosigned" | "rejected";
->>>>>>> origin/main
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -42990,37 +42945,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-<<<<<<< HEAD
             /** @description OK */
-=======
-            /** @description Page */
->>>>>>> origin/main
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1FlowPage"];
-=======
-                    "application/json": components["schemas"]["VerbalOrderPage"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-<<<<<<< HEAD
             404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
     createSchedulingAppointment: {
-=======
-            default: components["responses"]["Problem"];
-        };
-    };
-    recordVerbalOrder: {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header: {
@@ -43031,34 +42971,21 @@ export interface operations {
         };
         requestBody: {
             content: {
-<<<<<<< HEAD
                 "application/json": components["schemas"]["G1FlowRequest"];
             };
         };
         responses: {
             /** @description OK */
-=======
-                "application/json": components["schemas"]["VerbalOrderRequest"];
-            };
-        };
-        responses: {
-            /** @description Recorded */
->>>>>>> origin/main
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1Appointment"];
-=======
-                    "application/json": components["schemas"]["VerbalOrder"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-<<<<<<< HEAD
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
@@ -43098,13 +43025,6 @@ export interface operations {
         };
     };
     getSchedulingAppointment: {
-=======
-            409: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getVerbalOrder: {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -43121,11 +43041,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1Appointment"];
-=======
-                    "application/json": components["schemas"]["VerbalOrder"];
->>>>>>> origin/main
                 };
             };
             403: components["responses"]["Problem"];
@@ -43133,49 +43049,11 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-<<<<<<< HEAD
     transitionSchedulingAppointment: {
         parameters: {
             query?: never;
             header: {
                 /** @description Current version (optimistic concurrency; 412 on mismatch) */
-=======
-    cosignVerbalOrder: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Co-signed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VerbalOrder"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    rejectVerbalOrder: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
->>>>>>> origin/main
                 "If-Match": number;
             };
             path: {
@@ -43185,29 +43063,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-<<<<<<< HEAD
                 "application/json": components["schemas"]["G1FlowRequest"];
             };
         };
         responses: {
             /** @description OK */
-=======
-                "application/json": components["schemas"]["OrderingReasonRequest"];
-            };
-        };
-        responses: {
-            /** @description Rejected */
->>>>>>> origin/main
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1Appointment"];
-=======
-                    "application/json": components["schemas"]["VerbalOrder"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
@@ -43218,7 +43084,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-<<<<<<< HEAD
     rescheduleSchedulingAppointment: {
         parameters: {
             query?: never;
@@ -43228,81 +43093,32 @@ export interface operations {
             };
             path: {
                 id: string;
-=======
-    listOrderingSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Settings */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderingSettingList"];
-                };
-            };
-            403: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    putOrderingSetting: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                key: "verbal_order_cosign_hours" | "refill_request_expiry_days";
->>>>>>> origin/main
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-<<<<<<< HEAD
                 "application/json": components["schemas"]["G1FlowRequest"];
             };
         };
         responses: {
             /** @description OK */
-=======
-                "application/json": components["schemas"]["OrderingSettingRequest"];
-            };
-        };
-        responses: {
-            /** @description Set */
->>>>>>> origin/main
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1Appointment"];
-=======
-                    "application/json": components["schemas"]["OrderingSetting"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-<<<<<<< HEAD
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-=======
->>>>>>> origin/main
             412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-<<<<<<< HEAD
     listAppointmentWaitlist: {
         parameters: {
             query?: {
@@ -43787,13 +43603,6 @@ export interface operations {
             query?: {
                 patientId?: string;
                 status?: string;
-=======
-    listMedicationReconciliations: {
-        parameters: {
-            query?: {
-                patientId?: string;
-                state?: "draft" | "completed";
->>>>>>> origin/main
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -43803,37 +43612,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-<<<<<<< HEAD
             /** @description OK */
-=======
-            /** @description Page */
->>>>>>> origin/main
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1FlowPage"];
-=======
-                    "application/json": components["schemas"]["MedicationReconciliationPage"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
-<<<<<<< HEAD
             404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
     createReferral: {
-=======
-            default: components["responses"]["Problem"];
-        };
-    };
-    createMedicationReconciliation: {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header: {
@@ -43844,27 +43638,578 @@ export interface operations {
         };
         requestBody: {
             content: {
-<<<<<<< HEAD
                 "application/json": components["schemas"]["G1FlowRequest"];
             };
         };
         responses: {
             /** @description OK */
-=======
-                "application/json": components["schemas"]["MedicationReconciliationRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
->>>>>>> origin/main
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
                     "application/json": components["schemas"]["G1Referral"];
-=======
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOpenReferrals: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["G1ReferralWorklistRow"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getReferral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["G1Referral"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    transitionReferral: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["G1FlowRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["G1Referral"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    counterReferReferral: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["G1FlowRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["G1Referral"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOrderSets: {
+        parameters: {
+            query?: {
+                status?: "draft" | "active" | "retired";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSetPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createOrderSet: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOrderSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSet"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateOrderSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    activateOrderSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSet"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    retireOrderSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSet"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listVerbalOrders: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                state?: "recorded" | "cosigned" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerbalOrderPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordVerbalOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerbalOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerbalOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVerbalOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerbalOrder"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cosignVerbalOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Co-signed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerbalOrder"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectVerbalOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderingReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerbalOrder"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOrderingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderingSettingList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putOrderingSetting: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                key: "verbal_order_cosign_hours" | "refill_request_expiry_days";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderingSettingRequest"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderingSetting"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMedicationReconciliations: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                state?: "draft" | "completed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationReconciliationPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMedicationReconciliation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicationReconciliationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["MedicationReconciliation"];
                 };
             };
@@ -43924,7 +44269,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MedicationReconciliation"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
@@ -43935,12 +44279,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-<<<<<<< HEAD
-    listOpenReferrals: {
-        parameters: {
-            query?: {
-                limit?: number;
-=======
     completeMedicationReconciliation: {
         parameters: {
             query?: never;
@@ -43978,7 +44316,6 @@ export interface operations {
                 state?: "requested" | "approved" | "denied";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
->>>>>>> origin/main
             };
             header?: never;
             path?: never;
@@ -43986,27 +44323,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-<<<<<<< HEAD
-            /** @description OK */
-=======
             /** @description Page */
->>>>>>> origin/main
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
-                    "application/json": components["schemas"]["G1ReferralWorklistRow"][];
-                };
-            };
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getReferral: {
-=======
                     "application/json": components["schemas"]["RefillRequestPage"];
                 };
             };
@@ -44046,7 +44368,6 @@ export interface operations {
         };
     };
     getRefillRequest: {
->>>>>>> origin/main
         parameters: {
             query?: never;
             header?: never;
@@ -44063,11 +44384,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
-                    "application/json": components["schemas"]["G1Referral"];
-=======
                     "application/json": components["schemas"]["RefillRequest"];
->>>>>>> origin/main
                 };
             };
             403: components["responses"]["Problem"];
@@ -44075,13 +44392,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-<<<<<<< HEAD
-    transitionReferral: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-=======
     approveRefillRequest: {
         parameters: {
             query?: never;
@@ -44117,7 +44427,6 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
->>>>>>> origin/main
                 "If-Match": number;
             };
             path: {
@@ -44127,29 +44436,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-<<<<<<< HEAD
-                "application/json": components["schemas"]["G1FlowRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-=======
                 "application/json": components["schemas"]["OrderingReasonRequest"];
             };
         };
         responses: {
             /** @description Denied */
->>>>>>> origin/main
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
-                    "application/json": components["schemas"]["G1Referral"];
-=======
                     "application/json": components["schemas"]["RefillRequest"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
@@ -44160,13 +44457,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-<<<<<<< HEAD
-    counterReferReferral: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-=======
     listCdsRules: {
         parameters: {
             query?: {
@@ -44255,7 +44545,6 @@ export interface operations {
             query?: never;
             header: {
                 /** @description Current version of the record (optimistic concurrency; 412 on mismatch) */
->>>>>>> origin/main
                 "If-Match": number;
             };
             path: {
@@ -44265,29 +44554,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-<<<<<<< HEAD
-                "application/json": components["schemas"]["G1FlowRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-=======
                 "application/json": components["schemas"]["CdsRuleUpdateRequest"];
             };
         };
         responses: {
             /** @description Updated */
->>>>>>> origin/main
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-<<<<<<< HEAD
-                    "application/json": components["schemas"]["G1Referral"];
-=======
                     "application/json": components["schemas"]["CdsRule"];
->>>>>>> origin/main
                 };
             };
             400: components["responses"]["Problem"];
@@ -44298,8 +44575,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-<<<<<<< HEAD
-=======
     activateCdsRule: {
         parameters: {
             query?: never;
@@ -44389,7 +44664,6 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
->>>>>>> origin/main
     listConsentRecords: {
         parameters: {
             query?: {

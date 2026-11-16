@@ -97,7 +97,7 @@ public class QueueService {
         return tx.execute(ctx, () -> {
             String hash = IdempotencyKeys.sha256("ticket|" + in);
             var prior = replay(idempotency, ctx, key, hash, id -> view(ctx, loadAllowed(ctx, id)));
-            if (prior.isPresent()) return prior.get();
+            if (prior.isPresent()) return visible(ctx, prior.get(), prior.get().ticket().facilityId());
             facility(ctx, fac);
             patients.find(ctx, pat).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "patient not found"));
             activePoint(ctx, sp);
@@ -191,4 +191,7 @@ public class QueueService {
     }
 
     private Instant now() { return micros(Instant.now(clock)); }
+
+    /** Replay re-check (D521): a stored result is only returned to a caller who may still access its facility. */
+    private static <T> T visible(TenantContext ctx, T v, String facilityId) { facility(ctx, facilityId); return v; }
 }

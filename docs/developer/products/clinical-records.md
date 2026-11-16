@@ -3098,7 +3098,7 @@ Request body: `RemoteConsultMigrationRequest`
 ### `GET /api/v1/outpatient-clinical/patient-queue/board`
 
 Operation: `getQueueBoard`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Waiting-room display feed: token labels only, no patient data. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3118,7 +3118,7 @@ Flag api.outpatient_clinical (default OFF => 404). Waiting-room display feed: to
 ### `GET /api/v1/outpatient-clinical/patient-queue/service-points`
 
 Operation: `listServicePoints`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Clinic-authored service points. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3132,7 +3132,7 @@ Flag api.outpatient_clinical (default OFF => 404). Clinic-authored service point
 ### `POST /api/v1/outpatient-clinical/patient-queue/service-points`
 
 Operation: `createServicePoint`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.
 
@@ -3156,7 +3156,7 @@ Request body: `G1FlowRequest`
 ### `PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}`
 
 Operation: `updateServicePoint`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.
 
@@ -3181,7 +3181,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/patient-queue/settings`
 
 Operation: `listPatientQueueSettings`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3195,7 +3195,7 @@ Flag api.outpatient_clinical (default OFF => 404). Settings of this module; valu
 ### `PUT /api/v1/outpatient-clinical/patient-queue/settings/{key}`
 
 Operation: `putPatientQueueSetting`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.
 
@@ -3220,7 +3220,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/patient-queue/tickets`
 
 Operation: `listQueueTickets`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Newest check-in first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3244,7 +3244,7 @@ Flag api.outpatient_clinical (default OFF => 404). Newest check-in first; facili
 ### `POST /api/v1/outpatient-clinical/patient-queue/tickets`
 
 Operation: `checkInQueueTicket`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Check-in: facilityId, patientId, servicePointCode, appointmentId optional. Token label is service point code plus a per-day number. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3268,7 +3268,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/patient-queue/tickets/summary`
 
 Operation: `summarizeQueueTickets`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Counts by service point and status. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3282,7 +3282,7 @@ Flag api.outpatient_clinical (default OFF => 404). Counts by service point and s
 ### `GET /api/v1/outpatient-clinical/patient-queue/tickets/{id}`
 
 Operation: `getQueueTicket`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). One ticket with its location trail. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3300,7 +3300,7 @@ Flag api.outpatient_clinical (default OFF => 404). One ticket with its location 
 ### `POST /api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions`
 
 Operation: `transitionQueueTicket`  
-Tag: patient_queue
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3377,7 +3377,7 @@ Request body: `TriageRequest`
 ### `GET /api/v1/outpatient-clinical/referrals`
 
 Operation: `listReferrals`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Newest first; facility-scoped. Directory writes admin; clinical work admin|clinician.
 
@@ -3399,7 +3399,7 @@ Flag api.outpatient_clinical (default OFF => 404). Newest first; facility-scoped
 ### `POST /api/v1/outpatient-clinical/referrals`
 
 Operation: `createReferral`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Outbound referral from the patient's facility (patientId, externalPhysicianId or destinationFacilityName, careLevel, reasonText, transportRequired, transportDetails). Clinician-authored text only. Directory writes admin; clinical work admin|clinician.
 
@@ -3423,7 +3423,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/referrals/physicians`
 
 Operation: `listExternalPhysicians`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). External physician directory (q = name prefix). Directory writes admin; clinical work admin|clinician.
 
@@ -3445,7 +3445,7 @@ Flag api.outpatient_clinical (default OFF => 404). External physician directory 
 ### `POST /api/v1/outpatient-clinical/referrals/physicians`
 
 Operation: `createExternalPhysician`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Creates a directory entry. Directory writes admin; clinical work admin|clinician.
 
@@ -3469,7 +3469,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/referrals/physicians/{id}`
 
 Operation: `getExternalPhysician`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). One directory entry. Directory writes admin; clinical work admin|clinician.
 
@@ -3487,7 +3487,7 @@ Flag api.outpatient_clinical (default OFF => 404). One directory entry. Director
 ### `PUT /api/v1/outpatient-clinical/referrals/physicians/{id}`
 
 Operation: `updateExternalPhysician`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Updates a directory entry. Directory writes admin; clinical work admin|clinician.
 
@@ -3512,7 +3512,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/referrals/settings`
 
 Operation: `listReferralSettings`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3526,7 +3526,7 @@ Flag api.outpatient_clinical (default OFF => 404). Settings of this module; valu
 ### `PUT /api/v1/outpatient-clinical/referrals/settings/{key}`
 
 Operation: `putReferralSetting`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.
 
@@ -3551,7 +3551,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/referrals/worklist`
 
 Operation: `listOpenReferrals`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Closed-loop worklist: referrals not yet closed, oldest first. Directory writes admin; clinical work admin|clinician.
 
@@ -3569,7 +3569,7 @@ Flag api.outpatient_clinical (default OFF => 404). Closed-loop worklist: referra
 ### `GET /api/v1/outpatient-clinical/referrals/{id}`
 
 Operation: `getReferral`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). One referral with its trail. Directory writes admin; clinical work admin|clinician.
 
@@ -3587,7 +3587,7 @@ Flag api.outpatient_clinical (default OFF => 404). One referral with its trail. 
 ### `POST /api/v1/outpatient-clinical/referrals/{id}/counter-referral`
 
 Operation: `counterReferReferral`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Clinician-authored counter-referral text (summary); only from seen. Directory writes admin; clinical work admin|clinician.
 
@@ -3612,7 +3612,7 @@ Request body: `G1FlowRequest`
 ### `POST /api/v1/outpatient-clinical/referrals/{id}/transitions`
 
 Operation: `transitionReferral`  
-Tag: referrals
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). action send|accept|seen|close (+ note); strictly linear. Directory writes admin; clinical work admin|clinician.
 
@@ -3727,7 +3727,7 @@ Request body: `RemoteConsultStatusRequest`
 ### `GET /api/v1/outpatient-clinical/scheduling/appointments`
 
 Operation: `listSchedulingAppointments`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Keyset page, newest start first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3754,7 +3754,7 @@ Flag api.outpatient_clinical (default OFF => 404). Keyset page, newest start fir
 ### `POST /api/v1/outpatient-clinical/scheduling/appointments`
 
 Operation: `createSchedulingAppointment`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Books a slot (facilityId, patientId, visitTypeCode, providerId, roomId, startsAt, endsAt, channel desk|phone|portal). 409 when the slot is full (overbooking limit UNSET = 0). Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3778,7 +3778,7 @@ Request body: `G1FlowRequest`
 ### `POST /api/v1/outpatient-clinical/scheduling/appointments/series`
 
 Operation: `createSchedulingAppointmentSeries`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Recurring visits (first, intervalDays, occurrences); needs the recurrence_max_occurrences setting; all or none. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3802,7 +3802,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/scheduling/appointments/{id}`
 
 Operation: `getSchedulingAppointment`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). One appointment. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3820,7 +3820,7 @@ Flag api.outpatient_clinical (default OFF => 404). One appointment. Read and ope
 ### `POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule`
 
 Operation: `rescheduleSchedulingAppointment`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). New slot (startsAt, endsAt, providerId, roomId); the old appointment becomes rescheduled. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3845,7 +3845,7 @@ Request body: `G1FlowRequest`
 ### `POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions`
 
 Operation: `transitionSchedulingAppointment`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). action confirm|check_in|no_show|cancel (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3870,7 +3870,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/scheduling/settings`
 
 Operation: `listSchedulingSettings`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3884,7 +3884,7 @@ Flag api.outpatient_clinical (default OFF => 404). Settings of this module; valu
 ### `PUT /api/v1/outpatient-clinical/scheduling/settings/{key}`
 
 Operation: `putSchedulingSetting`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.
 
@@ -3909,7 +3909,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/scheduling/visit-types`
 
 Operation: `listVisitTypes`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Clinic-authored catalogue. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3923,7 +3923,7 @@ Flag api.outpatient_clinical (default OFF => 404). Clinic-authored catalogue. Re
 ### `POST /api/v1/outpatient-clinical/scheduling/visit-types`
 
 Operation: `createVisitType`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Creates a visit type (code, nameEn, nameFr, colour, defaultMinutes, active). Admin only.
 
@@ -3947,7 +3947,7 @@ Request body: `G1FlowRequest`
 ### `PUT /api/v1/outpatient-clinical/scheduling/visit-types/{code}`
 
 Operation: `updateVisitType`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Updates a visit type. Admin only.
 
@@ -3972,7 +3972,7 @@ Request body: `G1FlowRequest`
 ### `GET /api/v1/outpatient-clinical/scheduling/waitlist`
 
 Operation: `listAppointmentWaitlist`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Waitlist, oldest first. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -3993,7 +3993,7 @@ Flag api.outpatient_clinical (default OFF => 404). Waitlist, oldest first. Read 
 ### `POST /api/v1/outpatient-clinical/scheduling/waitlist`
 
 Operation: `addToAppointmentWaitlist`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). Adds a patient to the waitlist. Read and operate admin|clinician|triage_nurse (placeholders).
 
@@ -4017,7 +4017,7 @@ Request body: `G1FlowRequest`
 ### `POST /api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions`
 
 Operation: `resolveAppointmentWaitlistEntry`  
-Tag: scheduling
+Tag: outpatient_clinical
 
 Flag api.outpatient_clinical (default OFF => 404). action book (+ appointmentId) or cancel. Read and operate admin|clinician|triage_nurse (placeholders).
 

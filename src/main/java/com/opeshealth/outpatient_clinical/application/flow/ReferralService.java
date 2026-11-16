@@ -109,7 +109,7 @@ public class ReferralService {
         return tx.execute(ctx, () -> {
             String hash = IdempotencyKeys.sha256("referral|" + in);
             var prior = replay(idempotency, ctx, key, hash, id -> loadAllowed(ctx, id));
-            if (prior.isPresent()) return prior.get();
+            if (prior.isPresent()) return visible(ctx, prior.get(), prior.get().sendingFacilityId());
             PatientSummary pt = patients.find(ctx, pat).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "patient not found"));
             facility(ctx, pt.facilityId());
             if (phys != null) {
@@ -187,4 +187,7 @@ public class ReferralService {
     }
 
     private Instant now() { return micros(Instant.now(clock)); }
+
+    /** Replay re-check (D521): a stored result is only returned to a caller who may still access its facility. */
+    private static <T> T visible(TenantContext ctx, T v, String facilityId) { facility(ctx, facilityId); return v; }
 }
