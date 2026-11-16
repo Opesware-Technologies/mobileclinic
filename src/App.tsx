@@ -65,6 +65,11 @@ import { UserMembershipsAdmin } from './components/UserMembershipsAdmin.tsx';
 import { SyncReviewQueue } from './components/SyncReviewQueue.tsx';
 import { FacilitySelector } from './components/FacilitySelector.tsx';
 import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJavaHub.tsx';
+import { MoneyControlsPanel } from './components/MoneyControlsPanel.tsx';
+import { SchedulingDeskPanel } from './components/SchedulingDeskPanel.tsx';
+import { OrderingDeskPanel } from './components/OrderingDeskPanel.tsx';
+import { RulePoliciesPanel } from './components/RulePoliciesPanel.tsx';
+import { ApprovalsInbox } from './components/ApprovalsInbox.tsx';
 import { DeskQueue } from './components/DeskQueue.tsx';
 import { RegisterModuleScreen } from './components/RegisterModuleScreen.tsx';
 import { getRegisterModule } from './api/registerApi';
@@ -474,6 +479,11 @@ export default function App() {
             {currentTab === 'prices-setup' && (role === 'admin' || role === 'clinician') && <PricesAndSetup key="prices-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} onNavigateTab={setCurrentTab} />}
             {currentTab === 'platform-pricing' && role === 'saas_admin' && <PlatformPricing key="platform-pricing" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'salaries-setup' && role === 'admin' && <SalarySetup key="salaries-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'money-controls' && <MoneyControlsPanel key="money-controls" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'scheduling-desk' && <SchedulingDeskPanel key="scheduling-desk" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'ordering-desk' && <OrderingDeskPanel key="ordering-desk" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'rule-policies' && <RulePoliciesPanel key="rule-policies" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'approvals-inbox' && <ApprovalsInbox key="approvals-inbox" role={role} language={language === 'fr' ? 'fr' : 'en'} onOpen={setCurrentTab} />}
             {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'go-live' && <GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
