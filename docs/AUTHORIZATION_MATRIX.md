@@ -686,7 +686,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/revenue-cycle/refunds` | billing-payments | api.revenue_cycle | admin, cashier, clinician, saas_admin | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/refunds` | billing-payments | api.revenue_cycle | admin, cashier | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/refunds/{id}` | billing-payments | api.revenue_cycle | admin, cashier, clinician, saas_admin | scope billing-payments:read |  |
-| `POST /api/v1/revenue-cycle/refunds/{id}/decision` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/refunds/{id}/decision` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write | also gated by a tenant/MFA precondition |
 | `GET /api/v1/revenue-cycle/tariff-changes` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/tariff-changes/{id}` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/tariff-changes/{id}/approve` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
