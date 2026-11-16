@@ -344,7 +344,10 @@ class SpecialtyPackTest {
         Assertions.assertThrows(NotConfigured.class, () -> rule.evaluate(m("checklistCode", "t", "answers", m()), new Params(Map.of())));                                                       // no imported definition
 
         assertThat(CapChecklist.validate(def).questionCount()).isEqualTo(4);
-        var dup = checklist(); ((List<Map<String, Object>>) ((Map<String, Object>) ((List<?>) dup.get("sections")).get(0)).get("questions")).add(m("id", "size", "text", "again", "type", "text"));
+        var dupBase = checklist(); var dupSec0 = (Map<String, Object>) ((List<?>) dupBase.get("sections")).get(0);
+        var dupQs = new java.util.ArrayList<Object>((List<?>) dupSec0.get("questions")); dupQs.add(m("id", "size", "text", "again", "type", "text"));
+        var dupSec = new java.util.HashMap<String, Object>(dupSec0); dupSec.put("questions", dupQs);
+        var dup = new java.util.HashMap<String, Object>(dupBase); dup.put("sections", List.of(dupSec));
         Assertions.assertThrows(IllegalArgumentException.class, () -> CapChecklist.validate(dup));
         var extra = checklist(); extra.put("extra", 1);
         Assertions.assertThrows(IllegalArgumentException.class, () -> CapChecklist.validate(extra));
