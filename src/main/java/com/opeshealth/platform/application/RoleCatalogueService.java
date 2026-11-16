@@ -26,7 +26,23 @@ public class RoleCatalogueService implements PermissionChecker {
 
     public record PermissionState(String code, String label, boolean allowed) {}
 
-    public record RoleView(String roleKey, String name, String badge, String description, List<PermissionState> permissions) {}
+    public record RoleView(String roleKey, String name, String badge, String description, List<PermissionState> permissions, String etag) {}
+
+    /** Strong validator of a role's permission state (SHA-256 over roleKey and the ordered code:allowed pairs), quoted for ETag / If-Match. Pure, golden-vector tested. */
+    public static String etagOf(String roleKey, List<PermissionState> permissions) {
+        StringBuilder b = new StringBuilder(roleKey);
+        for (PermissionState p : permissions) b.append('|').append(p.code()).append(':').append(p.allowed());
+        return "\"" + IdempotencyKeys.sha256(b.toString()).substring(0, 32) + "\"";
+    }
+
+    /** True when the If-Match header value matches (a list of quoted or bare validators, or {@code *}). */
+    public static boolean ifMatchSatisfied(String ifMatch, String currentEtag) {
+        for (String t : ifMatch.split(",")) {
+            String v = t.trim();
+            if (v.equals("*") || v.equals(currentEtag) || ("\"" + v + "\"").equals(currentEtag)) return true;
+        }
+        return false;
+    }
 
     private record Held(Set<String> roles, Set<String> permissions) {}
 
@@ -102,7 +118,10 @@ public class RoleCatalogueService implements PermissionChecker {
     // ---- writes ------------------------------------------------------------------------------------------------------------------------
 
     /** The TypeScript toggleRbacPermission, but explicit (allowed true/false), audited and escalation-checked. */
-    public RoleView setPermission(TenantContext ctx, String roleKey, String code, boolean allowed, String reason) {
+    public RoleView setPermission(TenantContext ctx, String roleKey, String code, boolean allowed, String reason) { return setPermission(ctx, roleKey, code, allowed, reason, null); }
+
+    /** Role check first. {@code ifMatch} (null = unconditional, as before) must match the role's current etag, else 412 (lost update on the permission matrix). */
+    public RoleView setPermission(TenantContext ctx, String roleKey, String code, boolean allowed, String reason, String ifMatch) {
         requireAdmin(ctx);
         return tx.execute(ctx, () -> {
             seed(ctx);
@@ -113,6 +132,10 @@ public class RoleCatalogueService implements PermissionChecker {
             Held mine = held(ctx, ctx.actorId());
             Set<String> effective = effectiveOf(ctx, mine);
             requireManageable(roleKey, role, mine, effective);
+            if (ifMatch != null) {
+                String current = views().stream().filter(v -> v.roleKey().equals(roleKey)).findFirst().orElseThrow().etag();
+                if (!ifMatchSatisfied(ifMatch, current)) throw new RoleException(Kind.PRECONDITION_FAILED, "the role changed since it was read (If-Match)");
+            }
             if (allowed && !effective.contains(code)) throw new RoleException(Kind.FORBIDDEN, "cannot grant a permission you do not hold");
             Instant now = now();
             if (repo.setPermission(roleKey, code, allowed, now, ctx.actorId()))
@@ -161,7 +184,7 @@ public class RoleCatalogueService implements PermissionChecker {
                 Boolean a = matrix.getOrDefault(r.roleKey(), Map.of()).get(d.code());
                 if (a != null) ps.add(new PermissionState(d.code(), d.label(), a));
             }
-            out.add(new RoleView(r.roleKey(), r.name(), r.badge(), r.description(), ps));
+            out.add(new RoleView(r.roleKey(), r.name(), r.badge(), r.description(), ps, etagOf(r.roleKey(), ps)));
         }
         return out;
     }
@@ -177,6 +200,9 @@ public class RoleCatalogueService implements PermissionChecker {
                 repo.insertRolePermission(ctx.tenantId(), r.roleKey(), p.code(), r.allowed().contains(p.code()), now, "seed");
         }
     }
+
+    /** Lets a controller refuse a non-admin BEFORE reading the body. */
+    public static void requireAdminRole(TenantContext ctx) { requireAdmin(ctx); }
 
     private static void requireAdmin(TenantContext ctx) {
         if (!ctx.hasRole(ADMIN_ROLE)) throw new RoleException(Kind.FORBIDDEN, "role not permitted");

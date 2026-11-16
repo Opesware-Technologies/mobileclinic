@@ -264,6 +264,7 @@ export const OPERATIONS = {
   getCorrectionalHealthCounts: { method: "get", path: "/api/v1/correctional-health/reports/counts", product: "clinical-records", idempotencyRequired: false },
   getCorrectionalHealthRecord: { method: "get", path: "/api/v1/correctional-health/records/{id}", product: "clinical-records", idempotencyRequired: false },
   getCpChange: { method: "get", path: "/api/v1/platform/control-plane/changes/{id}", product: "platform", idempotencyRequired: false },
+  getCpMasterRecordCounts: { method: "get", path: "/api/v1/platform/control-plane/master-records", product: "platform", idempotencyRequired: false },
   getCpMetrics: { method: "get", path: "/api/v1/platform/control-plane/metrics", product: "platform", idempotencyRequired: false },
   getCpPriceCatalogue: { method: "get", path: "/api/v1/platform/control-plane/price-catalogue", product: "platform", idempotencyRequired: false },
   getCpPriceHistory: { method: "get", path: "/api/v1/platform/control-plane/price-catalogue/history", product: "platform", idempotencyRequired: false },

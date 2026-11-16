@@ -143,4 +143,21 @@ public final class ControlPlane {
             return new Metrics(total, active, trial, pastDue, beds, mrr);
         }
     }
+
+    /** Record kinds of the cross-tenant observatory (TypeScript getOmniscientMasterRecords: patients, encounters, prescriptions, lab orders, admissions). */
+    public static final List<String> MASTER_RECORD_KINDS = List.of("patients", "encounters", "prescriptions", "lab_orders", "admissions");
+
+    public record MasterRecordCount(String tenantId, String facilityId, String kind, long count) {}
+
+    /** {@code totals} has every kind (0 when absent), in the fixed order of {@link #MASTER_RECORD_KINDS}. */
+    public record MasterRecords(String scope, String tenantId, String facilityId, java.util.Map<String, Long> totals, List<MasterRecordCount> items) {
+        /** Sums per kind across the rows; the TypeScript's round-robin attribution of demo rows to tenants is NOT reproduced (counts come from the stored tenant and facility). */
+        public static MasterRecords of(String tenantId, String facilityId, List<MasterRecordCount> rows) {
+            java.util.Map<String, Long> totals = new java.util.LinkedHashMap<>();
+            for (String k : MASTER_RECORD_KINDS) totals.put(k, 0L);
+            for (MasterRecordCount r : rows) totals.merge(r.kind(), r.count(), Math::addExact);
+            String scope = tenantId == null ? "all_tenants" : facilityId == null ? "tenant" : "facility";
+            return new MasterRecords(scope, tenantId, facilityId, java.util.Collections.unmodifiableMap(totals), List.copyOf(rows));
+        }
+    }
 }

@@ -178,6 +178,24 @@ public class ControlPlaneService {
         });
     }
 
+    /**
+     * TypeScript getOmniscientMasterRecords as AGGREGATE COUNTS (owner/legal default: no cross-tenant row read). platform_admin only (role before anything else),
+     * read through the dedicated SECURITY DEFINER function (V57000), never through the app role. The read and its CLINICAL_ACCESS platform-audit entry commit
+     * together: no audit row, no result. Scope: all tenants, one tenant, or one facility of a tenant (facilityId needs tenantId).
+     */
+    public MasterRecords masterRecords(TenantContext ctx, String tenantId, String facilityId) {
+        requirePlatformAdmin(ctx);
+        String t = valid(() -> tenantId == null || tenantId.isBlank() ? null : ControlPlane.tenantId(tenantId));
+        String f = valid(() -> facilityId == null || facilityId.isBlank() ? null : ControlPlane.facilityId(facilityId));
+        if (f != null && t == null) throw new ControlPlaneException(Kind.INVALID, "facilityId requires tenantId");
+        return run(ctx, () -> {
+            if (t != null) requireTenant(t);
+            MasterRecords out = MasterRecords.of(t, f, repo.masterRecordCounts(t, f));
+            audit.recordPlatform(auditContext(ctx), "CLINICAL_ACCESS", f, t, "Cross-tenant record counts read (scope " + out.scope() + (t == null ? "" : ", tenant " + t) + (f == null ? "" : ", facility " + f) + "); counts only, no rows");
+            return out;
+        });
+    }
+
     public Metrics metrics(TenantContext ctx) { return run(ctx, repo::metrics); }
 
     /** PROPOSES a plan price (whole XAF) as a draft (maker-checker, D1100): a different platform_admin approves it, which applies it in the same transaction. Audited as CONFIG_UPDATED. */

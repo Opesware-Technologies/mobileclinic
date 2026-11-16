@@ -1,7 +1,7 @@
 package com.opeshealth.platform.application;
 
 public class RoleException extends RuntimeException {
-    public enum Kind { NOT_FOUND, FORBIDDEN, INVALID }
+    public enum Kind { NOT_FOUND, FORBIDDEN, INVALID, PRECONDITION_FAILED }
 
     private final Kind kind;
 

@@ -27,9 +27,13 @@ public class RolesController {
     public Map<String, List<RoleView>> list() { return Map.of("items", service.listRoles(TenantContextHolder.require())); }
 
     @PutMapping("/{roleKey}/permissions/{code}")
-    public RoleView setPermission(@PathVariable String roleKey, @PathVariable String code, @RequestBody PermissionChange in) {
+    public org.springframework.http.ResponseEntity<RoleView> setPermission(@PathVariable String roleKey, @PathVariable String code,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestBody(required = false) PermissionChange in) {
+        var ctx = TenantContextHolder.require();
+        RoleCatalogueService.requireAdminRole(ctx);   // role before body
         if (in == null || in.allowed() == null) throw new RoleException(RoleException.Kind.INVALID, "allowed is required");
-        return service.setPermission(TenantContextHolder.require(), roleKey, code, in.allowed(), in.reason());
+        RoleView v = service.setPermission(ctx, roleKey, code, in.allowed(), in.reason(), ifMatch == null || ifMatch.isBlank() ? null : ifMatch);
+        return org.springframework.http.ResponseEntity.ok().eTag(v.etag()).body(v);
     }
 
     @GetMapping("/permission-history")

@@ -14799,7 +14799,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event.",
+        "description": "Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event. Optional If-Match = the role's etag (from listRoles / the previous ETag); 412 when the role changed since. Role is checked before the body.",
         "parameters": [
           {
             "name": "roleKey",
@@ -14816,6 +14816,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Role etag (optimistic concurrency; 412 on mismatch)"
           }
         ],
         "requestBody": {
@@ -14846,6 +14855,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {
@@ -17555,6 +17567,64 @@
           }
         },
         "summary": "getCpTenantUsage"
+      }
+    },
+    "/api/v1/platform/control-plane/master-records": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpMasterRecordCounts",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpMasterRecords"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpMasterRecordCounts"
       }
     },
     "/api/v1/platform/control-plane/tenants/{id}/health": {
@@ -62063,6 +62133,10 @@
             "items": {
               "$ref": "#/components/schemas/RolePermissionState"
             }
+          },
+          "etag": {
+            "type": "string",
+            "description": "Validator of the permission state; send as If-Match on setRolePermission"
           }
         }
       },
@@ -64463,6 +64537,83 @@
           },
           "trial": {
             "$ref": "#/components/schemas/CpTrialHealth"
+          }
+        }
+      },
+      "CpMasterRecordCount": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "kind",
+          "count"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "patients",
+              "encounters",
+              "prescriptions",
+              "lab_orders",
+              "admissions"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CpMasterRecords": {
+        "type": "object",
+        "required": [
+          "scope",
+          "totals",
+          "items"
+        ],
+        "description": "Aggregate counts only: no identifier, name or clinical content leaves the function.",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all_tenants",
+              "tenant",
+              "facility"
+            ]
+          },
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CpMasterRecordCount"
+            }
           }
         }
       },

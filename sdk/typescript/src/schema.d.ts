@@ -4409,7 +4409,7 @@ export interface paths {
         get?: never;
         /**
          * setRolePermission
-         * @description Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event.
+         * @description Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event. Optional If-Match = the role's etag (from listRoles / the previous ETag); 412 when the role changed since. Role is checked before the body.
          */
         put: operations["setRolePermission"];
         post?: never;
@@ -5311,6 +5311,26 @@ export interface paths {
          * @description platform_admin only. Counts per month per module of ONE tenant from existing metering (API calls, domain events); inclusive months, at most 24; default the current month. No PHI.
          */
         get: operations["getCpTenantUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/master-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCpMasterRecordCounts
+         * @description platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.
+         */
+        get: operations["getCpMasterRecordCounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17680,6 +17700,8 @@ export interface components {
             badge: string;
             description: string;
             permissions: components["schemas"]["RolePermissionState"][];
+            /** @description Validator of the permission state; send as If-Match on setRolePermission */
+            etag?: string;
         };
         RoleList: {
             items: components["schemas"]["RoleView"][];
@@ -18299,6 +18321,25 @@ export interface components {
             planId?: string | null;
             status?: string | null;
             trial?: components["schemas"]["CpTrialHealth"];
+        };
+        CpMasterRecordCount: {
+            tenantId: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            kind: "patients" | "encounters" | "prescriptions" | "lab_orders" | "admissions";
+            /** Format: int64 */
+            count: number;
+        };
+        /** @description Aggregate counts only: no identifier, name or clinical content leaves the function. */
+        CpMasterRecords: {
+            /** @enum {string} */
+            scope: "all_tenants" | "tenant" | "facility";
+            tenantId?: string | null;
+            facilityId?: string | null;
+            totals: {
+                [key: string]: number;
+            };
+            items: components["schemas"]["CpMasterRecordCount"][];
         };
         NotificationDelivery: {
             logId: string;
@@ -32359,7 +32400,10 @@ export interface operations {
     setRolePermission: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Role etag (optimistic concurrency; 412 on mismatch) */
+                "If-Match"?: string;
+            };
             path: {
                 roleKey: string;
                 code: string;
@@ -32384,6 +32428,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -33802,6 +33847,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CpTenantUsage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCpMasterRecordCounts: {
+        parameters: {
+            query?: {
+                tenantId?: string;
+                facilityId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpMasterRecords"];
                 };
             };
             400: components["responses"]["Problem"];

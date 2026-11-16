@@ -321,4 +321,10 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
         }, tenantId);
         return new HealthRow(sync[0], unpublished[0], oldest[0], chains);
     }
+
+    @Override
+    public List<com.opeshealth.control_plane.domain.ControlPlane.MasterRecordCount> masterRecordCounts(String tenantId, String facilityId) {
+        return jdbc.query("select tenant_id, facility_id, kind, n from platform.cp_master_record_counts(?, ?)",
+                (rs, i) -> new com.opeshealth.control_plane.domain.ControlPlane.MasterRecordCount(rs.getString(1), rs.getString(2), rs.getString(3), rs.getLong(4)), tenantId, facilityId);
+    }
 }

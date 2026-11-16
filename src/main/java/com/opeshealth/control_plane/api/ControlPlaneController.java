@@ -176,6 +176,12 @@ public class ControlPlaneController {
     @GetMapping("/tenants/{id}/health")
     public HealthView health(@PathVariable String id) { return service.health(gate(), id); }
 
+    /** Counts-only cross-tenant observatory (TypeScript getOmniscientMasterRecords). Flag api.platform_admin, platform_admin role, audited CLINICAL_ACCESS; never rows or PHI. */
+    @GetMapping("/master-records")
+    public ControlPlane.MasterRecords masterRecords(@RequestParam(required = false) String tenantId, @RequestParam(required = false) String facilityId) {
+        return service.masterRecords(gate(), tenantId, facilityId);
+    }
+
     @GetMapping("/metrics")
     public Metrics metrics() { return service.metrics(gate()); }
 
