@@ -2161,7 +2161,7 @@ def typed_interop_partners(paths, schemas):
     body = lambda n: {"required": True, "content": {"application/json": {"schema": ref(n)}}}
     ok = lambda d, n: {"description": d, "content": {"application/json": {"schema": ref(n)}}}
     paths[base] = {
-        "get": {**common, "operationId": "listInteropPartners", "description": "Admin only; flag api.interop_partners.", "parameters": [{"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", default=50)}],
+        "get": {**common, "operationId": "listInteropPartners", "description": "Admin only; flag api.interop_partners.", "parameters": [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
                 "responses": {"200": ok("Page", "InteropPartnerPage"), "403": prob, "default": prob}},
         "post": {**common, "operationId": "createInteropPartner", "description": "Admin only. Records a partner endpoint; nothing is called.", "parameters": [idem], "requestBody": body("InteropPartnerRequest"),
                  "responses": {"201": ok("Created", "InteropPartnerView"), "403": prob, "default": prob}}}
