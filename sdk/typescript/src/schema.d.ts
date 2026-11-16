@@ -11807,6 +11807,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/clinical-scores/gcs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculateGcs
+         * @description Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: Glasgow Coma Scale, Teasdale and Jennett, Lancet 1974. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+         */
+        post: operations["calculateGcs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinical-scores/qsofa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculateQsofa
+         * @description Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: qSOFA, Seymour et al., JAMA 2016 (Sepsis-3). Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+         */
+        post: operations["calculateQsofa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinical-scores/curb-65": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculateCurb65
+         * @description Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: CURB-65, Lim et al., Thorax 2003; BTS 2009 grouping. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+         */
+        post: operations["calculateCurb65"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinical-scores/sofa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculateSofa
+         * @description Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: SOFA, Vincent et al., 1996; Singer et al., JAMA 2016 Table 1. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+         */
+        post: operations["calculateSofa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinical-scores/apache-ii": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculateApacheIi
+         * @description Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: APACHE II, Knaus et al., Crit Care Med 1985. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+         */
+        post: operations["calculateApacheIi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinical-scores/egfr/cockcroft-gault": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculateCockcroftGault
+         * @description Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: Cockcroft and Gault, Nephron 1976. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+         */
+        post: operations["calculateCockcroftGault"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinical-scores/egfr/ckd-epi-2021": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculateCkdEpi2021
+         * @description Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: CKD-EPI 2021 race-free creatinine equation, Inker et al., NEJM 2021. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+         */
+        post: operations["calculateCkdEpi2021"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/medication-safety/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMedicationSafetyDatasets
+         * @description Dataset versions, newest first. Admin, clinician or pharmacist. Gate medication_safety.
+         */
+        get: operations["listMedicationSafetyDatasets"];
+        put?: never;
+        /**
+         * importMedicationSafetyDataset
+         * @description Admin or pharmacist. Imports a clinic-licensed dataset in the interchange shape opes.medication-safety.dataset/1 (codes: RxNorm, ATC, UNII, SNOMED CT; severity contraindicated|major|moderate|minor; optional NCC MERP harmCategory A-I). Validated completely before anything is written (400 lists the errors), versioned, append-only, audited, Idempotency-Key required. No pharmacology ships with the product. CLINICAL-RISK. Role first, then per-tenant gate medication_safety (default OFF, 403 FEATURE_NOT_ENABLED). Standard: interchange shape; severity per FDA labelling classes and NCC MERP index. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+         */
+        post: operations["importMedicationSafetyDataset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/medication-safety/datasets/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getActiveMedicationSafetyDataset
+         * @description The active dataset version (404 when none imported). Gate medication_safety.
+         */
+        get: operations["getActiveMedicationSafetyDataset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/medication-safety/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * checkMedicationSafety
+         * @description Admin, clinician or pharmacist. Checks proposed drugs against recorded allergies and current medications using the ACTIVE imported dataset (422 NOT_CONFIGURED while none exists). Absence of a finding never means safe: unchecked items are listed. CLINICAL-RISK. Role first, then per-tenant gate medication_safety (default OFF, 403 FEATURE_NOT_ENABLED). Standard: clinic-imported dataset. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+         */
+        post: operations["checkMedicationSafety"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/blood-bank/compatibility-evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * evaluateBloodCompatibility
+         * @description Flag api.blood_bank. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate blood_compatibility (default OFF, 403 FEATURE_NOT_ENABLED). Standard: AABB Technical Manual 21st ed. 2023; AABB Standards for Blood Banks and Transfusion Services 33rd ed. 2022. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required. The decision is recorded by staff as a form record of kind crossmatch_decision.
+         */
+        post: operations["evaluateBloodCompatibility"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -18363,7 +18587,7 @@ export interface components {
         };
         ClinicalGate: {
             /** @enum {string} */
-            gate: "triage_scoring" | "decision_support_alerts" | "news2_scoring" | "dosing_suggestions" | "paediatric_auto_dose";
+            gate: "triage_scoring" | "decision_support_alerts" | "news2_scoring" | "dosing_suggestions" | "paediatric_auto_dose" | "clinical_scores" | "medication_safety" | "blood_compatibility";
             /** @description Business rule id, e.g. BR-001 */
             rule: string;
             /** @description Default false (OFF) for every tenant */
@@ -18384,7 +18608,7 @@ export interface components {
         };
         ClinicalGateChangeRequest: {
             /** @enum {string} */
-            gate: "triage_scoring" | "decision_support_alerts" | "news2_scoring" | "dosing_suggestions" | "paediatric_auto_dose";
+            gate: "triage_scoring" | "decision_support_alerts" | "news2_scoring" | "dosing_suggestions" | "paediatric_auto_dose" | "clinical_scores" | "medication_safety" | "blood_compatibility";
             enabled: boolean;
             /** @description Required (free text) when enabled=true */
             signoffReference?: string | null;
@@ -20670,7 +20894,7 @@ export interface components {
         };
         BloodBankFormRecordRequest: {
             /** @enum {string} */
-            kind: "donor_health_screening" | "donor_deferral_notice" | "group_crossmatch_slip" | "cold_chain_issue_voucher" | "transfusion_reaction_investigation" | "unit_discard_log";
+            kind: "donor_health_screening" | "donor_deferral_notice" | "group_crossmatch_slip" | "cold_chain_issue_voucher" | "transfusion_reaction_investigation" | "unit_discard_log" | "crossmatch_decision";
             patientId?: string | null;
             /** @description Used only when no patient is named */
             facilityId?: string | null;
@@ -20885,6 +21109,26 @@ export interface components {
              * @enum {string|null}
              */
             signerRole?: "pharmacist" | "clinic_lead" | null;
+        };
+        /** @description Score with components, interpretation, the cited standard and version, and the notice 'Clinician review required'. Nothing is stored. */
+        ClinicalScoreResult: {
+            [key: string]: unknown;
+        };
+        /** @description Estimated renal function (value, unit, cited standard and version) with the clinician review notice. Nothing is stored. */
+        RenalFunctionResult: {
+            [key: string]: unknown;
+        };
+        /** @description Metadata of an imported medication safety dataset version (source, licence, entry count, content hash, active flag). */
+        MedicationSafetyDatasetView: {
+            [key: string]: unknown;
+        };
+        /** @description Findings (allergy, interaction, duplicate therapy, maximum daily dose, renal adjustment), the list of checks that could not be made, and the clinician review notice. */
+        MedicationSafetyCheckResult: {
+            [key: string]: unknown;
+        };
+        /** @description ABO/Rh decision for a red cell or plasma unit (AABB tables), reasons, the cited standard and the clinician review notice. Nothing is stored. */
+        BloodCompatibilityEvaluation: {
+            [key: string]: unknown;
         };
         SyncChange: {
             opId: string;
@@ -42542,7 +42786,7 @@ export interface operations {
     listBloodBankFormRecords: {
         parameters: {
             query?: {
-                kind?: "donor_health_screening" | "donor_deferral_notice" | "group_crossmatch_slip" | "cold_chain_issue_voucher" | "transfusion_reaction_investigation" | "unit_discard_log";
+                kind?: "donor_health_screening" | "donor_deferral_notice" | "group_crossmatch_slip" | "cold_chain_issue_voucher" | "transfusion_reaction_investigation" | "unit_discard_log" | "crossmatch_decision";
                 patientId?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
@@ -43637,6 +43881,358 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculateGcs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalScoreResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculateQsofa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalScoreResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculateCurb65: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalScoreResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculateSofa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalScoreResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculateApacheIi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalScoreResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculateCockcroftGault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenalFunctionResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculateCkdEpi2021: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenalFunctionResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMedicationSafetyDatasets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importMedicationSafetyDataset: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Imported */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationSafetyDatasetView"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getActiveMedicationSafetyDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active dataset */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationSafetyDatasetView"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    checkMedicationSafety: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationSafetyCheckResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    evaluateBloodCompatibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BloodCompatibilityEvaluation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

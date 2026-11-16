@@ -671,7 +671,7 @@ Request body: `ClinicalGateChangeRequest`
 | Field | Type | Required |
 |---|---|---|
 | `enabled` | boolean | yes |
-| `gate` | string (triage_scoring, decision_support_alerts, news2_scoring, dosing_suggestions, paediatric_auto_dose) | yes |
+| `gate` | string (triage_scoring, decision_support_alerts, news2_scoring, dosing_suggestions, paediatric_auto_dose, clinical_scores, medication_safety, blood_compatibility) | yes |
 | `policyVersion` | string or null | no |
 | `signoffReference` | string or null | no |
 
