@@ -17771,13 +17771,26 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        InteropPartnerRequest: {
+        InteropPartnerCreateRequest: {
             name: string;
-            /** @enum {string} */
-            protocol?: "HL7-FHIR-R4" | "DHIS2-REST" | "MINSANTE-MPI-SOAP/REST";
             /** @description https:// URL, max 500 */
             baseUrl: string;
+            /** @description Create: defaults to true. Update: defaults to true when omitted. */
             active?: boolean;
+            /** @enum {string} */
+            protocol: "HL7-FHIR-R4" | "DHIS2-REST" | "MINSANTE-MPI-SOAP/REST";
+        };
+        InteropPartnerUpdateRequest: {
+            name: string;
+            /** @description https:// URL, max 500 */
+            baseUrl: string;
+            /** @description Create: defaults to true. Update: defaults to true when omitted. */
+            active?: boolean;
+            /**
+             * @description Optional; omitted keeps the current protocol, otherwise it is validated and persisted.
+             * @enum {string}
+             */
+            protocol?: "HL7-FHIR-R4" | "DHIS2-REST" | "MINSANTE-MPI-SOAP/REST";
         };
         InteropPartnerView: {
             id: string;
@@ -32520,7 +32533,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InteropPartnerRequest"];
+                "application/json": components["schemas"]["InteropPartnerCreateRequest"];
             };
         };
         responses: {
@@ -32575,7 +32588,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InteropPartnerRequest"];
+                "application/json": components["schemas"]["InteropPartnerUpdateRequest"];
             };
         };
         responses: {
