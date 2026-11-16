@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 171 operations.
+Product slug: `clinical-records`. 183 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -107,6 +107,18 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/occupational-health/records/{id}` | getOccupationalHealthRecord |
 | PATCH | `/api/v1/occupational-health/records/{id}` | updateOccupationalHealthRecord |
 | GET | `/api/v1/occupational-health/reports/counts` | getOccupationalHealthCounts |
+| GET | `/api/v1/operations-pack/infection-control/assessments` | listOpsPackInfectionControlAssessments |
+| POST | `/api/v1/operations-pack/infection-control/assessments` | recordOpsPackInfectionControlAssessment |
+| GET | `/api/v1/operations-pack/infection-control/assessments/{id}` | getOpsPackInfectionControlAssessment |
+| POST | `/api/v1/operations-pack/infection-control/assessments/{id}/review` | reviewOpsPackInfectionControlAssessment |
+| PUT | `/api/v1/operations-pack/infection-control/rule-config/{ruleCode}` | setOpsPackInfectionControlRuleConfig |
+| GET | `/api/v1/operations-pack/infection-control/standards` | listOpsPackInfectionControlStandards |
+| GET | `/api/v1/operations-pack/mortuary/assessments` | listOpsPackMortuaryAssessments |
+| POST | `/api/v1/operations-pack/mortuary/assessments` | recordOpsPackMortuaryAssessment |
+| GET | `/api/v1/operations-pack/mortuary/assessments/{id}` | getOpsPackMortuaryAssessment |
+| POST | `/api/v1/operations-pack/mortuary/assessments/{id}/review` | reviewOpsPackMortuaryAssessment |
+| PUT | `/api/v1/operations-pack/mortuary/rule-config/{ruleCode}` | setOpsPackMortuaryRuleConfig |
+| GET | `/api/v1/operations-pack/mortuary/standards` | listOpsPackMortuaryStandards |
 | GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks` | listClinicianInboxTasks |
 | POST | `/api/v1/outpatient-clinical/clinician-inbox-tasks` | createClinicianInboxTask |
 | GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks/summary` | summarizeClinicianInboxTasks |
@@ -2459,6 +2471,302 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | OccupationalHealthCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/infection-control/assessments`
+
+Operation: `listOpsPackInfectionControlAssessments`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OpsPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/operations-pack/infection-control/assessments`
+
+Operation: `recordOpsPackInfectionControlAssessment`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OpsPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/infection-control/assessments/{id}`
+
+Operation: `getOpsPackInfectionControlAssessment`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/operations-pack/infection-control/assessments/{id}/review`
+
+Operation: `reviewOpsPackInfectionControlAssessment`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OpsPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/operations-pack/infection-control/rule-config/{ruleCode}`
+
+Operation: `setOpsPackInfectionControlRuleConfig`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OpsPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | OpsPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/infection-control/standards`
+
+Operation: `listOpsPackInfectionControlStandards`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpsPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/mortuary/assessments`
+
+Operation: `listOpsPackMortuaryAssessments`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OpsPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/operations-pack/mortuary/assessments`
+
+Operation: `recordOpsPackMortuaryAssessment`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OpsPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/mortuary/assessments/{id}`
+
+Operation: `getOpsPackMortuaryAssessment`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/operations-pack/mortuary/assessments/{id}/review`
+
+Operation: `reviewOpsPackMortuaryAssessment`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OpsPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/operations-pack/mortuary/rule-config/{ruleCode}`
+
+Operation: `setOpsPackMortuaryRuleConfig`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OpsPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | OpsPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/mortuary/standards`
+
+Operation: `listOpsPackMortuaryStandards`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpsPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/clinician-inbox-tasks`

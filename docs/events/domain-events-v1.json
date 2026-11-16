@@ -810,6 +810,16 @@
         "eventType": "infection_control.catalogue_entry.created",
         "aggregateType": "register_catalogue_entry",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "infection_control.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "infection_control.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
       }
     ],
     "medico_legal_roi": [
@@ -925,6 +935,16 @@
         "eventType": "medical_waste.record.out_of_range",
         "aggregateType": "register_record",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_waste.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_waste.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
       }
     ],
     "facility_preparedness": [
@@ -951,6 +971,16 @@
       {
         "eventType": "facility_preparedness.record.out_of_range",
         "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "facility_preparedness.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "facility_preparedness.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
         "schemaVersion": 1
       }
     ],
@@ -979,6 +1009,16 @@
         "eventType": "staff_learning.record.out_of_range",
         "aggregateType": "register_record",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "staff_learning.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "staff_learning.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
       }
     ],
     "medical_education": [
@@ -1005,6 +1045,16 @@
       {
         "eventType": "medical_education.record.out_of_range",
         "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_education.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "medical_education.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
         "schemaVersion": 1
       }
     ],
@@ -1033,6 +1083,16 @@
         "eventType": "patient_transport.record.out_of_range",
         "aggregateType": "register_record",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_transport.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_transport.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
       }
     ],
     "ambulance_fleet": [
@@ -1059,6 +1119,16 @@
       {
         "eventType": "ambulance_fleet.record.out_of_range",
         "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "ambulance_fleet.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "ambulance_fleet.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
         "schemaVersion": 1
       }
     ],
@@ -1087,6 +1157,16 @@
         "eventType": "mortuary.record.out_of_range",
         "aggregateType": "register_record",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "mortuary.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "mortuary.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
       }
     ],
     "visitor_security": [
@@ -1113,6 +1193,16 @@
       {
         "eventType": "visitor_security.record.out_of_range",
         "aggregateType": "register_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "visitor_security.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "visitor_security.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
         "schemaVersion": 1
       }
     ],
@@ -1180,6 +1270,16 @@
         "eventType": "linen_laundry.catalogue_entry.created",
         "aggregateType": "modc_catalogue_entry",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "linen_laundry.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "linen_laundry.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
       }
     ],
     "housekeeping": [
@@ -1202,6 +1302,16 @@
         "eventType": "housekeeping.catalogue_entry.created",
         "aggregateType": "modc_catalogue_entry",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "housekeeping.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "housekeeping.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
       }
     ],
     "cssd": [
@@ -1223,6 +1333,16 @@
       {
         "eventType": "cssd.catalogue_entry.created",
         "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "cssd.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "cssd.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
         "schemaVersion": 1
       }
     ],
@@ -1553,6 +1673,16 @@
       {
         "eventType": "dietary_food_services.catalogue_entry.created",
         "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "dietary_food_services.assessment.recorded",
+        "aggregateType": "operations_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "dietary_food_services.assessment.reviewed",
+        "aggregateType": "operations_pack_assessment",
         "schemaVersion": 1
       }
     ],
