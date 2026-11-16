@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (164)
+## Operations that require the header (170)
 
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
@@ -44,6 +44,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/diagnostics/radiology-studies`
 - `POST /api/v1/dietary-food-services/catalogue-entries`
 - `POST /api/v1/dietary-food-services/records`
+- `POST /api/v1/disease-surveillance/case-reports`
 - `POST /api/v1/document-services/catalogue-entries`
 - `POST /api/v1/document-services/records`
 - `POST /api/v1/facility-preparedness/catalogue`
@@ -74,6 +75,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/housekeeping/records`
 - `POST /api/v1/immunisation-cold-chain/catalogue-entries`
 - `POST /api/v1/immunisation-cold-chain/records`
+- `POST /api/v1/immunisation-cold-chain/stock-log`
+- `POST /api/v1/immunisation-cold-chain/vaccinations`
 - `POST /api/v1/infection-control/catalogue-entries`
 - `POST /api/v1/infection-control/records`
 - `POST /api/v1/inpatient-acute/admissions`
@@ -85,6 +88,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/linen-laundry/records`
 - `POST /api/v1/long-term-care/catalogue-entries`
 - `POST /api/v1/long-term-care/records`
+- `POST /api/v1/malaria-register/cases`
 - `POST /api/v1/medical-education/catalogue`
 - `POST /api/v1/medical-education/records`
 - `POST /api/v1/medical-waste/catalogue`
@@ -93,6 +97,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/medico-legal-roi/records`
 - `POST /api/v1/mortuary/catalogue`
 - `POST /api/v1/mortuary/records`
+- `POST /api/v1/ncd-register/enrolments`
+- `POST /api/v1/ncd-register/enrolments/{id}/visits`
 - `POST /api/v1/occupational-health/catalogue-entries`
 - `POST /api/v1/occupational-health/records`
 - `POST /api/v1/orders-medication/dispensations`

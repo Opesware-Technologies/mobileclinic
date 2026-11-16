@@ -140,6 +140,15 @@
       "name": "dietary_food_services"
     },
     {
+      "name": "disease_surveillance"
+    },
+    {
+      "name": "malaria_register"
+    },
+    {
+      "name": "ncd_register"
+    },
+    {
       "name": "data_master"
     },
     {
@@ -24438,6 +24447,1599 @@
           }
         },
         "summary": "getDietaryFoodServicesCounts"
+      }
+    },
+    "/api/v1/disease-surveillance/catalogue": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "getDiseaseSurveillanceCatalogue",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Versioned priority-disease catalogue with suspected/probable/confirmed case definitions and the effective alert/epidemic thresholds. Standard: WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1. Roles admin, clinician, saas_admin.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDiseaseSurveillanceCatalogue"
+      }
+    },
+    "/api/v1/disease-surveillance/thresholds/{diseaseCode}": {
+      "put": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "putDiseaseSurveillanceThreshold",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin only. Per-disease override of the IDSR threshold approach (FIXED_COUNT, HISTORICAL = third quartile alert and mean + 2 SD epidemic, INCIDENCE_PER_100K). WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1",
+        "parameters": [
+          {
+            "name": "diseaseCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putDiseaseSurveillanceThreshold"
+      }
+    },
+    "/api/v1/disease-surveillance/case-reports": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "listDiseaseSurveillanceCaseReports",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Newest first, facility scoped. Roles admin, clinician, saas_admin.",
+        "parameters": [
+          {
+            "name": "diseaseCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "classification",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "suspected",
+                "probable",
+                "confirmed"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDiseaseSurveillanceCaseReports"
+      },
+      "post": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "createDiseaseSurveillanceCaseReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. Classification must be defined for the disease in WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDiseaseSurveillanceCaseReport"
+      }
+    },
+    "/api/v1/disease-surveillance/case-reports/{id}": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "getDiseaseSurveillanceCaseReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Facility scoped.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDiseaseSurveillanceCaseReport"
+      },
+      "patch": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "updateDiseaseSurveillanceCaseReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. If-Match = record version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateDiseaseSurveillanceCaseReport"
+      }
+    },
+    "/api/v1/disease-surveillance/reports/weekly": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "getDiseaseSurveillanceWeeklyReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Weekly IDSR aggregate (ISO 8601 week): cases (suspected/probable/confirmed) and deaths per disease and IDSR age band under5/over5. WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1",
+        "parameters": [
+          {
+            "name": "isoYear",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "isoWeek",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDiseaseSurveillanceWeeklyReport"
+      }
+    },
+    "/api/v1/disease-surveillance/alerts": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "getDiseaseSurveillanceAlerts",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Alert/epidemic threshold evaluation per disease for the week (NORMAL, ALERT, EPIDEMIC, INSUFFICIENT_DATA). WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1",
+        "parameters": [
+          {
+            "name": "isoYear",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "isoWeek",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDiseaseSurveillanceAlerts"
+      }
+    },
+    "/api/v1/malaria-register/catalogue": {
+      "get": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "getMalariaRegisterCatalogue",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Allowed values: test methods, species, WHO severe-malaria criteria, case origins, treatment record fields. Standard: WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMalariaRegisterCatalogue"
+      }
+    },
+    "/api/v1/malaria-register/cases": {
+      "get": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "listMalariaRegisterCases",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Newest first, facility scoped.",
+        "parameters": [
+          {
+            "name": "classification",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "suspected",
+                "uncomplicated",
+                "severe",
+                "not_malaria"
+              ]
+            }
+          },
+          {
+            "name": "species",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMalariaRegisterCases"
+      },
+      "post": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "createMalariaRegisterCase",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. Severe/uncomplicated require a positive RDT or microscopy. Treatment is stored as data fields only; no dose is computed. WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMalariaRegisterCase"
+      }
+    },
+    "/api/v1/malaria-register/cases/{id}": {
+      "get": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "getMalariaRegisterCase",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Facility scoped.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMalariaRegisterCase"
+      },
+      "patch": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "updateMalariaRegisterCase",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. If-Match = record version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMalariaRegisterCase"
+      }
+    },
+    "/api/v1/malaria-register/reports/monthly": {
+      "get": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "getMalariaRegisterMonthlyReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Monthly summary: tested, confirmed, test positivity rate (confirmed / tested), uncomplicated, severe, deaths, by species, test method, age band, origin. WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMalariaRegisterMonthlyReport"
+      }
+    },
+    "/api/v1/ncd-register/catalogue": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "getNcdRegisterCatalogue",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Standards version, conditions, BP categories and the effective glycaemic scheme. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNcdRegisterCatalogue"
+      }
+    },
+    "/api/v1/ncd-register/settings": {
+      "put": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "putNcdRegisterSettings",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin only. glycaemicScheme WHO (impaired fasting glucose 6.1-6.9 mmol/L) or ADA (prediabetes 5.6-6.9 mmol/L, HbA1c 5.7-6.4 %). If-Match 0 creates.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putNcdRegisterSettings"
+      }
+    },
+    "/api/v1/ncd-register/enrolments": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "listNcdRegisterEnrolments",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Newest first, facility scoped.",
+        "parameters": [
+          {
+            "name": "condition",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hypertension",
+                "diabetes",
+                "both"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNcdRegisterEnrolments"
+      },
+      "post": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "createNcdRegisterEnrolment",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. WHO STEPS core risk-factor fields; BMI and WHO BMI class are computed. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createNcdRegisterEnrolment"
+      }
+    },
+    "/api/v1/ncd-register/enrolments/{id}": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "getNcdRegisterEnrolment",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Facility scoped.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNcdRegisterEnrolment"
+      },
+      "patch": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "updateNcdRegisterEnrolment",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. If-Match = record version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateNcdRegisterEnrolment"
+      }
+    },
+    "/api/v1/ncd-register/enrolments/{id}/visits": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "listNcdRegisterVisits",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Follow-up visits of one enrolment, newest first.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNcdRegisterVisits"
+      },
+      "post": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "createNcdRegisterVisit",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. BP = STEPS mean of readings, WHO/ISH category; glucose/HbA1c units converted; control status (BP below 140/90; HbA1c below 7.0 %) computed. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createNcdRegisterVisit"
+      }
+    },
+    "/api/v1/ncd-register/visits/{id}": {
+      "patch": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "updateNcdRegisterVisit",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. If-Match = record version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateNcdRegisterVisit"
+      }
+    },
+    "/api/v1/ncd-register/reports/control-status": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "getNcdRegisterControlStatus",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Control status of the latest visit per enrolment (controlled, uncontrolled, not assessed), enrolments without a visit and follow-ups overdue. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1",
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "condition",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hypertension",
+                "diabetes",
+                "both"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNcdRegisterControlStatus"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/schedule": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "getImmunisationSchedule",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Effective versioned schedule (WHO default or the tenant override). WHO routine immunization summary tables and position papers, catalogue WHO-EPI-2024.1; storage range +2 to +8 C",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getImmunisationSchedule"
+      },
+      "put": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "putImmunisationSchedule",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin only. Replaces the schedule with the national programme's (validated, versioned). If-Match 0 creates.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putImmunisationSchedule"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/due-calculation": {
+      "post": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "calculateImmunisationDue",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Due/overdue per dose (GIVEN, UPCOMING, DUE, OVERDUE) from date of birth, as-of date and doses given; subjectRef also reads the vaccination register. Read-only. WHO routine immunization summary tables and position papers, catalogue WHO-EPI-2024.1; storage range +2 to +8 C",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculateImmunisationDue"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/vaccinations": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "listImmunisationVaccinations",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Newest first, facility scoped.",
+        "parameters": [
+          {
+            "name": "subjectRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vaccine",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listImmunisationVaccinations"
+      },
+      "post": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "createImmunisationVaccination",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createImmunisationVaccination"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/stock-log": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "listImmunisationStockLog",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Vaccine stock and cold-chain log, newest first.",
+        "parameters": [
+          {
+            "name": "vaccine",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded",
+                "excursion"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listImmunisationStockLog"
+      },
+      "post": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "createImmunisationStockLogEntry",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. Lot, expiry, VVM stage 1-4, wastage reason, storage temperature min/max with excursion outside +2 to +8 C. WHO routine immunization summary tables and position papers, catalogue WHO-EPI-2024.1; storage range +2 to +8 C",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createImmunisationStockLogEntry"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/stock-balance": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "getImmunisationStockBalance",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Balance and wastage doses per vaccine and lot.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getImmunisationStockBalance"
       }
     },
     "/api/v1/hospital-operations/worklist-items/{id}/bed-assignment": {
@@ -64390,6 +65992,173 @@
             }
           }
         }
+      },
+      "PhsRecordRequest": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Fields defined by the module's published standard; derived values (week, BP category, control status, excursion) are computed by the server and cannot be supplied."
+          }
+        }
+      },
+      "PhsRecordPatch": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Merge patch (null removes a field); the whole record is re-validated under the standard."
+          }
+        }
+      },
+      "PhsRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "code",
+          "classification",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "eventDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "isoYear": {
+            "type": "integer"
+          },
+          "isoWeek": {
+            "type": "integer"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PhsRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhsRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PhsConfigRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Configuration value validated by the standard's rules; sent with If-Match (0 creates, n updates version n)."
+      },
+      "PhsConfig": {
+        "type": "object",
+        "required": [
+          "value",
+          "version"
+        ],
+        "properties": {
+          "value": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PhsReport": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Standard-derived report; carries the standard and catalogue version it was computed under."
       },
       "BedAssignmentRequest": {
         "type": "object",

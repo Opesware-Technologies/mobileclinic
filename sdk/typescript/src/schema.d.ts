@@ -7400,6 +7400,486 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/disease-surveillance/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDiseaseSurveillanceCatalogue
+         * @description Versioned priority-disease catalogue with suspected/probable/confirmed case definitions and the effective alert/epidemic thresholds. Standard: WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1. Roles admin, clinician, saas_admin.
+         */
+        get: operations["getDiseaseSurveillanceCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/thresholds/{diseaseCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putDiseaseSurveillanceThreshold
+         * @description Admin only. Per-disease override of the IDSR threshold approach (FIXED_COUNT, HISTORICAL = third quartile alert and mean + 2 SD epidemic, INCIDENCE_PER_100K). WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1
+         */
+        put: operations["putDiseaseSurveillanceThreshold"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/case-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDiseaseSurveillanceCaseReports
+         * @description Newest first, facility scoped. Roles admin, clinician, saas_admin.
+         */
+        get: operations["listDiseaseSurveillanceCaseReports"];
+        put?: never;
+        /**
+         * createDiseaseSurveillanceCaseReport
+         * @description Admin or clinician. Idempotent. Classification must be defined for the disease in WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1
+         */
+        post: operations["createDiseaseSurveillanceCaseReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/case-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDiseaseSurveillanceCaseReport
+         * @description Facility scoped.
+         */
+        get: operations["getDiseaseSurveillanceCaseReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateDiseaseSurveillanceCaseReport
+         * @description Admin or clinician. If-Match = record version.
+         */
+        patch: operations["updateDiseaseSurveillanceCaseReport"];
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/reports/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDiseaseSurveillanceWeeklyReport
+         * @description Weekly IDSR aggregate (ISO 8601 week): cases (suspected/probable/confirmed) and deaths per disease and IDSR age band under5/over5. WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1
+         */
+        get: operations["getDiseaseSurveillanceWeeklyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDiseaseSurveillanceAlerts
+         * @description Alert/epidemic threshold evaluation per disease for the week (NORMAL, ALERT, EPIDEMIC, INSUFFICIENT_DATA). WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1
+         */
+        get: operations["getDiseaseSurveillanceAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/malaria-register/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMalariaRegisterCatalogue
+         * @description Allowed values: test methods, species, WHO severe-malaria criteria, case origins, treatment record fields. Standard: WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1
+         */
+        get: operations["getMalariaRegisterCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/malaria-register/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMalariaRegisterCases
+         * @description Newest first, facility scoped.
+         */
+        get: operations["listMalariaRegisterCases"];
+        put?: never;
+        /**
+         * createMalariaRegisterCase
+         * @description Admin or clinician. Idempotent. Severe/uncomplicated require a positive RDT or microscopy. Treatment is stored as data fields only; no dose is computed. WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1
+         */
+        post: operations["createMalariaRegisterCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/malaria-register/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMalariaRegisterCase
+         * @description Facility scoped.
+         */
+        get: operations["getMalariaRegisterCase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateMalariaRegisterCase
+         * @description Admin or clinician. If-Match = record version.
+         */
+        patch: operations["updateMalariaRegisterCase"];
+        trace?: never;
+    };
+    "/api/v1/malaria-register/reports/monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMalariaRegisterMonthlyReport
+         * @description Monthly summary: tested, confirmed, test positivity rate (confirmed / tested), uncomplicated, severe, deaths, by species, test method, age band, origin. WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1
+         */
+        get: operations["getMalariaRegisterMonthlyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNcdRegisterCatalogue
+         * @description Standards version, conditions, BP categories and the effective glycaemic scheme. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1
+         */
+        get: operations["getNcdRegisterCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putNcdRegisterSettings
+         * @description Admin only. glycaemicScheme WHO (impaired fasting glucose 6.1-6.9 mmol/L) or ADA (prediabetes 5.6-6.9 mmol/L, HbA1c 5.7-6.4 %). If-Match 0 creates.
+         */
+        put: operations["putNcdRegisterSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/enrolments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNcdRegisterEnrolments
+         * @description Newest first, facility scoped.
+         */
+        get: operations["listNcdRegisterEnrolments"];
+        put?: never;
+        /**
+         * createNcdRegisterEnrolment
+         * @description Admin or clinician. Idempotent. WHO STEPS core risk-factor fields; BMI and WHO BMI class are computed. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1
+         */
+        post: operations["createNcdRegisterEnrolment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/enrolments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNcdRegisterEnrolment
+         * @description Facility scoped.
+         */
+        get: operations["getNcdRegisterEnrolment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateNcdRegisterEnrolment
+         * @description Admin or clinician. If-Match = record version.
+         */
+        patch: operations["updateNcdRegisterEnrolment"];
+        trace?: never;
+    };
+    "/api/v1/ncd-register/enrolments/{id}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNcdRegisterVisits
+         * @description Follow-up visits of one enrolment, newest first.
+         */
+        get: operations["listNcdRegisterVisits"];
+        put?: never;
+        /**
+         * createNcdRegisterVisit
+         * @description Admin or clinician. Idempotent. BP = STEPS mean of readings, WHO/ISH category; glucose/HbA1c units converted; control status (BP below 140/90; HbA1c below 7.0 %) computed. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1
+         */
+        post: operations["createNcdRegisterVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/visits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateNcdRegisterVisit
+         * @description Admin or clinician. If-Match = record version.
+         */
+        patch: operations["updateNcdRegisterVisit"];
+        trace?: never;
+    };
+    "/api/v1/ncd-register/reports/control-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNcdRegisterControlStatus
+         * @description Control status of the latest visit per enrolment (controlled, uncontrolled, not assessed), enrolments without a visit and follow-ups overdue. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1
+         */
+        get: operations["getNcdRegisterControlStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getImmunisationSchedule
+         * @description Effective versioned schedule (WHO default or the tenant override). WHO routine immunization summary tables and position papers, catalogue WHO-EPI-2024.1; storage range +2 to +8 C
+         */
+        get: operations["getImmunisationSchedule"];
+        /**
+         * putImmunisationSchedule
+         * @description Admin only. Replaces the schedule with the national programme's (validated, versioned). If-Match 0 creates.
+         */
+        put: operations["putImmunisationSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/due-calculation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculateImmunisationDue
+         * @description Due/overdue per dose (GIVEN, UPCOMING, DUE, OVERDUE) from date of birth, as-of date and doses given; subjectRef also reads the vaccination register. Read-only. WHO routine immunization summary tables and position papers, catalogue WHO-EPI-2024.1; storage range +2 to +8 C
+         */
+        post: operations["calculateImmunisationDue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/vaccinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listImmunisationVaccinations
+         * @description Newest first, facility scoped.
+         */
+        get: operations["listImmunisationVaccinations"];
+        put?: never;
+        /**
+         * createImmunisationVaccination
+         * @description Admin or clinician. Idempotent.
+         */
+        post: operations["createImmunisationVaccination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/stock-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listImmunisationStockLog
+         * @description Vaccine stock and cold-chain log, newest first.
+         */
+        get: operations["listImmunisationStockLog"];
+        put?: never;
+        /**
+         * createImmunisationStockLogEntry
+         * @description Admin or clinician. Idempotent. Lot, expiry, VVM stage 1-4, wastage reason, storage temperature min/max with excursion outside +2 to +8 C. WHO routine immunization summary tables and position papers, catalogue WHO-EPI-2024.1; storage range +2 to +8 C
+         */
+        post: operations["createImmunisationStockLogEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/stock-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getImmunisationStockBalance
+         * @description Balance and wastage doses per vaccine and lot.
+         */
+        get: operations["getImmunisationStockBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hospital-operations/worklist-items/{id}/bed-assignment": {
         parameters: {
             query?: never;
@@ -18326,6 +18806,64 @@ export interface components {
                 /** Format: int64 */
                 count: number;
             }[];
+        };
+        PhsRecordRequest: {
+            facilityId?: string | null;
+            subjectRef?: string | null;
+            parentId?: string | null;
+            /** @description Fields defined by the module's published standard; derived values (week, BP category, control status, excursion) are computed by the server and cannot be supplied. */
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        PhsRecordPatch: {
+            /** @description Merge patch (null removes a field); the whole record is re-validated under the standard. */
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        PhsRecord: {
+            id: string;
+            kind: string;
+            facilityId?: string | null;
+            subjectRef?: string | null;
+            parentId?: string | null;
+            code: string;
+            /** Format: date */
+            eventDate?: string;
+            isoYear?: number;
+            isoWeek?: number;
+            classification: string;
+            status: string;
+            data?: {
+                [key: string]: unknown;
+            };
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PhsRecordPage: {
+            items: components["schemas"]["PhsRecord"][];
+            nextCursor?: string | null;
+        };
+        /** @description Configuration value validated by the standard's rules; sent with If-Match (0 creates, n updates version n). */
+        PhsConfigRequest: {
+            [key: string]: unknown;
+        };
+        PhsConfig: {
+            value: {
+                [key: string]: unknown;
+            };
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Standard-derived report; carries the standard and catalogue version it was computed under. */
+        PhsReport: {
+            [key: string]: unknown;
         };
         BedAssignmentRequest: {
             /** @description A bed of inpatient_acute; it must be available */
@@ -34639,6 +35177,901 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DietaryFoodServicesCounts"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDiseaseSurveillanceCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putDiseaseSurveillanceThreshold: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                diseaseCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDiseaseSurveillanceCaseReports: {
+        parameters: {
+            query?: {
+                diseaseCode?: string;
+                classification?: "suspected" | "probable" | "confirmed";
+                from?: string;
+                to?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDiseaseSurveillanceCaseReport: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDiseaseSurveillanceCaseReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDiseaseSurveillanceCaseReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDiseaseSurveillanceWeeklyReport: {
+        parameters: {
+            query: {
+                isoYear: number;
+                isoWeek: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDiseaseSurveillanceAlerts: {
+        parameters: {
+            query: {
+                isoYear: number;
+                isoWeek: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMalariaRegisterCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMalariaRegisterCases: {
+        parameters: {
+            query?: {
+                classification?: "suspected" | "uncomplicated" | "severe" | "not_malaria";
+                species?: string;
+                from?: string;
+                to?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMalariaRegisterCase: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMalariaRegisterCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMalariaRegisterCase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMalariaRegisterMonthlyReport: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNcdRegisterCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putNcdRegisterSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNcdRegisterEnrolments: {
+        parameters: {
+            query?: {
+                condition?: "hypertension" | "diabetes" | "both";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNcdRegisterEnrolment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNcdRegisterEnrolment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNcdRegisterEnrolment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNcdRegisterVisits: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNcdRegisterVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNcdRegisterVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNcdRegisterControlStatus: {
+        parameters: {
+            query?: {
+                asOf?: string;
+                condition?: "hypertension" | "diabetes" | "both";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getImmunisationSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putImmunisationSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculateImmunisationDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsReport"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listImmunisationVaccinations: {
+        parameters: {
+            query?: {
+                subjectRef?: string;
+                vaccine?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createImmunisationVaccination: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listImmunisationStockLog: {
+        parameters: {
+            query?: {
+                vaccine?: string;
+                status?: "recorded" | "excursion";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createImmunisationStockLogEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getImmunisationStockBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
                 };
             };
             default: components["responses"]["Problem"];
