@@ -39,8 +39,17 @@ public class BillingService {
     /** Pricing an unpriced charge line (D764): admin or cashier. */
     public static final Set<String> PRICE_ROLES = Set.of("admin", "cashier");
 
-    public record InvoiceInput(String patientId, LocalDate dueDate, Status status, List<Line> lines, long tax, long discount, String insurancePolicyId) {}
-    public record PaymentInput(String invoiceId, long amount, Method method, String provider, String reference) {}
+    public record InvoiceInput(String patientId, LocalDate dueDate, Status status, List<Line> lines, long tax, long discount, String insurancePolicyId, String priceOverrideReason) {
+        public InvoiceInput(String patientId, LocalDate dueDate, Status status, List<Line> lines, long tax, long discount, String insurancePolicyId) { this(patientId, dueDate, status, lines, tax, discount, insurancePolicyId, null); }
+    }
+    public record PaymentInput(String invoiceId, long amount, Method method, String provider, String reference, String proofReference) {
+        public PaymentInput(String invoiceId, long amount, Method method, String provider, String reference) { this(invoiceId, amount, method, provider, reference, null); }
+    }
+
+    /** W4 money rules (price list, mobile-money proof); null = not wired (tests that build the service by hand). */
+    private MoneyControls money;
+
+    public BillingService withMoneyControls(MoneyControls money) { this.money = money; return this; }
 
     private final TenantScopedTransactions tx;
     private final RevenueRepository repo;
@@ -79,7 +88,9 @@ public class BillingService {
             long seq = repo.nextSequence(ctx.tenantId(), pt.facilityId(), "invoice", year, invoiceStart);
             Invoice inv = valid(() -> Invoice.create(UUID.randomUUID().toString(), pt.facilityId(), "INV-" + year + "-" + String.format("%03d", seq), pt.id(), pt.fullName(), now, in.dueDate(),
                     in.status() == null ? Status.UNPAID : in.status(), in.lines(), in.tax(), in.discount(), in.insurancePolicyId(), ctx.actorId()));
+            var offList = money == null ? List.<MoneyControls.OffList>of() : money.requireListPricesOrOverride(ctx, inv.lines(), in.priceOverrideReason());   // W4: off-list prices are refused unless a supervisor writes a reason
             repo.insertInvoice(ctx.tenantId(), inv);
+            if (money != null) money.recordOverrides(ctx, inv.id(), offList, in.priceOverrideReason());
             events.publish(ctx, inv.facilityId(), inv.id(), "invoice", "revenue_cycle.invoice.issued", "{\"invoiceId\":\"" + inv.id() + "\",\"number\":\"" + inv.invoiceNumber() + "\",\"total\":" + inv.totalAmount() + "}");
             audit.record(ctx, inv.facilityId(), "CREATE_INVOICE", inv.id(), "Created invoice " + inv.invoiceNumber() + " (" + inv.totalAmount() + " XAF)");
             if (hash != null) idempotency.remember(ctx.tenantId(), idempotencyKey, hash, inv.id());
@@ -114,6 +125,7 @@ public class BillingService {
             Instant now = now();
             int year = now.atZone(ZoneOffset.UTC).getYear();
             Invoice after = valid(() -> before.withPayment(in.amount()));
+            String proof = money == null ? null : money.requireProof(ctx, in.method(), in.proofReference());   // W4: a manual mobile-money entry needs its proof
             String ref = in.reference() == null ? "" : in.reference().trim();
             if (in.method() != null && in.method() != Method.CASH && !ref.isEmpty() && repo.referenceUsed(ctx.tenantId(), in.method(), in.provider(), ref)) {
                 throw new RevenueException(Kind.INVALID, "this payment reference was already recorded");
@@ -123,6 +135,7 @@ public class BillingService {
             Payment p = valid(() -> new Payment(UUID.randomUUID().toString(), before.facilityId(), "PAY-" + year + "-" + String.format("%03d", seq), before.id(), in.amount(), in.method(), blankToNull(in.provider()), ref, now, ctx.actorId(),
                     shift.map(com.opeshealth.revenue_cycle.domain.Cash.Shift::id).orElse(null)));
             repo.insertPayment(ctx.tenantId(), p);
+            if (money != null) money.recordProof(ctx, p.id(), proof);
             if (shift.isPresent()) {
                 var s = shift.get();
                 var tallied = valid(() -> s.withPayment(com.opeshealth.revenue_cycle.domain.Cash.TenderKind.of(in.method(), p.provider()), p.amount()));
@@ -160,7 +173,10 @@ public class BillingService {
      * balance from the lines. Locks the invoice row; refuses a paid or void invoice and a line that is not unpriced. IDEMPOTENT: repeating the same price for a line already priced that way
      * changes nothing and answers a replay; a different price for an already priced line is a conflict (409). Audited. The Idempotency-Key is not needed: the line itself is the key.
      */
-    public PricedLine priceLine(TenantContext ctx, String invoiceId, int position, long unitPriceXaf) {
+    public PricedLine priceLine(TenantContext ctx, String invoiceId, int position, long unitPriceXaf) { return priceLine(ctx, invoiceId, position, unitPriceXaf, null); }
+
+    /** W4: with the money rules enforced a line that has no list price is priced only by a supervisor, with a written {@code overrideReason}. */
+    public PricedLine priceLine(TenantContext ctx, String invoiceId, int position, long unitPriceXaf, String overrideReason) {
         requireRole(ctx, PRICE_ROLES);
         if (unitPriceXaf <= 0) throw new RevenueException(Kind.INVALID, "the unit price must be a positive whole number of XAF");
         return tx.execute(ctx, () -> {
@@ -173,11 +189,13 @@ public class BillingService {
                 if (done.isPresent()) throw new RevenueException(Kind.VERSION_CONFLICT, "the line was already priced at another price");
                 throw new RevenueException(Kind.INVALID, "the line is not an unpriced charge line");
             }
+            String why = money == null ? null : money.requireSupervisorForUnpricedLine(ctx, overrideReason);
             Invoice after = valid(() -> before.withLinePriced(position, unitPriceXaf));
             Instant now = now();
             if (!repo.priceLine(ctx.tenantId(), before, after, position, ctx.actorId(), now)) throw new RevenueException(Kind.VERSION_CONFLICT, "invoice changed concurrently");
             events.publish(ctx, after.facilityId(), after.id(), "invoice", "revenue_cycle.line.priced", "{\"invoiceId\":\"" + after.id() + "\",\"position\":" + position + ",\"total\":" + after.totalAmount() + "}");
             audit.record(ctx, after.facilityId(), "CREATE_INVOICE", after.id(), "Priced line " + position + " of invoice " + after.invoiceNumber() + " at " + unitPriceXaf + " XAF x" + line.quantity() + " (total " + after.totalAmount() + " XAF)");
+            if (money != null && why != null) money.recordLineOverride(ctx, invoiceId, position, line.description(), unitPriceXaf, why);
             return new PricedLine(repo.findInvoice(ctx.tenantId(), invoiceId, false).orElseThrow(), position, false);
         });
     }

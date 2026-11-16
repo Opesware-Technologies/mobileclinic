@@ -66,8 +66,8 @@ class OutpatientApiTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE oa_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_oa','OA'),('ten_off','Off')");
-            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_oa','api.outpatient_clinical',true)");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_oa','OA'),('ten_off','Off'),('ten_ob','OB')");
+            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_oa','api.outpatient_clinical',true),('ten_ob','api.outpatient_clinical',true)");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("oa_login", "postgres"), "oa_login", "x");
         app = new JdbcTemplate(ds);
@@ -180,6 +180,45 @@ class OutpatientApiTest {
         assertThat(bulk.at("/items/0/reason").asString()).isEqualTo("[Group: Spring] Recall");
         assertThat(bulk.at("/items/0/origin").asString()).isEqualTo("bulk");
         send(B + "/follow-ups/bulk", "{\"patientIds\":[\"" + pid + "\"],\"dueDate\":\"not-a-date\",\"reason\":\"x\",\"assignedStaff\":\"y\"}", null).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void vitalsHistoryIsNewestFirstPagedKeepsNullsAndIsTenantAndFacilityScoped() throws Exception {
+        String pid = patientId("Http Vitals");
+        as("ten_oa", "clinician", "*");
+        send(B + "/preconsults", triage(pid, ",\"vitals\":{\"heartRate\":72}"), "v-1").andExpect(status().isCreated());
+        send(B + "/preconsults", triage(pid, ",\"vitals\":{\"heartRate\":0}"), "v-2").andExpect(status().isCreated());
+        send(B + "/preconsults", triage(pid, ",\"vitals\":{}"), "v-3").andExpect(status().isCreated());   // nothing recorded: no history row
+        String enc = "{\"patientId\":\"" + pid + "\",\"clinicianName\":\"Nurse V\",\"clinicianRole\":\"nurse\",\"chiefComplaint\":\"Fever\",\"examinationNotes\":\"ok\",\"primaryDiagnosis\":\"Malaria\","
+                + "\"followUpRequired\":false,\"vitals\":{\"temperatureC\":38.2}}";
+        send(B + "/encounters", enc, "v-4").andExpect(status().isCreated());
+
+        JsonNode all = body(mvc.perform(get(B + "/patients/" + pid + "/vitals-history")).andExpect(status().isOk()));
+        assertThat(all.at("/items").size()).isEqualTo(3);
+        assertThat(all.at("/items/0/source").asString()).isEqualTo("encounter");
+        assertThat(all.at("/items/0/recordedByRole").asString()).isEqualTo("nurse");
+        assertThat(all.at("/items/0/vitals/temperatureC").asDouble()).isEqualTo(38.2);
+        assertThat(all.at("/items/0/vitals/heartRate").isNull()).isTrue();               // missing stays null, never defaulted
+        assertThat(all.at("/items/1/vitals/heartRate").asDouble()).isEqualTo(0.0);       // a recorded zero is kept
+        assertThat(all.at("/items/1/vitals/temperatureC").isNull()).isTrue();
+        assertThat(all.at("/items/2/vitals/heartRate").asDouble()).isEqualTo(72.0);
+        assertThat(all.at("/items/2/vitals/systolicBp").isNull()).isTrue();
+
+        JsonNode p1 = body(mvc.perform(get(B + "/patients/" + pid + "/vitals-history").param("limit", "2")).andExpect(status().isOk()));
+        assertThat(p1.at("/items").size()).isEqualTo(2);
+        JsonNode p2 = body(mvc.perform(get(B + "/patients/" + pid + "/vitals-history").param("limit", "2").param("cursor", p1.at("/nextCursor").asString())).andExpect(status().isOk()));
+        assertThat(p2.at("/items").size()).isEqualTo(1);
+        assertThat(p2.at("/items/0/id").asString()).isEqualTo(all.at("/items/2/id").asString());
+        assertThat(p2.at("/nextCursor").isNull()).isTrue();
+
+        as("ten_ob", "clinician", "*");                                                   // another tenant never sees this patient
+        mvc.perform(get(B + "/patients/" + pid + "/vitals-history")).andExpect(status().isNotFound());
+        as("ten_oa", "clinician", "fac_other");                                           // facility not allowed
+        mvc.perform(get(B + "/patients/" + pid + "/vitals-history")).andExpect(status().isForbidden());
+        as("ten_oa", "patient", "*");                                                     // role checked first
+        mvc.perform(get(B + "/patients/" + pid + "/vitals-history")).andExpect(status().isForbidden());
+        as("ten_off", "clinician", "*");                                                  // flag OFF
+        mvc.perform(get(B + "/patients/" + pid + "/vitals-history")).andExpect(status().isNotFound());
     }
 
     @Test

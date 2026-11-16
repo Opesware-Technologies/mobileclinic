@@ -44,14 +44,32 @@ public class OutpatientConfig {
         return new com.opeshealth.outpatient_clinical.application.RemoteConsultMigrationService(tx, consults, repo, dir, events, runs);
     }
 
+    @Bean
+    com.opeshealth.outpatient_clinical.application.ReferralService referralService(com.opeshealth.platform.application.TenantScopedTransactions tx, JdbcTemplate jdbc,
+            @org.springframework.beans.factory.annotation.Qualifier("outpatientPatientDirectory") PatientDirectory dir, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.outpatient_clinical.application.ReferralService(tx, jdbc, dir, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean com.opeshealth.outpatient_clinical.application.ClinicalScoreService clinicalScoreService(com.opeshealth.platform.application.ClinicalGates gates) {
+        return new com.opeshealth.outpatient_clinical.application.ClinicalScoreService(gates);
+    }
+
     @Bean OutpatientRepository outpatientRepository(JdbcTemplate jdbc) { return new JdbcOutpatientRepository(jdbc); }
     @Bean OutpatientEvents outpatientEvents(JdbcTemplate jdbc) { return new OutboxOutpatientEvents(jdbc); }
     @Bean(name = "outpatientPatientDirectory") PatientDirectory patientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 
+    /** The triage score as configurable, versioned data (D1200). */
+    @Bean
+    com.opeshealth.platform.application.RuleFamilyDefinition triageRuleFamily() { return new com.opeshealth.outpatient_clinical.application.TriageRulePolicy(); }
+
+    @Bean
+    com.opeshealth.platform.application.RuleFamilyDefinition cdsRuleFamily() { return new com.opeshealth.outpatient_clinical.application.CdsRulePolicy(); }
+
     @Bean
     TriageService triageService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock,
-            com.opeshealth.platform.application.ClinicalGates gates) {
-        return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withGates(gates);
+            com.opeshealth.platform.application.ClinicalGates gates, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RulePolicies> policies) {
+        return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withGates(gates)
+                .withRulePolicies(policies.getIfAvailable(() -> com.opeshealth.platform.application.RulePolicies.LEGACY));
     }
 
     @Bean

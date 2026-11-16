@@ -18,13 +18,14 @@ import {
 } from '../api/workflowApi';
 import { wfT, type WfLanguage } from '../i18n/workflowScreens';
 import { problemText } from './DeskQueue';
+import { PricingMoneyPanel } from './PricingMoneyPanel';
 
 /** Mirrors the server (CatalogueService.WRITE_ROLES). */
 export const canManageCatalogue = (role: AppRole) => role === 'admin';
 export const MAX_IMPORT_ROWS = 2000;
 
 const KIND_LABEL: Record<CatalogueKind, string> = { medication: 'Medications', lab_test: 'Lab tests', imaging: 'Imaging', service: 'Services', bed: 'Beds', package: 'Packages' };
-type TabId = CatalogueKind | 'tariffs' | 'import';
+type TabId = CatalogueKind | 'tariffs' | 'import' | 'pricing';
 
 // ---- pure import helpers (exported for tests) ---------------------------------------------------------------------
 export function splitCsvLine(line: string): string[] {
@@ -105,7 +106,7 @@ export const CatalogueManager: React.FC<{ role: AppRole; language?: WfLanguage }
   const api = useModuleApi('revenue_cycle', createWorkflowApi);
   const mayManage = canManageCatalogue(role);
   const [tab, setTab] = useState<TabId>('medication');
-  const tabs: TabId[] = [...CATALOGUE_KINDS, 'tariffs', ...(mayManage ? (['import'] as TabId[]) : [])];
+  const tabs: TabId[] = [...CATALOGUE_KINDS, 'tariffs', ...(mayManage ? (['import', 'pricing'] as TabId[]) : [])];
 
   return (
     <section className="max-w-6xl mx-auto p-4 md:p-6 space-y-4 text-sm" lang={language} aria-labelledby="catalogue-title" data-testid="catalogue">
@@ -118,13 +119,14 @@ export const CatalogueManager: React.FC<{ role: AppRole; language?: WfLanguage }
             {tabs.map((id) => (
               <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)}
                 className={`px-3 py-1.5 rounded-lg border text-xs font-semibold ${tab === id ? 'bg-teal-700 text-white' : ''}`}>
-                {id === 'tariffs' ? t('Tariffs') : id === 'import' ? t('Import') : t(KIND_LABEL[id])}
+                {id === 'tariffs' ? t('Tariffs') : id === 'import' ? t('Import') : id === 'pricing' ? t('Pricing and journal') : t(KIND_LABEL[id])}
               </button>
             ))}
           </div>
           <div role="tabpanel">
             {tab === 'tariffs' ? <TariffPanel api={api} mayManage={mayManage} t={t} />
               : tab === 'import' ? <ImportPanel api={api} t={t} />
+              : tab === 'pricing' ? <PricingMoneyPanel language={language} />
               : <ItemsPanel key={tab} api={api} kind={tab} mayManage={mayManage} t={t} />}
           </div>
         </>

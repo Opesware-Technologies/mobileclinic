@@ -32,6 +32,10 @@ public class CashService {
         return this;
     }
 
+    private com.opeshealth.platform.application.RulePolicies policies = com.opeshealth.platform.application.RulePolicies.LEGACY;
+
+    public CashService withRulePolicies(com.opeshealth.platform.application.RulePolicies policies) { this.policies = java.util.Objects.requireNonNull(policies, "policies"); return this; }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
     public static final long PEC_START = 8841;
@@ -90,7 +94,7 @@ public class CashService {
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "patient not found"));
             Convention conv = repo.findConvention(ctx.tenantId(), in.conventionId()).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "convention not found"));
             int year = now().atZone(ZoneOffset.UTC).getYear();
-            long seq = repo.nextSequence(ctx.tenantId(), "", "pec", year, PEC_START);
+            long seq = repo.nextSequence(ctx.tenantId(), "", "pec", year, com.opeshealth.platform.application.OperationalDefaultsPolicy.resolve(policies, ctx).params().pecSequenceStart());
             Letter l = valid(() -> new Letter(UUID.randomUUID().toString(), pt.facilityId(), "PEC-CM-" + year + "-" + seq, pt.id(), pt.fullName(), conv.id(), conv.payerName(), in.coveragePct(), in.ceilingAmountXaf(), 0,
                     in.coveredServices(), in.issuedAt(), in.expiresAt(), ctx.actorId(), blank(in.diagnosisCode()), LetterStatus.ACTIVE, blank(in.notes()), 1));
             repo.insertLetter(ctx.tenantId(), l);
