@@ -228,7 +228,7 @@ class ClinicalGatesTest {
 
     // ---- NEWS2 (BR-003) -----------------------------------------------------------------------------------------------------------
     private static News2Service.Input n2(Integer age, String scale, double rr, double spo2, double sbp, double hr, double temp, String avpu) {
-        return new News2Service.Input(age, rr, spo2, scale, false, sbp, hr, temp, avpu);
+        return new News2Service.Input(age, rr, spo2, scale, false, sbp, hr, temp, avpu, "NOT_PREGNANT");
     }
 
     @Test
@@ -239,6 +239,12 @@ class ClinicalGatesTest {
         gates.set(admin, ClinicalGate.NEWS2_SCORING, true, "S-N", "p-N", 0, "n2-1");
         var n = ctx("ten_g4", "clinician");
         assertThatThrownBy(() -> news2.evaluate(n, n2(12, "SCALE_1", 16, 98, 120, 70, 36.8, "A"))).isInstanceOf(InpatientException.class).hasMessageContaining("adults");   // no paediatric reuse
+        assertThatThrownBy(() -> news2.evaluate(n, n2(15, "SCALE_1", 16, 98, 120, 70, 36.8, "A"))).isInstanceOf(InpatientException.class).hasMessageContaining("16 years");  // boundary: 15 refused
+        assertThat(news2.evaluate(n, n2(16, "SCALE_1", 16, 98, 120, 70, 36.8, "A")).detail().score()).isZero();                                                             // boundary: 16 scored
+        var pregnant = new News2Service.Input(30, 16.0, 98.0, "SCALE_1", false, 120.0, 70.0, 36.8, "A", "PREGNANT");
+        assertThatThrownBy(() -> news2.evaluate(n, pregnant)).isInstanceOf(InpatientException.class).hasMessageContaining("pregnan");
+        var unknown = new News2Service.Input(30, 16.0, 98.0, "SCALE_1", false, 120.0, 70.0, 36.8, "A", null);
+        assertThatThrownBy(() -> news2.evaluate(n, unknown)).isInstanceOf(InpatientException.class).hasMessageContaining("never inferred");   // never assumed not pregnant
         assertThatThrownBy(() -> news2.evaluate(n, n2(40, null, 16, 98, 120, 70, 36.8, "A"))).isInstanceOf(InpatientException.class).hasMessageContaining("explicitly");
         assertThatThrownBy(() -> news2.evaluate(n, n2(40, "SCALE_2", 16, 98, 120, 70, 36.8, "A"))).isInstanceOf(InpatientException.class)
                 .extracting(e -> ((InpatientException) e).kind()).isEqualTo(InpatientException.Kind.NOT_CONFIGURED);

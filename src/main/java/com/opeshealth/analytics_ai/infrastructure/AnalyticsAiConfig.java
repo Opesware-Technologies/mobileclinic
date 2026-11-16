@@ -1,5 +1,6 @@
 package com.opeshealth.analytics_ai.infrastructure;
 
+import com.opeshealth.analytics_ai.application.AiGovernanceService;
 import com.opeshealth.analytics_ai.application.AiNerScrubService;
 import com.opeshealth.analytics_ai.application.AiPorts.AiAuditPort;
 import com.opeshealth.analytics_ai.application.AiPorts.AiModelPort;
@@ -27,5 +28,10 @@ public class AnalyticsAiConfig {
     @Bean @ConditionalOnMissingBean
     AiNerScrubService aiNerScrubService(TenantFeatureFlags flags, AiModelPort model, AiAuditPort audit, @Value("${OPES_AI_MODEL:}") String modelName) {
         return new AiNerScrubService(flags, model, audit, modelName);
+    }
+
+    @Bean @ConditionalOnMissingBean
+    AiGovernanceService aiGovernanceService(TenantFeatureFlags flags, TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.platform.application.AuditRecorder audit) {
+        return new AiGovernanceService(flags, tx, new JdbcAiGovernanceStore(jdbc), audit);
     }
 }
