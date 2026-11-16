@@ -29,105 +29,51 @@ public final class PharmacyIngest {
 
     public static final Facility DEFAULT_FACILITY = new Facility("th-hgy-001", "Hôpital Général de Yaoundé (FHIR Partner Gateway)", "MIN-FHIR-GW01", "Centre");
 
-    static String drugCategory(String atc) {
-        if (atc.startsWith("P01")) return "antimalarial";
-        if (atc.startsWith("J01")) return "antibiotic";
-        if (atc.startsWith("J05")) return "antiretroviral";
-        if (atc.startsWith("C")) return "antihypertensive";
-        if (atc.startsWith("A10")) return "antidiabetic";
-        return "analgesic";
-    }
+    static String drugCategory(String atc) { return FhirDispenseBundle.drugCategory(atc); }
 
-    /** JavaScript String(x) || fallback for a node that may be absent, null or non-textual. */
-    private static String s(JsonNode n, String fallback) {
-        if (n == null || n.isMissingNode() || n.isNull()) return fallback;
-        String v = n.isString() ? n.asString() : n.toString();
-        return v.isEmpty() ? fallback : v;
-    }
+    private static final FhirDispenseBundle.Dialect DIALECT = FhirDispenseBundle.Dialect.JSON_TEXT;
 
-    private static JsonNode first(JsonNode arr) { return arr != null && arr.isArray() && arr.size() > 0 ? arr.get(0) : null; }
+    private static String s(JsonNode n, String fallback) { return DIALECT.str(n, fallback); }
 
-    private static JsonNode get(JsonNode n, String f) { return n == null ? null : n.get(f); }
+    private static String or(String v, String fallback) { return v == null ? fallback : v; }
 
-    private static double num(JsonNode n, double fallback) {
-        if (n == null || n.isNull()) return fallback;
-        double v = n.isNumber() ? n.asDouble() : n.isString() ? parse(n.asString()) : 0;
-        return v == 0 || Double.isNaN(v) ? fallback : v; // JS: Number(x || fallback)
-    }
-
-    private static double parse(String x) { try { return Double.parseDouble(x.trim()); } catch (NumberFormatException e) { return 0; } }
-
-    /** unitPrice is a configured price (null = none configured, costs stay null). */
+    /**
+     * Bundle reading is {@link FhirDispenseBundle#parse} (the one parser, shared with {@link FhirDispenseIngest}); this applies the module 81 policy for absent fields (the TypeScript defaults) and keeps the identified
+     * demographics. unitPrice is a configured price (null = none configured, costs stay null).
+     */
     public static Parsed parse(JsonNode payload, Facility defaultFacility, BigDecimal unitPrice, Supplier<String> fallbackPatientId) {
-        if (payload == null || !payload.isObject()) return new Parsed(List.of(), List.of("Payload must be a valid JSON FHIR R4 Bundle object."));
-        List<String> errors = new ArrayList<>();
-        String rt = s(payload.get("resourceType"), "undefined");
-        if (!"Bundle".equals(payload.path("resourceType").asString(""))) errors.add("Expected resourceType 'Bundle', got '" + rt + "'.");
-        JsonNode entries = payload.get("entry");
-        if (entries == null || !entries.isArray() || entries.size() == 0) errors.add("FHIR R4 Bundle must contain a non-empty entry array.");
-        if (!errors.isEmpty()) return new Parsed(List.of(), errors);
-
-        java.util.Map<String, JsonNode> patientByRef = new java.util.HashMap<>(), conditionBySubject = new java.util.HashMap<>();
-        JsonNode fallbackPatient = null, fallbackCondition = null;
-        List<JsonNode> dispenses = new ArrayList<>();
-        for (JsonNode e : entries) {
-            JsonNode res = e.get("resource");
-            if (res == null || !res.isObject()) continue;
-            String type = res.path("resourceType").asString("");
-            if (type.equals("Patient")) {
-                if (fallbackPatient == null) fallbackPatient = res;
-                String id = s(res.get("id"), "");
-                if (!id.isEmpty()) { patientByRef.put("Patient/" + id, res); patientByRef.put(id, res); }
-            } else if (type.equals("Condition")) {
-                if (fallbackCondition == null) fallbackCondition = res;
-                String ref = s(get(res.get("subject"), "reference"), "");
-                if (!ref.isEmpty()) conditionBySubject.put(ref, res);
-            } else if (type.equals("MedicationDispense")) dispenses.add(res);
-        }
-        if (dispenses.isEmpty()) return new Parsed(List.of(), List.of("No MedicationDispense resources found in FHIR R4 Bundle."));
-
+        var bundle = FhirDispenseBundle.parse(payload, DIALECT);
+        if (!bundle.errors().isEmpty()) return new Parsed(List.of(), bundle.errors());
         Facility fac = defaultFacility == null ? DEFAULT_FACILITY : defaultFacility;
         List<Record> out = new ArrayList<>();
-        for (int idx = 0; idx < dispenses.size(); idx++) {
-            JsonNode d = dispenses.get(idx);
-            String subj = s(get(d.get("subject"), "reference"), "");
-            JsonNode patient = patientByRef.get(subj);
-            if (patient == null && subj.isEmpty()) patient = fallbackPatient;
-            JsonNode cond = conditionBySubject.get(subj);
-            if (cond == null && (subj.isEmpty() || conditionBySubject.isEmpty())) cond = fallbackCondition;
-            JsonNode nameObj = first(get(patient, "name"));
+        for (FhirDispenseBundle.Row row : bundle.rows()) {
+            int idx = row.index();
+            JsonNode patient = row.patient(), addr = row.address();
+            JsonNode nameObj = FhirDispenseBundle.first(FhirDispenseBundle.get(patient, "name"));
             String given = "";
             if (nameObj != null && nameObj.get("given") != null && nameObj.get("given").isArray()) { List<String> g = new ArrayList<>(); nameObj.get("given").forEach(x -> g.add(x.asString(""))); given = String.join(" ", g); }
-            String family = s(get(nameObj, "family"), "");
-            String text = s(get(nameObj, "text"), "");
-            String pid = s(get(patient, "id"), "");
+            String family = s(FhirDispenseBundle.get(nameObj, "family"), "");
+            String text = s(FhirDispenseBundle.get(nameObj, "text"), "");
+            String pid = or(row.patientId(), "");
             String name = !text.isEmpty() ? text : (given + " " + family).trim();
             if (name.isEmpty()) name = "FHIR Patient " + (pid.isEmpty() ? String.valueOf(idx + 1) : pid);
-            JsonNode telecom = first(get(patient, "telecom")), addr = first(get(patient, "address"));
-            JsonNode medConcept = d.get("medicationCodeableConcept");
-            JsonNode medCoding = first(get(medConcept, "coding"));
-            String atc = s(get(medCoding, "code"), "N02BE01");
-            String medName = !s(get(medConcept, "text"), "").isEmpty() ? s(get(medConcept, "text"), "") : s(get(medCoding, "display"), "Essential Medicine");
-            JsonNode condCoding = first(get(get(cond, "code"), "coding"));
-            JsonNode qty = d.get("quantity"), days = d.get("daysSupply");
-            double q = num(get(qty, "value"), 10);
-            String g = s(get(patient, "gender"), "other");
+            JsonNode telecom = FhirDispenseBundle.first(FhirDispenseBundle.get(patient, "telecom"));
+            String atc = or(row.atcCode(), "N02BE01");
+            String medName = row.medicationText() != null ? row.medicationText() : or(row.medicationDisplay(), "Essential Medicine");
+            double q = row.quantity() == null ? 10 : row.quantity();
+            String g = or(row.gender(), "other");
             String gender = g.equals("male") || g.equals("female") ? g : "other";
-            String extId = s(d.get("id"), "");
-            if (extId.isEmpty()) extId = s(get(first(d.get("identifier")), "value"), "");
-            extId = extId.trim();
+            String extId = row.externalId();
             BigDecimal total = unitPrice == null ? null : unitPrice.multiply(BigDecimal.valueOf(q));
             String patientId = pid.isEmpty() ? fallbackPatientId.get() : pid;
-            out.add(new Record(fac.id(), fac.name(), fac.code(), s(get(addr, "state"), fac.region()), patientId, name, s(get(patient, "birthDate"), "1990-01-01"), gender, s(get(telecom, "value"), "+237 670 00 00 00"),
-                    "FHIR-" + (pid.isEmpty() ? "EXT-" + idx : pid), "FHIR-CLN-" + (pid.isEmpty() ? String.valueOf(idx + 1) : pid), s(get(addr, "city"), "Partner Catchment"), s(get(addr, "district"), fac.region()), "fhir-ext-doc",
-                    "Partner Pharmacy FHIR Clinician", "pharmacist", medName, s(get(medCoding, "display"), medName), atc, drugCategory(atc), "tablet", s(get(first(d.get("dosageInstruction")), "text"), "1 tab BID"), "BID",
-                    (int) num(get(days, "value"), 5), q, s(get(qty, "unit"), "tablets"), "2028-12-31", s(get(condCoding, "code"), "R69"), s(get(condCoding, "display"), "FHIR Imported Clinical Indication"), unitPrice, total, "momo",
+            out.add(new Record(fac.id(), fac.name(), fac.code(), or(row.addressState(), fac.region()), patientId, name, or(row.birthDate(), "1990-01-01"), gender, s(FhirDispenseBundle.get(telecom, "value"), "+237 670 00 00 00"),
+                    "FHIR-" + (pid.isEmpty() ? "EXT-" + idx : pid), "FHIR-CLN-" + (pid.isEmpty() ? String.valueOf(idx + 1) : pid), s(FhirDispenseBundle.get(addr, "city"), "Partner Catchment"), s(FhirDispenseBundle.get(addr, "district"), fac.region()), "fhir-ext-doc",
+                    "Partner Pharmacy FHIR Clinician", "pharmacist", medName, or(row.medicationDisplay(), medName), atc, drugCategory(atc), "tablet", or(row.dosageText(), "1 tab BID"), "BID",
+                    (int) (row.daysSupply() == null ? 5 : row.daysSupply().doubleValue()), q, or(row.unit(), "tablets"), "2028-12-31", or(row.indicationCode(), "R69"), or(row.indicationDisplay(), "FHIR Imported Clinical Indication"), unitPrice, total, "momo",
                     extId.isEmpty() ? null : fac.id() + "::" + extId));
         }
-        return new Result0(out).asParsed();
+        return new Parsed(out, List.of());
     }
-
-    private record Result0(List<Record> r) { Parsed asParsed() { return new Parsed(r, List.of()); } }
 
     /** Idempotent ingest: a record whose fhirExternalKey is already known (stored or earlier in the same bundle) is skipped. A parse failure dead-letters the payload and ingests nothing. */
     public static Result ingest(Parsed parsed, Set<String> existingKeys) {
