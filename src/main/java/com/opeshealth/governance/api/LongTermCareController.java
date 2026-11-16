@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
  * Module 96 Long-Term Care Resident Plan (verification required: US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019). Flag api.long_term_care (default OFF => 404). The role is checked in the service before any body or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/long-term-care")
+@RequestMapping("/api/v1/resident-care")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class LongTermCareController {
     public static final String FLAG = "api.long_term_care";

@@ -41262,7 +41262,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/long-term-care/resident-plans": {
+    "/api/v1/resident-care/resident-plans": {
       "post": {
         "tags": [
           "long_term_care"
@@ -41377,7 +41377,7 @@
         "summary": "listLtcResidentPlan"
       }
     },
-    "/api/v1/long-term-care/resident-plans/review-due": {
+    "/api/v1/resident-care/resident-plans/review-due": {
       "get": {
         "tags": [
           "long_term_care"
@@ -41428,7 +41428,7 @@
         "summary": "listLtcResidentPlanReviewDue"
       }
     },
-    "/api/v1/long-term-care/resident-plans/{id}": {
+    "/api/v1/resident-care/resident-plans/{id}": {
       "get": {
         "tags": [
           "long_term_care"
@@ -41479,7 +41479,7 @@
         "summary": "getLtcResidentPlan"
       }
     },
-    "/api/v1/long-term-care/resident-plans/{id}/care-plan": {
+    "/api/v1/resident-care/resident-plans/{id}/care-plan": {
       "post": {
         "tags": [
           "long_term_care"
@@ -41550,7 +41550,7 @@
         "summary": "carePlanLtcResidentPlan"
       }
     },
-    "/api/v1/long-term-care/resident-plans/{id}/review": {
+    "/api/v1/resident-care/resident-plans/{id}/review": {
       "post": {
         "tags": [
           "long_term_care"
@@ -41621,7 +41621,7 @@
         "summary": "reviewLtcResidentPlan"
       }
     },
-    "/api/v1/long-term-care/resident-plans/{id}/discharge": {
+    "/api/v1/resident-care/resident-plans/{id}/discharge": {
       "post": {
         "tags": [
           "long_term_care"

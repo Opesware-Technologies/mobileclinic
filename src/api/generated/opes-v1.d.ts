@@ -12164,7 +12164,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/long-term-care/resident-plans": {
+    "/api/v1/resident-care/resident-plans": {
         parameters: {
             query?: never;
             header?: never;
@@ -12188,7 +12188,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/long-term-care/resident-plans/review-due": {
+    "/api/v1/resident-care/resident-plans/review-due": {
         parameters: {
             query?: never;
             header?: never;
@@ -12208,7 +12208,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/long-term-care/resident-plans/{id}": {
+    "/api/v1/resident-care/resident-plans/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12228,7 +12228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/long-term-care/resident-plans/{id}/care-plan": {
+    "/api/v1/resident-care/resident-plans/{id}/care-plan": {
         parameters: {
             query?: never;
             header?: never;
@@ -12248,7 +12248,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/long-term-care/resident-plans/{id}/review": {
+    "/api/v1/resident-care/resident-plans/{id}/review": {
         parameters: {
             query?: never;
             header?: never;
@@ -12268,7 +12268,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/long-term-care/resident-plans/{id}/discharge": {
+    "/api/v1/resident-care/resident-plans/{id}/discharge": {
         parameters: {
             query?: never;
             header?: never;

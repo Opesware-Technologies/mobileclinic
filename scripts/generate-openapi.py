@@ -3006,7 +3006,7 @@ def typed_g5_ltc(paths, schemas):
     schemas["LtcResidentPlanDischargeRequest"] = {"type": "object", "required": ["dischargeNote"], "properties": {"dischargeNote": {"type": "string", "maxLength": 2000}}}
     c = {"tags": ["long_term_care"], "x-opes-product": "clinical-records"}
     fl = "Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. "
-    base = "/api/v1/long-term-care/resident-plans"
+    base = "/api/v1/resident-care/resident-plans"
     def op(oid, desc, params, body, okc, okd, okschema):
         d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
         if body: d["requestBody"] = jbody(body)
