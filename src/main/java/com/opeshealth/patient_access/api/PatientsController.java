@@ -29,6 +29,15 @@ public class PatientsController extends PatientAccessApi {
         return new PatientPage(page.items().stream().map(PatientAccessDtos::view).toList(), page.nextCursor());
     }
 
+    /** TS getAgeBracketStats: counts per bracket (pediatric <15, adult 15-64, geriatric >=65). */
+    @GetMapping("/age-bracket-stats")
+    public AgeBracketStatsView ageBracketStats(@RequestParam(defaultValue = "false") boolean includeArchived) {
+        var st = service.ageBracketStats(gate(), includeArchived);
+        return new AgeBracketStatsView(st.total(), st.pediatric(), st.adult(), st.geriatric());
+    }
+
+    public record AgeBracketStatsView(long total, long pediatric, long adult, long geriatric) {}
+
     @GetMapping("/{id}")
     public PatientView get(@PathVariable String id) {
         return PatientAccessDtos.view(service.get(gate(), id));

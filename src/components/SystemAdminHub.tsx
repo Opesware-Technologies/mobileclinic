@@ -26,6 +26,9 @@ import {
 import { Language } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { QualityIncidentsPanel } from './QualityIncidentsPanel.tsx';
+import { MedicationSafetyDatasetsPanel } from './MedicationSafetyPanels.tsx';
+import { ESignaturePanel, AccessReviewPanel, TerminologyPanel, ServerTemplatesPanel } from './GovernancePanels.tsx';
+import { AgeBracketStatsPanel } from './SubscriptionAgePanels.tsx';
 import { AuditLogModule } from './AuditLogModule.tsx';
 import { SystemRecoveryModule } from './SystemRecoveryModule.tsx';
 
@@ -184,6 +187,13 @@ export const SystemAdminHub: React.FC<SystemAdminHubProps> = ({ language }) => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* api.quality_incidents ON only (renders nothing when OFF) */}
       <QualityIncidentsPanel />
+      {/* Server-backed admin screens: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
+      <MedicationSafetyDatasetsPanel language={language} />
+      <AgeBracketStatsPanel language={language} />
+      <ESignaturePanel language={language} />
+      <AccessReviewPanel language={language} />
+      <TerminologyPanel language={language} />
+      <ServerTemplatesPanel language={language} />
       {statusToast && (
         <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-bold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

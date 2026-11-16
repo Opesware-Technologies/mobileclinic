@@ -76,7 +76,7 @@ class TerminologyCatalogTest {
         assertThat(kind(() -> svc.setSystemStatus(a, s.id(), "active", 9L))).isEqualTo(Kind.VERSION_CONFLICT);   // If-Match
         assertThat(svc.setSystemStatus(a, s.id(), "active", 1L).status()).isEqualTo("active");
         assertThat(kind(() -> svc.setSystemStatus(a, s.id(), "active", 2L))).isEqualTo(Kind.VERSION_CONFLICT);
-        assertThat(AUDITED).anyMatch(x -> x.startsWith("CODE_SYSTEM_CREATE|" + s.id()));
+        assertThat(AUDITED).anyMatch(x -> x.startsWith("UPDATE_SYSTEM_CONFIG|" + s.id()));
     }
 
     @Test
@@ -101,6 +101,14 @@ class TerminologyCatalogTest {
         assertThat(done.checker()).isEqualTo("u-checker");
         assertThat(kind(() -> svc.decide(checker, m1.id(), e.id(), false, "late"))).isEqualTo(Kind.VERSION_CONFLICT);
         org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> app.update("update governance.concept_map_element set target_code = 'X' where id = ?", e.id()));   // no column grant / guard
-        assertThat(AUDITED).anyMatch(x -> x.startsWith("CONCEPT_MAP_APPROVE|" + e.id()));
+        assertThat(AUDITED).anyMatch(x -> x.startsWith("UPDATE_SYSTEM_CONFIG|" + e.id()));
+    }
+
+    @Test
+    void idempotencyMaterialIsUnambiguous() {
+        var a = ctx("ten_tc2", "u-amb", "admin");
+        svc.createSystem(a, "N", "A|B", "C", "kamb");
+        assertThat(kind(() -> svc.createSystem(a, "N", "A", "B|C", "kamb"))).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);   // shifted field boundary is a different request
+        assertThat(TerminologyCatalogService.material("concept_map", "n", "A|B", "C")).isNotEqualTo(TerminologyCatalogService.material("concept_map", "n", "A", "B|C"));
     }
 }

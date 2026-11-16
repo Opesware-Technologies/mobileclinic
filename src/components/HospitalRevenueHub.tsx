@@ -62,6 +62,8 @@ import { UnpricedNotice } from '../pricing/UnpricedNotice.tsx';
 import { usePlanPrices } from '../pricing/usePlanPrices.ts';
 import { prT } from '../i18n/pricingScreens';
 import { PaymentGatewayManager } from './PaymentGatewayManager.tsx';
+import { GeneralLedgerPanel } from './GeneralLedgerPanel.tsx';
+import { ClaimsRegisterPanel, CreditNotesPanel } from './ClaimsCreditNotesPanels.tsx';
 
 interface HospitalRevenueHubProps {
   language: Language;
@@ -495,6 +497,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {/* Server-backed registers: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
+      <GeneralLedgerPanel language={language} />
+      <ClaimsRegisterPanel language={language} />
+      <CreditNotesPanel language={language} />
       {apiMode && rev.loadError && (
         <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
           Could not load billing data from the server ({rev.loadError}). Showing the offline copy, which may be out of date.

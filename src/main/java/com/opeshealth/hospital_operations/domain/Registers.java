@@ -44,6 +44,8 @@ public final class Registers {
         m.put("ambulance_fleet", new Module("ambulance_fleet", 67, List.of(s("call_received"), s("dispatched"), s("tracking"), s("on_scene"), s("transporting"), s("handed_over"))));
         m.put("mortuary", new Module("mortuary", 65, List.of(s("received"), s("stored"), new State("autopsy", true), s("release_verified"), s("handed_over"))));
         m.put("visitor_security", new Module("visitor_security", 68, List.of(s("registered"), s("pass_issued"), s("access_checked"), s("exited"))));
+        m.put("retention_policy", new Module("retention_policy", 87, List.of(s("drafted"), s("clinic_entered"), s("approved"), s("in_force"), s("retired"))));
+        m.put("partner_ecosystem", new Module("partner_ecosystem", 89, List.of(s("registered"), s("reviewed"), s("enabled"), s("suspended"))));
         MODULES = java.util.Collections.unmodifiableMap(m);
     }
 

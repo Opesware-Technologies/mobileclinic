@@ -43,6 +43,9 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { useInpatientSource } from '../api/inpatientDataSource';
 import { usePatientDirectorySource } from '../api/patientDataSource';
 import { errorMessage } from '../api/dataSourceCommon';
+import { PaediatricsPanel } from './PaediatricsPanel.tsx';
+import { OncologyPanel } from './OncologyPanel.tsx';
+import { EmarPanel } from './EmarPanel.tsx';
 
 interface InpatientWardManagerProps {
   language: Language;
@@ -62,6 +65,7 @@ const COMMON_IPD_DIAGNOSES = [
 export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   onSelectPatientForConsult,
   onDataMutated,
+  language,
 }) => {
   const { currentUser } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
@@ -385,6 +389,10 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {/* Server-backed tools: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
+      <EmarPanel language={language} />
+      <PaediatricsPanel language={language} />
+      <OncologyPanel language={language} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div>

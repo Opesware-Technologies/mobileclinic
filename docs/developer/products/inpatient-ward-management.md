@@ -1,6 +1,6 @@
 # Inpatient and ward management
 
-Product slug: `inpatient-ward-management`. 39 operations.
+Product slug: `inpatient-ward-management`. 45 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -31,6 +31,12 @@ Product slug: `inpatient-ward-management`. 39 operations.
 | POST | `/api/v1/inpatient-acute/nursing/form-records` | createNursingFormRecord |
 | GET | `/api/v1/inpatient-acute/nursing/form-records/{id}` | getNursingFormRecord |
 | PUT | `/api/v1/inpatient-acute/nursing/form-records/{id}` | updateNursingFormRecord |
+| GET | `/api/v1/inpatient-acute/paediatrics/growth-references` | listPaediatricGrowthReferences |
+| POST | `/api/v1/inpatient-acute/paediatrics/growth-references` | importPaediatricGrowthReference |
+| POST | `/api/v1/inpatient-acute/paediatrics/growth-zscores` | calculatePaediatricZScore |
+| POST | `/api/v1/inpatient-acute/paediatrics/immunisation-assessments` | assessPaediatricImmunisation |
+| GET | `/api/v1/inpatient-acute/paediatrics/immunisation-schedules` | listPaediatricImmunisationSchedules |
+| POST | `/api/v1/inpatient-acute/paediatrics/immunisation-schedules` | importPaediatricImmunisationSchedule |
 | GET | `/api/v1/inpatient-acute/theatre/cases` | listTheatreCases |
 | POST | `/api/v1/inpatient-acute/theatre/cases` | createTheatreCase |
 | GET | `/api/v1/inpatient-acute/theatre/cases/{id}` | getTheatreCase |
@@ -684,6 +690,154 @@ Request body: `ClinicalRecordUpdateRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/paediatrics/growth-references`
+
+Operation: `listPaediatricGrowthReferences`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200, without the rows.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaediatricReferenceSetList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/paediatrics/growth-references`
+
+Operation: `importPaediatricGrowthReference`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports one LMS table (indicator + sex) with its source and version; becomes the active set, the earlier one is kept inactive. Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PaediatricGrowthImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `ageUnit` | string (days, months) | yes |
+| `indicator` | string (weight_for_age, length_for_age, height_for_age, bmi_for_age, head_circumference_for_age) | yes |
+| `rows` | array of PaediatricGrowthRow | yes |
+| `sex` | string (female, male) | yes |
+| `source` | string | yes |
+| `tailAdjustment` | boolean | no |
+| `version` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Imported | PaediatricReferenceSet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/paediatrics/growth-zscores`
+
+Operation: `calculatePaediatricZScore`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. LMS z-score from the active imported table; stores nothing. Age is interpolated between rows and refused outside the table.
+
+Request body: `PaediatricZScoreRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dateOfBirth` | string (date) | yes |
+| `indicator` | string (weight_for_age, length_for_age, height_for_age, bmi_for_age, head_circumference_for_age) | yes |
+| `measuredOn` | string (date) | yes |
+| `sex` | string (female, male) | yes |
+| `value` | number | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaediatricZScore |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/paediatrics/immunisation-assessments`
+
+Operation: `assessPaediatricImmunisation`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. Due / overdue / upcoming / given per scheduled dose against the date of birth; stores nothing.
+
+Request body: `PaediatricAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `asOf` | string (date) | yes |
+| `dateOfBirth` | string (date) | yes |
+| `given` | array of PaediatricGivenDose | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaediatricAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/paediatrics/immunisation-schedules`
+
+Operation: `listPaediatricImmunisationSchedules`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaediatricReferenceSetList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/paediatrics/immunisation-schedules`
+
+Operation: `importPaediatricImmunisationSchedule`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports the clinic's immunisation schedule (the WHO EPI schedule as the clinic adopts it) with source and version. Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PaediatricScheduleImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `doses` | array of PaediatricDose | yes |
+| `source` | string | yes |
+| `version` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Imported | PaediatricReferenceSet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/theatre/cases`
