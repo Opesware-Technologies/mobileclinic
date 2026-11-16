@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 52 operations.
+Product slug: `billing-payments`. 60 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -30,6 +30,8 @@ Product slug: `billing-payments`. 52 operations.
 | POST | `/api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions` | consumeLetterOfGuarantee |
 | POST | `/api/v1/revenue-cycle/migrations` | runBillingMigration |
 | POST | `/api/v1/revenue-cycle/migrations/cash` | runCashMigration |
+| GET | `/api/v1/revenue-cycle/money-rules` | getMoneyRules |
+| PUT | `/api/v1/revenue-cycle/money-rules` | setMoneyRules |
 | GET | `/api/v1/revenue-cycle/payer-conventions` | listPayerConventions |
 | POST | `/api/v1/revenue-cycle/payer-conventions` | registerPayerConvention |
 | GET | `/api/v1/revenue-cycle/payer-conventions/{id}` | getPayerConvention |
@@ -40,12 +42,18 @@ Product slug: `billing-payments`. 52 operations.
 | POST | `/api/v1/revenue-cycle/payment-gateways/{id}/ping` | pingPaymentGateway |
 | GET | `/api/v1/revenue-cycle/payments` | listPayments |
 | GET | `/api/v1/revenue-cycle/payments/{id}` | getPayment |
+| POST | `/api/v1/revenue-cycle/payments/{id}/reconciliation` | reconcilePayment |
 | GET | `/api/v1/revenue-cycle/pricing/export` | exportPriceList |
 | POST | `/api/v1/revenue-cycle/pricing/import` | importPriceList |
 | GET | `/api/v1/revenue-cycle/pricing/readiness` | getPricingReadiness |
 | GET | `/api/v1/revenue-cycle/pricing/settings` | getPricingSettings |
 | PUT | `/api/v1/revenue-cycle/pricing/settings` | setPricingSettings |
 | POST | `/api/v1/revenue-cycle/pricing/starter-template` | importStarterTemplate |
+| GET | `/api/v1/revenue-cycle/reconciliations/pending` | listPendingReconciliations |
+| GET | `/api/v1/revenue-cycle/refunds` | listRefunds |
+| POST | `/api/v1/revenue-cycle/refunds` | requestRefund |
+| GET | `/api/v1/revenue-cycle/refunds/{id}` | getRefund |
+| POST | `/api/v1/revenue-cycle/refunds/{id}/decision` | decideRefund |
 | GET | `/api/v1/revenue-cycle/tariff-changes` | listTariffChanges |
 | GET | `/api/v1/revenue-cycle/tariff-changes/{id}` | getTariffChange |
 | POST | `/api/v1/revenue-cycle/tariff-changes/{id}/approve` | approveTariffChange |
@@ -358,6 +366,7 @@ Request body: `InvoiceRequest`
 | `insurancePolicyId` | string or null | no |
 | `lines` | array of InvoiceLineRequest | yes |
 | `patientId` | string | yes |
+| `priceOverrideReason` | string or null | no |
 | `status` | string (draft, unpaid) | no |
 | `tax` | integer (int64) | no |
 
@@ -403,6 +412,7 @@ Request body: `PriceLineRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `overrideReason` | string or null | no |
 | `unitPrice` | integer (int64) | yes |
 
 | Response | Meaning | Schema |
@@ -451,6 +461,7 @@ Request body: `PaymentRequest`
 |---|---|---|
 | `amount` | integer (int64) | yes |
 | `method` | string (cash, mobile_money, insurance, bank_transfer) | yes |
+| `proofReference` | string or null | no |
 | `provider` | string or null | no |
 | `reference` | string or null | no |
 
@@ -667,6 +678,45 @@ Request body: `CashMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/money-rules`
+
+Operation: `getMoneyRules`  
+Tag: revenue_cycle
+
+Roles: admin, cashier, clinician, saas_admin. Whether the price list and mobile-money proof rules are enforced for this tenant.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rules | MoneyRules |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/revenue-cycle/money-rules`
+
+Operation: `setMoneyRules`  
+Tag: revenue_cycle
+
+Role: admin. Switches the rules for this tenant with a written reason; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MoneyRulesRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `enforce` | boolean | yes |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | MoneyRules |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/revenue-cycle/payer-conventions`
@@ -898,6 +948,34 @@ Also the cashier (D760).
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/revenue-cycle/payments/{id}/reconciliation`
+
+Operation: `reconcilePayment`  
+Tag: revenue_cycle
+
+Role: admin (finance), not the person who recorded the payment. Marks a manual mobile-money, bank or insurance entry reconciled after the merchant statement was checked.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ReconcileRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `statementReference` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Reconciled | PaymentReconciliation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/revenue-cycle/pricing/export`
 
 Operation: `exportPriceList`  
@@ -1002,6 +1080,117 @@ Request body: `PricingCsvRequest`
 | 200 | Result | StarterImportResult |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reconciliations/pending`
+
+Operation: `listPendingReconciliations`  
+Tag: revenue_cycle
+
+Role: admin. Non-cash payments not yet reconciled, oldest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Pending | PendingReconciliations |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/refunds`
+
+Operation: `listRefunds`  
+Tag: revenue_cycle
+
+Roles: admin, cashier, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (requested, approved, rejected) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RefundPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/refunds`
+
+Operation: `requestRefund`  
+Tag: revenue_cycle
+
+Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RefundRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `amount` | integer (int64) | yes |
+| `paymentId` | string | yes |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Requested | Refund |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/refunds/{id}`
+
+Operation: `getRefund`  
+Tag: revenue_cycle
+
+Roles: admin, cashier, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Refund |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/refunds/{id}/decision`
+
+Operation: `decideRefund`  
+Tag: revenue_cycle
+
+Role: admin (supervisor), and never the person who requested it. A written reason is required for approve and reject. Approval reopens the invoice balance by the refunded amount.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RefundDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `decision` | string (approve, reject) | yes |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Decided | Refund |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/revenue-cycle/tariff-changes`

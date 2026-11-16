@@ -59,4 +59,11 @@ public class WorkforceConfig {
 
     @Bean
     ShiftService shiftService(TenantScopedTransactions tx, WorkforceRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) { return new ShiftService(tx, repo, events, idem, clock).withAudit(auditRecorder); }
+
+    @Bean com.opeshealth.workforce.application.CredentialRepository credentialRepository(JdbcTemplate jdbc) { return new JdbcCredentialRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.workforce.application.CredentialService credentialService(TenantScopedTransactions tx, com.opeshealth.workforce.application.CredentialRepository repo, WorkforceEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.workforce.application.CredentialService(tx, repo, events, idem, clock).withAudit(auditRecorder);
+    }
 }

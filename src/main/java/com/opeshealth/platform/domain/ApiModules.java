@@ -22,7 +22,8 @@ public final class ApiModules {
             "rehabilitation", "neurology", "cardiology", "nephrology",
             "behavioural_health", "blood_bank", "emergency", "theatre",
             "neonatal", "patient_transport", "ambulance_fleet", "mortuary",
-            "visitor_security", "secure_comms");
+            "visitor_security", "ai_services", "platform_subscription", "biomedical_equipment",
+            "inventory_procurement", "secure_comms");
 
     private ApiModules() {}
 
