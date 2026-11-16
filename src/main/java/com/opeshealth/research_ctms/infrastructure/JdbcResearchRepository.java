@@ -188,6 +188,50 @@ public class JdbcResearchRepository implements ResearchRepository {
     }
 
     @Override
+    public Set<String> knownIngestKeys(String t, Set<String> keys) {
+        if (keys.isEmpty()) return Set.of();
+        return new java.util.HashSet<>(jdbc.queryForList("select external_key from research_ctms.pharmacy_ingest_key where tenant_id = ? and external_key = any (?::varchar[])", String.class, t, keys.toArray(new String[0])));
+    }
+
+    @Override
+    public boolean insertIngestKey(String t, String key, String facilityId, String dispensationId) {
+        return jdbc.update("insert into research_ctms.pharmacy_ingest_key (tenant_id, external_key, facility_id, dispensation_id) values (?,?,?,?) on conflict do nothing", t, key, facilityId, dispensationId) == 1;
+    }
+
+    @Override
+    public void insertDispensation(String t, String id, com.opeshealth.research_ctms.domain.PharmacyIngest.Record r, java.time.Instant dispensedAt, String actor) {
+        jdbc.update("insert into research_ctms.pharmacy_dispensation (tenant_id, id, facility_id, external_key, patient_ref, medication_name, generic_name, atc_code, drug_category, formulation, dosage, frequency, duration_days, quantity_dispensed, unit, indication_icd10, unit_cost, total_cost, dispensed_at, recorded_by_actor) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, id, r.facilityId(), r.fhirExternalKey(), r.patientId(), r.medicationName(), r.genericName(), r.atcCode(), r.drugCategory(), r.formulation(), r.dosage(), r.frequency(), r.durationDays(), java.math.BigDecimal.valueOf(r.quantityDispensed()), r.unit(), r.indicationIcd10(), r.unitCost(), r.totalCost(), java.sql.Timestamp.from(dispensedAt), actor);
+    }
+
+    @Override
+    public void insertIngestDeadLetter(String t, String id, String facilityId, String errorsJson, String digest) {
+        jdbc.update("insert into research_ctms.pharmacy_ingest_dead_letter (tenant_id, id, facility_id, errors, payload_digest) values (?,?,?,?::jsonb,?)", t, id, facilityId, errorsJson, digest);
+    }
+
+    @Override
+    public Optional<com.opeshealth.research_ctms.domain.StudySalts.Salt> findSalt(String t, String protocolId, boolean forUpdate) {
+        return jdbc.query("select protocol_id, salt, key_version from research_ctms.study_protocol_salts where tenant_id = ? and protocol_id = ?" + (forUpdate ? " for update" : ""),
+                (rs, i) -> new com.opeshealth.research_ctms.domain.StudySalts.Salt(rs.getString(1), rs.getString(2), rs.getInt(3)), t, protocolId).stream().findFirst();
+    }
+
+    @Override
+    public void upsertSalt(String t, com.opeshealth.research_ctms.domain.StudySalts.Salt s, String actor) {
+        jdbc.update("insert into research_ctms.study_protocol_salts (tenant_id, protocol_id, key_version, salt, created_by) values (?,?,?,?,?) on conflict (tenant_id, protocol_id) do update set key_version = excluded.key_version, salt = excluded.salt, created_by = excluded.created_by, created_at = now()",
+                t, s.protocolId(), s.keyVersion(), s.salt(), actor);
+    }
+
+    @Override
+    public void insertSaltRotation(String t, String protocolId, int keyVersion, String actor) {
+        jdbc.update("insert into research_ctms.study_salt_rotation (tenant_id, protocol_id, key_version, rotated_by) values (?,?,?,?)", t, protocolId, keyVersion, actor);
+    }
+
+    @Override
+    public List<Entry> allScrubbing(String t, int max) {
+        return jdbc.query("select " + SC + " from research_ctms.scrubbing_log where tenant_id = ? order by occurred_at desc, log_id desc limit ?", JdbcResearchRepository::scrub, t, max);
+    }
+
+    @Override
     public void insertScrubbing(String t, Entry e) {
         jdbc.update("insert into research_ctms.scrubbing_log (tenant_id, log_id, occurred_at, operation_type, selected_category, category_label, output_format, record_count, pii_fields_scrubbed_count, compliance_standard, rules_applied, "
                         + "schema_validation_status, certificate_digest_short, zero_phi_attested, recorded_by_actor) values (?,?,?,?,?,?,?,?,?,?,?::jsonb,?,?,?,?)",
