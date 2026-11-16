@@ -621,6 +621,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
 | `POST /api/v1/platform/identity/token-exchange` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | never | firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials |
+| `GET /api/v1/platform/my-subscription` | platform | api.platform_subscription | admin | never |  |
 | `GET /api/v1/platform/roles` | platform | - | admin | never |  |
 | `GET /api/v1/platform/roles/assignment-history` | platform | - | admin | never |  |
 | `GET /api/v1/platform/roles/assignments` | platform | - | admin | never |  |
@@ -894,16 +895,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 306 of 876
-- research_officer: 17 of 876
-- admin: 761 of 876
-- clinician: 572 of 876
-- patient: 6 of 876
-- fhir_partner: 4 of 876
-- platform_admin: 58 of 876
-- triage_nurse: 9 of 876
-- pharmacist: 30 of 876
-- cashier: 18 of 876
-- lab_technician: 12 of 876
-- radiographer: 11 of 876
-- hr_payroll: 20 of 876
+- saas_admin: 306 of 877
+- research_officer: 17 of 877
+- admin: 762 of 877
+- clinician: 572 of 877
+- patient: 6 of 877
+- fhir_partner: 4 of 877
+- platform_admin: 58 of 877
+- triage_nurse: 9 of 877
+- pharmacist: 30 of 877
+- cashier: 18 of 877
+- lab_technician: 12 of 877
+- radiographer: 11 of 877
+- hr_payroll: 20 of 877

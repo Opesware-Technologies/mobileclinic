@@ -14075,6 +14075,43 @@
         "summary": "resolveSyncReviewItem"
       }
     },
+    "/api/v1/platform/my-subscription": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getMySubscription",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (own tenant). Read only; values are exactly what the platform admin configured. Billing standing is a separate endpoint (GET /api/v1/platform/billing-standing).",
+        "responses": {
+          "200": {
+            "description": "The subscription",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySubscription"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMySubscription"
+      }
+    },
     "/api/v1/platform/webhooks/event-types": {
       "get": {
         "tags": [
@@ -57767,6 +57804,100 @@
               "null"
             ],
             "maxLength": 500
+          }
+        }
+      },
+      "MySubscriptionEntitlements": {
+        "type": "object",
+        "properties": {
+          "maxBeds": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "maxActiveStaffUsers": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "maxFacilities": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "apiModules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MySubscription": {
+        "type": "object",
+        "required": [
+          "planId",
+          "planName",
+          "status",
+          "billingCycle",
+          "currency",
+          "entitlements",
+          "unconfigured"
+        ],
+        "properties": {
+          "planId": {
+            "type": "string",
+            "description": "UNCONFIGURED when the tenant has no subscription"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "billingCycle": {
+            "type": "string"
+          },
+          "monthlyFeeXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Whole XAF; null = UNCONFIGURED"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "XAF"
+            ]
+          },
+          "trialStartedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "trialEndsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "entitlements": {
+            "$ref": "#/components/schemas/MySubscriptionEntitlements"
+          },
+          "unconfigured": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Names of fields the platform admin has not configured"
+            }
           }
         }
       },

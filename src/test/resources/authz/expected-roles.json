@@ -1452,6 +1452,9 @@
   "radiographer",
   "hr_payroll"
  ],
+ "GET /api/v1/platform/my-subscription": [
+  "admin"
+ ],
  "GET /api/v1/platform/roles": [
   "admin"
  ],

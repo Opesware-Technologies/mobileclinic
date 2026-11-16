@@ -2198,6 +2198,24 @@ def typed_api_keys(paths, schemas):
         "responses": {**jok("200", "Page", ref("ApiUsagePage")), **bad, **forb, **err}}}
 
 
+def typed_my_subscription(paths, schemas):
+    """D1580: the calling tenant's own platform subscription (read only). Admin only; flag api.platform_subscription (default OFF => 404). Unset values stay null and are listed in `unconfigured`."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    schemas["MySubscriptionEntitlements"] = {"type": "object", "properties": {
+        "maxBeds": nul("integer"), "maxActiveStaffUsers": nul("integer"), "maxFacilities": nul("integer"), "apiModules": arr(s_("string"))}}
+    schemas["MySubscription"] = {"type": "object", "required": ["planId", "planName", "status", "billingCycle", "currency", "entitlements", "unconfigured"], "properties": {
+        "planId": s_("string", description="UNCONFIGURED when the tenant has no subscription"), "planName": s_("string"), "status": s_("string"), "billingCycle": s_("string"),
+        "monthlyFeeXaf": nul("integer", format="int64", description="Whole XAF; null = UNCONFIGURED"), "currency": s_("string", enum=["XAF"]),
+        "trialStartedAt": nul("string", format="date-time"), "trialEndsAt": nul("string", format="date-time"), "entitlements": ref("MySubscriptionEntitlements"),
+        "unconfigured": arr(s_("string", description="Names of fields the platform admin has not configured"))}}
+    paths["/api/v1/platform/my-subscription"] = {"get": {"tags": ["platform"], "operationId": "getMySubscription", "x-opes-product": "platform", "security": [{"bearerAuth": []}],
+        "description": "Tenant admin only (own tenant). Read only; values are exactly what the platform admin configured. Billing standing is a separate endpoint (GET /api/v1/platform/billing-standing).",
+        "responses": {**jok("200", "The subscription", ref("MySubscription")), "403": P, "404": P, "default": P}}}
+
+
 def typed_sync_review(paths, schemas):
     """Human review queue of the offline sync (Pass 6L, D260). Registered with opes.sync.enabled. Admin login only; product 'platform' (no API-key access)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3891,6 +3909,7 @@ def build():
     typed_api_keys(paths, schemas)
     typed_roles(paths, schemas)
     typed_sync_review(paths, schemas)
+    typed_my_subscription(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
     typed_migrations_6j_consults(paths, schemas)

@@ -85,6 +85,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             if (!"platform".equals(tag)) return "api." + tag;
             if (path.startsWith("/api/v1/platform/control-plane")) return "api.platform_admin";
             if (path.startsWith("/api/v1/platform/webhooks")) return "api.webhooks";
+            if (path.startsWith("/api/v1/platform/my-subscription")) return "api.platform_subscription";
             if (path.startsWith("/api/v1/platform/api-clients") || path.startsWith("/api/v1/platform/api-keys") || path.startsWith("/api/v1/platform/api-usage")) return "api.keys";
             return "";
         }

@@ -4214,6 +4214,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/my-subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMySubscription
+         * @description Tenant admin only (own tenant). Read only; values are exactly what the platform admin configured. Billing standing is a separate endpoint (GET /api/v1/platform/billing-standing).
+         */
+        get: operations["getMySubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/webhooks/event-types": {
         parameters: {
             query?: never;
@@ -16517,6 +16537,32 @@ export interface components {
             /** @enum {string} */
             decision: "accept_server" | "reapply_client" | "reject";
             note?: string | null;
+        };
+        MySubscriptionEntitlements: {
+            maxBeds?: number | null;
+            maxActiveStaffUsers?: number | null;
+            maxFacilities?: number | null;
+            apiModules?: string[];
+        };
+        MySubscription: {
+            /** @description UNCONFIGURED when the tenant has no subscription */
+            planId: string;
+            planName: string;
+            status: string;
+            billingCycle: string;
+            /**
+             * Format: int64
+             * @description Whole XAF; null = UNCONFIGURED
+             */
+            monthlyFeeXaf?: number | null;
+            /** @enum {string} */
+            currency: "XAF";
+            /** Format: date-time */
+            trialStartedAt?: string | null;
+            /** Format: date-time */
+            trialEndsAt?: string | null;
+            entitlements: components["schemas"]["MySubscriptionEntitlements"];
+            unconfigured: string[];
         };
         WebhookSubscriptionRequest: {
             /**
@@ -30248,6 +30294,29 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMySubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subscription */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySubscription"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
