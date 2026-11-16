@@ -388,3 +388,48 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - Controlled-substance policy, PDMP checks, 2FA for controlled prescribing, eRx to retail/mail-order pharmacies: not built.
 - Medication reconciliation has no drug-matching or allergy cross-check.
 - **D1362 modules 19/21/23**: roles (read admin|clinician, write clinician) are placeholders. Clinical lead must define the fields of each form and any scoring (Braden, Morse, GCS, pain, VTE, SOFA, APACHE II, RASS, CAM-ICU, partograph alert lines, ANC schedule, PMTCT rules) as versioned configuration before any is computed. A typed eMAR administration record (given/held/refused) is not built yet.
+
+## Module 32 Behavioural health and psychiatry (D5320): verification required
+- Every rule in `BehaviouralHealthInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. Confidential module: platform staff never read.
+
+## Module 33 Rehabilitation and physiotherapy (D5330): verification required
+- Every rule in `RehabilitationInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 34 Clinical nutrition and dietetics (D5340): verification required
+- Every rule in `ClinicalNutritionInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 35 Dermatology and wound care (D5350): verification required
+- Every rule in `DermatologyWoundCareInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 36 Fertility, IVF and reproductive health (D5360): verification required
+- Every rule in `FertilityIvfInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 37 Sports medicine, pain and integrative care (D5370): verification required
+- Every rule in `SportsPainIntegrativeInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 38 Transplant management (D5380): verification required
+- Every rule in `TransplantManagementInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 39 Home health and palliative care (D5390): verification required
+- Every rule in `HomeHealthPalliativeInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 40 Occupational health (D5400): verification required
+- Every rule in `OccupationalHealthInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 41 Forensic and medico-legal medicine (D5410): verification required
+- Every rule in `ForensicMedicoLegalInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 44 Community health worker mobile (D5440): verification required
+- Every rule in `ChwMobileInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 49 Contact centre and tele-triage (D5490): verification required
+- Every rule in `ContactCentreInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 54 Clinical coding and CDI (D5540): verification required
+- Every rule in `ClinicalCodingCdiInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write admin/clinician) are placeholders. Format and chapter checks only: no code-to-diagnosis mapping is performed (the licensed ICD-10 tabular list is not bundled).
+
+## Module 56 Budgeting, treasury and fixed assets (D5560): verification required
+- Every rule in `BudgetingTreasuryAssetsInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write admin) are placeholders. Rates, lives and amounts are inputs; the module ships none.
+
+## Module 57 Charity, donor and grant management (D5570): verification required
+- Every rule in `CharityDonorGrantsInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write admin) are placeholders. Tolerances and fund names are inputs; the module ships none.
