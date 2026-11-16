@@ -3669,6 +3669,7 @@ def build():
     typed_desk_roles(paths, schemas)
     typed_w1_gates(paths, schemas)
     typed_w4_money_rules(paths, schemas)
+    typed_w4_billing_standing(paths, schemas)
     typed_w4_sensitive_reads(paths, schemas)
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
