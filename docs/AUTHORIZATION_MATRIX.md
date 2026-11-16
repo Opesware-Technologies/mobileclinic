@@ -778,6 +778,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/revenue-cycle/catalogue-items/{id}` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/gateway-logs` | billing-payments | api.revenue_cycle | saas_admin, admin | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/gateway-logs` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/general-ledger/accounts` | billing-payments | api.general_ledger | admin, saas_admin | scope billing-payments:read |  |
+| `POST /api/v1/revenue-cycle/general-ledger/accounts` | billing-payments | api.general_ledger | admin | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/general-ledger/entries` | billing-payments | api.general_ledger | admin, saas_admin | scope billing-payments:read |  |
+| `POST /api/v1/revenue-cycle/general-ledger/entries` | billing-payments | api.general_ledger | admin | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/general-ledger/entries/{id}` | billing-payments | api.general_ledger | admin, saas_admin | scope billing-payments:read |  |
+| `POST /api/v1/revenue-cycle/general-ledger/entries/{id}/approve` | billing-payments | api.general_ledger | admin | scope billing-payments:write |  |
+| `POST /api/v1/revenue-cycle/general-ledger/entries/{id}/reject` | billing-payments | api.general_ledger | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/invoices` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/invoices` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/invoices/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
@@ -988,16 +995,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 322 of 970
-- research_officer: 19 of 970
-- admin: 846 of 970
-- clinician: 621 of 970
-- patient: 6 of 970
-- fhir_partner: 4 of 970
-- platform_admin: 61 of 970
-- triage_nurse: 10 of 970
-- pharmacist: 31 of 970
-- cashier: 19 of 970
-- lab_technician: 13 of 970
-- radiographer: 12 of 970
-- hr_payroll: 20 of 970
+- saas_admin: 325 of 977
+- research_officer: 19 of 977
+- admin: 853 of 977
+- clinician: 621 of 977
+- patient: 6 of 977
+- fhir_partner: 4 of 977
+- platform_admin: 61 of 977
+- triage_nurse: 10 of 977
+- pharmacist: 31 of 977
+- cashier: 19 of 977
+- lab_technician: 13 of 977
+- radiographer: 12 of 977
+- hr_payroll: 20 of 977
