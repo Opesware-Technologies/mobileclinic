@@ -3660,5 +3660,23 @@
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"
+ ],
+ "GET /api/v1/governance/document-templates": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/document-templates/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/governance/document-templates": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/governance/document-templates/{id}": [
+  "admin",
+  "clinician"
  ]
 }

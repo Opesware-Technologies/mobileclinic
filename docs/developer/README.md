@@ -28,14 +28,14 @@ Every operation belongs to one product (`x-opes-product` in the OpenAPI document
 | Patient messaging | 15 | [patient-messaging](products/patient-messaging.md) |
 | Payments | 60 | [billing-payments](products/billing-payments.md) |
 | Platform | 141 | [platform](products/platform.md) |
-| Platform governance | 82 | [platform-governance](products/platform-governance.md) |
+| Platform governance | 86 | [platform-governance](products/platform-governance.md) |
 | Public health reporting | 18 | [public-health-surveillance](products/public-health-surveillance.md) |
 | Scheduling and resources | 115 | [resource-scheduling](products/resource-scheduling.md) |
 | Specialty programmes | 60 | [specialty-programs](products/specialty-programs.md) |
 | analytics-ai | 16 | [analytics-ai](products/analytics-ai.md) |
 | de-identified-research-data | 19 | [de-identified-research-data](products/de-identified-research-data.md) |
 | e-Prescribing and pharmacy | 21 | [e-prescribing-pharmacy](products/e-prescribing-pharmacy.md) |
-| Unassigned operations (generic resources) | 33 | [unassigned](products/unassigned.md) |
+| Unassigned operations (generic resources) | 29 | [unassigned](products/unassigned.md) |
 
 ## Conventions
 

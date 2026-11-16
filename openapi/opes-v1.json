@@ -1075,6 +1075,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "x-opes-product": "platform-governance",
         "summary": "listDocumentTemplates"
       },
       "post": {
@@ -1115,6 +1116,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "x-opes-product": "platform-governance",
         "summary": "createDocumentTemplate"
       }
     },
@@ -1152,6 +1154,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "x-opes-product": "platform-governance",
         "summary": "getDocumentTemplate"
       },
       "put": {
@@ -1209,6 +1212,7 @@
             "$ref": "#/components/responses/Problem"
           }
         },
+        "x-opes-product": "platform-governance",
         "summary": "updateDocumentTemplate"
       }
     },

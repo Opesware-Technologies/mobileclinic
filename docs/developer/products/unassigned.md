@@ -1,15 +1,11 @@
 # Unassigned operations (generic resources)
 
-Product slug: `unassigned`. 33 operations.
+Product slug: `unassigned`. 29 operations.
 
 These operations are generic module resources that are not assigned to an API product yet.
 
 | Method | Path | Operation |
 |---|---|---|
-| GET | `/api/v1/governance/document-templates` | listDocumentTemplates |
-| POST | `/api/v1/governance/document-templates` | createDocumentTemplate |
-| GET | `/api/v1/governance/document-templates/{id}` | getDocumentTemplate |
-| PUT | `/api/v1/governance/document-templates/{id}` | updateDocumentTemplate |
 | GET | `/api/v1/hospital-operations/inventory-items` | listInventoryItems |
 | POST | `/api/v1/hospital-operations/inventory-items` | createInventoryItem |
 | GET | `/api/v1/hospital-operations/inventory-items/{id}` | getInventoryItem |
@@ -39,92 +35,6 @@ These operations are generic module resources that are not assigned to an API pr
 | POST | `/api/v1/patient-access/consent-records/{id}/withdraw` | withdrawConsentRecord |
 | GET | `/api/v1/sync/pull` | syncPull |
 | POST | `/api/v1/sync/push` | syncPush |
-
-### `GET /api/v1/governance/document-templates`
-
-Operation: `listDocumentTemplates`  
-Tag: governance
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | DocumentTemplatePage |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/governance/document-templates`
-
-Operation: `createDocumentTemplate`  
-Tag: governance
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `Idempotency-Key` | header | no | string |
-
-Request body: `DocumentTemplate`
-
-| Field | Type | Required |
-|---|---|---|
-| `createdAt` | string (date-time) | no |
-| `data` | object | no |
-| `facilityId` | string or null | no |
-| `id` | string | yes |
-| `tenantId` | string | yes |
-| `updatedAt` | string (date-time) | no |
-| `version` | integer (int64) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 201 | Created | DocumentTemplate |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/governance/document-templates/{id}`
-
-Operation: `getDocumentTemplate`  
-Tag: governance
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | DocumentTemplate |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/governance/document-templates/{id}`
-
-Operation: `updateDocumentTemplate`  
-Tag: governance
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | string |
-
-Request body: `DocumentTemplate`
-
-| Field | Type | Required |
-|---|---|---|
-| `createdAt` | string (date-time) | no |
-| `data` | object | no |
-| `facilityId` | string or null | no |
-| `id` | string | yes |
-| `tenantId` | string | yes |
-| `updatedAt` | string (date-time) | no |
-| `version` | integer (int64) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Updated | DocumentTemplate |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/hospital-operations/inventory-items`
 

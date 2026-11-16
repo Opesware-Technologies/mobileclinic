@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 82 operations.
+Product slug: `platform-governance`. 86 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -53,6 +53,10 @@ Product slug: `platform-governance`. 82 operations.
 | POST | `/api/v1/governance/change-requests` | logChangeRequest |
 | GET | `/api/v1/governance/change-requests/{id}` | getChangeRequest |
 | POST | `/api/v1/governance/change-requests/{id}/transitions` | transitionChangeRequest |
+| GET | `/api/v1/governance/document-templates` | listDocumentTemplates |
+| POST | `/api/v1/governance/document-templates` | createDocumentTemplate |
+| GET | `/api/v1/governance/document-templates/{id}` | getDocumentTemplate |
+| PUT | `/api/v1/governance/document-templates/{id}` | updateDocumentTemplate |
 | GET | `/api/v1/governance/form-submissions/{id}` | getFormSubmission |
 | GET | `/api/v1/governance/forms` | listForms |
 | POST | `/api/v1/governance/forms` | createForm |
@@ -1142,6 +1146,92 @@ Request body: `ChangeRequestTransition`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/document-templates`
+
+Operation: `listDocumentTemplates`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DocumentTemplatePage |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/document-templates`
+
+Operation: `createDocumentTemplate`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | no | string |
+
+Request body: `DocumentTemplate`
+
+| Field | Type | Required |
+|---|---|---|
+| `createdAt` | string (date-time) | no |
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `id` | string | yes |
+| `tenantId` | string | yes |
+| `updatedAt` | string (date-time) | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DocumentTemplate |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/document-templates/{id}`
+
+Operation: `getDocumentTemplate`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DocumentTemplate |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/governance/document-templates/{id}`
+
+Operation: `updateDocumentTemplate`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `DocumentTemplate`
+
+| Field | Type | Required |
+|---|---|---|
+| `createdAt` | string (date-time) | no |
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `id` | string | yes |
+| `tenantId` | string | yes |
+| `updatedAt` | string (date-time) | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DocumentTemplate |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/form-submissions/{id}`
