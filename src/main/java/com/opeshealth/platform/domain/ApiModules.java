@@ -24,7 +24,8 @@ public final class ApiModules {
             "neonatal", "patient_transport", "ambulance_fleet", "mortuary",
             "visitor_security", "ai_services", "platform_subscription", "biomedical_equipment",
             "inventory_procurement", "interop_partners", "quality_incidents", "clinical_comms",
-            "ctms_studies", "secure_comms", "integration_gateway");
+            "ctms_studies", "secure_comms", "integration_gateway", "general_ledger",
+            "retention_policy", "partner_ecosystem");
 
     private ApiModules() {}
 

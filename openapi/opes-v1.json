@@ -86,6 +86,12 @@
       "name": "visitor_security"
     },
     {
+      "name": "retention_policy"
+    },
+    {
+      "name": "partner_ecosystem"
+    },
+    {
       "name": "biomedical_equipment"
     },
     {
@@ -1046,6 +1052,239 @@
         "summary": "updateInventoryItem"
       }
     },
+    "/api/v1/governance/document-templates": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listDocumentTemplates",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplatePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-opes-product": "platform-governance",
+        "summary": "listDocumentTemplates"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "createDocumentTemplate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTemplate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplate"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-opes-product": "platform-governance",
+        "summary": "createDocumentTemplate"
+      }
+    },
+    "/api/v1/governance/document-templates/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getDocumentTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplate"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-opes-product": "platform-governance",
+        "summary": "getDocumentTemplate"
+      },
+      "put": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "updateDocumentTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTemplate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplate"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-opes-product": "platform-governance",
+        "summary": "updateDocumentTemplate"
+      }
+    },
+    "/api/v1/governance/document-templates/{id}/versions": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listDocumentTemplateVersions",
+        "x-opes-product": "platform-governance",
+        "description": "Immutable version history of a document template, newest first.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDocumentTemplateVersions"
+      }
+    },
     "/api/v1/patient-access/patients": {
       "get": {
         "tags": [
@@ -1235,6 +1474,42 @@
           }
         },
         "summary": "updatePatientNumbering"
+      }
+    },
+    "/api/v1/patient-access/patients/age-bracket-stats": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "getPatientAgeBracketStats",
+        "x-opes-product": "patient-health-id",
+        "description": "Patient counts per age bracket over the caller's facility scope (the patient directory header numbers).",
+        "parameters": [
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgeBracketStats"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPatientAgeBracketStats"
       }
     },
     "/api/v1/patient-access/patients/{id}": {
@@ -5563,6 +5838,377 @@
           }
         },
         "summary": "getJournalEntry"
+      }
+    },
+    "/api/v1/revenue-cycle/general-ledger/accounts": {
+      "get": {
+        "tags": [
+          "general_ledger"
+        ],
+        "operationId": "listGlAccounts",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin. The clinic's own chart of accounts (nothing is seeded).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlAccountPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listGlAccounts"
+      },
+      "post": {
+        "tags": [
+          "general_ledger"
+        ],
+        "operationId": "createGlAccount",
+        "x-opes-product": "billing-payments",
+        "description": "Admin. Clinic-entered account; the code is unique per tenant. Audited.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlAccount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createGlAccount"
+      }
+    },
+    "/api/v1/revenue-cycle/general-ledger/entries": {
+      "get": {
+        "tags": [
+          "general_ledger"
+        ],
+        "operationId": "listGlEntries",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin. Newest first.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlEntryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listGlEntries"
+      },
+      "post": {
+        "tags": [
+          "general_ledger"
+        ],
+        "operationId": "proposeGlEntry",
+        "x-opes-product": "billing-payments",
+        "description": "Admin. Records a DRAFT journal entry (maker). Debits must equal credits (400 otherwise); nothing is posted until a DIFFERENT admin approves. Audited.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlEntryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Draft recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "proposeGlEntry"
+      }
+    },
+    "/api/v1/revenue-cycle/general-ledger/entries/{id}": {
+      "get": {
+        "tags": [
+          "general_ledger"
+        ],
+        "operationId": "getGlEntry",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin. Returns an ETag for If-Match on approve/reject.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlEntry"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getGlEntry"
+      }
+    },
+    "/api/v1/revenue-cycle/general-ledger/entries/{id}/approve": {
+      "post": {
+        "tags": [
+          "general_ledger"
+        ],
+        "operationId": "approveGlEntry",
+        "x-opes-product": "billing-payments",
+        "description": "Admin, a DIFFERENT user than the maker (409 SEPARATION_OF_DUTIES; the database refuses it too). Posts the entry; posted entries are append-only. Period close is an owner decision and not built. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approveGlEntry"
+      }
+    },
+    "/api/v1/revenue-cycle/general-ledger/entries/{id}/reject": {
+      "post": {
+        "tags": [
+          "general_ledger"
+        ],
+        "operationId": "rejectGlEntry",
+        "x-opes-product": "billing-payments",
+        "description": "Admin, not the maker. A reason is required. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectGlEntry"
       }
     },
     "/api/v1/specialties/pregnancy-records": {
@@ -13217,6 +13863,159 @@
         "summary": "retireDeidPipeline"
       }
     },
+    "/api/v1/research-ctms/pharmacy-dispensations/ingest": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "ingestPharmacyDispensations",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PharmacyIngestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ingested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyIngestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "ingestPharmacyDispensations"
+      }
+    },
+    "/api/v1/research-ctms/study-salts/{protocolId}/rotation": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "rotateStudySalt",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Admin only. Starts a new salt version: new pseudonyms are unlinkable to earlier versions by design; issued pseudonyms stay tied to their version. The salt value is never returned.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          },
+          {
+            "name": "protocolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rotated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySaltRotation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rotateStudySalt"
+      }
+    },
+    "/api/v1/research-ctms/scrubbing-logs/export": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "exportScrubbingLogs",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of the RESEARCH_DEID_EXPORT permission. Non-sensitive ledger metadata only (CSV or JSON).",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "json"
+              ],
+              "default": "csv"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Export",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "exportScrubbingLogs"
+      }
+    },
     "/api/v1/research-ctms/deid-exports": {
       "get": {
         "tags": [
@@ -20476,6 +21275,184 @@
           }
         },
         "summary": "proposeCpContractTerms"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/subscription-payments": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpTenantSubscriptionPayments",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. One clinic's subscription payment records, newest first (D1450).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpSubscriptionPayment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpTenantSubscriptionPayments"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "recordCpSubscriptionPayment",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Records what a clinic paid (insert-only; the amount is payer data, never a price). Same Idempotency-Key returns the original; the same key with a different body is 409. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpSubscriptionPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpSubscriptionPayment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordCpSubscriptionPayment"
+      }
+    },
+    "/api/v1/platform/control-plane/subscription-payments": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpSubscriptionPayments",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Every clinic's subscription payment records, newest first, bounded (D1450).",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpSubscriptionPayment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpSubscriptionPayments"
       }
     },
     "/api/v1/platform/user-memberships": {
@@ -33433,6 +34410,1146 @@
         "summary": "listVisitorSecurityStatusTimes"
       }
     },
+    "/api/v1/retention-policy/catalogue": {
+      "get": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "listRetentionPolicyTypes",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTypePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRetentionPolicyTypes"
+      },
+      "post": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "createRetentionPolicyType",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only (placeholder). Defines a record type of this module; nothing is seeded.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createRetentionPolicyType"
+      }
+    },
+    "/api/v1/retention-policy/catalogue/{id}": {
+      "put": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "updateRetentionPolicyType",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. The code never changes; the flow cannot change once records of the type exist.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateRetentionPolicyType"
+      }
+    },
+    "/api/v1/retention-policy/records": {
+      "get": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "listRetentionPolicyRecords",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "subjectRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRetentionPolicyRecords"
+      },
+      "post": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "createRetentionPolicyRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician (placeholder). Starts in the first state of the record type's flow.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createRetentionPolicyRecord"
+      }
+    },
+    "/api/v1/retention-policy/records/{id}": {
+      "get": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "getRetentionPolicyRecord",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRetentionPolicyRecord"
+      },
+      "put": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "updateRetentionPolicyRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Replaces the editable content; refused once the last state of the flow is reached.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateRetentionPolicyRecord"
+      }
+    },
+    "/api/v1/retention-policy/records/{id}/transitions": {
+      "post": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "moveRetentionPolicyRecord",
+        "x-opes-product": "clinical-records",
+        "description": "Moves the record to a later state of its flow; the time and actor are kept in the history.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTransitionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "moveRetentionPolicyRecord"
+      }
+    },
+    "/api/v1/retention-policy/records/{id}/history": {
+      "get": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "getRetentionPolicyRecordHistory",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterHistory"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRetentionPolicyRecordHistory"
+      }
+    },
+    "/api/v1/retention-policy/reports/summary": {
+      "get": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "getRetentionPolicySummary",
+        "x-opes-product": "clinical-records",
+        "description": "Counts per record type and state (plain sums of recorded quantities per unit); no formula.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRetentionPolicySummary"
+      }
+    },
+    "/api/v1/retention-policy/reports/status-times": {
+      "get": {
+        "tags": [
+          "retention_policy"
+        ],
+        "operationId": "listRetentionPolicyStatusTimes",
+        "x-opes-product": "clinical-records",
+        "description": "Records of the period with the time of each state they passed through.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTimedRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRetentionPolicyStatusTimes"
+      }
+    },
+    "/api/v1/partner-ecosystem/catalogue": {
+      "get": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "listPartnerEcosystemTypes",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTypePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPartnerEcosystemTypes"
+      },
+      "post": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "createPartnerEcosystemType",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only (placeholder). Defines a record type of this module; nothing is seeded.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createPartnerEcosystemType"
+      }
+    },
+    "/api/v1/partner-ecosystem/catalogue/{id}": {
+      "put": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "updatePartnerEcosystemType",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin only. The code never changes; the flow cannot change once records of the type exist.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTypeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updatePartnerEcosystemType"
+      }
+    },
+    "/api/v1/partner-ecosystem/records": {
+      "get": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "listPartnerEcosystemRecords",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "subjectRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPartnerEcosystemRecords"
+      },
+      "post": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "createPartnerEcosystemRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Admin or clinician (placeholder). Starts in the first state of the record type's flow.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createPartnerEcosystemRecord"
+      }
+    },
+    "/api/v1/partner-ecosystem/records/{id}": {
+      "get": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "getPartnerEcosystemRecord",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPartnerEcosystemRecord"
+      },
+      "put": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "updatePartnerEcosystemRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Replaces the editable content; refused once the last state of the flow is reached.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRecordUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updatePartnerEcosystemRecord"
+      }
+    },
+    "/api/v1/partner-ecosystem/records/{id}/transitions": {
+      "post": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "movePartnerEcosystemRecord",
+        "x-opes-product": "resource-scheduling",
+        "description": "Moves the record to a later state of its flow; the time and actor are kept in the history.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterTransitionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "movePartnerEcosystemRecord"
+      }
+    },
+    "/api/v1/partner-ecosystem/records/{id}/history": {
+      "get": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "getPartnerEcosystemRecordHistory",
+        "x-opes-product": "resource-scheduling",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterHistory"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPartnerEcosystemRecordHistory"
+      }
+    },
+    "/api/v1/partner-ecosystem/reports/summary": {
+      "get": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "getPartnerEcosystemSummary",
+        "x-opes-product": "resource-scheduling",
+        "description": "Counts per record type and state (plain sums of recorded quantities per unit); no formula.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPartnerEcosystemSummary"
+      }
+    },
+    "/api/v1/partner-ecosystem/reports/status-times": {
+      "get": {
+        "tags": [
+          "partner_ecosystem"
+        ],
+        "operationId": "listPartnerEcosystemStatusTimes",
+        "x-opes-product": "resource-scheduling",
+        "description": "Records of the period with the time of each state they passed through.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTimedRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPartnerEcosystemStatusTimes"
+      }
+    },
     "/api/v1/data-master/records": {
       "get": {
         "tags": [
@@ -45135,7 +47252,8 @@
                 "group_crossmatch_slip",
                 "cold_chain_issue_voucher",
                 "transfusion_reaction_investigation",
-                "unit_discard_log"
+                "unit_discard_log",
+                "crossmatch_decision"
               ]
             }
           },
@@ -48243,6 +50361,560 @@
         "summary": "rejectRulePolicyVersion"
       }
     },
+    "/api/v1/outpatient-clinical/clinical-scores/gcs": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "calculateGcs",
+        "x-opes-product": "clinical-records",
+        "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: Glasgow Coma Scale, Teasdale and Jennett, Lancet 1974. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "eye 1-4, verbal 1-5, motor 1-6"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalScoreResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculateGcs"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinical-scores/qsofa": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "calculateQsofa",
+        "x-opes-product": "clinical-records",
+        "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: qSOFA, Seymour et al., JAMA 2016 (Sepsis-3). Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "respiratoryRate, systolicBp, gcsTotal or alteredMentation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalScoreResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculateQsofa"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinical-scores/curb-65": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "calculateCurb65",
+        "x-opes-product": "clinical-records",
+        "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: CURB-65, Lim et al., Thorax 2003; BTS 2009 grouping. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "confusion, ureaMmolL, respiratoryRate, systolicBp, diastolicBp, ageYears"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalScoreResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculateCurb65"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinical-scores/sofa": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "calculateSofa",
+        "x-opes-product": "clinical-records",
+        "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: SOFA, Vincent et al., 1996; Singer et al., JAMA 2016 Table 1. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "paO2FiO2, respiratorySupport, plateletsK, bilirubinMgDl, meanArterialPressure, vasopressor, vasopressorDose, gcsTotal, creatinineMgDl, urineOutputMlDay (any organ system may be omitted)"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalScoreResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculateSofa"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinical-scores/apache-ii": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "calculateApacheIi",
+        "x-opes-product": "clinical-records",
+        "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: APACHE II, Knaus et al., Crit Care Med 1985. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "the twelve physiology values, ageYears, chronicHealthCondition, admissionType"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalScoreResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculateApacheIi"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinical-scores/egfr/cockcroft-gault": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "calculateCockcroftGault",
+        "x-opes-product": "clinical-records",
+        "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: Cockcroft and Gault, Nephron 1976. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "ageYears, weightKg, creatinineMgDl, female"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenalFunctionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculateCockcroftGault"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinical-scores/egfr/ckd-epi-2021": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "calculateCkdEpi2021",
+        "x-opes-product": "clinical-records",
+        "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: CKD-EPI 2021 race-free creatinine equation, Inker et al., NEJM 2021. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "ageYears, creatinineMgDl, female"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenalFunctionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculateCkdEpi2021"
+      }
+    },
+    "/api/v1/orders-medication/medication-safety/datasets": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "importMedicationSafetyDataset",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Admin or pharmacist. Imports a clinic-licensed dataset in the interchange shape opes.medication-safety.dataset/1 (codes: RxNorm, ATC, UNII, SNOMED CT; severity contraindicated|major|moderate|minor; optional NCC MERP harmCategory A-I). Validated completely before anything is written (400 lists the errors), versioned, append-only, audited, Idempotency-Key required. No pharmacology ships with the product. CLINICAL-RISK. Role first, then per-tenant gate medication_safety (default OFF, 403 FEATURE_NOT_ENABLED). Standard: interchange shape; severity per FDA labelling classes and NCC MERP index. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "opes.medication-safety.dataset/1 document"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Imported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationSafetyDatasetView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "importMedicationSafetyDataset"
+      },
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listMedicationSafetyDatasets",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Dataset versions, newest first. Admin, clinician or pharmacist. Gate medication_safety.",
+        "responses": {
+          "200": {
+            "description": "Versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "items: MedicationSafetyDatasetView[]"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMedicationSafetyDatasets"
+      }
+    },
+    "/api/v1/orders-medication/medication-safety/datasets/active": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getActiveMedicationSafetyDataset",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "The active dataset version (404 when none imported). Gate medication_safety.",
+        "responses": {
+          "200": {
+            "description": "Active dataset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationSafetyDatasetView"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getActiveMedicationSafetyDataset"
+      }
+    },
+    "/api/v1/orders-medication/medication-safety/checks": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "checkMedicationSafety",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Admin, clinician or pharmacist. Checks proposed drugs against recorded allergies and current medications using the ACTIVE imported dataset (422 NOT_CONFIGURED while none exists). Absence of a finding never means safe: unchecked items are listed. CLINICAL-RISK. Role first, then per-tenant gate medication_safety (default OFF, 403 FEATURE_NOT_ENABLED). Standard: clinic-imported dataset. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "proposed[{drug{system,code},dailyDose,unit}], current[], allergies[{system,code}], egfr, ageGroup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationSafetyCheckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "checkMedicationSafety"
+      }
+    },
+    "/api/v1/diagnostics/blood-bank/compatibility-evaluations": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "evaluateBloodCompatibility",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Flag api.blood_bank. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate blood_compatibility (default OFF, 403 FEATURE_NOT_ENABLED). Standard: AABB Technical Manual 21st ed. 2023; AABB Standards for Blood Banks and Transfusion Services 33rd ed. 2022. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required. The decision is recorded by staff as a form record of kind crossmatch_decision.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "component RED_CELLS|PLASMA, recipientAbo, recipientRh, unitAbo, unitRh, antibodyScreen NEGATIVE|POSITIVE|NOT_DONE, recipientGroupConfirmedTwice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BloodCompatibilityEvaluation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "evaluateBloodCompatibility"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -48752,6 +51424,66 @@
           }
         }
       },
+      "DocumentTemplate": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null for organisation-wide records"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Placeholder: module PR defines the typed fields."
+          }
+        }
+      },
+      "DocumentTemplatePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentTemplate"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "PatientInput": {
         "type": "object",
         "required": [
@@ -49015,6 +51747,33 @@
               "fulfulde",
               null
             ]
+          }
+        }
+      },
+      "AgeBracketStats": {
+        "type": "object",
+        "required": [
+          "total",
+          "pediatric",
+          "adult",
+          "geriatric"
+        ],
+        "description": "Counts per age bracket, as offlineSqlEngine.getAgeBracketStats (D1540); total = pediatric + adult + geriatric",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "pediatric": {
+            "type": "integer",
+            "description": "age < 15"
+          },
+          "adult": {
+            "type": "integer",
+            "description": "age 15-64"
+          },
+          "geriatric": {
+            "type": "integer",
+            "description": "age >= 65"
           }
         }
       },
@@ -53765,6 +56524,208 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "GlAccountRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "accountType"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "accountType": {
+            "type": "string",
+            "enum": [
+              "asset",
+              "liability",
+              "equity",
+              "revenue",
+              "expense"
+            ]
+          }
+        }
+      },
+      "GlAccount": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "accountType",
+          "createdBy",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "accountType": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      },
+      "GlAccountPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GlAccount"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "GlLine": {
+        "type": "object",
+        "required": [
+          "accountCode",
+          "side",
+          "amount"
+        ],
+        "properties": {
+          "accountCode": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "debit",
+              "credit"
+            ]
+          },
+          "amount": {
+            "type": "integer"
+          }
+        }
+      },
+      "GlEntryRequest": {
+        "type": "object",
+        "required": [
+          "entryDate",
+          "description",
+          "lines"
+        ],
+        "properties": {
+          "entryDate": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GlLine"
+            }
+          }
+        }
+      },
+      "GlEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "entryDate",
+          "description",
+          "lines",
+          "status",
+          "maker",
+          "madeAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "entryDate": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GlLine"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "rejected"
+            ]
+          },
+          "maker": {
+            "type": "string"
+          },
+          "madeAt": {
+            "type": "string"
+          },
+          "checker": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string"
+          },
+          "decisionNote": {
+            "type": "string"
+          }
+        }
+      },
+      "GlEntryPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GlEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "GlDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string"
           }
         }
       },
@@ -61229,6 +64190,76 @@
           }
         }
       },
+      "PharmacyIngestRequest": {
+        "type": "object",
+        "required": [
+          "bundle"
+        ],
+        "properties": {
+          "bundle": {
+            "type": "object",
+            "description": "HL7 FHIR R4 Bundle containing MedicationDispense resources",
+            "additionalProperties": true
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PharmacyIngestResult": {
+        "type": "object",
+        "required": [
+          "ingestedCount",
+          "skippedDuplicatesCount",
+          "deadLettered",
+          "errors"
+        ],
+        "properties": {
+          "ingestedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skippedDuplicatesCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deadLettered": {
+            "type": "boolean",
+            "description": "A rejected bundle is dead-lettered (digest only) and ingests nothing"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "StudySaltRotation": {
+        "type": "object",
+        "required": [
+          "protocolId",
+          "keyVersion",
+          "rotatedAt"
+        ],
+        "properties": {
+          "protocolId": {
+            "type": "string"
+          },
+          "keyVersion": {
+            "type": "integer",
+            "minimum": 2,
+            "description": "Never returns the salt value"
+          },
+          "rotatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "DeidExportRequest": {
         "type": "object",
         "required": [
@@ -68181,6 +71212,86 @@
           },
           "complete": {
             "type": "boolean"
+          }
+        }
+      },
+      "CpSubscriptionPayment": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "hospitalName",
+          "planName",
+          "amount",
+          "currency",
+          "provider",
+          "idempotencyKey",
+          "recordedAt",
+          "recordedBy"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "hospitalName": {
+            "type": "string"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Payer-entered amount in minor-unit-free currency units; data, not a price"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recordedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpSubscriptionPaymentRequest": {
+        "type": "object",
+        "required": [
+          "planName",
+          "amount",
+          "currency",
+          "provider"
+        ],
+        "properties": {
+          "planName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 60
           }
         }
       },
@@ -85039,7 +88150,8 @@
               "group_crossmatch_slip",
               "cold_chain_issue_voucher",
               "transfusion_reaction_investigation",
-              "unit_discard_log"
+              "unit_discard_log",
+              "crossmatch_decision"
             ]
           },
           "patientId": {
@@ -86268,6 +89380,31 @@
             "description": "Required when rejecting"
           }
         }
+      },
+      "ClinicalScoreResult": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Score with components, interpretation, the cited standard and version, and the notice 'Clinician review required'. Nothing is stored."
+      },
+      "RenalFunctionResult": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Estimated renal function (value, unit, cited standard and version) with the clinician review notice. Nothing is stored."
+      },
+      "MedicationSafetyDatasetView": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Metadata of an imported medication safety dataset version (source, licence, entry count, content hash, active flag)."
+      },
+      "MedicationSafetyCheckResult": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Findings (allergy, interaction, duplicate therapy, maximum daily dose, renal adjustment), the list of checks that could not be made, and the clinician review notice."
+      },
+      "BloodCompatibilityEvaluation": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "ABO/Rh decision for a red cell or plasma unit (AABB tables), reasons, the cited standard and the clinician review notice. Nothing is stored."
       },
       "SyncChange": {
         "type": "object",

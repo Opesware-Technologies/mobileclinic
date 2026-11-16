@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 141 operations.
+Product slug: `platform`. 144 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -80,6 +80,7 @@ Product slug: `platform`. 141 operations.
 | PUT | `/api/v1/platform/control-plane/pricing-settings` | setCpPricingSettings |
 | GET | `/api/v1/platform/control-plane/statutory-parameters` | listCpStatutoryParameters |
 | POST | `/api/v1/platform/control-plane/statutory-parameters` | addCpStatutoryParameterSet |
+| GET | `/api/v1/platform/control-plane/subscription-payments` | listCpSubscriptionPayments |
 | GET | `/api/v1/platform/control-plane/tenants` | listCpTenants |
 | POST | `/api/v1/platform/control-plane/tenants` | provisionCpTenant |
 | GET | `/api/v1/platform/control-plane/tenants/{id}` | getCpTenant |
@@ -100,6 +101,8 @@ Product slug: `platform`. 141 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/price-overrides` | listCpTenantPriceOverrides |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/price-overrides` | addCpTenantPriceOverride |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/subscription-payments` | listCpTenantSubscriptionPayments |
+| POST | `/api/v1/platform/control-plane/tenants/{id}/subscription-payments` | recordCpSubscriptionPayment |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
 | GET | `/api/v1/platform/control-plane/trial-campaigns` | listCpTrialCampaigns |
 | POST | `/api/v1/platform/control-plane/trial-campaigns` | proposeCpTrialCampaign |
@@ -1842,6 +1845,24 @@ Request body: `CpStatutorySetRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/control-plane/subscription-payments`
+
+Operation: `listCpSubscriptionPayments`  
+Tag: platform
+
+platform_admin only; role checked before the body. Every clinic's subscription payment records, newest first, bounded (D1450).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Payments | array of CpSubscriptionPayment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/control-plane/tenants`
 
 Operation: `listCpTenants`  
@@ -2338,6 +2359,55 @@ Request body: `CpSubscriptionRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/subscription-payments`
+
+Operation: `listCpTenantSubscriptionPayments`  
+Tag: platform
+
+platform_admin only; role checked before the body. One clinic's subscription payment records, newest first (D1450).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Payments | array of CpSubscriptionPayment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants/{id}/subscription-payments`
+
+Operation: `recordCpSubscriptionPayment`  
+Tag: platform
+
+platform_admin only; role checked before the body. Records what a clinic paid (insert-only; the amount is payer data, never a price). Same Idempotency-Key returns the original; the same key with a different body is 409. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CpSubscriptionPaymentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `amount` | integer (int64) | yes |
+| `currency` | string | yes |
+| `planName` | string | yes |
+| `provider` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | CpSubscriptionPayment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/control-plane/tenants/{id}/usage`

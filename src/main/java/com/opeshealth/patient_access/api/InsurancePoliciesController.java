@@ -21,8 +21,10 @@ public class InsurancePoliciesController extends PatientAccessApi {
     }
 
     @GetMapping
-    public PolicyPage listForPatient(@RequestParam String patientId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
-        var page = service.listForPatient(gate(), patientId, cursor, bounded(limit));
+    public PolicyPage listForPatient(@RequestParam(required = false) String patientId, @RequestParam(required = false) String facilityId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+        var page = (patientId == null || patientId.isBlank())
+                ? service.listFacilityWide(gate(), facilityId, cursor, bounded(limit))
+                : service.listForPatient(gate(), patientId, cursor, bounded(limit));
         return new PolicyPage(page.items().stream().map(PatientAccessDtos::view).toList(), page.nextCursor());
     }
 

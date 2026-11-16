@@ -66,6 +66,13 @@ class RegisterFlowsServiceTest {
     }
 
     @Test
+    void retentionPolicyAndPartnerEcosystemCatalogueItemsPassTheDatabaseModuleConstraint() {
+        type("ten_q5", "retention_policy", "ret-1", false);
+        type("ten_q5", "partner_ecosystem", "par-1", false);
+        assertThat(owner.queryForObject("select count(*) from hospital_operations.register_record_type where tenant_id = 'ten_q5' and module in ('retention_policy','partner_ecosystem')", Integer.class)).isEqualTo(2);
+    }
+
+    @Test
     void transportAndAmbulanceRecordsKeepTheTimeOfEveryStateAndTheBlueprintOrder() {
         type("ten_q1", "patient_transport", "bed-to-xray", false);
         var r = svc.createRecord(admin("ten_q1"), "patient_transport", new RecordInput("f1", "bed-to-xray", "Request 1", "bed-4", null, null, null, null, null), "t1");

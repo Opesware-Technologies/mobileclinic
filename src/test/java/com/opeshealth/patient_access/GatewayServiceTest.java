@@ -119,4 +119,15 @@ class GatewayServiceTest {
         assertThat(svc.importCheck(ctx("ten_a", "admin"), "NO-SUCH", null).status()).isEqualTo("new");
         assertThat(svc.importCheck(ctx("ten_b", "admin"), "NO-SUCH", null).matches()).isEmpty();
     }
+
+    @Test
+    void mpiFacilityScopeIsAppliedBeforeTheLimit() {
+        owner.update("insert into patient_access.patient (tenant_id, id, facility_id, clinic_number, full_name, age_years, gender, phone, village, registered_at) "
+                + "select 'ten_a', 'a-' || lpad(g::text, 3, '0'), 'f-other', 'OTH-' || g, 'Synthetic Other ' || g, 30, 'other', '+237600000999', 'v', now() from generate_series(1, 60) g");
+        owner.update("insert into patient_access.patient (tenant_id, id, facility_id, clinic_number, full_name, age_years, gender, phone, village, registered_at) "
+                + "values ('ten_a', 'z-mine', 'f-mine', 'MINE-1', 'Synthetic Mine', 30, 'other', '+237600000999', 'v', now())");
+        var scoped = new TenantContext("ten_a", Set.of("f-mine"), "u1", Set.of("admin"), false);
+        assertThat(svc.search(scoped, null, "+237600000999")).extracting(m -> m.patientId()).containsExactly("z-mine");
+        assertThat(svc.importCheck(scoped, null, "+237600000999").status()).isEqualTo("duplicate");
+    }
 }
