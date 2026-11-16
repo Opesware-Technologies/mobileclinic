@@ -225,12 +225,12 @@ const TariffPanel: React.FC<{ api: WorkflowApi; mayManage: boolean; t: (s: strin
     const input = { category: f.category, minsanteTariffCode: f.code.trim(), name: f.name.trim(), standardPriceXaf: Number(f.price), cnpsCoPayPercentage: Number(f.copay),
       subsidizedPriceXaf: Number(f.subsidized), ledgerAccountCode: f.ledgerCode.trim(), ledgerAccountName: f.ledgerName.trim(), isTaxExempt: f.exempt };
     const fp = JSON.stringify(input); const k = key && key.fp === fp ? key.k : newIdempotencyKey(); setKey({ fp, k });
-    try { await api.createTariff(input, k); setKey(null); setNote(t('Saved.')); poll.refresh(); } catch (err) { setError(problemText(toProblemInfo(err), t)); }
+    try { await api.createTariff(input, k); setKey(null); setNote(t('Proposed. A second admin must approve it before it is used.')); poll.refresh(); } catch (err) { setError(problemText(toProblemInfo(err), t)); }
   };
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); if (!editing) return; setError(null);
     if (!whole(ePrice)) return setError(t('Prices are whole XAF amounts (no decimals); co-pay is 0 to 100.'));
-    try { await api.updateTariff(editing.id, { version: editing.version, standardPriceXaf: Number(ePrice) }); setEditing(null); setNote(t('Saved.')); poll.refresh(); }
+    try { await api.updateTariff(editing.id, { version: editing.version, standardPriceXaf: Number(ePrice) }); setEditing(null); setNote(t('Proposed. A second admin must approve it before it is used.')); poll.refresh(); }
     catch (err) { setError(problemText(toProblemInfo(err), t)); }
   };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value });

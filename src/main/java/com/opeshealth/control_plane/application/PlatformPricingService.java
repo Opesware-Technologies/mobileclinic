@@ -5,6 +5,7 @@ import com.opeshealth.control_plane.application.ControlPlaneRepository.Duplicate
 import com.opeshealth.control_plane.application.ControlPlaneRepository.TenantRow;
 import com.opeshealth.control_plane.application.ControlPlaneRepository.UnknownReferenceException;
 import com.opeshealth.control_plane.application.PlatformPricingRepository.ItemUseRow;
+import com.opeshealth.control_plane.application.PlatformApprovalService.ChangeView;
 import com.opeshealth.control_plane.application.PlatformPricingRepository.PriceRow;
 import com.opeshealth.control_plane.domain.ControlPlane;
 import com.opeshealth.control_plane.domain.ControlPlane.ControlPlaneValidationException;
@@ -95,6 +96,10 @@ public class PlatformPricingService {
         try { return LocalDate.parse(v == null ? "" : v.trim()); } catch (RuntimeException e) { throw new ControlPlaneException(Kind.INVALID, field + " must be yyyy-MM-dd"); }
     }
 
+    private static ChangeView changeView(ControlPlaneRepository.ChangeRow c) {
+        return new ChangeView(c.id(), c.kind(), c.subjectKey(), c.payload(), c.status(), c.maker(), c.madeAt(), c.checker(), c.decidedAt(), c.decisionNote(), c.appliedRef());
+    }
+
     private static PriceVersion view(PriceRow r) {
         Price p = r.price();
         return new PriceVersion(r.id(), p.tenantId(), p.kind(), p.code(), p.unit(), p.amount(), p.currency(), p.effectiveFrom(), p.active(), p.note(), r.createdAt(), r.createdBy());
@@ -142,17 +147,17 @@ public class PlatformPricingService {
         return run(ctx, () -> repo.catalogue().stream().filter(r -> r.price().kind().equals(k) && r.price().code().equals(c)).map(PlatformPricingService::view).toList());
     }
 
-    /** Adds ONE new version of a catalogue price (insert-only: a change is a later effective date; active=false withdraws the item from that date). */
-    public PriceVersion addPrice(TenantContext ctx, PriceInput in) {
+    /** PROPOSES one new version of a catalogue price (maker-checker, D1100: a different platform_admin approves it; insert-only, a change is a later effective date; active=false withdraws the item from that date). */
+    public ChangeView addPrice(TenantContext ctx, PriceInput in) {
         requirePlatformAdmin(ctx);
         if (in == null) throw new ControlPlaneException(Kind.INVALID, "request body is required");
         if (in.tenantId() != null && !in.tenantId().isBlank()) throw new ControlPlaneException(Kind.INVALID, "tenantId belongs to a per-tenant override: use the tenant's price-overrides endpoint");
         Price p = valid(() -> PlatformPricing.price(null, in.kind(), in.code(), in.unit(), in.amount(), in.currency(), date(in.effectiveFrom(), "effectiveFrom"), in.active(), in.note()));
         return run(ctx, () -> {
-            long id;
-            try { id = repo.addCatalogue(p); } catch (DuplicateException e) { throw new ControlPlaneException(Kind.CONFLICT, e.getMessage() + "; prices are insert-only: use a later effectiveFrom"); }
-            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Platform price " + describe(p));
-            return repo.catalogue().stream().filter(r -> r.id() == id).findFirst().map(PlatformPricingService::view).orElseThrow();
+            if (repo.catalogue().stream().anyMatch(r -> key(r.price()).equals(key(p)))) throw new ControlPlaneException(Kind.CONFLICT, "this item already has a price version with this effective date; prices are insert-only: use a later effectiveFrom");
+            var c = PlatformApprovalService.propose(cp, PlatformApprovalService.CATALOGUE, PlatformApprovalService.subjectOf(p), PlatformApprovalService.payloadOf(p));
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Proposed platform price " + describe(p) + " (draft, needs a second platform admin)");
+            return changeView(c);
         });
     }
 
@@ -163,20 +168,18 @@ public class PlatformPricingService {
         return run(ctx, () -> { requireTenant(t); return repo.overrides(t).stream().map(PlatformPricingService::view).toList(); });
     }
 
-    /** A custom price for ONE tenant (beats the catalogue from its effective date). The note is the mandatory reason. */
-    public PriceVersion addOverride(TenantContext ctx, String tenantId, PriceInput in) {
+    /** PROPOSES a custom price for ONE tenant (beats the catalogue from its effective date once a different platform_admin approves it). The note is the mandatory reason. */
+    public ChangeView addOverride(TenantContext ctx, String tenantId, PriceInput in) {
         requirePlatformAdmin(ctx);
         String t = valid(() -> ControlPlane.tenantId(tenantId));
         if (in == null) throw new ControlPlaneException(Kind.INVALID, "request body is required");
         Price p = valid(() -> PlatformPricing.price(t, in.kind(), in.code(), in.unit(), in.amount(), in.currency(), date(in.effectiveFrom(), "effectiveFrom"), in.active(), in.note()));
         return run(ctx, () -> {
             requireTenant(t);
-            long id;
-            try { id = repo.addOverride(p); }
-            catch (DuplicateException e) { throw new ControlPlaneException(Kind.CONFLICT, e.getMessage() + "; prices are insert-only: use a later effectiveFrom"); }
-            catch (UnknownReferenceException e) { throw new ControlPlaneException(Kind.NOT_FOUND, "tenant not found"); }
-            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Platform price override " + describe(p));
-            return repo.overrides(t).stream().filter(r -> r.id() == id).findFirst().map(PlatformPricingService::view).orElseThrow();
+            if (repo.overrides(t).stream().anyMatch(r -> key(r.price()).equals(key(p)))) throw new ControlPlaneException(Kind.CONFLICT, "this tenant already has an override for this item with this effective date; prices are insert-only: use a later effectiveFrom");
+            var c = PlatformApprovalService.propose(cp, PlatformApprovalService.OVERRIDE, PlatformApprovalService.subjectOf(p), PlatformApprovalService.payloadOf(p));
+            audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Proposed platform price override " + describe(p) + " (draft, needs a second platform admin)");
+            return changeView(c);
         });
     }
 
@@ -266,7 +269,7 @@ public class PlatformPricingService {
     }
 
     /**
-     * Dry run (counts and per-row reasons, nothing written, no audit) or apply. Apply is ALL OR NOTHING: if any row is rejected nothing is written and {@code applied} is false.
+     * Dry run (counts and per-row reasons, nothing written, no audit) or apply. Apply is ALL OR NOTHING: if any row is rejected nothing is written and {@code applied} is false. Applying PROPOSES every new row as a draft (D1100); a different platform_admin approves each.
      * Idempotent: a row identical to a stored version counts as unchanged; a row that names an existing item and effective date with a DIFFERENT value is rejected (prices are
      * insert-only, use a later effectiveFrom). Role is checked before the CSV is read.
      */
@@ -282,6 +285,7 @@ public class PlatformPricingService {
             repo.catalogue().forEach(r -> known.put(key(r.price()), r.price()));
             repo.overrides(null).forEach(r -> known.put(key(r.price()), r.price()));
             Set<String> tenants = null;
+            List<ControlPlaneRepository.ChangeRow> waiting = cp.changes(null, "draft", 200, false).stream().filter(c -> c.kind().equals(PlatformApprovalService.CATALOGUE) || c.kind().equals(PlatformApprovalService.OVERRIDE)).toList();
             List<Reject> rejects = new ArrayList<>();
             int rejected = 0, unchanged = 0;
             List<Price> create = new ArrayList<>();
@@ -299,8 +303,14 @@ public class PlatformPricingService {
                     if (!tenants.contains(p.tenantId())) why = "unknown tenant '" + p.tenantId() + "'";
                 }
                 if (why == null) {
+                    final Price p2 = p;
                     Price existing = known.get(key(p));
-                    if (existing == null) { known.put(key(p), p); create.add(p); }
+                    if (existing == null) {
+                        var same = waiting.stream().filter(c -> c.subjectKey().equals(PlatformApprovalService.subjectOf(p2))).findFirst();
+                        if (same.isPresent() && same.get().payload().equals(normalisedPayload(p2))) unchanged++;   // an identical proposal already waits
+                        else if (same.isPresent()) why = "a different proposal for this item and effective date is already waiting for approval";
+                        else { known.put(key(p), p); create.add(p); }
+                    }
                     else if (existing.sameValueAs(p)) unchanged++;
                     else why = "this item already has a different price for effective date " + p.effectiveFrom() + "; prices are insert-only, use a later effectiveFrom";
                 }
@@ -309,14 +319,19 @@ public class PlatformPricingService {
             boolean truncated = rejected > rejects.size();
             if (dryRun || rejected > 0) return new ImportResult(dryRun, false, create.size(), unchanged, rejected, rejects, truncated);
             for (Price p : create) {
-                try {
-                    if (p.tenantId() == null) repo.addCatalogue(p); else repo.addOverride(p);
-                } catch (DuplicateException | UnknownReferenceException e) { throw new ControlPlaneException(Kind.CONFLICT, "the price list changed while it was being imported; nothing was written: " + e.getMessage()); }
-                audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Platform price " + describe(p) + " (CSV import)");
+                PlatformApprovalService.propose(cp, p.tenantId() == null ? PlatformApprovalService.CATALOGUE : PlatformApprovalService.OVERRIDE, PlatformApprovalService.subjectOf(p), PlatformApprovalService.payloadOf(p));
+                audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Proposed platform price " + describe(p) + " (CSV import, draft, needs a second platform admin)");
             }
-            if (!create.isEmpty()) audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Platform price list imported: " + create.size() + " created, " + unchanged + " unchanged");
+            if (!create.isEmpty()) audit.recordPlatform(auditContext(ctx), "CONFIG_UPDATED", null, null, "Platform price list imported as proposals: " + create.size() + " proposed, " + unchanged + " unchanged");
             return new ImportResult(false, true, create.size(), unchanged, 0, List.of(), false);
         });
+    }
+
+    /** The payload as the database returns it (small numbers as Integer). */
+    private static Map<String, Object> normalisedPayload(Price p) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        PlatformApprovalService.payloadOf(p).forEach((k, v) -> out.put(k, v instanceof Long l && l <= Integer.MAX_VALUE ? (Object) l.intValue() : v));
+        return out;
     }
 
     private static String key(Price p) { return (p.tenantId() == null ? "" : p.tenantId()) + "|" + p.kind() + "|" + p.code() + "|" + p.effectiveFrom(); }

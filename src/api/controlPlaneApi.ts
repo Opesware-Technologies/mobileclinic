@@ -14,6 +14,7 @@ export type CpTenantPage = S['CpTenantPage'];
 export type CpProvisionRequest = S['CpProvisionRequest'];
 export type CpSubscriptionRequest = S['CpSubscriptionRequest'];
 export type CpPlan = S['CpPlan'];
+export type CpChange = S['CpChange'];
 export type CpPlanPriceRequest = S['CpPlanPriceRequest'];
 export type CpMetrics = S['CpMetrics'];
 export type CpImpersonationRequest = S['CpImpersonationRequest'];
@@ -36,7 +37,7 @@ export function createControlPlaneApi(client: Client) {
     getTenant: (id: string) => m.get<CpTenant>(`/tenants/${enc(id)}`),
     changeSubscription: (id: string, input: CpSubscriptionRequest) => m.put<CpTenant>(`/tenants/${enc(id)}/subscription`, input),
     listPlans: () => m.get<CpPlan[]>('/plans'),
-    setPlanPrice: (id: string, input: CpPlanPriceRequest) => m.put<CpPlan>(`/plans/${enc(id)}/price`, input),
+    setPlanPrice: (id: string, input: CpPlanPriceRequest) => m.put<CpChange>(`/plans/${enc(id)}/price`, input),
     getMetrics: () => m.get<CpMetrics>('/metrics'),
     startImpersonation: (tenantId: string, input: CpImpersonationRequest) => m.post<CpImpersonationGrant>(`/tenants/${enc(tenantId)}/impersonations`, input),
     endImpersonation: (sessionId: string) => m.post<unknown>(`/impersonations/${enc(sessionId)}/end`),

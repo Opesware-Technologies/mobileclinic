@@ -69,7 +69,8 @@ public class PayConfigService {
         return tx.execute(ctx, () -> repo.scales(ctx.tenantId(), asOf == null ? today() : asOf, history));
     }
 
-    public Upserted<Scale> upsertScale(TenantContext ctx, String gradeCode, ScaleInput in) {
+    /** Proposes a new scale version (maker-checker, D1090): nothing is paid from it until a DIFFERENT person approves it. Returns created=false (and no change) when it equals the approved scale already in force for that date. */
+    public Upserted<PayChange> upsertScale(TenantContext ctx, String gradeCode, ScaleInput in) {
         requireWrite(ctx);
         String grade = valid(() -> grade(gradeCode));
         if (grade == null) throw new WorkforceException(Kind.INVALID, "gradeCode is required");
@@ -80,13 +81,17 @@ public class PayConfigService {
             Optional<Scale> latest = repo.latestScale(ctx.tenantId(), grade);
             long currentNo = latest.map(Scale::versionNo).orElse(0);
             if (in.expectedVersion() != null && in.expectedVersion() != currentNo) throw new WorkforceException(Kind.VERSION_CONFLICT, "grade " + grade + " changed concurrently (current version " + currentNo + ")");
-            Scale s = valid(() -> new Scale(UUID.randomUUID().toString(), grade, label, in.effectiveFrom(), in.baseSalaryXaf(), (int) currentNo + 1, now(), ctx.actorId()));
-            Optional<Scale> same = repo.scales(ctx.tenantId(), null, true).stream().filter(x -> x.gradeCode().equals(grade) && x.effectiveFrom().equals(in.effectiveFrom())).findFirst();
-            if (same.isPresent() && same.get().baseSalaryXaf() == s.baseSalaryXaf() && Objects.equals(same.get().label(), label)) return new Upserted<>(same.get(), false);
-            insertUnique(() -> repo.insertScale(ctx.tenantId(), s), "grade " + grade);
-            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", "pay-scale:" + grade, "Pay scale " + grade + " version " + s.versionNo() + " effective " + s.effectiveFrom());
-            return new Upserted<>(s, true);
+            valid(() -> new Scale("proposed", grade, label, in.effectiveFrom(), in.baseSalaryXaf(), 1, now(), ctx.actorId()));
+            if (sameScale(ctx, grade, in.effectiveFrom(), in.baseSalaryXaf(), label)) return new Upserted<>(null, false);
+            Map<String, Object> p = new java.util.LinkedHashMap<>();
+            p.put("gradeCode", grade); p.put("label", label); p.put("effectiveFrom", in.effectiveFrom().toString()); p.put("baseSalaryXaf", in.baseSalaryXaf());
+            return propose(ctx, new PayChange(UUID.randomUUID().toString(), "scale", grade, p, STATUS_DRAFT, ctx.actorId(), now(), null, null, null, null), "Pay scale " + grade + " effective " + in.effectiveFrom());
         });
+    }
+
+    private boolean sameScale(TenantContext ctx, String grade, LocalDate from, long base, String label) {
+        return repo.scales(ctx.tenantId(), null, true).stream().anyMatch(x -> x.gradeCode().equals(grade) && x.effectiveFrom().equals(from) && x.baseSalaryXaf() == base && Objects.equals(x.label(), label)
+                && repo.scaleInForce(ctx.tenantId(), grade, from).map(y -> y.id().equals(x.id())).orElse(false));
     }
 
     // ---- employee pay configuration ---------------------------------------------------------------------------------------------------
@@ -117,32 +122,119 @@ public class PayConfigService {
         return tx.execute(ctx, () -> repo.rows(ctx.tenantId(), asOf == null ? today() : asOf).stream().filter(r -> ctx.canAccessFacility(r.facilityId())).toList());
     }
 
-    public Upserted<Config> upsert(TenantContext ctx, String employeeId, ConfigInput in) {
+    /** Proposes a new pay configuration version (maker-checker, D1090). Nothing reaches a payslip until a DIFFERENT person approves it. created=false (no change) when it equals the approved version in force for that date. */
+    public Upserted<PayChange> upsert(TenantContext ctx, String employeeId, ConfigInput in) {
         requireWrite(ctx);
         return tx.execute(ctx, () -> {
             EmployeeRef e = employee(ctx, employeeId);
             if (in == null || in.effectiveFrom() == null || in.components() == null) throw new WorkforceException(Kind.INVALID, "effectiveFrom and the pay components are required");
-            return write(ctx, e, in.effectiveFrom(), in.components(), blank(in.note()), in.expectedVersion());
+            return proposeConfig(ctx, e, in.effectiveFrom(), in.components(), blank(in.note()), in.expectedVersion());
         });
     }
 
-    private Upserted<Config> write(TenantContext ctx, EmployeeRef e, LocalDate from, Components c, String note, Long expectedVersion) {
+    /** The checks shared by a proposal and an approval. A proposal may rely on a grade whose scale is itself waiting for approval ({@code lenient}); an approval may not. */
+    private void checkConfig(TenantContext ctx, EmployeeRef e, LocalDate from, Components c, String note, boolean lenient) {
         if (e.offboarded()) throw new WorkforceException(Kind.INVALID, "an offboarded employee has no pay configuration");
         if (note != null && note.length() > 500) throw new WorkforceException(Kind.INVALID, "note is at most 500 characters");
         if (c.gradeCode() != null) {
-            if (c.baseSalaryXaf() == null && repo.scaleInForce(ctx.tenantId(), c.gradeCode(), from).isEmpty())
-                throw new WorkforceException(Kind.INVALID, "grade " + c.gradeCode() + " has no scale amount in force on " + from + ": define the grade first or give a base salary");
-            if (c.baseSalaryXaf() != null && !repo.gradeExists(ctx.tenantId(), c.gradeCode())) throw new WorkforceException(Kind.INVALID, "grade " + c.gradeCode() + " is not defined: add it to the pay scales first");
+            boolean pending = lenient && repo.gradePending(ctx.tenantId(), c.gradeCode());
+            if (c.baseSalaryXaf() == null && repo.scaleInForce(ctx.tenantId(), c.gradeCode(), from).isEmpty() && !pending)
+                throw new WorkforceException(Kind.INVALID, "grade " + c.gradeCode() + " has no approved scale amount in force on " + from + ": define and approve the grade first or give a base salary");
+            if (c.baseSalaryXaf() != null && !repo.gradeExists(ctx.tenantId(), c.gradeCode()) && !pending) throw new WorkforceException(Kind.INVALID, "grade " + c.gradeCode() + " is not defined: add it to the pay scales first");
         }
+    }
+
+    private Upserted<PayChange> proposeConfig(TenantContext ctx, EmployeeRef e, LocalDate from, Components c, String note, Long expectedVersion) {
+        checkConfig(ctx, e, from, c, note, true);
         long currentNo = repo.latestVersion(ctx.tenantId(), e.id()).map(Config::versionNo).orElse(0);
         if (expectedVersion != null && expectedVersion != currentNo) throw new WorkforceException(Kind.VERSION_CONFLICT, "pay configuration changed concurrently (current version " + currentNo + ")");
         Optional<Config> same = repo.latestAtDate(ctx.tenantId(), e.id(), from);
-        if (same.isPresent() && same.get().c().equals(c)) return new Upserted<>(same.get(), false);   // idempotent replay
-        Config cfg = new Config(UUID.randomUUID().toString(), e.id(), (int) currentNo + 1, from, c, note, now(), ctx.actorId());
-        insertUnique(() -> repo.insertConfig(ctx.tenantId(), cfg), "pay configuration of " + e.employeeNumber());
-        audit.record(ctx, e.facilityId(), "UPDATE_STAFF", e.id(), "Pay configuration version " + cfg.versionNo() + " effective " + from + " for " + e.id());
-        return new Upserted<>(cfg, true);
+        if (same.isPresent() && same.get().c().equals(c)) return new Upserted<>(null, false);   // equals the approved version already in force: nothing to approve
+        Map<String, Object> p = new java.util.LinkedHashMap<>();
+        p.put("employeeId", e.id()); p.put("effectiveFrom", from.toString()); p.put("gradeCode", c.gradeCode()); p.put("baseSalaryXaf", c.baseSalaryXaf()); p.put("onCallAllowanceXaf", c.onCallAllowanceXaf());
+        p.put("clinicalRiskAllowanceXaf", c.clinicalRiskAllowanceXaf()); p.put("transportHousingAllowanceXaf", c.transportHousingAllowanceXaf()); p.put("otherAllowancesXaf", c.otherAllowancesXaf());
+        p.put("bonusXaf", c.bonusXaf()); p.put("fixedDeductionsXaf", c.fixedDeductionsXaf()); p.put("overtimeRatePerHourXaf", c.overtimeRatePerHourXaf()); p.put("note", note);
+        return propose(ctx, new PayChange(UUID.randomUUID().toString(), "config", e.id(), p, STATUS_DRAFT, ctx.actorId(), now(), null, null, null, null), "Pay configuration of " + e.id() + " effective " + from);
     }
+
+    private Upserted<PayChange> propose(TenantContext ctx, PayChange c, String what) {
+        var existing = repo.draftExists(ctx.tenantId(), c);
+        if (existing) return new Upserted<>(null, false);   // an identical proposal already waits for approval
+        repo.insertChange(ctx.tenantId(), c);
+        audit.record(ctx, null, "UPDATE_STAFF", c.id(), "Proposed " + what + " (draft, needs a second person; amounts are not logged)");
+        return new Upserted<>(c, true);
+    }
+
+    // ---- maker-checker decisions (D1090-D1092) ---------------------------------------------------------------------------------------
+    public static final String STATUS_DRAFT = "draft", STATUS_APPROVED = "approved", STATUS_REJECTED = "rejected";
+
+    public PayChange approve(TenantContext ctx, String changeId, String note) {
+        requireWrite(ctx);
+        return tx.execute(ctx, () -> {
+            PayChange c = repo.findChange(ctx.tenantId(), changeId, true).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "change not found"));
+            if (!STATUS_DRAFT.equals(c.status())) throw new WorkforceException(Kind.VERSION_CONFLICT, "the change was already decided");
+            if (c.maker().equals(ctx.actorId())) throw new WorkforceException(Kind.SEPARATION_OF_DUTIES, "the person who proposed a pay change cannot approve it");
+            var p = c.payload();
+            String applied;
+            if ("scale".equals(c.kind())) {
+                String grade = (String) p.get("gradeCode");
+                LocalDate from = LocalDate.parse((String) p.get("effectiveFrom"));
+                long base = ((Number) p.get("baseSalaryXaf")).longValue();
+                String label = (String) p.get("label");
+                if (sameScale(ctx, grade, from, base, label)) { applied = repo.scaleInForce(ctx.tenantId(), grade, from).orElseThrow().id(); }
+                else {
+                    long no = repo.latestScale(ctx.tenantId(), grade).map(Scale::versionNo).orElse(0);
+                    Scale sc = valid(() -> new Scale(UUID.randomUUID().toString(), grade, label, from, base, (int) no + 1, now(), c.maker()));
+                    insertUnique(() -> repo.insertScale(ctx.tenantId(), sc, c.id()), "grade " + grade);
+                    applied = sc.id();
+                    audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", "pay-scale:" + grade, "Approved pay scale " + grade + " version " + sc.versionNo() + " effective " + from);
+                }
+            } else {
+                EmployeeRef e = employee(ctx, c.subjectKey());
+                LocalDate from = LocalDate.parse((String) p.get("effectiveFrom"));
+                Components comps = valid(() -> new Components((String) p.get("gradeCode"), p.get("baseSalaryXaf") == null ? null : ((Number) p.get("baseSalaryXaf")).longValue(), num(p, "onCallAllowanceXaf"), num(p, "clinicalRiskAllowanceXaf"),
+                        num(p, "transportHousingAllowanceXaf"), num(p, "otherAllowancesXaf"), num(p, "bonusXaf"), num(p, "fixedDeductionsXaf"), num(p, "overtimeRatePerHourXaf")));
+                String cfgNote = (String) p.get("note");
+                checkConfig(ctx, e, from, comps, cfgNote, false);
+                Optional<Config> same = repo.latestAtDate(ctx.tenantId(), e.id(), from);
+                if (same.isPresent() && same.get().c().equals(comps)) applied = same.get().id();
+                else {
+                    long no = repo.latestVersion(ctx.tenantId(), e.id()).map(Config::versionNo).orElse(0);
+                    Config cfg = new Config(UUID.randomUUID().toString(), e.id(), (int) no + 1, from, comps, cfgNote, now(), c.maker());
+                    insertUnique(() -> repo.insertConfig(ctx.tenantId(), cfg, c.id()), "pay configuration of " + e.employeeNumber());
+                    applied = cfg.id();
+                    audit.record(ctx, e.facilityId(), "UPDATE_STAFF", e.id(), "Approved pay configuration version " + cfg.versionNo() + " effective " + from + " for " + e.id());
+                }
+            }
+            if (!repo.decideChange(ctx.tenantId(), c.id(), STATUS_APPROVED, ctx.actorId(), now(), blank(note), applied)) throw new WorkforceException(Kind.VERSION_CONFLICT, "the change was already decided");
+            return repo.findChange(ctx.tenantId(), c.id(), false).orElseThrow();
+        });
+    }
+
+    public PayChange reject(TenantContext ctx, String changeId, String reason) {
+        requireWrite(ctx);
+        if (reason == null || reason.isBlank()) throw new WorkforceException(Kind.INVALID, "a reason is required to reject a change");
+        return tx.execute(ctx, () -> {
+            PayChange c = repo.findChange(ctx.tenantId(), changeId, true).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "change not found"));
+            if (!STATUS_DRAFT.equals(c.status())) throw new WorkforceException(Kind.VERSION_CONFLICT, "the change was already decided");
+            if (c.maker().equals(ctx.actorId())) throw new WorkforceException(Kind.SEPARATION_OF_DUTIES, "the person who proposed a pay change cannot reject it; ask another approver");
+            if (!repo.decideChange(ctx.tenantId(), c.id(), STATUS_REJECTED, ctx.actorId(), now(), reason.trim(), null)) throw new WorkforceException(Kind.VERSION_CONFLICT, "the change was already decided");
+            audit.record(ctx, null, "UPDATE_STAFF", c.id(), "Rejected a pay change (" + c.kind() + ")");
+            return repo.findChange(ctx.tenantId(), c.id(), false).orElseThrow();
+        });
+    }
+
+    public PayChange getChange(TenantContext ctx, String id) {
+        requireRead(ctx);
+        return tx.execute(ctx, () -> repo.findChange(ctx.tenantId(), id, false).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "change not found")));
+    }
+
+    public List<PayChange> changes(TenantContext ctx, String status, int limit) {
+        requireRead(ctx);
+        return tx.execute(ctx, () -> repo.changes(ctx.tenantId(), status, Math.max(1, Math.min(limit, 200))));
+    }
+
+    private static long num(Map<String, Object> p, String k) { Object v = p.get(k); return v == null ? 0 : ((Number) v).longValue(); }
 
     /** Declares which login subject is this employee (so the employee can read their own pay record). */
     public void link(TenantContext ctx, String employeeId, String subjectId) {
@@ -230,8 +322,8 @@ public class PayConfigService {
      * Imports pay configurations from CSV. Header (any order, case-insensitive): {@code employeeNumber} and {@code effectiveFrom} (yyyy-MM-dd) are required; {@code gradeCode}, {@code baseSalaryXaf} (one of the two
      * is required), {@code onCallAllowanceXaf}, {@code clinicalRiskAllowanceXaf}, {@code transportHousingAllowanceXaf}, {@code otherAllowancesXaf}, {@code bonusXaf}, {@code fixedDeductionsXaf},
      * {@code overtimeRatePerHourXaf}, {@code note} are optional (blank amount = 0); {@code fullName} is ignored. A row with no effective date and no amounts is "not filled yet" and skipped. Whole XAF only.
-     * Dry run lists every rejected row with its reason and writes nothing. Apply is all or nothing (any rejected row aborts it) and idempotent (a row equal to the newest version for its date is unchanged);
-     * every created version is audited.
+     * Dry run lists every rejected row with its reason and writes nothing. Apply is all or nothing (any rejected row aborts it) and idempotent (a row equal to the approved version for its date, or to a waiting proposal, is unchanged);
+     * every row becomes a DRAFT proposal that a different person approves (D1090); nothing is applied by the import.
      */
     public ImportResult importCsv(TenantContext ctx, String csv, boolean dryRun) {
         requireWrite(ctx);
@@ -272,10 +364,10 @@ public class PayConfigService {
                                 whole0(cell(f, cOt), "overtimeRatePerHourXaf"));
                     } catch (PayValidationException ex) { throw new RowReject(ex.getMessage()); }
                     String note = blank(cell(f, cNote));
-                    Upserted<Config> u;
+                    Upserted<?> u;
                     try {
                         if (dryRun) u = dryRow(ctx, e, date, comps);
-                        else u = write(ctx, e, date, comps, note, null);
+                        else u = proposeConfig(ctx, e, date, comps, note, null);
                     } catch (WorkforceException ex) {
                         if (ex.kind() == Kind.INVALID) throw new RowReject(ex.getMessage());
                         throw ex;
@@ -297,14 +389,9 @@ public class PayConfigService {
         });
     }
 
-    /** The same checks as {@link #write} without inserting: reports whether the row would create a version. */
+    /** The same checks as a proposal without inserting: reports whether the row would create a proposal. */
     private Upserted<Config> dryRow(TenantContext ctx, EmployeeRef e, LocalDate from, Components c) {
-        if (e.offboarded()) throw new WorkforceException(Kind.INVALID, "an offboarded employee has no pay configuration");
-        if (c.gradeCode() != null) {
-            if (c.baseSalaryXaf() == null && repo.scaleInForce(ctx.tenantId(), c.gradeCode(), from).isEmpty())
-                throw new WorkforceException(Kind.INVALID, "grade " + c.gradeCode() + " has no scale amount in force on " + from + ": define the grade first or give a base salary");
-            if (c.baseSalaryXaf() != null && !repo.gradeExists(ctx.tenantId(), c.gradeCode())) throw new WorkforceException(Kind.INVALID, "grade " + c.gradeCode() + " is not defined: add it to the pay scales first");
-        }
+        checkConfig(ctx, e, from, c, null, true);
         Optional<Config> same = repo.latestAtDate(ctx.tenantId(), e.id(), from);
         if (same.isPresent() && same.get().c().equals(c)) return new Upserted<>(same.get(), false);
         return new Upserted<>(null, true);

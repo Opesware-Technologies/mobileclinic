@@ -8,7 +8,7 @@ import java.util.List;
  * A stock lot = one medication batch at a pharmacy (TypeScript {@code InventoryItem}: name + batch, with its own quantity and expiry).
  * {@code onHand} is the projection of the movement ledger and can never be negative.
  */
-public record StockLot(String id, String facilityId, String name, String genericName, Category category, Form form, String unit, int minThreshold, String batchNumber,
+public record StockLot(String id, String facilityId, String name, String genericName, Category category, Form form, String unit, Integer minThreshold, String batchNumber,
                        LocalDate expiryDate, int onHand, long version, Status status) {
 
     /** Typed lot status (owner answers Q-C8): only AVAILABLE lots are ever dispensed; every other status is a hard block with no override. */
@@ -42,13 +42,13 @@ public record StockLot(String id, String facilityId, String name, String generic
         if (status == null) status = Status.AVAILABLE;
         if (expiryDate == null && status == Status.AVAILABLE) throw new StockValidationException("a lot with no expiry date cannot be available; it is quarantined for review");
         if (category == null || form == null) throw new StockValidationException("category and form are required");
-        if (minThreshold < 0 || onHand < 0) throw new StockValidationException("quantities must be >= 0");
+        if ((minThreshold != null && minThreshold < 0) || onHand < 0) throw new StockValidationException("quantities must be >= 0");
         if (genericName == null) genericName = "";
         if (unit == null) unit = "";
     }
 
     /** Lot as it was before the typed status existed: AVAILABLE. */
-    public StockLot(String id, String facilityId, String name, String genericName, Category category, Form form, String unit, int minThreshold, String batchNumber,
+    public StockLot(String id, String facilityId, String name, String genericName, Category category, Form form, String unit, Integer minThreshold, String batchNumber,
                     LocalDate expiryDate, int onHand, long version) {
         this(id, facilityId, name, genericName, category, form, unit, minThreshold, batchNumber, expiryDate, onHand, version, Status.AVAILABLE);
     }
@@ -68,7 +68,10 @@ public record StockLot(String id, String facilityId, String name, String generic
     }
 
     /** Low stock = at or below the reorder threshold (PharmacyInventory.tsx:78, {@code stockQuantity <= minThreshold}). */
-    public boolean isLow() { return onHand <= minThreshold; }
+    public boolean isLow() { return minThreshold != null && onHand <= minThreshold; }
+
+    /** False = the threshold is UNSET for this item and site (never defaulted); such a lot is never reported low. */
+    public boolean thresholdSet() { return minThreshold != null; }
 
     public boolean isExpiredOn(LocalDate day) { return expiryDate != null && expiryDate.isBefore(day); }
 

@@ -36,9 +36,9 @@ public class JdbcPlatformPricingRepository implements PlatformPricingRepository 
     }
 
     @Override
-    public long addCatalogue(Price p) {
+    public long addCatalogue(Price p, long approvalId) {
         try {
-            Long id = jdbc.queryForObject("select platform.cp_add_price_item(?, ?, ?, ?, ?, ?, ?, ?)", Long.class, p.kind(), p.code(), p.unit(), p.amount(), p.currency(), Date.valueOf(p.effectiveFrom()), p.active(), p.note());
+            Long id = jdbc.queryForObject("select platform.cp_apply_price_item(?, ?, ?, ?, ?, ?, ?, ?, ?)", Long.class, approvalId, p.kind(), p.code(), p.unit(), p.amount(), p.currency(), Date.valueOf(p.effectiveFrom()), p.active(), p.note());
             return id == null ? 0 : id;
         } catch (DuplicateKeyException e) {
             throw new DuplicateException("this item already has a price version with this effective date");
@@ -46,9 +46,9 @@ public class JdbcPlatformPricingRepository implements PlatformPricingRepository 
     }
 
     @Override
-    public long addOverride(Price p) {
+    public long addOverride(Price p, long approvalId) {
         try {
-            Long id = jdbc.queryForObject("select platform.cp_add_tenant_price_override(?, ?, ?, ?, ?, ?, ?, ?, ?)", Long.class, p.tenantId(), p.kind(), p.code(), p.unit(), p.amount(), p.currency(),
+            Long id = jdbc.queryForObject("select platform.cp_apply_tenant_price_override(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", Long.class, approvalId, p.tenantId(), p.kind(), p.code(), p.unit(), p.amount(), p.currency(),
                     Date.valueOf(p.effectiveFrom()), p.active(), p.note());
             return id == null ? 0 : id;
         } catch (DuplicateKeyException e) {

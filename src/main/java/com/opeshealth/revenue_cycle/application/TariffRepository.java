@@ -26,6 +26,22 @@ public interface TariffRepository {
     boolean saveTariff(String tenantId, TariffPrice before, TariffPrice after);
     Page<TariffPrice> tariffs(String tenantId, Category category, String cursor, int limit);
 
+    // ---- maker-checker (D1080)
+    void insertChange(String tenantId, TariffChange c);
+    Optional<TariffChange> findChange(String tenantId, String id, boolean forUpdate);
+    Page<TariffChange> changes(String tenantId, String status, String cursor, int limit);
+    /** Records the decision on a draft; false when it is no longer a draft. */
+    /** True when a draft with exactly this content is already waiting (an identical re-import proposes nothing new). */
+    boolean draftExists(String tenantId, TariffChange c);
+    boolean decideChange(String tenantId, String id, String status, String checker, java.time.Instant at, String note, String appliedRef);
+    /** Creates a tariff from an approved change (approval id = the change id). */
+    void insertApprovedTariff(String tenantId, TariffPrice t, String approvalId);
+    /** Optimistic save from an approved change; stamps the approval id. */
+    boolean saveApprovedTariff(String tenantId, TariffPrice before, TariffPrice after, String approvalId);
+    boolean retireTariff(String tenantId, String id, java.time.Instant at, String approvalId);
+    /** The approval that produced the tariff as it is now (null = entered before approval existed) and whether it is retired. */
+    String approvalOf(String tenantId, String tariffId);
+
     void insertEntry(String tenantId, JournalEntry e);
     Optional<JournalEntry> findEntry(String tenantId, String id);
     Page<JournalEntry> entries(String tenantId, TransactionType type, String cursor, int limit);

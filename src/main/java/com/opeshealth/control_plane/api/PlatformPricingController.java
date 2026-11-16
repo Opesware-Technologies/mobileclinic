@@ -46,9 +46,10 @@ public class PlatformPricingController {
     @GetMapping("/price-catalogue/history")
     public List<PriceVersion> history(@RequestParam(required = false) String kind, @RequestParam(required = false) String code) { return service.history(gate(), kind, code); }
 
+    /** Proposes a price (maker-checker, D1100): nothing is priced from it until a DIFFERENT platform_admin approves it at /changes/{id}/approve. */
     @PostMapping("/price-catalogue/items")
-    @ResponseStatus(HttpStatus.CREATED)
-    public PriceVersion addPrice(@RequestBody(required = false) PriceRequest r) {
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public com.opeshealth.control_plane.application.PlatformApprovalService.ChangeView addPrice(@RequestBody(required = false) PriceRequest r) {
         var ctx = gate();
         return service.addPrice(ctx, r == null ? null : new PriceInput(null, r.kind(), r.code(), r.unit(), r.amount(), r.currency(), r.effectiveFrom(), r.active(), r.note()));
     }
@@ -71,8 +72,8 @@ public class PlatformPricingController {
     public List<PriceVersion> overrides(@PathVariable String id) { return service.overrides(gate(), id); }
 
     @PostMapping("/tenants/{id}/price-overrides")
-    @ResponseStatus(HttpStatus.CREATED)
-    public PriceVersion addOverride(@PathVariable String id, @RequestBody(required = false) PriceRequest r) {
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public com.opeshealth.control_plane.application.PlatformApprovalService.ChangeView addOverride(@PathVariable String id, @RequestBody(required = false) PriceRequest r) {
         var ctx = gate();
         return service.addOverride(ctx, id, r == null ? null : new PriceInput(id, r.kind(), r.code(), r.unit(), r.amount(), r.currency(), r.effectiveFrom(), r.active(), r.note()));
     }

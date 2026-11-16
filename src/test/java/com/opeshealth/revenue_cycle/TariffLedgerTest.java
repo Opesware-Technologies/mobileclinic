@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.opeshealth.platform.application.TenantContextHolder;
@@ -76,7 +77,7 @@ class TariffLedgerTest {
         tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
         svc = new TariffLedgerService(tx, new JdbcTariffRepository(app), new OutboxRevenueEvents(app), new JdbcIdempotencyKeys(app), Clock.systemUTC());
         var flags = new JdbcTenantFeatureFlags(tx, app);
-        mvc = MockMvcBuilders.standaloneSetup(new TariffPricesController(svc, flags), new JournalEntriesController(svc, flags)).setControllerAdvice(new RevenueProblemAdvice()).build();
+        mvc = MockMvcBuilders.standaloneSetup(new TariffPricesController(svc, flags), new com.opeshealth.revenue_cycle.api.TariffChangesController(svc, flags), new JournalEntriesController(svc, flags)).setControllerAdvice(new RevenueProblemAdvice()).build();
     }
 
     @AfterAll
@@ -224,6 +225,7 @@ class TariffLedgerTest {
 
     // ---- HTTP ------------------------------------------------------------------------------------------------------------
     private static void as(String tenant, String role) { TenantContextHolder.set(ctx(tenant, role, "u-" + role)); }
+    private static void as(String tenant, String role, String actor) { TenantContextHolder.set(ctx(tenant, role, actor)); }
 
     private static ResultActions send(String url, String body, String key) throws Exception {
         var r = post(url).contentType(MediaType.APPLICATION_JSON).content(body);
@@ -242,12 +244,24 @@ class TariffLedgerTest {
         as("ten_thttp", "admin");
         send(B + "/tariff-prices", json, null).andExpect(status().isBadRequest());                          // Idempotency-Key required
         send(B + "/tariff-prices", json.replace("laboratory", "magic"), "h0").andExpect(status().isBadRequest());
-        JsonNode t = body(send(B + "/tariff-prices", json, "h1").andExpect(status().isCreated()));
+        JsonNode ch = body(send(B + "/tariff-prices", json, "h1").andExpect(status().isAccepted()));                  // D1080: a proposal, not a price
+        assertThat(ch.get("status").asString()).isEqualTo("draft");
+        mvc.perform(get(B + "/tariff-prices").param("category", "laboratory")).andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+        as("ten_thttp", "admin", "u-checker");
+        JsonNode t0 = body(mvc.perform(post(B + "/tariff-changes/" + ch.get("id").asString() + "/approve").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk()));
+        assertThat(t0.get("status").asString()).isEqualTo("approved");
+        String id = t0.get("appliedTariffId").asString();
+        JsonNode t = body(mvc.perform(get(B + "/tariff-prices/" + id)).andExpect(status().isOk()));
         assertThat(t.get("standardPriceXaf").asLong()).isEqualTo(1500);
-        String id = t.get("id").asString();
-        JsonNode up = body(mvc.perform(put(B + "/tariff-prices/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"version\":1,\"standardPriceXaf\":1800}")).andExpect(status().isOk()));
+        assertThat(t.get("approvalId").asString()).isEqualTo(ch.get("id").asString());
+        as("ten_thttp", "admin");
+        JsonNode upCh = body(mvc.perform(put(B + "/tariff-prices/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"version\":1,\"standardPriceXaf\":1800}")).andExpect(status().isAccepted()));
+        as("ten_thttp", "admin", "u-checker");
+        mvc.perform(post(B + "/tariff-changes/" + upCh.get("id").asString() + "/approve").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
+        JsonNode up = body(mvc.perform(get(B + "/tariff-prices/" + id)).andExpect(status().isOk()));
         assertThat(up.get("standardPriceXaf").asLong()).isEqualTo(1800);
         assertThat(up.get("version").asLong()).isEqualTo(2);
+        as("ten_thttp", "admin");
         mvc.perform(put(B + "/tariff-prices/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"version\":1,\"standardPriceXaf\":1900}")).andExpect(status().isConflict());
         JsonNode list = body(mvc.perform(get(B + "/journal-entries").param("transactionType", "tariff_adjustment")).andExpect(status().isOk()));
         assertThat(list.get("items")).hasSize(1);

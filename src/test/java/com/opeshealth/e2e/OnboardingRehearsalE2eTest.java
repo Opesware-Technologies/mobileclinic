@@ -71,8 +71,10 @@ class OnboardingRehearsalE2eTest {
     static final String FAC_B = "fac_9e_b";
     static final String PLAN = "district-hospital-tier";
     static final String OPERATOR = "uid-9e-operator";
+    static final String OPERATOR2 = "uid-9e-operator-2";   // the second platform admin who approves commercial changes (maker-checker, D1100)
     static final String OPS_ADMIN = "uid-9e-ops-admin";
     static final String ADMIN_A = "uid-9e-admin-a";
+    static final String ADMIN_A2 = "uid-9e-admin-a2";   // the second admin who approves tariff proposals (maker-checker, D1080)
     static final String ADMIN_B = "uid-9e-admin-b";
     static final String DOCTOR = "uid-9e-staff-senior_doctor";
 
@@ -86,7 +88,7 @@ class OnboardingRehearsalE2eTest {
         // The platform OPERATOR's own tenant and people are the one thing that cannot come from the control plane (it IS the control plane): owner setup, as in the runbook.
         OWNER.update("insert into platform.tenants (tenant_id, display_name) values (?, 'Rehearsal operator') on conflict do nothing", OPS);
         OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values (?, 'api.platform_admin', true) on conflict (tenant_id, flag) do update set enabled = true", OPS);
-        for (String[] m : new String[][] {{OPERATOR, "platform_admin"}, {OPS_ADMIN, "admin"}})
+        for (String[] m : new String[][] {{OPERATOR, "platform_admin"}, {OPERATOR2, "platform_admin"}, {OPS_ADMIN, "admin"}})
             OWNER.update("insert into platform.user_memberships (tenant_id, subject_id, status, facility_ids, login_roles, created_at, created_by, updated_at, updated_by) "
                     + "values (?, ?, 'active', '{*}', ?::text[], now(), 'owner-setup', now(), 'owner-setup') on conflict do nothing", OPS, m[0], "{" + m[1] + "}");
     }
@@ -189,7 +191,9 @@ class OnboardingRehearsalE2eTest {
         // E2e classes share one database and other classes (e.g. the authorization-matrix harvest) may have changed the pricing settings: reset them to the
         // shipped V1791 defaults first so this rehearsal does not depend on class order (D522)
         put(CP + "/pricing-settings", operator, "{\"minMonthlyFeeXaf\":5000,\"maxMonthlyFeeXaf\":55000,\"quarterlyDiscountPct\":0,\"annualDiscountPct\":0,\"trialMonths\":3}", null).andExpect(status().isOk());
-        put(CP + "/plans/" + PLAN + "/price", operator, "{\"monthlyFeeXaf\":10000}", null).andExpect(status().isOk());
+        JsonNode fee = json(put(CP + "/plans/" + PLAN + "/price", operator, "{\"monthlyFeeXaf\":10000}", null).andExpect(status().isAccepted()));   // D1100: a proposal
+        post(CP + "/changes/" + fee.get("id").asString() + "/approve", operator, "{}", null).andExpect(status().isConflict());                          // the proposer cannot approve it
+        post(CP + "/changes/" + fee.get("id").asString() + "/approve", as(OPERATOR2), "{}", null).andExpect(status().isOk());
         put(CP + "/plans/" + PLAN + "/entitlements", operator, "{\"maxBeds\":20,\"maxActiveStaffUsers\":25,\"maxFacilities\":1,\"apiModules\":[\"patient_access\"]}", null).andExpect(status().isOk());
 
         JsonNode a = json(post(CP + "/tenants", operator, provisionBody(CA, FAC_A, "MIN-9E-A"), null).andExpect(status().isCreated()));
@@ -222,6 +226,7 @@ class OnboardingRehearsalE2eTest {
         assertThat(json(put(CP + "/tenants/" + CA + "/api-flags/hospital_operations", operator, "{\"enabled\":true}", "9e-flag-hospital_operations").andExpect(status().isOk())).get("replayed").asBoolean()).isTrue();
         put(CP + "/tenants/" + CA + "/api-flags/not_a_module", operator, "{\"enabled\":true}", "9e-flag-bad").andExpect(status().isBadRequest());
         put(CP + "/tenants/" + CA + "/api-flags/governance", operator, "{\"enabled\":true}", null).andExpect(status().isBadRequest());
+        E2eBase.enableClinicalGates(CA);   // W1: the clinical logic gates are default OFF; this clinic's clinical lead has signed (synthetic reference), so triage scoring may run
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'CONFIG_UPDATED' and details like ?", OPS, "Tenant " + CA + " flag api.%")).isEqualTo(n - 1 + 1 /* patient_access: set explicitly after the plan */);
         // clinic B keeps only what its plan gave it
         for (JsonNode f : json(get(CP + "/tenants/" + CB + "/api-flags", operator).andExpect(status().isOk())).get("flags"))
@@ -279,7 +284,7 @@ class OnboardingRehearsalE2eTest {
         assertThat(granted).containsExactlyInAnyOrder("facility_director", "senior_doctor", "triage_nurse", "cashier");
         // login role of the doctor (the clinician login role is what the clinical modules check today)
         doctorVersion = json(get("/api/v1/platform/user-memberships/" + DOCTOR, adminA).andExpect(status().isOk())).get("version").asLong();
-        assertThat(json(put("/api/v1/platform/user-memberships/" + DOCTOR + "/login-roles", adminA, "{\"roles\":[\"clinician\"],\"version\":" + doctorVersion + ",\"reason\":\"doctor\"}", null).andExpect(status().isOk())).get("roles").get(0).asString()).isEqualTo("clinician");
+        assertThat(json(put("/api/v1/platform/user-memberships/" + DOCTOR + "/login-roles", adminA, "{\"roles\":[\"clinician\",\"pharmacist\"],\"version\":" + doctorVersion + ",\"reason\":\"doctor\"}", null).andExpect(status().isOk())).get("roles").get(0).asString()).isEqualTo("clinician");
         // a role-less staff member (triage nurse, pharmacist, cashier have NO login role yet: owner decision, docs/ROLE_MIGRATION_PLAN.md) authenticates but is denied by default
         RequestPostProcessor nurse = as("uid-9e-staff-triage_nurse");
         assertThat(json(get("/api/v1/platform/identity/me", nurse).andExpect(status().isOk())).get("roles")).isEmpty();
@@ -298,7 +303,8 @@ class OnboardingRehearsalE2eTest {
         assertThat(json(put("/api/v1/patient-access/numbering/default", adminA, "{\"prefix\":\"MC\",\"start\":1}", null).andExpect(status().isOk())).get("prefix").asString()).isEqualTo("MC");
         put("/api/v1/patient-access/numbering/default", adminA, "{\"prefix\":\"bad prefix\"}", null).andExpect(status().isBadRequest());
 
-        // the clinic configures its OWN tariffs (nothing is seeded) and stock
+        // the clinic configures its OWN tariffs (nothing is seeded) and stock; every price needs a SECOND admin to approve it (D1080)
+        OWNER.update("insert into platform.user_memberships (tenant_id, subject_id, status, facility_ids, login_roles, created_at, created_by, updated_at, updated_by) values (?, ?, 'active', '{*}', '{admin}'::text[], now(), 'owner-setup', now(), 'owner-setup') on conflict do nothing", CA, ADMIN_A2);
         tariff("RH-MED-ACT", "Antimalarial strip tariff", "pharmacy", 1200);
         tariff("RH-SVC-DRESS", "Wound dressing tariff", "procedure", 2000);
         catalogue("medication", "RH-ACT", "RH Synthetic ACT", "RH-MED-ACT");
@@ -323,6 +329,10 @@ class OnboardingRehearsalE2eTest {
                 + "\"chiefComplaint\":\"Fever\",\"examinationNotes\":\"ok\",\"primaryDiagnosis\":\"Malaria\",\"followUpRequired\":false,\"vitals\":{\"temperatureC\":38.2},\"labTests\":[],"
                 + "\"prescriptions\":[{\"medicationId\":\"" + lotId + "\",\"medicationName\":\"RH Synthetic ACT\",\"dosage\":\"4 tabs\",\"frequency\":\"BD\",\"durationDays\":3,\"quantityDispensed\":24,\"instructions\":\"with food\"}]}",
                 "9e-enc").andExpect(status().isCreated());
+        String rhEnc = OWNER.queryForObject("select id from outpatient_clinical.encounter where tenant_id = ? and patient_id = ?", String.class, CA, patientId);
+        String rhOrder = json(post("/api/v1/orders-medication/prescription-orders", doctor, "{\"encounterId\":\"" + rhEnc + "\",\"prescriberLicenceNumber\":\"LIC-RH\",\"signatureRef\":\"SIG-RH\",\"lines\":[{\"medicationId\":\"" + lotId
+                + "\",\"medicationName\":\"RH Synthetic ACT\",\"dosage\":\"4 tabs\",\"frequency\":\"BD\",\"durationDays\":3,\"quantity\":24,\"instructions\":\"\"}]}", "9e-rx").andExpect(status().isCreated())).get("id").asString();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/orders-medication/prescription-orders/" + rhOrder + "/verification").header("If-Match", 1).with(doctor)).andExpect(status().isOk());   // the pharmacist role of this rehearsal staff member verifies (W1, D1018)
         post("/api/v1/diagnostics/lab-orders", doctor, "{\"patientId\":\"" + patientId + "\",\"testCategory\":\"hematology\",\"testName\":\"FBC\",\"specimenType\":\"blood\",\"urgency\":\"urgent\"}", "9e-lab").andExpect(status().isCreated());
         post("/api/v1/diagnostics/radiology-studies", doctor, "{\"patientId\":\"" + patientId + "\",\"studyType\":\"ultrasound\",\"bodyPart\":\"abdomen\"}", "9e-rad").andExpect(status().isCreated());
         consumer.drain(system, 1000, true);
@@ -423,7 +433,10 @@ class OnboardingRehearsalE2eTest {
     // ---- fixtures ---------------------------------------------------------------------------------------------------------------------
     private void tariff(String code, String name, String category, long price) throws Exception {
         post("/api/v1/revenue-cycle/tariff-prices", adminA, "{\"category\":\"" + category + "\",\"minsanteTariffCode\":\"" + code + "\",\"name\":\"" + name + "\",\"standardPriceXaf\":" + price
-                + ",\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "9e-t-" + code).andExpect(status().isCreated());
+                + ",\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "9e-t-" + code).andExpect(status().isAccepted());
+        var checker = as(ADMIN_A2);   // D1080: a second admin approves the proposal
+        for (JsonNode d : json(get("/api/v1/revenue-cycle/tariff-changes?status=draft&limit=200", checker).andExpect(status().isOk())).get("items"))
+            post("/api/v1/revenue-cycle/tariff-changes/" + d.get("id").asString() + "/approve", checker, "{}", null).andExpect(status().isOk());
     }
 
     private void catalogue(String kind, String code, String name, String tariff) throws Exception {

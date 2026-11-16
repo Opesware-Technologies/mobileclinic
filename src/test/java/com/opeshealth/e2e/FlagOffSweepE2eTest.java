@@ -21,6 +21,10 @@ import tools.jackson.databind.JsonNode;
  * fails the build here. The flag-free platform surface (sync, roles, api-flags) is excluded by name and listed.
  */
 class FlagOffSweepE2eTest extends E2eBase {
+    // W1/W4: the trial gates are default OFF per tenant; this test exercises flag and importer behaviour, not the gates. Enabled for this class only and removed afterwards
+    // (the database is shared across test classes; ClinicalGatesE2eTest asserts tenant B has every gate OFF).
+    @org.junit.jupiter.api.BeforeAll static void gatesOnForB() { enableClinicalGates(B); }
+    @org.junit.jupiter.api.AfterAll static void gatesOffForB() { OWNER.update("delete from platform.clinical_gate where tenant_id = ?", B); }
     /** Platform operations that carry their own flag; everything else under /platform has none. */
     private static String flagOf(String path, JsonNode op) {
         String tag = op.get("tags").get(0).asString();

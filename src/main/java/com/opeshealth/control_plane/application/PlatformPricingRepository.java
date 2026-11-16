@@ -23,10 +23,10 @@ public interface PlatformPricingRepository {
     List<PriceRow> overrides(String tenantId);
 
     /** @throws ControlPlaneRepository.DuplicateException when the item already has a version with this effective date */
-    long addCatalogue(Price p);
+    long addCatalogue(Price p, long approvalId);
 
     /** @throws ControlPlaneRepository.DuplicateException same item, tenant and effective date; @throws ControlPlaneRepository.UnknownReferenceException unknown tenant */
-    long addOverride(Price p);
+    long addOverride(Price p, long approvalId);
 
     List<ItemUseRow> itemUses(String tenantId);
 

@@ -31,6 +31,8 @@ class ReplayFacilityGuardTest {
 
     /** Replay branches that need no facility re-check, keyed Class:readMethod, each with its reason (D521, D570). */
     static final Map<String, String> NO_FACILITY = new TreeMap<>(Map.ofEntries(
+            Map.entry("ClinicalGateService:find", "clinical gates are tenant-wide settings (D1000), no facility"),
+            Map.entry("SensitiveReadAudit:?", "sensitive-read categories are tenant-wide settings (D1105), no facility"),
             Map.entry("CashService:findConvention", "insurer conventions are tenant-scoped, no facility"),
             Map.entry("CatalogueService:find", "revenue catalogue items are tenant-scoped, no facility"),
             Map.entry("EngagementService:findTemplate", "message templates are tenant-scoped, no facility"),
@@ -52,6 +54,7 @@ class ReplayFacilityGuardTest {
             Map.entry("StaffService:findPayslip", "payslips: the read path has no facility check either, the replay mirrors it"),
             Map.entry("TariffLedgerService:findEntry", "journal entries are tenant-scoped, no facility"),
             Map.entry("TariffLedgerService:findTariff", "tariff prices are tenant-scoped, no facility"),
+            Map.entry("TariffLedgerService:findChange", "tariff changes are tenant-scoped, no facility"),
             Map.entry("TenantFlagAdminService:?", "platform flag administration, no facility"),
             Map.entry("WebhookService:findSubscription", "webhook subscriptions are tenant-scoped, no facility"),
             Map.entry("WorkflowService:?", "the administer replay echoes the request and returns no stored data")));

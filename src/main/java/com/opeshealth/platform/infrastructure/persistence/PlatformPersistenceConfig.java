@@ -47,6 +47,28 @@ public class PlatformPersistenceConfig {
         return new com.opeshealth.platform.application.RoleCatalogueService(tx, new JdbcRoleRepository(jdbcTemplate), clock.getIfAvailable(java.time.Clock::systemUTC));
     }
 
+    /** Per-tenant clinical gates (W1), default OFF; the same bean is the {@link com.opeshealth.platform.application.ClinicalGates} every clinical service consults. */
+    @Bean
+    com.opeshealth.platform.application.ClinicalGateService clinicalGateService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
+            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit) {
+        return new com.opeshealth.platform.application.ClinicalGateService(tx, new JdbcClinicalGateStore(jdbcTemplate), new JdbcIdempotencyKeys(jdbcTemplate),
+                clock.getIfAvailable(java.time.Clock::systemUTC)).withAudit(audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
+    }
+
+    /** Sensitive-read audit (W4): who viewed which HIV / pregnancy / configured sensitive record. */
+    @Bean
+    com.opeshealth.platform.application.SensitiveReadAudit sensitiveReadAudit(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
+            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit) {
+        return new com.opeshealth.platform.application.SensitiveReadAudit(tx, jdbcTemplate, new JdbcIdempotencyKeys(jdbcTemplate), clock.getIfAvailable(java.time.Clock::systemUTC))
+                .withAudit(audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
+    }
+
+    @Bean
+    com.opeshealth.platform.application.RoleCatalogueService roleCatalogueService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
+            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {
+        return new com.opeshealth.platform.application.RoleCatalogueService(tx, new JdbcRoleRepository(jdbcTemplate), clock.getIfAvailable(java.time.Clock::systemUTC));
+    }
+
     @Bean
     @org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean(com.opeshealth.platform.application.ClaimsPublisher.class)
     com.opeshealth.platform.application.ClaimsPublisher claimsPublisher() { return new LoggingClaimsPublisher(); }

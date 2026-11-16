@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 class EngagementContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {MessagesController.class, NotificationTemplatesController.class, NotificationsController.class, com.opeshealth.patient_engagement.api.MigrationController.class, com.opeshealth.patient_engagement.api.ChatMigrationController.class}) {
+        for (Class<?> c : new Class<?>[] {MessagesController.class, NotificationTemplatesController.class, NotificationsController.class, com.opeshealth.patient_engagement.api.MigrationController.class, com.opeshealth.patient_engagement.api.ChatMigrationController.class, com.opeshealth.patient_engagement.api.ContactOptOutsController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -45,7 +45,7 @@ class EngagementContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(11);   // + the legacy-export importers (5C, 6E chat) + notification delivery state (10C, D442)
+        assertThat(declared).hasSize(15);   // + the 4 contact opt-out routes (G2, module 48) + the legacy-export importers (5C, 6E chat) + notification delivery state (10C, D442)
         for (String create : new String[] {"/api/v1/patient-engagement/notification-templates", "/api/v1/patient-engagement/notifications"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

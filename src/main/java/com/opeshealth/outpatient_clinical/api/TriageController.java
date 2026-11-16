@@ -34,8 +34,7 @@ public class TriageController extends OutpatientApi {
     @PostMapping("/decision-support/alerts")
     public AlertsView alerts(@RequestBody AlertRequest in) {
         var ctx = gate();
-        int age = in.age() == null ? 30 : in.age();      // TypeScript default
-        return new AlertsView(service.evaluateAlerts(ctx, OutpatientDtos.vitals(in.vitals()) == null ? com.opeshealth.outpatient_clinical.domain.VitalSigns.none() : OutpatientDtos.vitals(in.vitals()), age)
+        return new AlertsView(service.evaluateAlerts(ctx, OutpatientDtos.vitals(in.vitals()) == null ? com.opeshealth.outpatient_clinical.domain.VitalSigns.none() : OutpatientDtos.vitals(in.vitals()), in.age())
                 .stream().map(OutpatientDtos::view).toList());
     }
 }

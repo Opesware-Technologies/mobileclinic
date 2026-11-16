@@ -15,8 +15,8 @@ public final class StockDtos {
 
     public record ReceiveRequest(String facilityId, String name, String genericName, String category, String form, String unit, Integer quantity, Integer minThreshold, String batchNumber, String expiryDate) {}
 
-    public record LotView(String id, String facilityId, String name, String genericName, String category, String form, String unit, int minThreshold, String batchNumber, String expiryDate,
-                          int stockQuantity, boolean lowStock, boolean expired, long version, String status, boolean usable) {}
+    public record LotView(String id, String facilityId, String name, String genericName, String category, String form, String unit, Integer minThreshold, String batchNumber, String expiryDate,
+                          int stockQuantity, boolean lowStock, boolean expired, long version, String status, boolean usable, String thresholdState) {}
 
     public record LotPage(List<LotView> items, String nextCursor) {}
 
@@ -27,7 +27,8 @@ public final class StockDtos {
     public record MovementPage(List<MovementView> items, String nextCursor) {}
 
     public record ShortfallView(String id, String facilityId, String lotId, String medicationRef, String reference, int requested, int deducted, int missing, String reason, String status,
-                                String resolution, String resolvedBy, String resolvedAt, String createdAt) {}
+                                String resolution, String resolvedBy, String resolvedAt, String createdAt,
+                                String resolutionType, String resolutionRef, Integer resolutionQuantity, String resolutionLotId) {}
 
     public record ShortfallPage(List<ShortfallView> items, String nextCursor) {}
 
@@ -36,12 +37,23 @@ public final class StockDtos {
     public record DispenseView(String lotId, String name, String unit, int requested, int deducted, int missing, boolean replay) {}
     public record FefoRecommendationView(String lotId, LotView recommended, int usableLots) {}
 
+    public record ResolutionRequest(String type, String reason, String reference, Integer quantity, String lotId, String sourceLotId) {}
+    public record ThresholdRequest(String facilityId, String itemName, Integer minThreshold) {}
+    public record ThresholdView(String facilityId, String itemName, int minThreshold) {}
+    public record CountLineRequest(String itemName, String genericName, String category, String form, String unit, String batchNumber, String expiryDate, String shelf, Integer countedQuantity) {}
+    public record CountRequest(String facilityId, String countedOn, List<CountLineRequest> lines) {}
+    public record CountSignRequest(String signerRole) {}
+    public record CountLineView(int lineNo, String itemName, String genericName, String category, String form, String unit, String batchNumber, String expiryDate, String shelf, int countedQuantity, int expectedQuantity, int variance) {}
+    public record CountSignatureView(String signerRole, String signer, String signedAt) {}
+    public record CountView(String id, String facilityId, String countedOn, String status, String createdBy, String createdAt, String appliedAt, boolean approved, List<CountLineView> lines, List<CountSignatureView> signatures) {}
+    public record CountPage(List<CountView> items, String nextCursor) {}
+
     public record ResolveRequest(String resolution) {}
     public record DecrementRequest(Integer quantity) {}
 
     static StockService.ReceiveInput receive(ReceiveRequest r) {
         try {
-            if (r.quantity() == null || r.minThreshold() == null) throw new StockException(Kind.INVALID, "quantity and minThreshold are required");
+            if (r.quantity() == null) throw new StockException(Kind.INVALID, "quantity is required");
             if (r.category() == null || r.form() == null) throw new StockException(Kind.INVALID, "category and form are required");
             return new StockService.ReceiveInput(r.facilityId(), r.name(), r.genericName(), StockLot.Category.fromDb(r.category()), StockLot.Form.fromDb(r.form()), r.unit(), r.quantity(), r.minThreshold(),
                     r.batchNumber(), r.expiryDate() == null || r.expiryDate().isBlank() ? null : LocalDate.parse(r.expiryDate()));
@@ -54,9 +66,25 @@ public final class StockDtos {
 
     static FefoRecommendationView view(StockService.FefoRecommendation r) { return new FefoRecommendationView(r.lotId(), r.recommended() == null ? null : view(r.recommended()), r.usableLots()); }
 
+    static ThresholdView view(StockService.Threshold t) { return new ThresholdView(t.facilityId(), t.itemName(), t.minThreshold()); }
+
+    static CountView view(com.opeshealth.orders_medication.domain.StockCount c) {
+        return new CountView(c.id(), c.facilityId(), c.countedOn().toString(), c.status().db(), c.createdBy(), c.createdAt().toString(), c.appliedAt() == null ? null : c.appliedAt().toString(), c.approved(),
+                c.lines().stream().map(l -> new CountLineView(l.lineNo(), l.itemName(), l.genericName(), l.category().db(), l.form().db(), l.unit(), l.batchNumber(), l.expiryDate() == null ? null : l.expiryDate().toString(), l.shelf(), l.countedQuantity(), l.expectedQuantity(), l.variance())).toList(),
+                c.signatures().stream().map(g -> new CountSignatureView(g.role().db(), g.signer(), g.signedAt().toString())).toList());
+    }
+
+    static StockService.ResolutionInput resolution(ResolutionRequest r) {
+        try {
+            return new StockService.ResolutionInput(r.type() == null ? null : Shortfall.ResolutionType.fromDb(r.type()), r.reason(), r.reference(), r.quantity(), r.lotId(), r.sourceLotId());
+        } catch (IllegalArgumentException e) {
+            throw new StockException(Kind.INVALID, "invalid resolution type");
+        }
+    }
+
     static LotView view(StockLot l) {
         return new LotView(l.id(), l.facilityId(), l.name(), l.genericName(), l.category().db(), l.form().db(), l.unit(), l.minThreshold(), l.batchNumber(), l.expiryDate() == null ? null : l.expiryDate().toString(), l.onHand(), l.isLow(),
-                l.isExpiredOn(LocalDate.now(java.time.ZoneOffset.UTC)), l.version(), l.effectiveStatus(LocalDate.now(java.time.ZoneOffset.UTC)).db(), l.isUsableOn(LocalDate.now(java.time.ZoneOffset.UTC)));
+                l.isExpiredOn(LocalDate.now(java.time.ZoneOffset.UTC)), l.version(), l.effectiveStatus(LocalDate.now(java.time.ZoneOffset.UTC)).db(), l.isUsableOn(LocalDate.now(java.time.ZoneOffset.UTC)), l.thresholdSet() ? "set" : "UNSET");
     }
 
     static MovementView view(StockMovement m) {
@@ -65,6 +93,7 @@ public final class StockDtos {
 
     static ShortfallView view(Shortfall s) {
         return new ShortfallView(s.id(), s.facilityId(), s.lotId(), s.medicationRef(), s.reference(), s.requested(), s.deducted(), s.missing(), s.reason(), s.status().db(), s.resolution(), s.resolvedBy(),
-                s.resolvedAt() == null ? null : s.resolvedAt().toString(), s.createdAt().toString());
+                s.resolvedAt() == null ? null : s.resolvedAt().toString(), s.createdAt().toString(),
+                s.resolutionType() == null ? null : s.resolutionType().db(), s.resolutionRef(), s.resolutionQuantity(), s.resolutionLotId());
     }
 }

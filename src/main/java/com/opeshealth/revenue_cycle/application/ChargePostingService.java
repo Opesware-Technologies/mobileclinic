@@ -87,6 +87,10 @@ public class ChargePostingService {
             } catch (BillingValidationException e) {
                 throw new RevenueException(Kind.INVALID, e.getMessage());
             }
+            if (tariff.isPresent()) {
+                TariffPrice tp = tariff.get();
+                repo.insertLineTariffRef(ctx.tenantId(), after.id(), position, tp.id(), tp.version(), tariffs.approvalOf(ctx.tenantId(), tp.id()), tp.standardPriceXaf(), tp.taxExempt());
+            }
             repo.insertChargePosting(ctx.tenantId(), in.sourceKey(), pt.facilityId(), pt.id(), after.id(), position, kind.db(), line.unpriced(), now);
             events.publish(ctx, pt.facilityId(), after.id(), "invoice", "revenue_cycle.charge.posted",
                     "{\"invoiceId\":\"" + after.id() + "\",\"patientId\":\"" + pt.id() + "\",\"kind\":\"" + kind.db() + "\",\"unpriced\":" + line.unpriced() + ",\"total\":" + line.total() + "}");

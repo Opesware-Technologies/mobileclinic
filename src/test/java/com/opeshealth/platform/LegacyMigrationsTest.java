@@ -267,7 +267,18 @@ class LegacyMigrationsTest {
         var export = stockExport();
         var dry = stock.run(c, "fac_m", export, true);
         assertThat(count(t, "select count(*) from orders_medication.stock_lot")).isZero();
-        var real = stock.run(c, "fac_m", export, false);
+        // W2 (Q-C10): a real run needs a signed lot-level count; none, or an unsigned one, is refused
+        assertThatThrownBy(() -> stock.run(c, "fac_m", export, false)).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(StockException.Kind.COUNT_REQUIRED));
+        var stockSvc = new com.opeshealth.orders_medication.application.StockService(tx, stockRepo, new OutboxStockEvents(app), new com.opeshealth.platform.infrastructure.persistence.JdbcIdempotencyKeys(app), java.time.Clock.systemUTC());
+        var ph = new TenantContext(t, Set.of("*"), "u-pharmacist", Set.of("pharmacist"), false);
+        var lead = new TenantContext(t, Set.of("*"), "u-lead", Set.of("admin"), false);
+        var cnt = stockSvc.createCount(ph, "fac_m", java.time.LocalDate.now(), java.util.List.of(
+                new com.opeshealth.orders_medication.application.StockService.CountLineInput("Paracetamol 500mg", "g", com.opeshealth.orders_medication.domain.StockLot.Category.ANALGESIC, com.opeshealth.orders_medication.domain.StockLot.Form.TABLET, "tab", "B-1", java.time.LocalDate.parse("2027-05-01"), "S1", 120),
+                new com.opeshealth.orders_medication.application.StockService.CountLineInput("Amoxicillin", "g", com.opeshealth.orders_medication.domain.StockLot.Category.ANALGESIC, com.opeshealth.orders_medication.domain.StockLot.Form.SYRUP, "tab", "B-7", java.time.LocalDate.parse("2026-12-31"), "S2", 0)), "cnt-1");
+        assertThatThrownBy(() -> stock.run(c, "fac_m", export, false, cnt.id())).isInstanceOfSatisfying(StockException.class, e -> assertThat(e.kind()).isEqualTo(StockException.Kind.COUNT_REQUIRED));   // draft
+        stockSvc.signCount(ph, cnt.id(), com.opeshealth.orders_medication.domain.StockCount.SignerRole.PHARMACIST);
+        stockSvc.signCount(lead, cnt.id(), com.opeshealth.orders_medication.domain.StockCount.SignerRole.CLINIC_LEAD);
+        var real = stock.run(c, "fac_m", export, false, cnt.id());
         assertThat(counts(real)).isEqualTo(counts(dry)).containsExactly("inventory:7/2/0/5");
         assertThat(real.reconciled()).isTrue();
         var reasons = real.entities().get(0).rejections().stream().map(r -> r.id() + ": " + r.reason()).toList();
@@ -284,7 +295,7 @@ class LegacyMigrationsTest {
 
         // a dispense after the import, then a re-run: the balance is NOT reset and the report still reconciles
         tx.execute(c, () -> stockRepo.applyMovement(t, stockRepo.findLot(t, "inv-1", false).orElseThrow(), StockMovement.Kind.DISPENSE, -20, "enc-x", "test", false, "u", java.time.Instant.now()));
-        var again = stock.run(c, "fac_m", export, false);
+        var again = stock.run(c, "fac_m", export, false, cnt.id());
         assertThat(counts(again)).containsExactly("inventory:7/0/2/5");
         assertThat(again.reconciled()).isTrue();
         assertThat(count(t, "select on_hand from orders_medication.stock_lot where id = 'inv-1'")).isEqualTo(100);

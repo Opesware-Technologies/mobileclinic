@@ -41,15 +41,16 @@ public class PayConfigController extends WorkforceApi {
         return new ScaleList(on == null ? LocalDate.now(java.time.ZoneOffset.UTC).toString() : on.toString(), items);
     }
 
+    /** Proposes a new scale version as a DRAFT (maker-checker, D1090); 202 when a proposal was created, 200 with change=null when it equals the approved scale or a waiting proposal. */
     @PutMapping("/pay-scales/{gradeCode}")
-    public ScaleUpsertView putScale(@PathVariable String gradeCode, @RequestBody(required = false) String raw) {
+    public ResponseEntity<ScaleUpsertView> putScale(@PathVariable String gradeCode, @RequestBody(required = false) String raw) {
         var ctx = gate();
         service.requireWrite(ctx);
         JsonNode b = body(raw);
         Long base = amount(b, "baseSalaryXaf");
         if (base == null) throw new WorkforceException(Kind.INVALID, "baseSalaryXaf is required");
         var r = service.upsertScale(ctx, gradeCode, new PayConfigService.ScaleInput(text(b, "label"), requiredDate(b, "effectiveFrom"), base, integer(b, "expectedVersion")));
-        return new ScaleUpsertView(PayConfigDtos.view(r.value()), r.created());
+        return ResponseEntity.status(r.created() ? HttpStatus.ACCEPTED : HttpStatus.OK).body(new ScaleUpsertView(PayConfigDtos.view(r.value()), r.created()));
     }
 
     // ---- settings -------------------------------------------------------------------------------------------------------------
@@ -120,9 +121,9 @@ public class PayConfigController extends WorkforceApi {
         return PayConfigDtos.view(service.get(ctx, employeeId, date(asOf, "asOf")));
     }
 
-    /** Adds a new version (insert-only). The same values again for the same effective date change nothing (created=false). expectedVersion, when sent, must be the current latest version number (0 when none). */
+    /** Proposes a new version as a DRAFT (maker-checker, D1090); nothing reaches a payslip until a different person approves it. The same values again change nothing (created=false). expectedVersion, when sent, must be the current latest version number (0 when none). */
     @PutMapping("/pay-configurations/employees/{employeeId}")
-    public PayConfigUpsertView put(@PathVariable String employeeId, @RequestBody(required = false) String raw) {
+    public ResponseEntity<PayConfigUpsertView> put(@PathVariable String employeeId, @RequestBody(required = false) String raw) {
         var ctx = gate();
         service.requireWrite(ctx);
         JsonNode b = body(raw);
@@ -134,7 +135,7 @@ public class PayConfigController extends WorkforceApi {
             throw new WorkforceException(Kind.INVALID, e.getMessage());
         }
         var r = service.upsert(ctx, employeeId, new PayConfigService.ConfigInput(requiredDate(b, "effectiveFrom"), c, text(b, "note"), integer(b, "expectedVersion")));
-        return new PayConfigUpsertView(PayConfigDtos.view(r.value()), r.created());
+        return ResponseEntity.status(r.created() ? HttpStatus.ACCEPTED : HttpStatus.OK).body(new PayConfigUpsertView(PayConfigDtos.view(r.value()), r.created()));
     }
 
     /** Declares which login subject is this employee, so they can read their own record at /pay-configurations/me. */
@@ -144,6 +145,37 @@ public class PayConfigController extends WorkforceApi {
         var ctx = gate();
         service.requireWrite(ctx);
         service.link(ctx, employeeId, text(body(raw), "subjectId"));
+    }
+
+    // ---- maker-checker (D1090) ------------------------------------------------------------------------------------------------
+    @GetMapping("/pay-changes")
+    public PayChangeList changes(@RequestParam(required = false) String status, @RequestParam(defaultValue = "50") int limit) {
+        var ctx = gate();
+        service.requireRead(ctx);
+        if (status != null && !java.util.Set.of("draft", "approved", "rejected").contains(status)) throw new WorkforceException(Kind.INVALID, "invalid status");
+        return new PayChangeList(service.changes(ctx, status, limit).stream().map(PayConfigDtos::view).toList());
+    }
+
+    @GetMapping("/pay-changes/{id}")
+    public PayChangeView change(@PathVariable String id) {
+        var ctx = gate();
+        service.requireRead(ctx);
+        return PayConfigDtos.view(service.getChange(ctx, id));
+    }
+
+    /** A DIFFERENT person than the proposer (409 SEPARATION_OF_DUTIES otherwise). Applies the proposal as a new insert-only version carrying the approval id. */
+    @PostMapping("/pay-changes/{id}/approve")
+    public PayChangeView approve(@PathVariable String id, @RequestBody(required = false) String raw) {
+        var ctx = gate();
+        service.requireWrite(ctx);
+        return PayConfigDtos.view(service.approve(ctx, id, raw == null || raw.isBlank() ? null : text(body(raw), "note")));
+    }
+
+    @PostMapping("/pay-changes/{id}/reject")
+    public PayChangeView reject(@PathVariable String id, @RequestBody(required = false) String raw) {
+        var ctx = gate();
+        service.requireWrite(ctx);
+        return PayConfigDtos.view(service.reject(ctx, id, text(body(raw), "note")));
     }
 
     // ---- body helpers (the body is read only AFTER the role gate) -----------------------------------------------------------------------------

@@ -78,7 +78,7 @@ class OutpatientApiTest {
         var dir = new PatientAccessPatientDirectory(patients);
         var events = new OutboxOutpatientEvents(app);
         var idem = new JdbcIdempotencyKeys(app);
-        mvc = MockMvcBuilders.standaloneSetup(new TriageController(new TriageService(tx, repo, dir, events, idem, Clock.systemUTC()), flags),
+        mvc = MockMvcBuilders.standaloneSetup(new TriageController(new TriageService(tx, repo, dir, events, idem, Clock.systemUTC()).withGates(com.opeshealth.platform.TestGates.on(com.opeshealth.platform.domain.ClinicalGate.TRIAGE_SCORING, com.opeshealth.platform.domain.ClinicalGate.DECISION_SUPPORT_ALERTS)), flags),
                         new EncountersController(new EncounterService(tx, repo, dir, events, idem, Clock.systemUTC()), flags),
                         new FollowUpsController(new FollowUpService(tx, repo, dir, events, Clock.systemUTC()), flags))
                 .setControllerAdvice(new OutpatientProblemAdvice()).build();
@@ -152,7 +152,8 @@ class OutpatientApiTest {
         assertThat(q.at("/items/0/latestVitals/vitals/heartRate").asDouble()).isEqualTo(72.0);
         send(B + "/decision-support/alerts", "{\"vitals\":{\"spO2Percent\":85,\"bloodGlucoseMgDl\":350},\"age\":30}", null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.alerts[0].type").value("hypoxia")).andExpect(jsonPath("$.alerts[1].type").value("hyperglycemia"));
-        send(B + "/decision-support/alerts", "{\"vitals\":{\"heartRate\":72}}", null).andExpect(status().isOk()).andExpect(jsonPath("$.alerts").isEmpty());
+        send(B + "/decision-support/alerts", "{\"vitals\":{\"heartRate\":72},\"age\":30}", null).andExpect(status().isOk()).andExpect(jsonPath("$.alerts").isEmpty());
+        send(B + "/decision-support/alerts", "{\"vitals\":{\"heartRate\":72}}", null).andExpect(status().isBadRequest());   // the age is never assumed (D1009)
         String enc = "{\"patientId\":\"" + pid + "\",\"preconsultId\":\"" + visit + "\",\"clinicianName\":\"Dr. Http\",\"clinicianRole\":\"doctor\",\"chiefComplaint\":\"Fever\",\"examinationNotes\":\"ok\",\"primaryDiagnosis\":\"Malaria\","
                 + "\"followUpRequired\":true,\"followUpDate\":\"2027-02-01\",\"vitals\":{\"temperatureC\":38.2},"
                 + "\"labTests\":[{\"testName\":\"RDT\",\"result\":\"Positive\",\"conductedAt\":\"2026-11-13T09:00:00Z\"}],"

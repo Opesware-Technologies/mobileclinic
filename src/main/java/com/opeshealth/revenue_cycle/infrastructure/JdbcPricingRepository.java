@@ -17,7 +17,7 @@ public class JdbcPricingRepository implements PricingRepository {
     @Override
     public List<PricedItem> catalogueWithPrices(String t) {
         return jdbc.query("select c.kind, c.code, c.name, c.tariff_code, c.active, p.category, p.standard_price_xaf, p.subsidized_price_xaf, p.cnps_co_pay_pct, p.is_tax_exempt, p.ledger_account_code, p.ledger_account_name "
-                + "from revenue_cycle.catalogue_item c left join revenue_cycle.tariff_price p on p.tenant_id = c.tenant_id and lower(p.minsante_tariff_code) = lower(c.tariff_code) "
+                + "from revenue_cycle.catalogue_item c left join revenue_cycle.tariff_price p on p.tenant_id = c.tenant_id and lower(p.minsante_tariff_code) = lower(c.tariff_code) and p.retired_at is null "
                 + "where c.tenant_id = ? and c.active order by c.kind, lower(c.code)",
                 (rs, i) -> new PricedItem(rs.getString("kind"), rs.getString("code"), rs.getString("name"), rs.getString("tariff_code"), rs.getBoolean("active"), rs.getString("category"), lng(rs, "standard_price_xaf"),
                         lng(rs, "subsidized_price_xaf"), rs.getObject("cnps_co_pay_pct") == null ? null : rs.getInt("cnps_co_pay_pct"), rs.getObject("is_tax_exempt") == null ? null : rs.getBoolean("is_tax_exempt"),
@@ -27,7 +27,7 @@ public class JdbcPricingRepository implements PricingRepository {
     @Override
     public List<LooseTariff> looseTariffs(String t) {
         return jdbc.query("select p.minsante_tariff_code, p.name, p.category, p.standard_price_xaf, p.subsidized_price_xaf, p.cnps_co_pay_pct, p.is_tax_exempt, p.ledger_account_code, p.ledger_account_name "
-                + "from revenue_cycle.tariff_price p where p.tenant_id = ? and not exists (select 1 from revenue_cycle.catalogue_item c where c.tenant_id = p.tenant_id and c.active and lower(c.tariff_code) = lower(p.minsante_tariff_code)) "
+                + "from revenue_cycle.tariff_price p where p.tenant_id = ? and p.retired_at is null and not exists (select 1 from revenue_cycle.catalogue_item c where c.tenant_id = p.tenant_id and c.active and lower(c.tariff_code) = lower(p.minsante_tariff_code)) "
                 + "order by p.category, lower(p.minsante_tariff_code)",
                 (rs, i) -> new LooseTariff(rs.getString(1), rs.getString(2), rs.getString(3), rs.getLong(4), rs.getLong(5), rs.getInt(6), rs.getBoolean(7), rs.getString(8), rs.getString(9)), t);
     }

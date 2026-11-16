@@ -1,7 +1,7 @@
 package com.opeshealth.workforce.application;
 
 public class WorkforceException extends RuntimeException {
-    public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, VERSION_CONFLICT, IDEMPOTENCY_CONFLICT, SHIFT_OVERLAP, PAY_NOT_CONFIGURED }
+    public enum Kind { NOT_FOUND, FORBIDDEN, FACILITY_FORBIDDEN, INVALID, VERSION_CONFLICT, IDEMPOTENCY_CONFLICT, SHIFT_OVERLAP, PAY_NOT_CONFIGURED, SEPARATION_OF_DUTIES }
 
     private final Kind kind;
 

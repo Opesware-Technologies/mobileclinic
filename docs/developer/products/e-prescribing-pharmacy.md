@@ -1,11 +1,18 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 12 operations.
+Product slug: `e-prescribing-pharmacy`. 21 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | POST | `/api/v1/orders-medication/migrations` | runStockMigration |
+| POST | `/api/v1/orders-medication/migrations/prescription-orders` | runPrescriptionOrderMigration |
+| GET | `/api/v1/orders-medication/stock-counts` | listStockCounts |
+| POST | `/api/v1/orders-medication/stock-counts` | createStockCount |
+| GET | `/api/v1/orders-medication/stock-counts/{id}` | getStockCount |
+| POST | `/api/v1/orders-medication/stock-counts/{id}/applications` | applyStockCount |
+| POST | `/api/v1/orders-medication/stock-counts/{id}/signatures` | signStockCount |
 | POST | `/api/v1/orders-medication/stock-dispenses` | dispenseStockFefo |
+| POST | `/api/v1/orders-medication/stock-item-thresholds` | setStockItemThreshold |
 | GET | `/api/v1/orders-medication/stock-lots` | listStockLots |
 | POST | `/api/v1/orders-medication/stock-lots` | receiveStock |
 | GET | `/api/v1/orders-medication/stock-lots/{id}` | getStockLot |
@@ -14,6 +21,8 @@ Product slug: `e-prescribing-pharmacy`. 12 operations.
 | GET | `/api/v1/orders-medication/stock-lots/{id}/movements` | listStockMovements |
 | POST | `/api/v1/orders-medication/stock-lots/{id}/status-transitions` | changeStockLotStatus |
 | GET | `/api/v1/orders-medication/stock-shortfalls` | listStockShortfalls |
+| GET | `/api/v1/orders-medication/stock-shortfalls/{id}` | getStockShortfall |
+| POST | `/api/v1/orders-medication/stock-shortfalls/{id}/resolutions` | resolveStockShortfallTyped |
 | POST | `/api/v1/orders-medication/stock-shortfalls/{id}/resolve` | resolveStockShortfall |
 | GET | `/api/v1/orders-medication/stock-summaries/{id}` | getStockSummary |
 
@@ -22,12 +31,13 @@ Product slug: `e-prescribing-pharmacy`. 12 operations.
 Operation: `runStockMigration`  
 Tag: orders_medication
 
-Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.
+Admin only. W2: a real run needs countId of a signed count record (409 otherwise); a dry run writes nothing. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.
 
 Request body: `StockMigrationRequest`
 
 | Field | Type | Required |
 |---|---|---|
+| `countId` | string or null | no |
 | `data` | object | yes |
 | `dryRun` | boolean | no |
 | `facilityId` | string | yes |
@@ -36,6 +46,131 @@ Request body: `StockMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/migrations/prescription-orders`
+
+Operation: `runPrescriptionOrderMigration`  
+Tag: orders_medication
+
+Admin only. Maps the two old generic prescription tables (prescriptions, medication_orders) into order records with provenance (origin, legacy id). An unmappable record is rejected with the reason, never guessed. Imported orders are closed history: they cannot be dispensed or returned and move no stock. Idempotent.
+
+Request body: `PrescriptionMigrationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dryRun` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reconciliation report | ReconciliationReport |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/stock-counts`
+
+Operation: `listStockCounts`  
+Tag: orders_medication
+
+Opening count records, newest first. Admin or pharmacist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | StockCountPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/stock-counts`
+
+Operation: `createStockCount`  
+Tag: orders_medication
+
+Pharmacist only. Records a lot-level opening count as a draft (item, lot, expiry, unit, shelf, quantity, variance). Only for lots not yet in the ledger.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `StockCountRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `countedOn` | string (date) | yes |
+| `facilityId` | string | yes |
+| `lines` | array of StockCountLineRequest | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Draft count | StockCount |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/stock-counts/{id}`
+
+Operation: `getStockCount`  
+Tag: orders_medication
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | StockCount |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/stock-counts/{id}/applications`
+
+Operation: `applyStockCount`  
+Tag: orders_medication
+
+Pharmacist only. Takes opening stock from an approved count: a lot per line (quarantined without an expiry date) and one opening receipt. 409 unless both signatures are in. Once only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Applied count | StockCount |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/stock-counts/{id}/signatures`
+
+Operation: `signStockCount`  
+Tag: orders_medication
+
+The pharmacist signs as pharmacist, the clinic lead (admin role) as clinic_lead. The two signers must be two different authenticated people; both signatures approve the count.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `StockCountSignRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `signerRole` | string or null (pharmacist, clinic_lead, None) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Count with the signature | StockCount |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/orders-medication/stock-dispenses`
@@ -65,6 +200,29 @@ Request body: `StockDispenseRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/stock-item-thresholds`
+
+Operation: `setStockItemThreshold`  
+Tag: orders_medication
+
+Pharmacist only. Sets the minimum threshold of one item at one site (replaces the previous value). No threshold is seeded: an item without one is UNSET and never reported low.
+
+Request body: `StockItemThresholdRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `itemName` | string | yes |
+| `minThreshold` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Threshold | StockItemThreshold |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/orders-medication/stock-lots`
@@ -110,7 +268,7 @@ Request body: `StockReceiveRequest`
 | `facilityId` | string | yes |
 | `form` | string (tablet, syrup, injection, cream, solution, kit) | yes |
 | `genericName` | string or null | no |
-| `minThreshold` | integer | yes |
+| `minThreshold` | integer or null | no |
 | `name` | string | yes |
 | `quantity` | integer | yes |
 | `unit` | string or null | no |
@@ -247,6 +405,54 @@ Quantities the system could not deduct (insufficient stock, unknown or other-fac
 |---|---|---|
 | 200 | Page | StockShortfallPage |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/stock-shortfalls/{id}`
+
+Operation: `getStockShortfall`  
+Tag: orders_medication
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | StockShortfall |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/stock-shortfalls/{id}/resolutions`
+
+Operation: `resolveStockShortfallTyped`  
+Tag: orders_medication
+
+Pharmacist only. A typed resolution with a mandatory reason and reference. verified_receipt and transfer create stock on the ledger (a transfer deducts the source lot, never below zero); the others carry the revised order or cancellation reference. The old note-only resolve is refused with 422.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `StockShortfallResolutionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `lotId` | string or null | no |
+| `quantity` | integer or null | no |
+| `reason` | string | yes |
+| `reference` | string | yes |
+| `sourceLotId` | string or null | no |
+| `type` | string (verified_receipt, approved_substitution_with_revised_order, transfer, unfulfilled_cancelled) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Resolved | StockShortfall |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/orders-medication/stock-shortfalls/{id}/resolve`
