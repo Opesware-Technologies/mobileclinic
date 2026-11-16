@@ -26,6 +26,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class FhirIngestService {
     public static final int MAX_DISPENSES = 5_000;
+    /** Tenant audit-trail action. The TypeScript wrote DISPENSATION_AUDIT to the platform master log; that action exists only on the platform chain, which a tenant actor cannot write (D1657). */
+    static final String AUDIT_ACTION = "IMPORT_DATA";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** {@code deadLetterId} is set when the bundle was rejected. */
@@ -74,8 +76,8 @@ public class FhirIngestService {
                 out = new Outcome(0, 0, List.of(), id, parsed.errors());
             } else {
                 out = store(ctx, facilityId, parsed.records(), now);
-                events.publish(ctx, facilityId, null, "fhir_ingest", "research_ctms.fhir_ingest.completed", "{\"ingestedCount\":" + out.ingestedCount() + ",\"skippedDuplicatesCount\":" + out.skippedDuplicatesCount() + "}");
-                audit.record(ctx, facilityId, "DISPENSATION_AUDIT", null, "FHIR bundle ingested: " + out.ingestedCount() + " new, " + out.skippedDuplicatesCount() + " duplicate(s) skipped");
+                events.publish(ctx, facilityId, "FHIR-ING-" + UUID.randomUUID(), "fhir_ingest", "research_ctms.fhir_ingest.completed", "{\"ingestedCount\":" + out.ingestedCount() + ",\"skippedDuplicatesCount\":" + out.skippedDuplicatesCount() + "}");
+                audit.record(ctx, facilityId, AUDIT_ACTION, null, "FHIR bundle ingested: " + out.ingestedCount() + " new, " + out.skippedDuplicatesCount() + " duplicate(s) skipped");
             }
             idempotency.remember(ctx.tenantId(), key, hash, encode(out));
             return out;
@@ -146,7 +148,7 @@ public class FhirIngestService {
                 out = store(ctx, d.facilityId(), parsed.records(), now);
                 if (!repo.resolveDeadLetter(ctx.tenantId(), id, "replayed", ctx.actorId(), now)) throw new ResearchException(Kind.VERSION_CONFLICT, "dead-letter entry changed concurrently");
                 events.publish(ctx, d.facilityId(), id, "fhir_dead_letter", "research_ctms.fhir_dead_letter.replayed", "{\"deadLetterId\":\"" + id + "\",\"ingestedCount\":" + out.ingestedCount() + "}");
-                audit.record(ctx, d.facilityId(), "DISPENSATION_AUDIT", id, "FHIR dead-letter replayed: " + out.ingestedCount() + " new, " + out.skippedDuplicatesCount() + " duplicate(s) skipped");
+                audit.record(ctx, d.facilityId(), AUDIT_ACTION, id, "FHIR dead-letter replayed: " + out.ingestedCount() + " new, " + out.skippedDuplicatesCount() + " duplicate(s) skipped");
             }
             idempotency.remember(ctx.tenantId(), key, hash, encode(out));
             return out;
@@ -167,11 +169,14 @@ public class FhirIngestService {
         try { return JSON.writeValueAsString(o); } catch (RuntimeException e) { throw new ResearchException(Kind.INVALID, "body is not valid JSON"); }
     }
 
+    /** The original outcome is kept in the idempotency record as base64url of its JSON: the record's body is {"id": ...}, a plain string that must not need escaping. */
     private static String encode(Outcome o) {
-        try { return JSON.writeValueAsString(o); } catch (RuntimeException e) { throw new IllegalStateException(e); }
+        return "o1:" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(JSON.writeValueAsString(o).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
-    private static Outcome decode(String s) { return JSON.readValue(s, Outcome.class); }
+    private static Outcome decode(String s) {
+        return JSON.readValue(new String(java.util.Base64.getUrlDecoder().decode(s.substring(3)), java.nio.charset.StandardCharsets.UTF_8), Outcome.class);
+    }
 
     private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
 }

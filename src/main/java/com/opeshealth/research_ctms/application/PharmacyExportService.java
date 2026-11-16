@@ -39,6 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
  * the patient-cohort jobs it NEVER returns, downloads or releases the payload (D139, {@code ResearchNoTransmissionTest}): the API shows the artefact record only. Every operation writes the tenant audit trail.
  */
 public class PharmacyExportService {
+    /** Tenant audit-trail action. The TypeScript wrote CLINICAL_ACCESS to the platform master log; that action exists only on the platform chain, which a tenant actor cannot write (D1657). */
+    static final String AUDIT_ACTION = "EXPORT_DATA";
     public static final int MAX_SOURCE = 50_000;
     public static final int MAX_FACILITIES = 100;
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -112,7 +114,7 @@ public class PharmacyExportService {
             String auditId = "AUDIT-PRIV-" + UUID.randomUUID();
             List<String> facilities = new ArrayList<>(new TreeSet<>(facilityIds));
             String digest = ExportJobs.sha256Hex(auditId + "|" + category + "|" + format + "|" + a.totalPiiFieldsRemovedCount() + "|" + a.recordsAuditedCount());
-            audit.record(ctx, null, "CLINICAL_ACCESS", auditId, "Category privacy audit " + auditId + " (" + category + ", " + a.recordsAuditedCount() + " records, " + facilities.size() + " facilities)");
+            audit.record(ctx, null, AUDIT_ACTION, auditId, "Category privacy audit " + auditId + " (" + category + ", " + a.recordsAuditedCount() + " records, " + facilities.size() + " facilities)");
             events.publish(ctx, null, auditId, "privacy_audit", "research_ctms.privacy_audit.generated", "{\"auditId\":\"" + auditId + "\"}");
             return new AuditReport(auditId, now, ctx.actorId(), category, label(category), format, facilities, irbProtocol.trim(), a.recordsAuditedCount(), a.totalPiiFieldsRemovedCount(), "SHA256:" + digest,
                     a.categorySummaryNote() + " (Encounters have no Java source yet and count as 0.)", "NOT_ATTESTED_BY_REPORT: zero-PHI is attested only by an export job's residual identifier scan", a.piiFieldsRemoved());
@@ -143,7 +145,7 @@ public class PharmacyExportService {
                 age.merge(PharmacyExports.ageBand(s.dateOfBirth(), asOf), 1L, Long::sum);
                 sex.merge(s.gender(), 1L, Long::sum);
             }
-            audit.record(ctx, null, "CLINICAL_ACCESS", null, "Pharmacy export preview (aggregate) over " + facilityIds.size() + " facilities, " + src.size() + " dispensations");
+            audit.record(ctx, null, AUDIT_ACTION, null, "Pharmacy export preview (aggregate) over " + facilityIds.size() + " facilities, " + src.size() + " dispensations");
             return new Preview(src.size(), KAnonymity.MIN_K, suppress(cat), suppress(age), suppress(sex));
         });
     }
@@ -249,7 +251,7 @@ public class PharmacyExportService {
             JobRow done = new JobRow(id, cat.db(), req.protocolId(), salt.keyVersion(), req.intendedUse(), req.kAnonymityThreshold(), requested, included, excluded, ctx.actorId(), now, "completed", null, null, records.size(), src.size(), removed,
                     checksum, (long) payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length, true, ExportJobs.certificateId(checksum), entry.logId());
             repo.insertJob(ctx.tenantId(), done, payload);
-            audit.record(ctx, null, "CLINICAL_ACCESS", id, "Pharmacy " + cat.db() + " export job " + id + " completed: " + records.size() + " records, scrubbing log " + entry.logId());
+            audit.record(ctx, null, AUDIT_ACTION, id, "Pharmacy " + cat.db() + " export job " + id + " completed: " + records.size() + " records, scrubbing log " + entry.logId());
             events.publish(ctx, null, id, "pharmacy_export_job", "research_ctms.pharmacy_export_job.completed", "{\"jobId\":\"" + id + "\",\"recordCount\":" + records.size() + "}");
             return finish(ctx, key, material, done, null);
         });
@@ -260,7 +262,7 @@ public class PharmacyExportService {
     private JobRow finish(TenantContext ctx, String key, String material, JobRow job, String payload) {
         if (!"completed".equals(job.status())) {
             repo.insertJob(ctx.tenantId(), job, null);
-            audit.record(ctx, null, "CLINICAL_ACCESS", job.id(), "Pharmacy " + job.category() + " export job " + job.id() + " failed: " + job.errorCode());
+            audit.record(ctx, null, AUDIT_ACTION, job.id(), "Pharmacy " + job.category() + " export job " + job.id() + " failed: " + job.errorCode());
             events.publish(ctx, null, job.id(), "pharmacy_export_job", "research_ctms.pharmacy_export_job.failed", "{\"jobId\":\"" + job.id() + "\",\"errorCode\":\"" + job.errorCode() + "\"}");
         }
         idempotency.remember(ctx.tenantId(), key, IdempotencyKeys.sha256(material), job.id());

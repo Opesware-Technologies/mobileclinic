@@ -25,6 +25,10 @@ public final class FhirDispenseIngest {
 
     public static String drugCategory(String atc) { return FhirDispenseBundle.drugCategory(atc); }
 
+    /** No linked Condition: ICD-10 R69 ("illness, unspecified"), as the TypeScript and its golden vectors (fhir-export-vectors.json). It states that the indication is unknown; it is not a diagnosis. */
+    static final String UNSPECIFIED_INDICATION_ICD10 = "R69";
+    static final String UNSPECIFIED_INDICATION_TEXT = "FHIR Imported Clinical Indication";
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     public static Parsed parse(Object rawPayload, String facilityId) {
@@ -56,7 +60,7 @@ public final class FhirDispenseIngest {
             String gender = gRaw.equals("male") || gRaw.equals("female") ? gRaw : "other";
             Double d = row.daysSupply();
             out.add(new Dispense(row.externalId().isEmpty() ? null : facilityId + "::" + row.externalId(), patientRef, row.birthDate(), gender, row.addressState() != null ? row.addressState() : facilityRegion, medName,
-                    row.medicationDisplay() != null ? row.medicationDisplay() : medName, atc, drugCategory(atc), row.dosageText(), qv, row.unit(), d == null ? null : (int) Math.round(d), row.indicationCode(), row.indicationDisplay()));
+                    row.medicationDisplay() != null ? row.medicationDisplay() : medName, atc, drugCategory(atc), row.dosageText(), qv, row.unit(), d == null ? null : (int) Math.round(d), row.indicationCode() != null ? row.indicationCode() : UNSPECIFIED_INDICATION_ICD10, row.indicationDisplay() != null ? row.indicationDisplay() : UNSPECIFIED_INDICATION_TEXT));
         }
         return errors.isEmpty() ? new Parsed(List.copyOf(out), List.of()) : new Parsed(List.of(), List.copyOf(errors));
     }
