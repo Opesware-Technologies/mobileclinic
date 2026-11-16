@@ -57,6 +57,7 @@ class DeliveryDomainTest {
         Next n = Delivery.apply(p, 0, new Permanent("invalid_number"), NOW, NOW);
         assertThat(n.status()).isEqualTo(Status.FAILED);
         assertThat(n.attempts()).isEqualTo(1);
-        assertThat(Status.values()).extracting(Enum::name).doesNotContain("DELIVERED");
+        // DELIVERED now exists but only a provider receipt (DeliveryReceiptService) can set it: no send outcome maps to it
+        for (Outcome o : new Outcome[] {new Accepted("r"), new Transient("t"), new Permanent("p")}) assertThat(Delivery.apply(p, 0, o, NOW, NOW).status()).isNotEqualTo(Status.DELIVERED);
     }
 }
