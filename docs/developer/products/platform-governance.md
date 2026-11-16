@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 96 operations.
+Product slug: `platform-governance`. 101 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,10 @@ Product slug: `platform-governance`. 96 operations.
 | GET | `/api/v1/charity-donor-grants/records/{id}` | getCharityDonorGrantsRecord |
 | PATCH | `/api/v1/charity-donor-grants/records/{id}` | updateCharityDonorGrantsRecord |
 | GET | `/api/v1/charity-donor-grants/reports/counts` | getCharityDonorGrantsCounts |
+| GET | `/api/v1/clinical-coding-cdi/assessments` | listClinicalCodingCdiAssessments |
+| POST | `/api/v1/clinical-coding-cdi/assessments` | recordClinicalCodingCdiAssessment |
+| GET | `/api/v1/clinical-coding-cdi/assessments/{id}` | getClinicalCodingCdiAssessment |
+| POST | `/api/v1/clinical-coding-cdi/assessments/{id}/review` | reviewClinicalCodingCdiAssessment |
 | GET | `/api/v1/clinical-coding-cdi/catalogue-entries` | listClinicalCodingCdiCatalogueEntries |
 | POST | `/api/v1/clinical-coding-cdi/catalogue-entries` | createClinicalCodingCdiCatalogueEntry |
 | GET | `/api/v1/clinical-coding-cdi/records` | listClinicalCodingCdiRecords |
@@ -25,6 +29,7 @@ Product slug: `platform-governance`. 96 operations.
 | GET | `/api/v1/clinical-coding-cdi/records/{id}` | getClinicalCodingCdiRecord |
 | PATCH | `/api/v1/clinical-coding-cdi/records/{id}` | updateClinicalCodingCdiRecord |
 | GET | `/api/v1/clinical-coding-cdi/reports/counts` | getClinicalCodingCdiCounts |
+| GET | `/api/v1/clinical-coding-cdi/standards` | listClinicalCodingCdiStandards |
 | GET | `/api/v1/committees-policies/catalogue-entries` | listCommitteesPoliciesCatalogueEntries |
 | POST | `/api/v1/committees-policies/catalogue-entries` | createCommitteesPoliciesCatalogueEntry |
 | GET | `/api/v1/committees-policies/records` | listCommitteesPoliciesRecords |
@@ -405,6 +410,110 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | CharityDonorGrantsCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/clinical-coding-cdi/assessments`
+
+Operation: `listClinicalCodingCdiAssessments`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalCodingCdiAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-coding-cdi/assessments`
+
+Operation: `recordClinicalCodingCdiAssessment`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalCodingCdiAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalCodingCdiAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-coding-cdi/assessments/{id}`
+
+Operation: `getClinicalCodingCdiAssessment`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalCodingCdiAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-coding-cdi/assessments/{id}/review`
+
+Operation: `reviewClinicalCodingCdiAssessment`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ClinicalCodingCdiReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ClinicalCodingCdiAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/clinical-coding-cdi/catalogue-entries`
 
 Operation: `listClinicalCodingCdiCatalogueEntries`  
@@ -555,6 +664,23 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | ClinicalCodingCdiCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-coding-cdi/standards`
+
+Operation: `listClinicalCodingCdiStandards`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalCodingCdiStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/committees-policies/catalogue-entries`
