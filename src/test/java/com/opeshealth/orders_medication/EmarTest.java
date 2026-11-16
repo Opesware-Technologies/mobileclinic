@@ -47,7 +47,7 @@ class EmarTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE em_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_m' || g, 'M' || g FROM generate_series(1, 3) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_m' || g, 'M' || g FROM generate_series(1, 4) g");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("em_login", "postgres"), "em_login", "x");
         app = new JdbcTemplate(ds);
@@ -115,5 +115,18 @@ class EmarTest {
         assertThat(svc.notGiven(nurse, t3.id(), "refused", "patient_refused", null).status()).isEqualTo("refused");
         assertThat(fail(() -> svc.createOrder(nurse, order("x", null, Instant.now(), false), "o4")).kind()).isEqualTo(Kind.FORBIDDEN);
         assertThat(svc.tasks(ctx("ten_m1", "admin", "z"), null, null, null, 50)).extracting(a -> a.orderId()).doesNotContain(t3.orderId());   // tenant isolation
+    }
+
+    @Test
+    void newerOrderTasksAreNotHiddenByOlderTasksOfTheSamePatient() {
+        var admin = ctx("ten_m4", "admin", "adm");
+        for (int o = 0; o < 3; o++) {
+            final int base = o * 200;
+            svc.createOrder(admin, new OrderInput("p1", "old" + o, "Drug", null, new BigDecimal("500"), "mg", "oral", false,
+                    java.util.stream.IntStream.range(0, 200).mapToObj(i -> Instant.parse("2030-01-01T00:00:00Z").plusSeconds(60L * (base + i))).toList()), "big" + o);
+        }
+        var newer = svc.createOrder(admin, order("new1", null, Instant.parse("2031-01-01T00:00:00Z"), false), "newer");
+        assertThat(newer.tasks()).hasSize(1);
+        assertThat(svc.order(admin, newer.order().id()).tasks()).hasSize(1);
     }
 }

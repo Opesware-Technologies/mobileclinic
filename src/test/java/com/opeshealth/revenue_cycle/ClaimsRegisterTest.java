@@ -44,7 +44,7 @@ class ClaimsRegisterTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE cl_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_l' || g, 'L' || g FROM generate_series(1, 3) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_l' || g, 'L' || g FROM generate_series(1, 5) g");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("cl_login", "postgres"), "cl_login", "x");
         app = new JdbcTemplate(ds);
@@ -99,5 +99,53 @@ class ClaimsRegisterTest {
         assertThat(fail(() -> svc.create(c, new ClaimIn("p1", null, "bogus", null, null, "I", null, List.of(new DiagnosisIn("A09", null)), List.of(new ItemIn("c", null, null, 1, 1))), "z")).kind()).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.get(ctx("ten_l3", "admin"), denied.id())).kind()).isEqualTo(Kind.NOT_FOUND);
         assertThat(svc.list(ctx("ten_l3", "admin"), null, 10)).isEmpty();
+    }
+
+    private static List<Object> runConcurrently(List<java.util.concurrent.Callable<Object>> jobs) throws Exception {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(jobs.size());
+        var gate = new java.util.concurrent.CountDownLatch(1);
+        try {
+            List<java.util.concurrent.Future<Object>> fs = new ArrayList<>();
+            for (var j : jobs) fs.add(pool.submit(() -> { gate.await(); try { return j.call(); } catch (RevenueException e) { return e; } }));
+            gate.countDown();
+            List<Object> out = new ArrayList<>();
+            for (var f : fs) out.add(f.get());
+            return out;
+        } finally { pool.shutdownNow(); }
+    }
+
+    @Test
+    void concurrentSubmissionsRecordExactlyOneResponse() throws Exception {
+        var c = ctx("ten_l4", "admin");
+        for (int round = 0; round < 3; round++) {
+            var cl = svc.create(c, claim("Synthetic Insurer"), null);
+            var res = runConcurrently(List.of(() -> svc.submit(c, cl.id(), 1), () -> svc.submit(c, cl.id(), 1), () -> svc.submit(c, cl.id(), 1)));
+            assertThat(res.stream().filter(r -> r instanceof ClaimResponse)).hasSize(1);
+            assertThat(res.stream().filter(r -> r instanceof RevenueException e && e.kind() == Kind.VERSION_CONFLICT)).hasSize(2);
+            assertThat(svc.responses(c, cl.id())).hasSize(1);
+            assertThat(svc.get(c, cl.id()).version()).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void submitRacingCloseNeverRecordsAResponseAgainstAClosedClaim() throws Exception {
+        var c = ctx("ten_l4", "admin");
+        for (int round = 0; round < 5; round++) {
+            var cl = svc.create(c, claim("Synthetic Insurer"), null);
+            var res = runConcurrently(List.of(() -> svc.submit(c, cl.id(), 1), () -> svc.close(c, cl.id(), 1, "cancelled")));
+            assertThat(res.stream().filter(r -> r instanceof RevenueException)).hasSize(1);   // exactly one winner
+            var after = svc.get(c, cl.id());
+            assertThat(svc.responses(c, cl.id())).hasSize("cancelled".equals(after.status()) ? 0 : 1);
+        }
+    }
+
+    @Test
+    void concurrentCreationsGetDistinctClaimNumbers() throws Exception {
+        var c = ctx("ten_l5", "admin");
+        List<java.util.concurrent.Callable<Object>> jobs = new ArrayList<>();
+        for (int i = 0; i < 8; i++) jobs.add(() -> svc.create(c, claim("Synthetic Insurer"), null));
+        var res = runConcurrently(jobs);
+        assertThat(res).allMatch(r -> r instanceof Claim);
+        assertThat(res.stream().map(r -> ((Claim) r).claimNumber()).distinct()).hasSize(8);
     }
 }

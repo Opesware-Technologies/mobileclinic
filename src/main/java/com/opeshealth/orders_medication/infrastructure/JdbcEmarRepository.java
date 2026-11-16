@@ -78,6 +78,11 @@ public class JdbcEmarRepository implements EmarRepository {
     public Optional<Administration> administration(String t, String id) { return jdbc.query("select * from orders_medication.emar_administration where tenant_id = ? and id = ?", AMAP, t, id).stream().findFirst(); }
 
     @Override
+    public List<Administration> administrationsForOrder(String t, String orderId, int limit) {
+        return jdbc.query("select * from orders_medication.emar_administration where tenant_id = ? and order_id = ? order by scheduled_at, id limit ?", AMAP, t, orderId, limit);
+    }
+
+    @Override
     public List<Administration> administrations(String t, String patientId, String status, Instant dueBefore, Set<String> fac, int limit) {
         boolean all = fac.contains("*");
         return jdbc.query("select * from orders_medication.emar_administration where tenant_id = ? and (?::text is null or patient_id = ?) and (?::text is null or status = ?) and (?::timestamptz is null or scheduled_at <= ?) and (? or facility_id is null or facility_id = any (?)) order by scheduled_at, id limit ?",

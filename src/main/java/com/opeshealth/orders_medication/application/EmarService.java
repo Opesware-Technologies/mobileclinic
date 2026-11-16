@@ -120,7 +120,7 @@ public class EmarService {
         });
     }
 
-    private OrderWithTasks withTasks(TenantContext ctx, Order o) { return new OrderWithTasks(o, repo.administrations(ctx.tenantId(), o.patientId(), null, null, Set.of(TenantContext.ALL_FACILITIES), 500).stream().filter(a -> a.orderId().equals(o.id())).toList()); }
+    private OrderWithTasks withTasks(TenantContext ctx, Order o) { return new OrderWithTasks(o, repo.administrationsForOrder(ctx.tenantId(), o.id(), 500)); }
 
     public OrderWithTasks order(TenantContext ctx, String id) {
         requireRole(ctx, GIVE_ROLES);

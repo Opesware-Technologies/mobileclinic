@@ -104,6 +104,8 @@ public class ClaimService {
             if (!blank(in.invoiceId()) && jdbc.queryForObject("select count(*) from revenue_cycle.invoice where tenant_id = ? and id = ? and patient_id = ?", Integer.class, ctx.tenantId(), in.invoiceId(), in.patientId()) == 0)
                 throw new RevenueException(Kind.INVALID, "invoice not found for this patient");
             String id = UUID.randomUUID().toString();
+            // serialize number allocation per tenant (released at commit); the count below then sees every committed claim
+            jdbc.queryForObject("select pg_advisory_xact_lock(hashtextextended(?, 0))", Object.class, "claim-number|" + ctx.tenantId());
             long n = jdbc.queryForObject("select count(*) + 1 from revenue_cycle.claim where tenant_id = ?", Long.class, ctx.tenantId());
             String number = "CLM-" + String.format("%06d", n);
             jdbc.update("insert into revenue_cycle.claim (tenant_id, id, facility_id, claim_number, patient_id, invoice_id, fhir_status, claim_type, claim_use, priority, insurer_name, policy_id, total_xaf, diagnoses, items, created_by, created_at, version) values (?,?,?,?,?,?,'draft',?,?,?,?,?,?,?::jsonb,?::jsonb,?,?,1)",
@@ -119,6 +121,7 @@ public class ClaimService {
     public ClaimResponse submit(TenantContext ctx, String id, long ifMatch) {
         requireRole(ctx, WRITE_ROLES);
         return tx.execute(ctx, () -> {
+            lockClaim(ctx, id);
             Claim c = find(ctx, id);
             if (c.version() != ifMatch) throw new RevenueException(Kind.VERSION_CONFLICT, "If-Match does not match the current version");
             if (!"draft".equals(c.status())) throw new RevenueException(Kind.VERSION_CONFLICT, "only a draft claim can be submitted (it is " + c.status() + ")");
@@ -127,7 +130,8 @@ public class ClaimService {
                 for (var n : json.readTree(c.itemsJson())) lines.add(new PayerConnector.Line(n.get("sequence").asInt(), n.get("code").asString(), n.get("netXaf").asLong()));
             } catch (RuntimeException e) { throw new RevenueException(Kind.INVALID, "stored items are unreadable"); }
             var res = payer.adjudicate(new PayerConnector.Request(c.claimNumber(), c.insurerName(), c.totalXaf(), lines));
-            jdbc.update("update revenue_cycle.claim set fhir_status = 'active', version = version + 1 where tenant_id = ? and id = ? and version = ?", ctx.tenantId(), id, ifMatch);
+            if (jdbc.update("update revenue_cycle.claim set fhir_status = 'active', version = version + 1 where tenant_id = ? and id = ? and version = ? and fhir_status = 'draft'", ctx.tenantId(), id, ifMatch) != 1)
+                throw new RevenueException(Kind.VERSION_CONFLICT, "If-Match does not match the current version");
             List<Map<String, Object>> adj = new ArrayList<>();
             for (var a : res.lines()) { Map<String, Object> m = new LinkedHashMap<>(); m.put("itemSequence", a.sequence()); m.put("approvedXaf", a.approvedXaf()); m.put("reason", a.reason()); adj.add(m); }
             String rid = UUID.randomUUID().toString();
@@ -142,13 +146,20 @@ public class ClaimService {
         requireRole(ctx, WRITE_ROLES);
         if (!"cancelled".equals(status) && !"entered-in-error".equals(status)) throw new RevenueException(Kind.INVALID, "status must be cancelled or entered-in-error");
         return tx.execute(ctx, () -> {
+            lockClaim(ctx, id);
             Claim c = find(ctx, id);
             if (c.version() != ifMatch) throw new RevenueException(Kind.VERSION_CONFLICT, "If-Match does not match the current version");
             if ("cancelled".equals(c.status()) || "entered-in-error".equals(c.status())) throw new RevenueException(Kind.VERSION_CONFLICT, "claim is already closed");
-            jdbc.update("update revenue_cycle.claim set fhir_status = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?", status, ctx.tenantId(), id, ifMatch);
+            if (jdbc.update("update revenue_cycle.claim set fhir_status = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?", status, ctx.tenantId(), id, ifMatch) != 1)
+                throw new RevenueException(Kind.VERSION_CONFLICT, "If-Match does not match the current version");
             audit.record(ctx, c.facilityId(), "VERIFY_INSURANCE", id, "Claim " + c.claimNumber() + " " + status);
             return find(ctx, id);
         });
+    }
+
+    /** Row lock held to commit: concurrent submit/close of one claim queue here and re-read the version afterwards. */
+    private void lockClaim(TenantContext ctx, String id) {
+        jdbc.query("select 1 from revenue_cycle.claim where tenant_id = ? and id = ? for update", (rs, i) -> 1, ctx.tenantId(), id);
     }
 
     private Claim find(TenantContext ctx, String id) {

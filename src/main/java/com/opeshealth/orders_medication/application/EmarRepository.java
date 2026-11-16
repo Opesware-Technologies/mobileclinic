@@ -29,6 +29,8 @@ public interface EmarRepository {
 
     Optional<Administration> administration(String t, String id);
 
+    /** Every administration of one order (filtered by order id in SQL, so no patient-wide limit can hide it). */
+    List<Administration> administrationsForOrder(String t, String orderId, int limit);
     List<Administration> administrations(String t, String patientId, String status, Instant dueBefore, java.util.Set<String> facilities, int limit);
 
     /** Only a still-scheduled task may be decided; returns false when it was already decided (race). */
