@@ -1543,6 +1543,9 @@
  "GET /api/v1/platform/control-plane/statutory-parameters": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/subscription-payments": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/tenants": [
   "platform_admin"
  ],
@@ -1568,6 +1571,9 @@
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/subscription-payments": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/usage": [
@@ -3266,6 +3272,9 @@
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/subscription-payments": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/trial-campaigns": [
