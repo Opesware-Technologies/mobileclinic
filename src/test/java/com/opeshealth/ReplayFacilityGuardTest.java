@@ -31,6 +31,7 @@ class ReplayFacilityGuardTest {
 
     /** Replay branches that need no facility re-check, keyed Class:readMethod, each with its reason (D521, D570). */
     static final Map<String, String> NO_FACILITY = new TreeMap<>(Map.ofEntries(
+            Map.entry("InteropPartnerService:get", "interop partner endpoints are tenant-wide admin settings (module 86), no facility"),
             Map.entry("ClinicalGateService:find", "clinical gates are tenant-wide settings (D1000), no facility"),
             Map.entry("AiGovernanceService:?", "AI decision records and monitoring entries are tenant-wide governance records (D1620), no facility"),
             Map.entry("RulePolicyService:find", "rule policies are tenant-wide versioned settings (D1200), no facility"),
