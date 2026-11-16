@@ -3345,5 +3345,51 @@
  ],
  "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
+ ],
+ "GET /api/v1/revenue-cycle/money-rules": [
+  "admin",
+  "cashier",
+  "clinician",
+  "saas_admin"
+ ],
+ "PUT /api/v1/revenue-cycle/money-rules": [
+  "admin"
+ ],
+ "GET /api/v1/revenue-cycle/reconciliations/pending": [
+  "admin"
+ ],
+ "GET /api/v1/revenue-cycle/refunds": [
+  "admin",
+  "cashier",
+  "clinician",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/refunds/{id}": [
+  "admin",
+  "cashier",
+  "clinician",
+  "saas_admin"
+ ],
+ "POST /api/v1/revenue-cycle/payments/{id}/reconciliation": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/refunds": [
+  "admin",
+  "cashier"
+ ],
+ "POST /api/v1/revenue-cycle/refunds/{id}/decision": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/payment-collections": [
+  "admin",
+  "cashier"
+ ],
+ "GET /api/v1/revenue-cycle/payment-collections/{id}": [
+  "admin",
+  "cashier"
+ ],
+ "POST /api/v1/revenue-cycle/payment-collections/{id}/refresh": [
+  "admin",
+  "cashier"
  ]
 }

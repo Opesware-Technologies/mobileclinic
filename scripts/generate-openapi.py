@@ -3273,6 +3273,37 @@ def typed_desk_roles(paths, schemas):
 def typed_w1_gates(paths, schemas):
     """W1 (D1000-D1013): per-tenant clinical logic gates (default OFF, FEATURE_NOT_ENABLED), gated dosing suggestions (BR-008/BR-009) with the clinic's drug-identifier mapping, and gated NEWS2 (BR-003)
     with clinic-configurable escalation levels (empty = UNSET). Also records the additive changes to the triage and decision-support contract."""
+
+def typed_provider_adapters(paths, schemas):
+    """Provider adapters: mobile-money collections (MTN MoMo Collection API, Orange Money Web Payment) and the receivers for provider callbacks / delivery receipts.
+    Sources are cited in docs/CERTIFICATION_REGISTER.md. A collection is never a payment until the provider confirms."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    P = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    schemas["PaymentCollectionRequest"] = {"type": "object", "required": ["invoiceId", "amount", "provider", "payerPhone"], "properties": {
+        "invoiceId": s_("string"), "amount": s_("integer", format="int64", minimum=1, description="Whole XAF; cannot exceed the invoice balance"),
+        "provider": s_("string", enum=["MTN MoMo", "Orange Money"]), "payerPhone": s_("string", description="8-15 digits; stored masked")}}
+    schemas["PaymentCollection"] = {"type": "object", "required": ["id", "invoiceId", "provider", "amount", "currency", "status", "requestedBy", "requestedAt", "updatedAt"], "properties": {
+        "id": s_("string", description="Also the provider reference (MTN X-Reference-Id, Orange order_id)"), "facilityId": nul("string"), "invoiceId": s_("string"), "provider": s_("string"), "amount": s_("integer", format="int64"),
+        "currency": s_("string"), "payerMasked": s_("string"),
+        "status": s_("string", enum=["pending", "successful", "failed", "expired", "review"], description="pending until the provider confirms by its status API; successful only with a provider transaction id and the recorded payment; review = provider confirmed but the amount could not be applied"),
+        "providerTransactionId": nul("string"), "failureReason": nul("string"), "paymentId": nul("string"), "paymentUrl": nul("string", description="Orange customer payment page"),
+        "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time")}}
+    tag, prod, sec = ["revenue_cycle"], "billing-payments", [{"bearerAuth": []}]
+    b = "/api/v1/revenue-cycle/payment-collections"
+    paths[b] = {"post": {"tags": tag, "operationId": "requestPaymentCollection", "x-opes-product": prod, "security": sec, "parameters": [idp],
+        "description": "Role: admin or cashier (checked before the body). Flag api.provider_adapters (default OFF). Starts a request-to-pay (MTN MoMo Collection API) or web payment (Orange Money Web Payment API); answers 202 with status pending. Success is never reported here.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaymentCollectionRequest"}}}},
+        "responses": {"202": {"description": "Accepted, pending", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaymentCollection"}}}}, "400": P, "403": P, "404": P, "409": P, "503": P, "default": P}}}
+    paths[b + "/{id}"] = {"get": {"tags": tag, "operationId": "getPaymentCollection", "x-opes-product": prod, "security": sec, "parameters": [pid],
+        "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaymentCollection"}}}}, "403": P, "404": P, "default": P}}}
+    paths[b + "/{id}/refresh"] = {"post": {"tags": tag, "operationId": "refreshPaymentCollection", "x-opes-product": prod, "security": sec, "parameters": [pid],
+        "description": "Asks the provider for the authoritative status (server-to-server). Only a provider-confirmed SUCCESS records the payment (reference = provider transaction id) and reconciles it. 503 when the provider is unreachable; the collection stays pending.",
+        "responses": {"200": {"description": "Current state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaymentCollection"}}}}, "403": P, "404": P, "503": P, "default": P}}}
+
+
 def typed_w4_money_rules(paths, schemas):
     """W4 (D1110-D1119): money rules. Off-list price refusal with a supervisor override, manual mobile-money proof and finance reconciliation, refunds with dual control, per-tenant switch. No value is defined here."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3524,6 +3555,7 @@ def build():
     typed_desk_roles(paths, schemas)
     typed_w1_gates(paths, schemas)
     typed_w4_money_rules(paths, schemas)
+    typed_provider_adapters(paths, schemas)
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     typed_w1_rx(paths, schemas)
@@ -3693,6 +3725,15 @@ if __name__ == "__main__":
     spec, events = build()
     os.makedirs("openapi", exist_ok=True)
     os.makedirs("docs/events", exist_ok=True)
+    def _flag_enum(node):
+        if isinstance(node, dict):
+            for v in node.values(): _flag_enum(v)
+        elif isinstance(node, list):
+            if "visitor_security" in node and "webhooks" in node and all(isinstance(x, str) for x in node):
+                if "provider_adapters" not in node: node.append("provider_adapters")
+            else:
+                for v in node: _flag_enum(v)
+    _flag_enum(spec)   # api.provider_adapters (ApiModules.ALL, platform.cp_flag_modules())
     json.dump(spec, open("openapi/opes-v1.json", "w"), indent=2)
     json.dump(events, open("docs/events/domain-events-v1.json", "w"), indent=2)
     n = sum(1 for p in spec["paths"].values() for _ in p)
