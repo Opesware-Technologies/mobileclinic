@@ -1,12 +1,17 @@
 # de-identified-research-data
 
-Product slug: `de-identified-research-data`. 22 operations.
+Product slug: `de-identified-research-data`. 27 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/research-ctms/deid-exports` | listDeidExports |
 | POST | `/api/v1/research-ctms/deid-exports` | createDeidExport |
 | GET | `/api/v1/research-ctms/deid-exports/{id}` | getDeidExport |
+| GET | `/api/v1/research-ctms/interop-partners` | listInteropPartners |
+| POST | `/api/v1/research-ctms/interop-partners` | createInteropPartner |
+| POST | `/api/v1/research-ctms/interop-partners/fhir-dry-run` | dryRunFhirBundle |
+| GET | `/api/v1/research-ctms/interop-partners/{id}` | getInteropPartner |
+| PUT | `/api/v1/research-ctms/interop-partners/{id}` | updateInteropPartner |
 | GET | `/api/v1/research-ctms/licensing-agreements` | listLicensingAgreements |
 | POST | `/api/v1/research-ctms/licensing-agreements` | createLicensingAgreement |
 | GET | `/api/v1/research-ctms/licensing-agreements/{facilityId}` | getLicensingAgreement |
@@ -89,6 +94,110 @@ Tag: research_ctms
 |---|---|---|
 | 200 | OK | DeidExportJob |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/interop-partners`
+
+Operation: `listInteropPartners`  
+Tag: interop_partners
+
+Admin only; flag api.interop_partners.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | InteropPartnerPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/interop-partners`
+
+Operation: `createInteropPartner`  
+Tag: interop_partners
+
+Admin only. Records a partner endpoint; nothing is called.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `InteropPartnerRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `baseUrl` | string | yes |
+| `name` | string | yes |
+| `protocol` | string (HL7-FHIR-R4, DHIS2-REST, MINSANTE-MPI-SOAP/REST) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | InteropPartnerView |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/interop-partners/fhir-dry-run`
+
+Operation: `dryRunFhirBundle`  
+Tag: interop_partners
+
+Admin only. DRY RUN: validates the structure of a FHIR R4 Bundle; stores nothing, calls nothing.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Validation result | FhirDryRunResult |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/interop-partners/{id}`
+
+Operation: `getInteropPartner`  
+Tag: interop_partners
+
+Admin only. ETag carries the version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Partner | InteropPartnerView |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/research-ctms/interop-partners/{id}`
+
+Operation: `updateInteropPartner`  
+Tag: interop_partners
+
+Admin only; If-Match required (409 on mismatch).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `InteropPartnerRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `baseUrl` | string | yes |
+| `name` | string | yes |
+| `protocol` | string (HL7-FHIR-R4, DHIS2-REST, MINSANTE-MPI-SOAP/REST) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | InteropPartnerView |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/research-ctms/licensing-agreements`
