@@ -1116,6 +1116,50 @@
         "schemaVersion": 1
       }
     ],
+    "biomedical_equipment": [
+      {
+        "eventType": "biomedical_equipment.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "biomedical_equipment.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "biomedical_equipment.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "biomedical_equipment.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
+    "inventory_procurement": [
+      {
+        "eventType": "inventory_procurement.record.created",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inventory_procurement.record.updated",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inventory_procurement.record.status_changed",
+        "aggregateType": "modc_record",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inventory_procurement.catalogue_entry.created",
+        "aggregateType": "modc_catalogue_entry",
+        "schemaVersion": 1
+      }
+    ],
     "linen_laundry": [
       {
         "eventType": "linen_laundry.record.created",

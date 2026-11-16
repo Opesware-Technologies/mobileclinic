@@ -22,6 +22,8 @@ export const REGISTER_MODULE_NAMES: Record<string, { en: string; fr: string }> =
   document_services: { en: 'Document, Print & Verification Service', fr: 'Service de documents, d’impression et de vérification' },
   vigilance: { en: 'Pharmacovigilance & Medical Device Vigilance', fr: 'Pharmacovigilance et matériovigilance' },
   analytics_bi: { en: 'Analytics, BI & Population Health', fr: 'Analytique, BI et santé des populations' },
+  biomedical_equipment: { en: 'Biomedical Asset & Equipment Maintenance', fr: 'Équipements biomédicaux et maintenance' },
+  inventory_procurement: { en: 'Inventory, Procurement & Supply Chain', fr: 'Stocks, achats et chaîne logistique' },
   linen_laundry: { en: 'Linen & Laundry', fr: 'Linge et buanderie' },
   housekeeping: { en: 'Housekeeping & Environmental Services', fr: 'Entretien et services environnementaux' },
   cssd: { en: 'Central Sterile Supply (CSSD)', fr: 'Stérilisation centrale (CSSD)' },
