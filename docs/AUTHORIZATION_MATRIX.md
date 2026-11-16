@@ -522,6 +522,14 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/consent-records/{id}/advance` | (none) | api.consent | admin, clinician | never |  |
 | `POST /api/v1/patient-access/consent-records/{id}/withdraw` | (none) | api.consent | admin, clinician | never |  |
 | `GET /api/v1/patient-access/duplicate-candidates` | patient-health-id | api.patient_access | admin, clinician | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/gateway/mpi/import-check` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `POST /api/v1/patient-access/gateway/mpi/search` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/gateway/nodes` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/gateway/nodes` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `DELETE /api/v1/patient-access/gateway/nodes/{id}` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `PUT /api/v1/patient-access/gateway/nodes/{id}` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
 | `POST /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | admin, clinician | scope billing-claims:write |  |
 | `GET /api/v1/patient-access/insurance-policies/{id}` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
@@ -915,16 +923,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 314 of 897
-- research_officer: 17 of 897
-- admin: 782 of 897
-- clinician: 587 of 897
-- patient: 6 of 897
-- fhir_partner: 4 of 897
-- platform_admin: 58 of 897
-- triage_nurse: 9 of 897
-- pharmacist: 30 of 897
-- cashier: 18 of 897
-- lab_technician: 12 of 897
-- radiographer: 11 of 897
-- hr_payroll: 20 of 897
+- saas_admin: 314 of 905
+- research_officer: 17 of 905
+- admin: 790 of 905
+- clinician: 587 of 905
+- patient: 6 of 905
+- fhir_partner: 4 of 905
+- platform_admin: 58 of 905
+- triage_nurse: 9 of 905
+- pharmacist: 30 of 905
+- cashier: 18 of 905
+- lab_technician: 12 of 905
+- radiographer: 11 of 905
+- hr_payroll: 20 of 905
