@@ -164,7 +164,10 @@ public class RemoteMonitoringService {
     public Page<StoredObservation> observations(TenantContext ctx, String patientId, String loinc, Instant from, Instant to, String cursor, int limit) {
         Support.requireRole(ctx, READ_ROLES);
         if (loinc != null && !com.opeshealth.device_interop.domain.VitalSigns.isObservationCode(loinc)) throw new DeviceInteropException(Kind.INVALID, "unsupported LOINC code");
-        return tx.execute(ctx, () -> { patient(ctx, patientId); return repo.observations(ctx.tenantId(), patientId, loinc, from, to, cursor, Support.bounded(limit)); });
+        return tx.execute(ctx, () -> {
+            // scope: the patient must have a registered device in a facility the caller may access (no patient-directory read: fhir_partner has no patient_access role)
+            if (repo.devices(ctx.tenantId(), patientId, ctx.allowedFacilityIds(), null, 1).items().isEmpty()) throw new DeviceInteropException(Kind.NOT_FOUND, "no monitoring data for this patient");
+            return repo.observations(ctx.tenantId(), patientId, loinc, from, to, cursor, Support.bounded(limit)); });
     }
 
     private static int len(String s) { return s == null ? 0 : s.length(); }

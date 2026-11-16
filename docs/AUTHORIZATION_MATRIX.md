@@ -121,24 +121,24 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/dermatology-wound-care/records/{id}` | clinical-records | api.dermatology_wound_care | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/dermatology-wound-care/records/{id}` | clinical-records | api.dermatology_wound_care | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/dermatology-wound-care/reports/counts` | clinical-records | api.dermatology_wound_care | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `GET /api/v1/device-interop/imaging/study-references` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:read |  |
-| `POST /api/v1/device-interop/imaging/study-references` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:write |  |
-| `GET /api/v1/device-interop/imaging/study-references/{id}` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:read |  |
-| `PUT /api/v1/device-interop/imaging/study-references/{id}` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:write |  |
-| `GET /api/v1/device-interop/imaging/study-references/{id}/dicomweb` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:read |  |
-| `GET /api/v1/device-interop/imaging/study-references/{id}/fhir` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:read |  |
-| `GET /api/v1/device-interop/lab-interface/messages` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:read |  |
-| `POST /api/v1/device-interop/lab-interface/messages` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:write |  |
-| `GET /api/v1/device-interop/lab-interface/order-results` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:read |  |
-| `GET /api/v1/device-interop/lab-interface/order-results/{id}` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:read |  |
-| `POST /api/v1/device-interop/lab-interface/order-results/{id}/assign` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:write |  |
-| `POST /api/v1/device-interop/lab-interface/order-results/{id}/reject` | lab-imaging-results | api.device_interop | ? | scope lab-imaging-results:write |  |
-| `GET /api/v1/device-interop/remote-monitoring/devices` | clinical-records | api.device_interop | ? | scope clinical-records:read |  |
-| `POST /api/v1/device-interop/remote-monitoring/devices` | clinical-records | api.device_interop | ? | scope clinical-records:write |  |
-| `GET /api/v1/device-interop/remote-monitoring/devices/{id}` | clinical-records | api.device_interop | ? | scope clinical-records:read |  |
-| `PUT /api/v1/device-interop/remote-monitoring/devices/{id}` | clinical-records | api.device_interop | ? | scope clinical-records:write |  |
-| `POST /api/v1/device-interop/remote-monitoring/observations` | clinical-records | api.device_interop | ? | scope clinical-records:write |  |
-| `GET /api/v1/device-interop/remote-monitoring/patients/{patientId}/observations` | clinical-records | api.device_interop | ? | scope clinical-records:read |  |
+| `GET /api/v1/device-interop/imaging/study-references` | lab-imaging-results | api.device_interop | saas_admin, admin, clinician, radiographer | scope lab-imaging-results:read |  |
+| `POST /api/v1/device-interop/imaging/study-references` | lab-imaging-results | api.device_interop | admin, clinician | scope lab-imaging-results:write |  |
+| `GET /api/v1/device-interop/imaging/study-references/{id}` | lab-imaging-results | api.device_interop | saas_admin, admin, clinician, radiographer | scope lab-imaging-results:read |  |
+| `PUT /api/v1/device-interop/imaging/study-references/{id}` | lab-imaging-results | api.device_interop | admin, clinician | scope lab-imaging-results:write |  |
+| `GET /api/v1/device-interop/imaging/study-references/{id}/dicomweb` | lab-imaging-results | api.device_interop | saas_admin, admin, clinician, radiographer | scope lab-imaging-results:read |  |
+| `GET /api/v1/device-interop/imaging/study-references/{id}/fhir` | lab-imaging-results | api.device_interop | saas_admin, admin, clinician, radiographer | scope lab-imaging-results:read |  |
+| `GET /api/v1/device-interop/lab-interface/messages` | lab-imaging-results | api.device_interop | admin, clinician, lab_technician | scope lab-imaging-results:read |  |
+| `POST /api/v1/device-interop/lab-interface/messages` | lab-imaging-results | api.device_interop | admin, lab_technician | scope lab-imaging-results:write |  |
+| `GET /api/v1/device-interop/lab-interface/order-results` | lab-imaging-results | api.device_interop | admin, clinician, lab_technician | scope lab-imaging-results:read |  |
+| `GET /api/v1/device-interop/lab-interface/order-results/{id}` | lab-imaging-results | api.device_interop | admin, clinician, lab_technician | scope lab-imaging-results:read |  |
+| `POST /api/v1/device-interop/lab-interface/order-results/{id}/assign` | lab-imaging-results | api.device_interop | admin, lab_technician | scope lab-imaging-results:write |  |
+| `POST /api/v1/device-interop/lab-interface/order-results/{id}/reject` | lab-imaging-results | api.device_interop | admin, lab_technician | scope lab-imaging-results:write |  |
+| `GET /api/v1/device-interop/remote-monitoring/devices` | clinical-records | api.device_interop | admin, clinician, fhir_partner | scope clinical-records:read |  |
+| `POST /api/v1/device-interop/remote-monitoring/devices` | clinical-records | api.device_interop | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/device-interop/remote-monitoring/devices/{id}` | clinical-records | api.device_interop | admin, clinician, fhir_partner | scope clinical-records:read |  |
+| `PUT /api/v1/device-interop/remote-monitoring/devices/{id}` | clinical-records | api.device_interop | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/device-interop/remote-monitoring/observations` | clinical-records | api.device_interop | admin, clinician, fhir_partner | scope clinical-records:write |  |
+| `GET /api/v1/device-interop/remote-monitoring/patients/{patientId}/observations` | clinical-records | api.device_interop | admin, clinician, fhir_partner | scope clinical-records:read |  |
 | `GET /api/v1/diagnostics/blood-bank/form-records` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/blood-bank/form-records` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/blood-bank/form-records/{id}` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:read |  |
@@ -855,16 +855,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 287 of 837
+- saas_admin: 291 of 837
 - research_officer: 17 of 837
-- admin: 715 of 837
-- clinician: 542 of 837
+- admin: 733 of 837
+- clinician: 557 of 837
 - patient: 6 of 837
-- fhir_partner: 4 of 837
+- fhir_partner: 8 of 837
 - platform_admin: 46 of 837
 - triage_nurse: 9 of 837
 - pharmacist: 26 of 837
 - cashier: 14 of 837
-- lab_technician: 12 of 837
-- radiographer: 11 of 837
+- lab_technician: 18 of 837
+- radiographer: 15 of 837
 - hr_payroll: 20 of 837
