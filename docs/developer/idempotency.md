@@ -171,7 +171,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/revenue-cycle/tariff-prices`
 - `POST /api/v1/school-health/catalogue-entries`
 - `POST /api/v1/school-health/records`
-- `POST /api/v1/school-health/screenings`
+- `POST /api/v1/school-screening/screenings`
 - `POST /api/v1/specialties/behavioural-health/records`
 - `POST /api/v1/specialties/cardiology/records`
 - `POST /api/v1/specialties/dental/records`

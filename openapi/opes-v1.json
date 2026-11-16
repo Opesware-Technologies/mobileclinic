@@ -41262,7 +41262,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/school-health/screenings": {
+    "/api/v1/school-screening/screenings": {
       "post": {
         "tags": [
           "school_health"
@@ -41379,7 +41379,7 @@
         "summary": "listSchoolScreening"
       }
     },
-    "/api/v1/school-health/screenings/{id}": {
+    "/api/v1/school-screening/screenings/{id}": {
       "get": {
         "tags": [
           "school_health"
@@ -41430,7 +41430,7 @@
         "summary": "getSchoolScreening"
       }
     },
-    "/api/v1/school-health/screenings/{id}/assessment": {
+    "/api/v1/school-screening/screenings/{id}/assessment": {
       "post": {
         "tags": [
           "school_health"
@@ -41501,7 +41501,7 @@
         "summary": "assessmentSchoolScreening"
       }
     },
-    "/api/v1/school-health/screenings/{id}/parent-notification": {
+    "/api/v1/school-screening/screenings/{id}/parent-notification": {
       "post": {
         "tags": [
           "school_health"
@@ -41572,7 +41572,7 @@
         "summary": "parentNotificationSchoolScreening"
       }
     },
-    "/api/v1/school-health/screenings/{id}/referral": {
+    "/api/v1/school-screening/screenings/{id}/referral": {
       "post": {
         "tags": [
           "school_health"
@@ -41643,7 +41643,7 @@
         "summary": "referralSchoolScreening"
       }
     },
-    "/api/v1/school-health/screenings/{id}/closure": {
+    "/api/v1/school-screening/screenings/{id}/closure": {
       "post": {
         "tags": [
           "school_health"

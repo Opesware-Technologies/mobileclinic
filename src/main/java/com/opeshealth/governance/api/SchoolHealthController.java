@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
  * Module 97 School Health Screening and Parent Notification (verification required: WHO and UNESCO Global standards for health-promoting schools (2021)). Flag api.school_health (default OFF => 404). The role is checked in the service before any body or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/school-health")
+@RequestMapping("/api/v1/school-screening")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class SchoolHealthController {
     public static final String FLAG = "api.school_health";

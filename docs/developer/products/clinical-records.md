@@ -154,13 +154,13 @@ Product slug: `clinical-records`. 178 operations.
 | GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
 | PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
 | GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
-| GET | `/api/v1/school-health/screenings` | listSchoolScreening |
-| POST | `/api/v1/school-health/screenings` | createSchoolScreening |
-| GET | `/api/v1/school-health/screenings/{id}` | getSchoolScreening |
-| POST | `/api/v1/school-health/screenings/{id}/assessment` | assessmentSchoolScreening |
-| POST | `/api/v1/school-health/screenings/{id}/closure` | closureSchoolScreening |
-| POST | `/api/v1/school-health/screenings/{id}/parent-notification` | parentNotificationSchoolScreening |
-| POST | `/api/v1/school-health/screenings/{id}/referral` | referralSchoolScreening |
+| GET | `/api/v1/school-screening/screenings` | listSchoolScreening |
+| POST | `/api/v1/school-screening/screenings` | createSchoolScreening |
+| GET | `/api/v1/school-screening/screenings/{id}` | getSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/assessment` | assessmentSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/closure` | closureSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/parent-notification` | parentNotificationSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/referral` | referralSchoolScreening |
 | GET | `/api/v1/sports-pain-integrative/catalogue-entries` | listSportsPainIntegrativeCatalogueEntries |
 | POST | `/api/v1/sports-pain-integrative/catalogue-entries` | createSportsPainIntegrativeCatalogueEntry |
 | GET | `/api/v1/sports-pain-integrative/records` | listSportsPainIntegrativeRecords |
@@ -3532,7 +3532,7 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | SchoolHealthCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `GET /api/v1/school-health/screenings`
+### `GET /api/v1/school-screening/screenings`
 
 Operation: `listSchoolScreening`  
 Tag: school_health
@@ -3555,7 +3555,7 @@ Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINIC
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `POST /api/v1/school-health/screenings`
+### `POST /api/v1/school-screening/screenings`
 
 Operation: `createSchoolScreening`  
 Tag: school_health
@@ -3585,7 +3585,7 @@ Request body: `SchoolScreeningCreateRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `GET /api/v1/school-health/screenings/{id}`
+### `GET /api/v1/school-screening/screenings/{id}`
 
 Operation: `getSchoolScreening`  
 Tag: school_health
@@ -3606,7 +3606,7 @@ Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINIC
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `POST /api/v1/school-health/screenings/{id}/assessment`
+### `POST /api/v1/school-screening/screenings/{id}/assessment`
 
 Operation: `assessmentSchoolScreening`  
 Tag: school_health
@@ -3635,7 +3635,7 @@ Request body: `SchoolScreeningAssessmentRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `POST /api/v1/school-health/screenings/{id}/closure`
+### `POST /api/v1/school-screening/screenings/{id}/closure`
 
 Operation: `closureSchoolScreening`  
 Tag: school_health
@@ -3663,7 +3663,7 @@ Request body: `SchoolScreeningClosureRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `POST /api/v1/school-health/screenings/{id}/parent-notification`
+### `POST /api/v1/school-screening/screenings/{id}/parent-notification`
 
 Operation: `parentNotificationSchoolScreening`  
 Tag: school_health
@@ -3693,7 +3693,7 @@ Request body: `SchoolScreeningParentNotificationRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `POST /api/v1/school-health/screenings/{id}/referral`
+### `POST /api/v1/school-screening/screenings/{id}/referral`
 
 Operation: `referralSchoolScreening`  
 Tag: school_health

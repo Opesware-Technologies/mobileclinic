@@ -12164,7 +12164,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/school-health/screenings": {
+    "/api/v1/school-screening/screenings": {
         parameters: {
             query?: never;
             header?: never;
@@ -12188,7 +12188,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/school-health/screenings/{id}": {
+    "/api/v1/school-screening/screenings/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12208,7 +12208,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/school-health/screenings/{id}/assessment": {
+    "/api/v1/school-screening/screenings/{id}/assessment": {
         parameters: {
             query?: never;
             header?: never;
@@ -12228,7 +12228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/school-health/screenings/{id}/parent-notification": {
+    "/api/v1/school-screening/screenings/{id}/parent-notification": {
         parameters: {
             query?: never;
             header?: never;
@@ -12248,7 +12248,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/school-health/screenings/{id}/referral": {
+    "/api/v1/school-screening/screenings/{id}/referral": {
         parameters: {
             query?: never;
             header?: never;
@@ -12268,7 +12268,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/school-health/screenings/{id}/closure": {
+    "/api/v1/school-screening/screenings/{id}/closure": {
         parameters: {
             query?: never;
             header?: never;
