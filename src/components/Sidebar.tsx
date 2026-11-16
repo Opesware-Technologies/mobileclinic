@@ -38,6 +38,8 @@ import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useApiFlag } from '../api/apiFlags';
 import { useEnabledRegisterModules } from '../api/useRegisterModules';
+import { useEnabledStandardsModules } from '../api/useStandardsModules';
+import { standardsT } from '../i18n/standardsScreens';
 import { useEnabledClinicalModules } from '../api/useClinicalModules';
 import { clinicalModuleName, clinT } from '../i18n/clinicalScreens';
 import { registerModuleName, regT } from '../i18n/registerScreens';
@@ -69,6 +71,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const opsOn = useApiFlag('hospital_operations'); // paperless workflow desks (D730): visible only when the tenant flag is ON
   const revenueOn = useApiFlag('revenue_cycle');
   const clinicalModules = useEnabledClinicalModules(role); // patient-bound clinical form screens (D800): only ON modules whose records this role may read
+  const standardsModules = useEnabledStandardsModules(); // generic standards-assessment screen: listed only when at least one pack module's flag is ON
   const registerModules = useEnabledRegisterModules(); // generic register screens (D780): only modules whose api.<module> flag is ON
   const baseMenu =
     role === 'clinician'
@@ -204,6 +207,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const regLang = language === 'fr' ? 'fr' : 'en';
   const moreItems = role === 'patient' ? [] : registerModules
     .map((m) => ({ id: `reg-${m.module}`, label: registerModuleName(m.module, regLang), icon: ClipboardList }))
+    .concat(standardsModules.length ? [{ id: 'standards', label: standardsT(regLang)('Standards assessments'), icon: ClipboardList }] : [])
     .sort((a, b) => a.label.localeCompare(b.label, regLang));
   const clinicalItems = role === 'patient' ? [] : clinicalModules
     .map((m) => ({ id: `clin-${m.module}`, label: clinicalModuleName(m.module, regLang), icon: Stethoscope, n: m.number }))

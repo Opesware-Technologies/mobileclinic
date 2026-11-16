@@ -68,6 +68,7 @@ import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJa
 import { DeskQueue } from './components/DeskQueue.tsx';
 import { RegisterModuleScreen } from './components/RegisterModuleScreen.tsx';
 import { getRegisterModule } from './api/registerApi';
+import { StandardsAssessmentScreen } from './components/StandardsAssessmentScreen.tsx';
 import { ClinicalFormsScreen } from './components/ClinicalFormsScreen.tsx';
 import { getClinicalModule } from './api/clinicalApi';
 import { PricesAndSetup } from './components/PricesAndSetup.tsx';
@@ -465,6 +466,7 @@ export default function App() {
             )}
 
             {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} language={language === 'fr' ? 'fr' : 'en'} />)}
+            {currentTab === 'standards' && <StandardsAssessmentScreen role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
               <RegisterModuleScreen key={currentTab} def={getRegisterModule(currentTab.slice(4))!} role={role} language={language === 'fr' ? 'fr' : 'en'} />
             )}
