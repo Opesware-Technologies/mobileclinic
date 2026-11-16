@@ -68,6 +68,8 @@ class ReplayFacilityGuardTest {
             Map.entry("TariffLedgerService:findEntry", "journal entries are tenant-scoped, no facility"),
             Map.entry("TariffLedgerService:findTariff", "tariff prices are tenant-scoped, no facility"),
             Map.entry("TariffLedgerService:findChange", "tariff changes are tenant-scoped, no facility"),
+            Map.entry("QueueService:?", "the facility check runs inside the replay loader (loadAllowed) before the branch returns; service points are tenant-wide config"),
+            Map.entry("SchedulingService:?", "the facility check runs inside the replay loader (loadAllowed / facility(ctx, ...)) before the branch returns; visit types are tenant-wide config"),
             Map.entry("TerminologyCatalogService:?", "terminology catalogs (code systems, concept maps) are tenant-wide master data, no facility"),
             Map.entry("TenantFlagAdminService:?", "platform flag administration, no facility"),
             Map.entry("WebhookService:findSubscription", "webhook subscriptions are tenant-scoped, no facility"),

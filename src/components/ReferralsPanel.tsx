@@ -12,7 +12,10 @@ import { Btn, Feedback, Field, Shell, nonEmpty, useAction, type PanelProps, useL
 
 const PRIORITIES: NonNullable<ReferralCreateRequest['priority']>[] = ['routine', 'urgent', 'asap', 'stat'];
 
-export const ReferralsPanel: React.FC<PanelProps & { patientId?: string }> = ({ language, patientId }) => {
+/** Remounted per patient: the list and the form are patient-scoped, so a new patient must never see or inherit the previous patient's state. */
+export const ReferralsPanel: React.FC<PanelProps & { patientId?: string }> = (props) => <ReferralsPanelInner key={props.patientId ?? ''} {...props} />;
+
+const ReferralsPanelInner: React.FC<PanelProps & { patientId?: string }> = ({ language, patientId }) => {
   const api = useModuleApi('referrals', createReferralsApi);
   const list = useList(api, async (x) => await x.list({ patientId: patientId || undefined, limit: 100 }));
   const dir = useList(api, async (x) => await x.listDirectory({ active: true, limit: 200 }));
