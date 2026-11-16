@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 96 operations.
+Product slug: `platform-governance`. 101 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -34,6 +34,11 @@ Product slug: `platform-governance`. 96 operations.
 | GET | `/api/v1/committees-policies/reports/counts` | getCommitteesPoliciesCounts |
 | GET | `/api/v1/data-master/catalogue-entries` | listDataMasterCatalogueEntries |
 | POST | `/api/v1/data-master/catalogue-entries` | createDataMasterCatalogueEntry |
+| GET | `/api/v1/data-master/items` | listMasterDataItem |
+| POST | `/api/v1/data-master/items` | createMasterDataItem |
+| GET | `/api/v1/data-master/items/{id}` | getMasterDataItem |
+| POST | `/api/v1/data-master/items/{id}/approval` | approvalMasterDataItem |
+| POST | `/api/v1/data-master/items/{id}/retirement` | retirementMasterDataItem |
 | GET | `/api/v1/data-master/records` | listDataMasterRecords |
 | POST | `/api/v1/data-master/records` | createDataMasterRecord |
 | GET | `/api/v1/data-master/records/{id}` | getDataMasterRecord |
@@ -754,6 +759,136 @@ Request body: `DataMasterCatalogueRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/data-master/items`
+
+Operation: `listMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, approved, retired) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | MasterDataItemPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/data-master/items`
+
+Operation: `createMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). Creates a record in state draft.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MasterDataItemCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `domain` | string | yes |
+| `nameEn` | string | yes |
+| `nameFr` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/data-master/items/{id}`
+
+Operation: `getMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/data-master/items/{id}/approval`
+
+Operation: `approvalMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). draft -> approved.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `MasterDataItemApprovalRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `approvalNote` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/data-master/items/{id}/retirement`
+
+Operation: `retirementMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). approved -> retired.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `MasterDataItemRetirementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `retirementReason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/data-master/records`
