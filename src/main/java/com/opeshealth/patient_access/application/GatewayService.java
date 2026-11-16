@@ -133,7 +133,7 @@ public class GatewayService {
         admin(ctx);
         boolean noN = nhid == null || nhid.isBlank(), noP = phone == null || phone.isBlank();
         if (noN && noP) throw new PatientAccessException(Kind.INVALID, "nationalHealthId or phone is required");
-        return tx.execute(ctx, () -> repo.findMatches(ctx.tenantId(), noN ? "" : nhid, noP ? "" : phone, 50).stream()
+        return tx.execute(ctx, () -> repo.findMatches(ctx.tenantId(), ctx.allowedFacilityIds(), noN ? "" : nhid, noP ? "" : phone, 50).stream()
                 .filter(m -> ctx.canAccessFacility(m.facilityId()))
                 .map(m -> new MpiMatch(m.patientId(), m.clinicNumber(), m.fullName(), DuplicateMatcher.matchedFields(m.nationalHealthId(), m.phone(), nhid, phone))).toList());
     }

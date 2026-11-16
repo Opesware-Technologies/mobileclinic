@@ -60,10 +60,10 @@ public class TerminologyCatalogService {
     public CodeSystem createSystem(TenantContext ctx, String name, String uri, String version, String key) {
         role(ctx, WRITE_ROLES);
         String n = req(name, "name", 200), u = req(uri, "uri", 300), v = req(version, "version", 60);
-        return once(ctx, key, "code_system|" + n + "|" + u + "|" + v, id -> store.findSystem(ctx.tenantId(), id).orElseThrow(), () -> {
+        return once(ctx, key, material("code_system", n, u, v), id -> store.findSystem(ctx.tenantId(), id).orElseThrow(), () -> {
             var s = new CodeSystem("cs-" + UUID.randomUUID(), n, u, v, "draft", now(), ctx.actorId(), 1);
             store.insertSystem(ctx.tenantId(), s);
-            audit.record(ctx, null, "CODE_SYSTEM_CREATE", s.id(), "Code system " + n + " " + v + " registered");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", s.id(), "Code system " + n + " " + v + " registered");
             return s;
         }, CodeSystem::id);
     }
@@ -84,7 +84,7 @@ public class TerminologyCatalogService {
             boolean ok = status.equals("active") ? cur.status().equals("draft") : cur.status().equals("active");
             if (!ok) throw new GovernanceException(Kind.VERSION_CONFLICT, "transition " + cur.status() + " -> " + status + " is not allowed");
             if (!store.setStatus(ctx.tenantId(), id, status, ifMatch)) throw new GovernanceException(Kind.VERSION_CONFLICT, "code system was changed concurrently");
-            audit.record(ctx, null, "CODE_SYSTEM_STATUS", id, "Code system " + id + " " + cur.status() + " -> " + status);
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", id, "Code system " + id + " " + cur.status() + " -> " + status);
             return store.findSystem(ctx.tenantId(), id).orElseThrow();
         });
     }
@@ -97,7 +97,7 @@ public class TerminologyCatalogService {
             if (s.status().equals("retired")) throw new GovernanceException(Kind.VERSION_CONFLICT, "code system is retired");
             var concept = new Concept(systemId, c, d);
             if (!store.insertConcept(ctx.tenantId(), concept, now(), ctx.actorId())) throw new GovernanceException(Kind.VERSION_CONFLICT, "concept already exists");
-            audit.record(ctx, null, "CONCEPT_ADD", systemId + "|" + c, "Concept " + c + " added to " + systemId);
+            audit.record(ctx, null, "ADD_TERMINOLOGY_CONCEPT", systemId + "|" + c, "Concept " + c + " added to " + systemId);
             return concept;
         });
     }
@@ -115,11 +115,11 @@ public class TerminologyCatalogService {
     public ConceptMap createMap(TenantContext ctx, String name, String sourceSystemId, String targetSystemId, String key) {
         role(ctx, WRITE_ROLES);
         String n = req(name, "name", 200), s = req(sourceSystemId, "sourceSystemId", 120), t = req(targetSystemId, "targetSystemId", 120);
-        return once(ctx, key, "concept_map|" + n + "|" + s + "|" + t, id -> store.findMap(ctx.tenantId(), id).orElseThrow(), () -> {
+        return once(ctx, key, material("concept_map", n, s, t), id -> store.findMap(ctx.tenantId(), id).orElseThrow(), () -> {
             if (store.findSystem(ctx.tenantId(), s).isEmpty() || store.findSystem(ctx.tenantId(), t).isEmpty()) throw new GovernanceException(Kind.NOT_FOUND, "code system not found");
             var m = new ConceptMap("cm-" + UUID.randomUUID(), n, store.nextMapVersion(ctx.tenantId(), n), s, t, now(), ctx.actorId());
             store.insertMap(ctx.tenantId(), m);
-            audit.record(ctx, null, "CONCEPT_MAP_CREATE", m.id(), "Concept map " + n + " v" + m.mapVersion() + " created");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", m.id(), "Concept map " + n + " v" + m.mapVersion() + " created");
             return m;
         }, ConceptMap::id);
     }
@@ -133,13 +133,13 @@ public class TerminologyCatalogService {
     public Element propose(TenantContext ctx, String mapId, String sourceCode, String targetCode, String key) {
         role(ctx, WRITE_ROLES);
         String s = req(sourceCode, "sourceCode", 120), t = req(targetCode, "targetCode", 120);
-        return once(ctx, key, "concept_map_element|" + mapId + "|" + s + "|" + t, id -> store.findElement(ctx.tenantId(), id).orElseThrow(), () -> {
+        return once(ctx, key, material("concept_map_element", mapId, s, t), id -> store.findElement(ctx.tenantId(), id).orElseThrow(), () -> {
             var m = store.findMap(ctx.tenantId(), mapId).orElseThrow(() -> new GovernanceException(Kind.NOT_FOUND, "concept map not found"));
             if (!store.conceptExists(ctx.tenantId(), m.sourceSystemId(), s)) throw new GovernanceException(Kind.INVALID, "source concept not found in the source system");
             if (!store.conceptExists(ctx.tenantId(), m.targetSystemId(), t)) throw new GovernanceException(Kind.INVALID, "target concept not found in the target system");
             var e = new Element("cme-" + UUID.randomUUID(), mapId, s, t, "draft", ctx.actorId(), now(), null, null, null);
             store.insertElement(ctx.tenantId(), e);
-            audit.record(ctx, null, "CONCEPT_MAP_PROPOSE", e.id(), "Mapping " + s + " -> " + t + " proposed in " + mapId);
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", e.id(), "Mapping " + s + " -> " + t + " proposed in " + mapId);
             return e;
         }, Element::id);
     }
@@ -163,7 +163,7 @@ public class TerminologyCatalogService {
             if (!e.status().equals("draft")) throw new GovernanceException(Kind.VERSION_CONFLICT, "mapping is already decided");
             if (e.maker().equals(ctx.actorId())) throw new GovernanceException(Kind.FORBIDDEN, "the person who proposed a mapping cannot decide it");
             store.decide(ctx.tenantId(), elementId, approve ? "approved" : "rejected", ctx.actorId(), now(), n);
-            audit.record(ctx, null, approve ? "CONCEPT_MAP_APPROVE" : "CONCEPT_MAP_REJECT", elementId, "Mapping " + elementId + (approve ? " approved" : " rejected"));
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", elementId, "Mapping " + elementId + (approve ? " approved" : " rejected"));
             return store.findElement(ctx.tenantId(), elementId).orElseThrow();
         });
     }
@@ -183,6 +183,13 @@ public class TerminologyCatalogService {
             if (idem != null) idem.remember(ctx.tenantId(), scoped, hash, idOf.apply(out));
             return out;
         });
+    }
+
+    /** Unambiguous idempotency material: every part is length-prefixed, so field boundaries cannot be shifted ("A|B","C" vs "A","B|C"). */
+    public static String material(String... parts) {
+        StringBuilder b = new StringBuilder();
+        for (String p : parts) b.append(p == null ? -1 : p.length()).append(':').append(p == null ? "" : p).append(';');
+        return b.toString();
     }
 
     private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
