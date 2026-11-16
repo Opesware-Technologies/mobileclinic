@@ -309,6 +309,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/inpatient-acute/admissions/{id}/nursing-notes` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/beds` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/beds/{id}/clean` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/critical-care/form-records` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
+| `POST /api/v1/inpatient-acute/critical-care/form-records` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/critical-care/form-records/{id}` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
+| `PUT /api/v1/inpatient-acute/critical-care/form-records/{id}` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/icu-flowsheets` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/icu-flowsheets` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/icu-flowsheets/{id}` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
@@ -320,6 +324,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/inpatient-acute/news2/escalation-levels` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
 | `PUT /api/v1/inpatient-acute/news2/escalation-levels` | inpatient-ward-management | api.inpatient_acute | admin | scope inpatient-ward-management:write |  |
 | `POST /api/v1/inpatient-acute/news2/evaluations` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/nursing/form-records` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
+| `POST /api/v1/inpatient-acute/nursing/form-records` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/nursing/form-records/{id}` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
+| `PUT /api/v1/inpatient-acute/nursing/form-records/{id}` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/theatre/cases` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/theatre/cases` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/theatre/cases/{id}` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
@@ -788,6 +796,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/specialties/hiv-program-records` | specialty-programs | api.specialties | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/hiv-program-records` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/hiv-program-records/{id}` | specialty-programs | api.specialties | admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/specialties/maternity/form-records` | specialty-programs | api.specialties | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/maternity/form-records` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/maternity/form-records/{id}` | specialty-programs | api.specialties | admin, clinician | scope specialty-programs:read |  |
+| `PUT /api/v1/specialties/maternity/form-records/{id}` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `POST /api/v1/specialties/migrations` | specialty-programs | api.specialties | admin | scope specialty-programs:write |  |
 | `POST /api/v1/specialties/migrations/tb-dots` | specialty-programs | api.specialties | admin | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/nephrology/records` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:read |  |
@@ -915,16 +927,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 314 of 897
-- research_officer: 17 of 897
-- admin: 782 of 897
-- clinician: 587 of 897
-- patient: 6 of 897
-- fhir_partner: 4 of 897
-- platform_admin: 58 of 897
-- triage_nurse: 9 of 897
-- pharmacist: 30 of 897
-- cashier: 18 of 897
-- lab_technician: 12 of 897
-- radiographer: 11 of 897
-- hr_payroll: 20 of 897
+- saas_admin: 314 of 909
+- research_officer: 17 of 909
+- admin: 788 of 909
+- clinician: 599 of 909
+- patient: 6 of 909
+- fhir_partner: 4 of 909
+- platform_admin: 58 of 909
+- triage_nurse: 9 of 909
+- pharmacist: 30 of 909
+- cashier: 18 of 909
+- lab_technician: 12 of 909
+- radiographer: 11 of 909
+- hr_payroll: 20 of 909

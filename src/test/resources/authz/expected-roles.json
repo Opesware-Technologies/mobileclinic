@@ -761,6 +761,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/critical-care/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/critical-care/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/icu-flowsheets": [
   "saas_admin",
   "admin",
@@ -780,6 +788,14 @@
   "clinician"
  ],
  "GET /api/v1/inpatient-acute/news2/escalation-levels": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/nursing/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/nursing/form-records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1854,6 +1870,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/maternity/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/maternity/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/nephrology/records": [
   "admin",
   "clinician"
@@ -2645,6 +2669,9 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/inpatient-acute/critical-care/form-records": [
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/icu-flowsheets": [
   "admin",
   "clinician"
@@ -2657,6 +2684,9 @@
  ],
  "POST /api/v1/inpatient-acute/news2/evaluations": [
   "admin",
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/nursing/form-records": [
   "clinician"
  ],
  "POST /api/v1/inpatient-acute/theatre/cases": [
@@ -3266,6 +3296,9 @@
  "POST /api/v1/specialties/hiv-program-records": [
   "clinician"
  ],
+ "POST /api/v1/specialties/maternity/form-records": [
+  "clinician"
+ ],
  "POST /api/v1/specialties/migrations": [
   "admin"
  ],
@@ -3441,11 +3474,17 @@
  "PUT /api/v1/hospital-operations/resources/{id}": [
   "admin"
  ],
+ "PUT /api/v1/inpatient-acute/critical-care/form-records/{id}": [
+  "clinician"
+ ],
  "PUT /api/v1/inpatient-acute/neonatal/form-records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
+ ],
+ "PUT /api/v1/inpatient-acute/nursing/form-records/{id}": [
+  "clinician"
  ],
  "PUT /api/v1/inpatient-acute/theatre/cases/{id}": [
   "clinician"
@@ -3608,6 +3647,9 @@
   "clinician"
  ],
  "PUT /api/v1/specialties/ent/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/maternity/form-records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/specialties/nephrology/records/{id}": [
