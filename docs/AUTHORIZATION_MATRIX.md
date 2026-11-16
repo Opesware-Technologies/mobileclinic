@@ -484,6 +484,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/outpatient-clinical/follow-ups/{id}/status` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/migrations` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/migrations/remote-consults` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/remote-consults` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -888,16 +889,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 305 of 870
-- research_officer: 17 of 870
-- admin: 755 of 870
-- clinician: 570 of 870
-- patient: 6 of 870
-- fhir_partner: 4 of 870
-- platform_admin: 58 of 870
-- triage_nurse: 9 of 870
-- pharmacist: 30 of 870
-- cashier: 18 of 870
-- lab_technician: 12 of 870
-- radiographer: 11 of 870
-- hr_payroll: 20 of 870
+- saas_admin: 306 of 871
+- research_officer: 17 of 871
+- admin: 756 of 871
+- clinician: 571 of 871
+- patient: 6 of 871
+- fhir_partner: 4 of 871
+- platform_admin: 58 of 871
+- triage_nurse: 9 of 871
+- pharmacist: 30 of 871
+- cashier: 18 of 871
+- lab_technician: 12 of 871
+- radiographer: 11 of 871
+- hr_payroll: 20 of 871

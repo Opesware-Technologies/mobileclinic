@@ -269,6 +269,15 @@ def typed_outpatient_clinical(paths, schemas):
                 "responses": {**jok("200", "Newest first", ref("EncounterPage")), **err}},
         "post": {"tags": tag, "operationId": "recordEncounter", "x-opes-product": prod, "description": "CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).",
                  "parameters": [idp], "requestBody": jbody("EncounterRequest"), "responses": {**jok("201", "Recorded", ref("EncounterRecorded")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    schemas["VitalsHistoryPoint"] = {"type": "object", "required": ["source", "id", "patientId", "recordedAt", "vitals"], "properties": {
+        "source": s_("string", enum=["triage", "encounter"], description="triage = pre-consult triage vitals; encounter = vitals taken at the consultation (nurse or doctor, see recordedByRole)"),
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "recordedBy": s_("string"), "recordedByRole": s_("string", description="triage, doctor or nurse"),
+        "recordedAt": s_("string", format="date-time"), "vitals": ref("Vitals")}}
+    schemas["VitalsHistoryPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("VitalsHistoryPoint")), "nextCursor": nul("string")}}
+    paths[base + "/patients/{patientId}/vitals-history"] = {"get": {"tags": tag, "operationId": "listPatientVitalsHistory", "x-opes-product": prod,
+        "description": "Read-only (D1570). Triage and encounter vitals of one patient as recorded, newest first (recordedAt desc, id desc), cursor-paged. A value that was not recorded is null; nothing is defaulted or interpolated. Rows with no value at all are not returned. Facility-scoped.",
+        "parameters": [{"name": "patientId", "in": "path", "required": True, "schema": s_("string")}] + cl,
+        "responses": {**jok("200", "Newest first", ref("VitalsHistoryPage")), "403": {"$ref": "#/components/responses/Problem"}, "404": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/fhir-bundle"] = {"get": {"tags": tag, "operationId": "exportFhirBundle", "x-opes-product": prod,
         "description": "FHIR R4 transaction bundle (D592), exact port of the TypeScript generateFhirBundle (golden-vector tested). Read-only, facility-scoped. Exactly one of encounterId or patientId; no fallback to another record. CLINICAL-RISK constants kept from the TypeScript are listed in docs/CLINICAL_REVIEW_TODO.md.",
         "parameters": [{"name": "encounterId", "in": "query", "schema": {"type": "string"}}, {"name": "patientId", "in": "query", "schema": {"type": "string"}}],

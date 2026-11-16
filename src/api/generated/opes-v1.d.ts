@@ -438,6 +438,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/patients/{patientId}/vitals-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPatientVitalsHistory
+         * @description Read-only (D1570). Triage and encounter vitals of one patient as recorded, newest first (recordedAt desc, id desc), cursor-paged. A value that was not recorded is null; nothing is defaulted or interpolated. Rows with no value at all are not returned. Facility-scoped.
+         */
+        get: operations["listPatientVitalsHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/fhir-bundle": {
         parameters: {
             query?: never;
@@ -13199,6 +13219,26 @@ export interface components {
         FollowUpBulkResult: {
             items: components["schemas"]["FollowUp"][];
         };
+        VitalsHistoryPoint: {
+            /**
+             * @description triage = pre-consult triage vitals; encounter = vitals taken at the consultation (nurse or doctor, see recordedByRole)
+             * @enum {string}
+             */
+            source: "triage" | "encounter";
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            recordedBy?: string;
+            /** @description triage, doctor or nurse */
+            recordedByRole?: string;
+            /** Format: date-time */
+            recordedAt: string;
+            vitals: components["schemas"]["Vitals"];
+        };
+        VitalsHistoryPage: {
+            items: components["schemas"]["VitalsHistoryPoint"][];
+            nextCursor?: string | null;
+        };
         StockReceiveRequest: {
             facilityId: string;
             name: string;
@@ -23313,6 +23353,34 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatientVitalsHistory: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VitalsHistoryPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

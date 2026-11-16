@@ -1897,6 +1897,54 @@
         "summary": "recordEncounter"
       }
     },
+    "/api/v1/outpatient-clinical/patients/{patientId}/vitals-history": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listPatientVitalsHistory",
+        "x-opes-product": "clinical-records",
+        "description": "Read-only (D1570). Triage and encounter vitals of one patient as recorded, newest first (recordedAt desc, id desc), cursor-paged. A value that was not recorded is null; nothing is defaulted or interpolated. Rows with no value at all are not returned. Facility-scoped.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VitalsHistoryPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientVitalsHistory"
+      }
+    },
     "/api/v1/outpatient-clinical/fhir-bundle": {
       "get": {
         "tags": [
@@ -45797,6 +45845,72 @@
             "items": {
               "$ref": "#/components/schemas/FollowUp"
             }
+          }
+        }
+      },
+      "VitalsHistoryPoint": {
+        "type": "object",
+        "required": [
+          "source",
+          "id",
+          "patientId",
+          "recordedAt",
+          "vitals"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "triage",
+              "encounter"
+            ],
+            "description": "triage = pre-consult triage vitals; encounter = vitals taken at the consultation (nurse or doctor, see recordedByRole)"
+          },
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedByRole": {
+            "type": "string",
+            "description": "triage, doctor or nurse"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vitals": {
+            "$ref": "#/components/schemas/Vitals"
+          }
+        }
+      },
+      "VitalsHistoryPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VitalsHistoryPoint"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

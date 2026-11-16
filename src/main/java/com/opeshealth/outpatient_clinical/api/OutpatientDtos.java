@@ -58,6 +58,10 @@ public final class OutpatientDtos {
                                 String date, String chiefComplaint, String examinationNotes, String primaryDiagnosis, String secondaryDiagnosis, VitalsDto vitals, List<LabTestDto> labTests,
                                 List<PrescribedItemDto> prescriptions, boolean followUpRequired, String followUpDate, String followUpReason, String encounterNotes, String createdAt) {}
 
+    public record VitalsHistoryPointView(String source, String id, String facilityId, String patientId, String recordedBy, String recordedByRole, String recordedAt, VitalsDto vitals) {}
+
+    public record VitalsHistoryPage(List<VitalsHistoryPointView> items, String nextCursor) {}
+
     public record EncounterPage(List<EncounterView> items, String nextCursor) {}
 
     public record NoteView(String text, String notedBy, String notedAt) {}

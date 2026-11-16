@@ -129,6 +129,17 @@ public class TriageService {
         return tx.execute(ctx, () -> repo.waitingQueue(ctx.tenantId(), text == null ? "" : text.trim(), ctx.allowedFacilityIds(), cursor, l));
     }
 
+    /** Vitals history of one patient (D1570-D1573): triage and encounter vitals as recorded, newest first, cursor-paged. Role first, then patient + facility; read-only. */
+    public Page<com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint> vitalsHistory(TenantContext ctx, String patientId, String cursor, int limit) {
+        requireRole(ctx, READ_ROLES);
+        int l = Math.max(1, Math.min(limit, 200));
+        return tx.execute(ctx, () -> {
+            PatientSummary pt = patient(ctx, patientId);
+            if (!ctx.canAccessFacility(pt.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            return repo.vitalsHistory(ctx.tenantId(), patientId, ctx.allowedFacilityIds(), cursor, l);
+        });
+    }
+
     /** Stateless decision support for vitals entered on screen (BR-002). Refused (FEATURE_NOT_ENABLED) while the gate is OFF; the age must be given, it is never assumed. */
     public List<ClinicalDecisionSupport.Alert> evaluateAlerts(TenantContext ctx, VitalSigns vitals, Integer age) { return evaluateAlertsWithPolicy(ctx, vitals, age).alerts(); }
 
