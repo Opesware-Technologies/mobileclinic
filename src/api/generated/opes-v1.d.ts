@@ -11968,6 +11968,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/emergency-broadcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmergencyBroadcasts
+         * @description Flag api.emergency (default OFF => 404). Roles are placeholders. Newest first; facility-scoped.
+         */
+        get: operations["listEmergencyBroadcasts"];
+        put?: never;
+        /**
+         * triggerEmergencyBroadcast
+         * @description Flag api.emergency (default OFF => 404). Roles are placeholders. Starts a broadcast; the initiator is the first acknowledgement and the code's checklist template is snapshotted.
+         */
+        post: operations["triggerEmergencyBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency-broadcasts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getEmergencyBroadcast */
+        get: operations["getEmergencyBroadcast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency-broadcasts/{id}/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * acknowledgeEmergencyBroadcast
+         * @description Flag api.emergency (default OFF => 404). Roles are placeholders. One acknowledgement per actor; a repeat is a no-op. 409 once resolved.
+         */
+        post: operations["acknowledgeEmergencyBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency-broadcasts/{id}/checklist/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setEmergencyChecklistItem
+         * @description Flag api.emergency (default OFF => 404). Roles are placeholders. Sets (does not toggle) one checklist item; 409 once resolved.
+         */
+        put: operations["setEmergencyChecklistItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency-broadcasts/{id}/stand-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * standDownEmergencyBroadcast
+         * @description Flag api.emergency (default OFF => 404). Roles are placeholders. admin|clinician. Resolves the broadcast.
+         */
+        post: operations["standDownEmergencyBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency-broadcast-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listEmergencyBroadcastTemplates
+         * @description Flag api.emergency (default OFF => 404). Roles are placeholders. Admin only. Empty until the clinic configures its checklists.
+         */
+        get: operations["listEmergencyBroadcastTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/emergency-broadcast-templates/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putEmergencyBroadcastTemplate
+         * @description Flag api.emergency (default OFF => 404). Roles are placeholders. Admin only. Create without If-Match; change with If-Match = current version.
+         */
+        put: operations["putEmergencyBroadcastTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/ent/records": {
         parameters: {
             query?: never;
@@ -15162,46 +15303,31 @@ export interface components {
         };
         EmergencyBroadcast: {
             id: string;
-            facilityId?: string | null;
+            facilityId: string;
             /** @enum {string} */
-            codeType: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+            code: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
             title: string;
             location: string;
             wardId?: string | null;
             patientId?: string | null;
-            patientName?: string | null;
-            initiatorName: string;
-            initiatorRole: string;
-            /** Format: date-time */
-            initiatedAt: string;
             notes?: string | null;
             /** @enum {string} */
             status: "active" | "acknowledged" | "resolved";
-            acknowledgedBy: {
-                name: string;
-                role: string;
-                /** Format: date-time */
-                timestamp: string;
-            }[];
-            checklist: {
-                id: string;
-                label: string;
-                checked: boolean;
-                checkedBy?: string | null;
-                /** Format: date-time */
-                checkedAt?: string | null;
-            }[];
+            initiatedBy: string;
+            initiatedRole: string;
+            /** Format: date-time */
+            initiatedAt: string;
+            resolvedBy?: string | null;
             /** Format: date-time */
             resolvedAt?: string | null;
-            resolvedBy?: string | null;
-            /**
-             * @description Server-owned delivery state. Always 'queued': there is no push channel, so a broadcast is never reported as delivered
-             * @enum {string}
-             */
-            delivery: "queued";
+            /** Format: date-time */
+            updatedAt: string;
             /** Format: int64 */
             version: number;
+            acknowledgements: components["schemas"]["EmergencyBroadcastAck"][];
+            checklist: components["schemas"]["EmergencyBroadcastItem"][];
         };
+        /** @description List rows carry empty acknowledgements and checklist; read one broadcast for the detail. */
         EmergencyBroadcastPage: {
             items: components["schemas"]["EmergencyBroadcast"][];
             nextCursor?: string | null;
@@ -22642,6 +22768,51 @@ export interface components {
         };
         QualityCapaList: {
             items: components["schemas"]["QualityCapa"][];
+        };
+        EmergencyBroadcastRequest: {
+            facilityId: string;
+            /** @enum {string} */
+            code: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+            title: string;
+            location: string;
+            wardId?: string | null;
+            /** @description Id only: the patient name is never stored */
+            patientId?: string | null;
+            notes?: string | null;
+        };
+        EmergencyBroadcastAck: {
+            actorId: string;
+            role: string;
+            /** Format: date-time */
+            acknowledgedAt: string;
+        };
+        EmergencyBroadcastItem: {
+            id: string;
+            position: number;
+            label: string;
+            checked: boolean;
+            checkedBy?: string | null;
+            /** Format: date-time */
+            checkedAt?: string | null;
+        };
+        EmergencyChecklistRequest: {
+            checked: boolean;
+        };
+        EmergencyTemplateRequest: {
+            items: string[];
+        };
+        EmergencyTemplate: {
+            /** @enum {string} */
+            code: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+            items: string[];
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        EmergencyTemplateList: {
+            items: components["schemas"]["EmergencyTemplate"][];
         };
         SpecialtyTypeCount: {
             formType: string;
@@ -46271,6 +46442,235 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QualityCapa"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmergencyBroadcasts: {
+        parameters: {
+            query?: {
+                status?: "active" | "acknowledged" | "resolved";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcastPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    triggerEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyBroadcastRequest"];
+            };
+        };
+        responses: {
+            /** @description Started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setEmergencyChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyChecklistRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    standDownEmergencyBroadcast: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resolved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyBroadcast"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmergencyBroadcastTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyTemplateList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putEmergencyBroadcastTemplate: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path: {
+                code: "code_blue" | "code_red" | "code_yellow" | "code_black" | "code_pink" | "trauma";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyTemplate"];
                 };
             };
             400: components["responses"]["Problem"];
