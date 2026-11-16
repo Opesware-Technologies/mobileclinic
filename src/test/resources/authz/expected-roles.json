@@ -1,4 +1,7 @@
 {
+ "DELETE /api/v1/orders-medication/emar/high-alert-drugs/{drugKey}": [
+  "admin"
+ ],
  "DELETE /api/v1/patient-access/gateway/nodes/{id}": [
   "admin"
  ],
@@ -504,6 +507,12 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/governance/access-reviews/attestations": [
+  "admin"
+ ],
+ "GET /api/v1/governance/access-reviews/report": [
+  "admin"
+ ],
  "GET /api/v1/governance/audit-log-entries": [
   "admin"
  ],
@@ -530,6 +539,22 @@
  ],
  "GET /api/v1/governance/document-templates/{id}/versions": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/e-signatures": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/e-signatures/chain-verification": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/e-signatures/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/e-signatures/{id}/verification": [
   "admin",
   "clinician"
  ],
@@ -1087,6 +1112,31 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/orders-medication/emar/administrations": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/orders-medication/emar/config": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/orders-medication/emar/high-alert-drugs": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/orders-medication/emar/orders": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/orders-medication/emar/orders/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/orders-medication/medication-orders": [
   "saas_admin",
   "admin",
@@ -1289,6 +1339,18 @@
  ],
  "GET /api/v1/outpatient-clinical/preconsults": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/referral-directory": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/referrals": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/referrals/{id}": [
   "admin",
   "clinician"
  ],
@@ -1845,6 +1907,41 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/claims": [
+  "admin",
+  "cashier",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/claims/{id}": [
+  "admin",
+  "cashier",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/claims/{id}/fhir": [
+  "admin",
+  "cashier",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/claims/{id}/response/fhir": [
+  "admin",
+  "cashier",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/claims/{id}/responses": [
+  "admin",
+  "cashier",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/credit-notes": [
+  "admin",
+  "cashier",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/credit-notes/{id}": [
+  "admin",
+  "cashier",
+  "saas_admin"
  ],
  "GET /api/v1/revenue-cycle/gateway-logs": [
   "saas_admin",
@@ -2695,6 +2792,9 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/governance/access-reviews/attestations": [
+  "admin"
+ ],
  "POST /api/v1/governance/audit-log-entries/verifications": [
   "admin"
  ],
@@ -2705,6 +2805,10 @@
   "admin"
  ],
  "POST /api/v1/governance/document-templates": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/governance/e-signatures": [
   "admin",
   "clinician"
  ],
@@ -3038,6 +3142,26 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/orders-medication/emar/administrations/{id}/administer": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/orders-medication/emar/administrations/{id}/not-given": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/orders-medication/emar/high-alert-drugs": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/emar/high-alert-drugs/ismp-import": [
+  "admin"
+ ],
+ "POST /api/v1/orders-medication/emar/orders": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/orders-medication/medication-orders": [
   "admin",
   "clinician"
@@ -3218,6 +3342,29 @@
   "admin"
  ],
  "POST /api/v1/outpatient-clinical/preconsults": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/referral-directory": [
+  "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/referrals": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/referrals/{id}/accept": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/referrals/{id}/cancel": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/referrals/{id}/complete": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/referrals/{id}/decline": [
+  "admin",
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/remote-consults": [
@@ -3557,6 +3704,27 @@
   "admin"
  ],
  "POST /api/v1/revenue-cycle/catalogue-items/import": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/claims": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/claims/{id}/closure": [
+  "admin",
+  "cashier"
+ ],
+ "POST /api/v1/revenue-cycle/claims/{id}/submissions": [
+  "admin",
+  "cashier"
+ ],
+ "POST /api/v1/revenue-cycle/credit-notes": [
+  "admin",
+  "cashier"
+ ],
+ "POST /api/v1/revenue-cycle/credit-notes/{id}/approve": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/credit-notes/{id}/reject": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/gateway-logs": [
@@ -3899,6 +4067,9 @@
  "PUT /api/v1/orders-medication/dosing/regimen-map/{drugId}": [
   "admin"
  ],
+ "PUT /api/v1/orders-medication/emar/config": [
+  "admin"
+ ],
  "PUT /api/v1/orders-medication/medication-orders/{id}": [
   "admin",
   "clinician"
@@ -3924,6 +4095,9 @@
  ],
  "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
+ ],
+ "PUT /api/v1/outpatient-clinical/referral-directory/{id}/active": [
+  "admin"
  ],
  "PUT /api/v1/partner-ecosystem/catalogue/{id}": [
   "admin"

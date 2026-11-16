@@ -44,6 +44,12 @@ public class OutpatientConfig {
         return new com.opeshealth.outpatient_clinical.application.RemoteConsultMigrationService(tx, consults, repo, dir, events, runs);
     }
 
+    @Bean
+    com.opeshealth.outpatient_clinical.application.ReferralService referralService(com.opeshealth.platform.application.TenantScopedTransactions tx, JdbcTemplate jdbc,
+            @org.springframework.beans.factory.annotation.Qualifier("outpatientPatientDirectory") PatientDirectory dir, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.outpatient_clinical.application.ReferralService(tx, jdbc, dir, idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean com.opeshealth.outpatient_clinical.application.ClinicalScoreService clinicalScoreService(com.opeshealth.platform.application.ClinicalGates gates) {
         return new com.opeshealth.outpatient_clinical.application.ClinicalScoreService(gates);
     }

@@ -31,6 +31,11 @@ class ReplayFacilityGuardTest {
 
     /** Replay branches that need no facility re-check, keyed Class:readMethod, each with its reason (D521, D570). */
     static final Map<String, String> NO_FACILITY = new TreeMap<>(Map.ofEntries(
+            Map.entry("AccessReviewService:attestation", "access-review attestations are tenant-wide governance records, no facility"),
+            Map.entry("ESignatureService:find", "e-signature hash-chain records are tenant-wide, no facility"),
+            Map.entry("ClaimService:find", "find() is the facility-checked loader (canAccessFacility inside)"),
+            Map.entry("CreditNoteService:find", "find() is the facility-checked loader (canAccessFacility inside)"),
+            Map.entry("ReferralService:find", "find() is the facility-checked loader (canAccessFacility inside)"),
             Map.entry("MedicationSafetyService:?", "medication-safety datasets are tenant-wide versioned reference data, no facility"),
             Map.entry("InteropPartnerService:get", "interop partner endpoints are tenant-wide admin settings (module 86), no facility"),
             Map.entry("ClinicalGateService:find", "clinical gates are tenant-wide settings (D1000), no facility"),

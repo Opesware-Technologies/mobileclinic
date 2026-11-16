@@ -53,6 +53,18 @@ public class GovernanceConfig {
         return new com.opeshealth.governance.application.GeneratedDocumentService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
     }
 
+    @Bean com.opeshealth.governance.application.SignatureRepository signatureRepository(JdbcTemplate jdbc) { return new JdbcSignatureRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.governance.application.ESignatureService eSignatureService(TenantScopedTransactions tx, com.opeshealth.governance.application.SignatureRepository repo, IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.ESignatureService(tx, repo, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.governance.application.AccessReviewService accessReviewService(TenantScopedTransactions tx, com.opeshealth.governance.application.SignatureRepository repo, IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.AccessReviewService(tx, repo, idem, clock).withAudit(auditRecorder);
+    }
+
     // ---- versioned document templates (clinic-entered content only) ----
     @Bean com.opeshealth.governance.application.DocumentTemplateService.Repo documentTemplateRepository(JdbcTemplate jdbc) { return new JdbcDocumentTemplateRepository(jdbc); }
 

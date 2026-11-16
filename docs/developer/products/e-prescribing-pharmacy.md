@@ -1,9 +1,21 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 25 operations.
+Product slug: `e-prescribing-pharmacy`. 37 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/orders-medication/emar/administrations` | listEmarAdministrations |
+| POST | `/api/v1/orders-medication/emar/administrations/{id}/administer` | administerEmarTask |
+| POST | `/api/v1/orders-medication/emar/administrations/{id}/not-given` | markEmarTaskNotGiven |
+| GET | `/api/v1/orders-medication/emar/config` | getEmarConfig |
+| PUT | `/api/v1/orders-medication/emar/config` | putEmarConfig |
+| GET | `/api/v1/orders-medication/emar/high-alert-drugs` | listEmarHighAlertDrugs |
+| POST | `/api/v1/orders-medication/emar/high-alert-drugs` | addEmarHighAlertDrug |
+| POST | `/api/v1/orders-medication/emar/high-alert-drugs/ismp-import` | importEmarIsmpHighAlertList |
+| DELETE | `/api/v1/orders-medication/emar/high-alert-drugs/{drugKey}` | removeEmarHighAlertDrug |
+| GET | `/api/v1/orders-medication/emar/orders` | listEmarOrders |
+| POST | `/api/v1/orders-medication/emar/orders` | createEmarOrder |
+| GET | `/api/v1/orders-medication/emar/orders/{id}` | getEmarOrder |
 | POST | `/api/v1/orders-medication/medication-safety/checks` | checkMedicationSafety |
 | GET | `/api/v1/orders-medication/medication-safety/datasets` | listMedicationSafetyDatasets |
 | POST | `/api/v1/orders-medication/medication-safety/datasets` | importMedicationSafetyDataset |
@@ -29,6 +41,295 @@ Product slug: `e-prescribing-pharmacy`. 25 operations.
 | POST | `/api/v1/orders-medication/stock-shortfalls/{id}/resolutions` | resolveStockShortfallTyped |
 | POST | `/api/v1/orders-medication/stock-shortfalls/{id}/resolve` | resolveStockShortfall |
 | GET | `/api/v1/orders-medication/stock-summaries/{id}` | getStockSummary |
+
+### `GET /api/v1/orders-medication/emar/administrations`
+
+Operation: `listEmarAdministrations`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `status` | query | no | string (scheduled, given, held, refused, omitted) |
+| `dueBefore` | query | no | string (date-time) |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of EmarTask |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/emar/administrations/{id}/administer`
+
+Operation: `administerEmarTask`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. The server verifies the five rights against the order; a mismatch is refused with 422 naming the failed rights and nothing is recorded as given. Outside the window a lateReason is required; a high-alert drug needs a different second checker.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmarAdministerRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `doseUnit` | string | yes |
+| `doseValue` | number | yes |
+| `drugCode` | string | yes |
+| `lateReason` | string or null | no |
+| `patientId` | string | yes |
+| `route` | string | yes |
+| `secondCheckerId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Given | EmarTask |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/emar/administrations/{id}/not-given`
+
+Operation: `markEmarTaskNotGiven`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Hold, refuse or omit with a mandatory reason code.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmarNotGivenRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `reasonCode` | string (clinical_hold, patient_npo, adverse_reaction_suspected, patient_refused, drug_unavailable, patient_off_unit, other) | yes |
+| `status` | string (held, refused, omitted) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Recorded | EmarTask |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/emar/config`
+
+Operation: `getEmarConfig`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. Defaults (60 and 30 minutes) apply until the clinic configures its own.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EmarConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/emar/config`
+
+Operation: `putEmarConfig`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin only. Optimistic concurrency by If-Match (0 on first set); 412 on mismatch.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `EmarConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `timeCriticalWindowMinutes` | integer | yes |
+| `windowMinutes` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | EmarConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/emar/high-alert-drugs`
+
+Operation: `listEmarHighAlertDrugs`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. 
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of EmarHighAlert |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/emar/high-alert-drugs`
+
+Operation: `addEmarHighAlertDrug`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmarHighAlertRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `drugKey` | string | yes |
+| `label` | string or null | no |
+| `source` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | EmarHighAlert |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/emar/high-alert-drugs/ismp-import`
+
+Operation: `importEmarIsmpHighAlertList`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin only. Loads the ISMP 2024 high-alert classes as clinic data (idempotent; the clinic may then edit it).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Imported | EmarIsmpImport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `DELETE /api/v1/orders-medication/emar/high-alert-drugs/{drugKey}`
+
+Operation: `removeEmarHighAlertDrug`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `drugKey` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 204 | Removed |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/emar/orders`
+
+Operation: `listEmarOrders`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of EmarOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/emar/orders`
+
+Operation: `createEmarOrder`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Clinician or admin. Creates the order and its scheduled administration tasks.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EmarOrderRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `doseUnit` | string | yes |
+| `doseValue` | number | yes |
+| `drugClass` | string or null | no |
+| `drugCode` | string | yes |
+| `drugName` | string | yes |
+| `patientId` | string | yes |
+| `route` | string | yes |
+| `scheduledTimes` | array of string (date-time) | yes |
+| `timeCritical` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | EmarOrderWithTasks |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/emar/orders/{id}`
+
+Operation: `getEmarOrder`  
+Tag: emar
+
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Nurse, clinician or admin. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EmarOrderWithTasks |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/orders-medication/medication-safety/checks`
 
