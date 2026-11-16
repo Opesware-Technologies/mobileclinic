@@ -104,7 +104,9 @@ public class EmarService {
                 var prior = idempotency.find(ctx.tenantId(), key);
                 if (prior.isPresent()) {
                     if (!prior.get().requestHash().equals(hash)) throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                    return withTasks(ctx, repo.order(ctx.tenantId(), prior.get().resultId()).orElseThrow());
+                    var replayed = repo.order(ctx.tenantId(), prior.get().resultId()).orElseThrow();
+                    if (!ctx.canAccessFacility(replayed.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                    return withTasks(ctx, replayed);
                 }
             }
             PatientRef p = lookup.find(ctx, in.patientId()).orElseThrow(() -> new StockException(Kind.NOT_FOUND, "patient not found"));
