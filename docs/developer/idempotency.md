@@ -6,8 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (168)
-## Operations that require the header (182)
+## Operations that require the header (191)
 
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
@@ -59,6 +58,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/governance/forms`
 - `POST /api/v1/governance/forms/{id}/submissions`
 - `POST /api/v1/governance/generated-documents`
+- `POST /api/v1/governance/quality-incidents`
+- `POST /api/v1/governance/quality-incidents/{id}/capas`
 - `POST /api/v1/governance/terminology-concepts`
 - `POST /api/v1/governance/workflow-rules`
 - `POST /api/v1/health-information-mgmt/catalogue-entries`
@@ -80,8 +81,10 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/infection-control/catalogue-entries`
 - `POST /api/v1/infection-control/records`
 - `POST /api/v1/inpatient-acute/admissions`
+- `POST /api/v1/inpatient-acute/critical-care/form-records`
 - `POST /api/v1/inpatient-acute/icu-flowsheets`
 - `POST /api/v1/inpatient-acute/neonatal/form-records`
+- `POST /api/v1/inpatient-acute/nursing/form-records`
 - `POST /api/v1/inpatient-acute/theatre/cases`
 - `POST /api/v1/inpatient-acute/theatre/form-records`
 - `POST /api/v1/inventory-procurement/catalogue-entries`
@@ -173,6 +176,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/specialties/dental/records`
 - `POST /api/v1/specialties/ent/records`
 - `POST /api/v1/specialties/hiv-program-records`
+- `POST /api/v1/specialties/maternity/form-records`
 - `POST /api/v1/specialties/nephrology/records`
 - `POST /api/v1/specialties/neurology/records`
 - `POST /api/v1/specialties/oncology/records`

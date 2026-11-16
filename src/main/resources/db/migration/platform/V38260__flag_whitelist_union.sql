@@ -9,5 +9,5 @@ CREATE OR REPLACE FUNCTION platform.cp_flag_modules() RETURNS text[] LANGUAGE sq
                  'transplant_management', 'clinical_nutrition', 'home_health_palliative', 'dietary_food_services', 'anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox',
                  'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology',
                  'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal', 'patient_transport', 'ambulance_fleet', 'mortuary',
-                 'visitor_security', 'ai_services', 'platform_subscription', 'biomedical_equipment', 'inventory_procurement', 'secure_comms']
+                 'visitor_security', 'ai_services', 'platform_subscription', 'biomedical_equipment', 'inventory_procurement', 'quality_incidents', 'clinical_comms', 'ctms_studies']
 $$;

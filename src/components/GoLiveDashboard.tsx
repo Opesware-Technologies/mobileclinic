@@ -24,7 +24,8 @@ export const GO_LIVE_MODULES: ApiModule[] = [
   'analytics_bi',
   'linen_laundry', 'housekeeping', 'cssd', 'budgeting_treasury_assets',
   /*REGISTERS*/
-  'medical_waste', 'facility_preparedness', 'staff_learning', 'medical_education', 'mortuary', 'patient_transport', 'ambulance_fleet', 'visitor_security', 'secure_comms',
+  'medical_waste', 'facility_preparedness', 'staff_learning', 'medical_education', 'mortuary', 'patient_transport', 'ambulance_fleet', 'visitor_security', 'quality_incidents', 'clinical_comms', 'ctms_studies', 'ai_services',
+  'secure_comms',
   /*REGISTERS-END*/
   /*CLINICAL*/
   'consent', 'clinician_inbox', 'anatomic_pathology', 'procedure_diagnostics', 'blood_bank', 'emergency', 'theatre', 'neonatal',
