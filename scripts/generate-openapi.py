@@ -3341,54 +3341,105 @@ def typed_specialty_pack(paths, schemas):
     """Standards-based typed depth for modules 13, 15, 25, 26, 27, 30, 31 (D5500). Existing flags api.<module> (default OFF => 404). Roles are placeholders: read admin|clinician|saas_admin, write and review admin|clinician, parameters and checklist import admin."""
     s_ = lambda t, **kw: {"type": t, **kw}
     nul = lambda t, **kw: {"type": [t, "null"], **kw}
+def typed_m24_paediatrics(paths, schemas):
+    """Module 24 paediatrics: WHO LMS growth z-scores and the immunisation due/overdue logic over clinic-imported reference tables. Flag api.neonatal (the module's existing flag; default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    dt = lambda: s_("string", format="date-time")
+    inds = ["weight_for_age", "length_for_age", "height_for_age", "bmi_for_age", "head_circumference_for_age"]
+    sexes = ["female", "male"]
+    schemas["PaediatricGrowthRow"] = {"type": "object", "required": ["age", "l", "m", "s"], "properties": {"age": s_("number", minimum=0, description="Age in the table's unit (days or months)"), "l": s_("number"), "m": s_("number", exclusiveMinimum=0), "s": s_("number", exclusiveMinimum=0)}}
+    schemas["PaediatricGrowthImportRequest"] = {"type": "object", "required": ["indicator", "sex", "ageUnit", "source", "version", "rows"], "properties": {"indicator": s_("string", enum=inds), "sex": s_("string", enum=sexes),
+        "ageUnit": s_("string", enum=["days", "months"]), "tailAdjustment": s_("boolean", description="Apply the published restricted adjustment beyond +/-3 SD (set from the imported table's own documentation); default false"),
+        "source": s_("string", maxLength=300, description="Where the table comes from (publication, edition, URL)"), "version": s_("string", maxLength=60), "rows": arr({"$ref": "#/components/schemas/PaediatricGrowthRow"})}}
+    schemas["PaediatricDose"] = {"type": "object", "required": ["vaccineCode", "doseNumber", "label", "minAgeDays", "dueAgeDays"], "properties": {"vaccineCode": s_("string", maxLength=40), "doseNumber": s_("integer", minimum=1, maximum=20), "label": s_("string", maxLength=200),
+        "minAgeDays": s_("integer", minimum=0), "dueAgeDays": s_("integer", minimum=0), "overdueAfterDays": nul("integer", minimum=0, description="Age in days after which the dose is overdue; null = never overdue"), "minIntervalDays": nul("integer", minimum=0, description="Minimum days after the previous dose of the same vaccine")}}
+    schemas["PaediatricScheduleImportRequest"] = {"type": "object", "required": ["source", "version", "doses"], "properties": {"source": s_("string", maxLength=300), "version": s_("string", maxLength=60), "doses": arr({"$ref": "#/components/schemas/PaediatricDose"})}}
+    schemas["PaediatricReferenceSet"] = {"type": "object", "required": ["id", "kind", "ageUnit", "tailAdjustment", "source", "version", "rowCount", "active", "importedBy", "importedAt"], "properties": {"id": s_("string"), "kind": s_("string", enum=["growth_lms", "epi_schedule"]),
+        "indicator": nul("string", enum=inds + [None]), "sex": nul("string", enum=sexes + [None]), "ageUnit": nul("string"), "tailAdjustment": s_("boolean"), "source": s_("string"), "version": s_("string"), "rowCount": s_("integer"), "active": s_("boolean"), "importedBy": s_("string"), "importedAt": dt()}}
+    schemas["PaediatricReferenceSetList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/PaediatricReferenceSet"})}}
+    schemas["PaediatricZScoreRequest"] = {"type": "object", "required": ["indicator", "sex", "dateOfBirth", "measuredOn", "value"], "properties": {"indicator": s_("string", enum=inds), "sex": s_("string", enum=sexes), "dateOfBirth": s_("string", format="date"),
+        "measuredOn": s_("string", format="date"), "value": s_("number", exclusiveMinimum=0, description="kg for weight, cm for length/height/head circumference, kg/m2 for BMI (the unit of the imported table)")}}
+    schemas["PaediatricZScore"] = {"type": "object", "required": ["indicator", "sex", "ageDays", "age", "ageUnit", "zScore", "interpolated", "tailAdjusted", "referenceSetId", "source", "version"], "properties": {"indicator": s_("string"), "sex": s_("string"),
+        "ageDays": s_("integer", format="int64"), "age": s_("number", description="Age in the imported table's unit"), "ageUnit": s_("string"), "zScore": s_("number"), "interpolated": s_("boolean", description="L, M, S linearly interpolated between two table rows"),
+        "tailAdjusted": s_("boolean"), "referenceSetId": s_("string"), "source": s_("string"), "version": s_("string")}}
+    schemas["PaediatricGivenDose"] = {"type": "object", "required": ["vaccineCode", "doseNumber", "givenOn"], "properties": {"vaccineCode": s_("string"), "doseNumber": s_("integer"), "givenOn": s_("string", format="date")}}
+    schemas["PaediatricAssessmentRequest"] = {"type": "object", "required": ["dateOfBirth", "asOf"], "properties": {"dateOfBirth": s_("string", format="date"), "asOf": s_("string", format="date"), "given": arr({"$ref": "#/components/schemas/PaediatricGivenDose"})}}
+    schemas["PaediatricDoseStatus"] = {"type": "object", "required": ["vaccineCode", "doseNumber", "label", "status", "dueOn"], "properties": {"vaccineCode": s_("string"), "doseNumber": s_("integer"), "label": s_("string"),
+        "status": s_("string", enum=["given", "upcoming", "due", "overdue"]), "dueOn": s_("string", format="date"), "overdueFrom": nul("string", format="date"), "givenOn": nul("string", format="date")}}
+    schemas["PaediatricAssessment"] = {"type": "object", "required": ["scheduleId", "source", "version", "ageDays", "doses"], "properties": {"scheduleId": s_("string"), "source": s_("string"), "version": s_("string"), "ageDays": s_("integer", format="int64"), "doses": arr({"$ref": "#/components/schemas/PaediatricDoseStatus"})}}
+    c = {"tags": ["neonatal"], "x-opes-product": "inpatient-ward-management"}
+    fl = "Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. "
+    base = "/api/v1/inpatient-acute/paediatrics"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base + "/growth-references"] = {"post": op("importPaediatricGrowthReference", "admin. Imports one LMS table (indicator + sex) with its source and version; becomes the active set, the earlier one is kept inactive. Audited UPDATE_SYSTEM_CONFIG.", [idp], "PaediatricGrowthImportRequest", "201", "Imported", "PaediatricReferenceSet"),
+        "get": op("listPaediatricGrowthReferences", "admin|clinician; newest first, at most 200, without the rows.", [], None, "200", "OK", "PaediatricReferenceSetList")}
+    paths[base + "/growth-zscores"] = {"post": op("calculatePaediatricZScore", "admin|clinician|triage_nurse. LMS z-score from the active imported table; stores nothing. Age is interpolated between rows and refused outside the table.", [], "PaediatricZScoreRequest", "200", "OK", "PaediatricZScore")}
+    paths[base + "/immunisation-schedules"] = {"post": op("importPaediatricImmunisationSchedule", "admin. Imports the clinic's immunisation schedule (the WHO EPI schedule as the clinic adopts it) with source and version. Audited UPDATE_SYSTEM_CONFIG.", [idp], "PaediatricScheduleImportRequest", "201", "Imported", "PaediatricReferenceSet"),
+        "get": op("listPaediatricImmunisationSchedules", "admin|clinician; newest first, at most 200.", [], None, "200", "OK", "PaediatricReferenceSetList")}
+    paths[base + "/immunisation-assessments"] = {"post": op("assessPaediatricImmunisation", "admin|clinician|triage_nurse. Due / overdue / upcoming / given per scheduled dose against the date of birth; stores nothing.", [], "PaediatricAssessmentRequest", "200", "OK", "PaediatricAssessment")}
+
+
+def typed_m28_oncology_reference(paths, schemas):
+    """Module 28 oncology reference data and records: TNM stage grouping (AJCC/UICC edition per record), CTCAE grading with imported term catalogue and grade bounds, ICD-O format check. Flag api.oncology (existing; default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
     pr = {"$ref": "#/components/responses/Problem"}
     idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
     pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
-    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
     cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
     dt = lambda: s_("string", format="date-time")
-    sc = "SpecialtyPack"
-    anyv = {"description": "number, boolean, text, a list or (CAP synoptic answers) an object"}
-    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "ruleCode", "inputs"], "properties": {"facilityId": s_("string"), "ruleCode": s_("string"), "subjectRef": nul("string", maxLength=200, description="Free reference (a patient or case); not validated against another module"),
-        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen rule (see GET standards); unknown or out-of-range inputs are refused"}}}
-    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "module", "ruleCode", "inputs", "paramsUsed", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
-        "id": s_("string"), "facilityId": s_("string"), "module": s_("string"), "ruleCode": s_("string"), "subjectRef": nul("string"), "inputs": {"type": "object", "additionalProperties": anyv},
-        "paramsUsed": {"type": "object", "additionalProperties": s_("string"), "description": "The clinic parameters (and checklist code and version) in force when the rule ran"}, "score": nul("number"), "band": s_("string"),
-        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
-        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
-    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
-    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
-    schemas[sc + "ConfigRequest"] = {"type": "object", "required": ["params"], "properties": {"params": {"type": "object", "additionalProperties": s_("string", maxLength=60), "description": "Only the parameter names the rule declares; numbers as text"}}}
-    schemas[sc + "RuleConfig"] = {"type": "object", "required": ["module", "ruleCode", "params", "updatedBy", "updatedAt", "version"], "properties": {"module": s_("string"), "ruleCode": s_("string"),
-        "params": {"type": "object", "additionalProperties": s_("string")}, "updatedBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
-    schemas[sc + "Rule"] = {"type": "object", "required": ["module", "code", "title", "standard", "edition", "citation", "inputs", "params"], "properties": {"module": s_("string"), "code": s_("string"), "title": s_("string"), "standard": s_("string"),
-        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string")), "params": arr(s_("string"))}}
-    schemas[sc + "ChecklistSummary"] = {"type": "object", "required": ["code", "protocol", "protocolVersion", "importedBy", "importedAt", "version"], "properties": {"code": s_("string"), "protocol": s_("string"), "protocolVersion": s_("string"),
-        "importedBy": s_("string"), "importedAt": dt(), "version": s_("integer", format="int64")}}
-    schemas[sc + "Checklist"] = {"type": "object", "required": ["code", "protocol", "protocolVersion", "definition", "importedBy", "importedAt", "version"], "properties": {"code": s_("string"), "protocol": s_("string"), "protocolVersion": s_("string"),
-        "definition": {"type": "object", "additionalProperties": True}, "importedBy": s_("string"), "importedAt": dt(), "version": s_("integer", format="int64")}}
-    schemas[sc + "ChecklistDefinition"] = {"type": "object", "required": ["protocol", "version", "sections"], "description": "A CAP cancer protocol checklist converted by the clinic to this shape (nothing is shipped): sections[].questions[] with id, text, type single|multi|text|number, required, choices, allowOther, requiredWhen{id,equals}, min, max",
-        "properties": {"protocol": s_("string", maxLength=200), "version": s_("string", maxLength=80), "sections": arr({"type": "object", "additionalProperties": True})}}
-    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items", "configs", "checklists"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"}),
-        "configs": arr({"$ref": "#/components/schemas/" + sc + "RuleConfig"}), "checklists": arr({"$ref": "#/components/schemas/" + sc + "ChecklistSummary"})}}
-    fl = "Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. "
-    for mod, base, P, prod in SPECIALTY_PACK_MODULES:
-        c = {"tags": [mod], "x-opes-product": prod}
-        def op(oid, desc, params, body, okc, okd, okschema, c=c):
-            d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
-            if body: d["requestBody"] = jbody(body)
-            return d
-        paths[base + "/standards"] = {"get": op("listSpecialtyPack" + P + "Standards", "The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.", [], None, "200", "OK", sc + "Standards")}
-        paths[base + "/rule-config/{ruleCode}"] = {"put": op("setSpecialtyPack" + P + "RuleConfig", "Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.",
-            [{"name": "ruleCode", "in": "path", "required": True, "schema": s_("string")}, ifm], sc + "ConfigRequest", "200", "Saved", sc + "RuleConfig")}
-        paths[base + "/assessments"] = {"post": op("recordSpecialtyPack" + P + "Assessment", "Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
-            "get": op("listSpecialtyPack" + P + "Assessments", "Newest first; facility-scoped. Roles admin, clinician, saas_admin.", [{"name": "ruleCode", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}] + cl, None, "200", "Page", sc + "AssessmentPage")}
-        paths[base + "/assessments/{id}"] = {"get": op("getSpecialtyPack" + P + "Assessment", "Roles admin, clinician, saas_admin.", [pid], None, "200", "OK", sc + "Assessment")}
-        paths[base + "/assessments/{id}/review"] = {"post": op("reviewSpecialtyPack" + P + "Assessment", "Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
-        if mod == "anatomic_pathology":
-            paths[base + "/checklists/{code}"] = {"put": op("importSpecialtyPack" + P + "Checklist", "Admin only. Imports (or replaces) a CAP cancer protocol checklist definition the clinic is licensed to use; If-Match is the current version, 0 when new. Synoptic reports (rule cap_synoptic) record the checklist code and protocol version.",
-                [{"name": "code", "in": "path", "required": True, "schema": s_("string", pattern="^[a-z][a-z0-9_]{0,79}$")}, ifm], sc + "ChecklistDefinition", "200", "Imported", sc + "Checklist")}
+    pat = {"name": "patientId", "in": "query", "schema": s_("string")}
+    schemas["OncologyTnmRule"] = {"type": "object", "required": ["t", "n", "m", "stageGroup"], "properties": {"t": s_("string", maxLength=12, description="T category as the imported table spells it; '*' = any"), "n": s_("string", maxLength=12), "m": s_("string", maxLength=12), "stageGroup": s_("string", maxLength=40)}}
+    schemas["OncologyTnmImportRequest"] = {"type": "object", "required": ["siteCode", "stagingSystem", "edition", "source", "rules"], "properties": {"siteCode": s_("string", maxLength=40, description="The clinic's own key for the cancer site / staging chapter"),
+        "stagingSystem": s_("string", enum=["AJCC", "UICC"]), "edition": s_("string", maxLength=40, description="Edition of the manual the table comes from"), "source": s_("string", maxLength=300), "rules": arr({"$ref": "#/components/schemas/OncologyTnmRule"})}}
+    schemas["OncologyCtcaeTerm"] = {"type": "object", "required": ["code", "name", "grades"], "properties": {"code": s_("string", maxLength=40), "name": s_("string", maxLength=300), "soc": nul("string", maxLength=200), "grades": arr(s_("integer", minimum=1, maximum=5), ) | {"description": "Grades the imported term defines, 1-5 strictly increasing"}}}
+    schemas["OncologyCtcaeImportRequest"] = {"type": "object", "required": ["edition", "source", "terms"], "properties": {"edition": s_("string", maxLength=40, description="CTCAE version, e.g. the label printed on the imported file"), "source": s_("string", maxLength=300), "terms": arr({"$ref": "#/components/schemas/OncologyCtcaeTerm"})}}
+    schemas["OncologyReferenceSet"] = {"type": "object", "required": ["id", "kind", "edition", "source", "rowCount", "active", "importedBy", "importedAt"], "properties": {"id": s_("string"), "kind": s_("string", enum=["tnm_grouping", "ctcae_catalogue"]), "siteCode": nul("string"),
+        "stagingSystem": nul("string", enum=["AJCC", "UICC", None]), "edition": s_("string"), "source": s_("string"), "rowCount": s_("integer"), "active": s_("boolean"), "importedBy": s_("string"), "importedAt": dt()}}
+    schemas["OncologyReferenceSetList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/OncologyReferenceSet"})}}
+    schemas["OncologyCtcaeTermView"] = {"type": "object", "required": ["code", "name", "grades"], "properties": {"code": s_("string"), "name": s_("string"), "soc": nul("string"), "grades": arr(s_("integer"))}}
+    schemas["OncologyCtcaeTermPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/OncologyCtcaeTermView"}), "nextCursor": nul("string")}}
+    schemas["OncologyIcdoCheck"] = {"type": "object", "required": ["valid"], "properties": {"valid": s_("boolean"), "reason": nul("string")}}
+    schemas["OncologyIcdoValidation"] = {"type": "object", "required": ["valid", "topography", "morphology"], "properties": {"valid": s_("boolean", description="FORMAT only: whether the code exists is not checked"), "topography": {"$ref": "#/components/schemas/OncologyIcdoCheck"}, "morphology": {"$ref": "#/components/schemas/OncologyIcdoCheck"}}}
+    schemas["OncologyStagingRequest"] = {"type": "object", "required": ["facilityId", "patientId", "tnmReferenceId", "basis", "t", "n", "m", "stagedOn"], "properties": {"facilityId": s_("string"), "patientId": s_("string"), "tnmReferenceId": s_("string", description="The imported TNM grouping whose edition applies; recorded on the staging"),
+        "basis": s_("string", enum=["clinical", "pathological"]), "t": s_("string"), "n": s_("string"), "m": s_("string"), "stagedOn": s_("string", format="date"), "icdoTopography": nul("string"), "icdoMorphology": nul("string"), "note": nul("string", maxLength=2000)}}
+    schemas["OncologyStaging"] = {"type": "object", "required": ["id", "facilityId", "patientId", "tnmReferenceId", "stagingSystem", "edition", "siteCode", "basis", "t", "n", "m", "stageGroup", "stagedOn", "recordedBy", "createdAt"], "properties": {"id": s_("string"), "facilityId": s_("string"),
+        "patientId": s_("string"), "tnmReferenceId": s_("string"), "stagingSystem": s_("string", enum=["AJCC", "UICC"]), "edition": s_("string"), "siteCode": s_("string"), "basis": s_("string", enum=["clinical", "pathological"]), "t": s_("string"), "n": s_("string"), "m": s_("string"),
+        "stageGroup": s_("string", description="From the imported grouping table; never computed from built-in rules"), "icdoTopography": nul("string"), "icdoMorphology": nul("string"), "stagedOn": s_("string", format="date"), "note": nul("string"), "recordedBy": s_("string"), "createdAt": dt()}}
+    schemas["OncologyStagingPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/OncologyStaging"}), "nextCursor": nul("string")}}
+    schemas["OncologyAdverseEventRequest"] = {"type": "object", "required": ["facilityId", "patientId", "catalogueId", "termCode", "grade", "onsetDate"], "properties": {"facilityId": s_("string"), "patientId": s_("string"), "catalogueId": s_("string"), "termCode": s_("string"),
+        "grade": s_("integer", minimum=1, maximum=5, description="Must be one of the grades the imported term defines"), "onsetDate": s_("string", format="date"), "note": nul("string", maxLength=2000)}}
+    schemas["OncologyAdverseEvent"] = {"type": "object", "required": ["id", "facilityId", "patientId", "catalogueId", "edition", "termCode", "termName", "grade", "onsetDate", "recordedBy", "createdAt"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"),
+        "catalogueId": s_("string"), "edition": s_("string"), "termCode": s_("string"), "termName": s_("string"), "grade": s_("integer"), "onsetDate": s_("string", format="date"), "note": nul("string"), "recordedBy": s_("string"), "createdAt": dt()}}
+    schemas["OncologyAdverseEventPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/OncologyAdverseEvent"}), "nextCursor": nul("string")}}
+    c = {"tags": ["oncology"], "x-opes-product": "specialty-programs"}
+    fl = "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. "
+    base = "/api/v1/specialties/oncology"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base + "/tnm-references"] = {"post": op("importOncologyTnmReference", "admin. Imports one stage-grouping table (site + AJCC/UICC + edition); becomes the active set for that site and system. Audited UPDATE_SYSTEM_CONFIG.", [idp], "OncologyTnmImportRequest", "201", "Imported", "OncologyReferenceSet"),
+        "get": op("listOncologyTnmReferences", "admin|clinician; newest first, at most 200.", [], None, "200", "OK", "OncologyReferenceSetList")}
+    paths[base + "/ctcae-catalogues"] = {"post": op("importOncologyCtcaeCatalogue", "admin. Imports the CTCAE term catalogue with each term's defined grades and the CTCAE version. Audited UPDATE_SYSTEM_CONFIG.", [idp], "OncologyCtcaeImportRequest", "201", "Imported", "OncologyReferenceSet"),
+        "get": op("listOncologyCtcaeCatalogues", "admin|clinician; newest first, at most 200.", [], None, "200", "OK", "OncologyReferenceSetList")}
+    paths[base + "/ctcae-catalogues/{id}/terms"] = {"get": op("listOncologyCtcaeTerms", "admin|clinician; ordered by code; q matches code or name.", [pid, {"name": "q", "in": "query", "schema": s_("string", maxLength=100)}] + cl, None, "200", "Page", "OncologyCtcaeTermPage")}
+    paths[base + "/icdo-validation"] = {"get": op("validateOncologyIcdo", "admin|clinician. ICD-O-3 FORMAT check of a topography (C00-C80) and/or morphology (nnnn/b[g]); does not check that the code exists.",
+        [{"name": "topography", "in": "query", "schema": s_("string")}, {"name": "morphology", "in": "query", "schema": s_("string")}], None, "200", "OK", "OncologyIcdoValidation")}
+    paths[base + "/staging-records"] = {"post": op("createOncologyStaging", "clinician. Stage group from the imported grouping table; the AJCC/UICC edition is recorded on the record. Immutable; emits specialties.oncology.staging_recorded (ids only); audited CREATE_ENCOUNTER.", [idp], "OncologyStagingRequest", "201", "Created", "OncologyStaging"),
+        "get": op("listOncologyStagings", "admin|clinician; newest first, in the caller's facility scope.", [pat] + cl, None, "200", "Page", "OncologyStagingPage")}
+    paths[base + "/staging-records/{id}"] = {"get": op("getOncologyStaging", "admin|clinician.", [pid], None, "200", "OK", "OncologyStaging")}
+    paths[base + "/adverse-events"] = {"post": op("createOncologyAdverseEvent", "clinician. The grade must be one the imported CTCAE term defines. Immutable; emits specialties.oncology.adverse_event_recorded (ids and grade only); audited CREATE_ENCOUNTER.", [idp], "OncologyAdverseEventRequest", "201", "Created", "OncologyAdverseEvent"),
+        "get": op("listOncologyAdverseEvents", "admin|clinician; newest first, in the caller's facility scope.", [pat] + cl, None, "200", "Page", "OncologyAdverseEventPage")}
+    paths[base + "/adverse-events/{id}"] = {"get": op("getOncologyAdverseEvent", "admin|clinician.", [pid], None, "200", "OK", "OncologyAdverseEvent")}
 
 
 def typed_tenant_flag_admin(paths, schemas):
@@ -4566,7 +4617,8 @@ def build():
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
     typed_g3_quality(paths, schemas)
-    typed_specialty_pack(paths, schemas)
+    typed_m24_paediatrics(paths, schemas)
+    typed_m28_oncology_reference(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
@@ -4576,6 +4628,7 @@ def build():
     typed_stock_control(paths, schemas)
     typed_rule_policies(paths, schemas)
     typed_standards_pack(paths, schemas)
+    typed_specialty_pack(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

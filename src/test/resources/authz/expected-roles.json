@@ -907,6 +907,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/paediatrics/growth-references": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/paediatrics/immunisation-schedules": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/theatre/cases": [
   "admin",
   "clinician"
@@ -2217,6 +2225,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/oncology/adverse-events": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/adverse-events/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/ctcae-catalogues": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/ctcae-catalogues/{id}/terms": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/icdo-validation": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/oncology/records": [
   "admin",
   "clinician"
@@ -2234,6 +2262,18 @@
   "clinician"
  ],
  "GET /api/v1/specialties/oncology/reports/activity": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/staging-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/staging-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/oncology/tnm-references": [
   "admin",
   "clinician"
  ],
@@ -3155,6 +3195,22 @@
  "POST /api/v1/inpatient-acute/nursing/form-records": [
   "clinician"
  ],
+ "POST /api/v1/inpatient-acute/paediatrics/growth-references": [
+  "admin"
+ ],
+ "POST /api/v1/inpatient-acute/paediatrics/growth-zscores": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/inpatient-acute/paediatrics/immunisation-assessments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/inpatient-acute/paediatrics/immunisation-schedules": [
+  "admin"
+ ],
  "POST /api/v1/inpatient-acute/theatre/cases": [
   "clinician"
  ],
@@ -3966,10 +4022,22 @@
  "POST /api/v1/specialties/neurology/records": [
   "clinician"
  ],
+ "POST /api/v1/specialties/oncology/adverse-events": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/oncology/ctcae-catalogues": [
+  "admin"
+ ],
  "POST /api/v1/specialties/oncology/records": [
   "clinician"
  ],
  "POST /api/v1/specialties/oncology/regimens": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/oncology/staging-records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/oncology/tnm-references": [
   "admin"
  ],
  "POST /api/v1/specialties/ophthalmology/records": [

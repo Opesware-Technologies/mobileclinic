@@ -13027,7 +13027,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/diagnostics/standards/anatomic-pathology/standards": {
+    "/api/v1/inpatient-acute/paediatrics/growth-references": {
         parameters: {
             query?: never;
             header?: never;
@@ -13035,83 +13035,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * listSpecialtyPackAnatomicPathologyStandards
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+         * listPaediatricGrowthReferences
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200, without the rows.
          */
-        get: operations["listSpecialtyPackAnatomicPathologyStandards"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/standards/anatomic-pathology/rule-config/{ruleCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * setSpecialtyPackAnatomicPathologyRuleConfig
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
-         */
-        put: operations["setSpecialtyPackAnatomicPathologyRuleConfig"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/standards/anatomic-pathology/assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listSpecialtyPackAnatomicPathologyAssessments
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
-         */
-        get: operations["listSpecialtyPackAnatomicPathologyAssessments"];
+        get: operations["listPaediatricGrowthReferences"];
         put?: never;
         /**
-         * recordSpecialtyPackAnatomicPathologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+         * importPaediatricGrowthReference
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports one LMS table (indicator + sex) with its source and version; becomes the active set, the earlier one is kept inactive. Audited UPDATE_SYSTEM_CONFIG.
          */
-        post: operations["recordSpecialtyPackAnatomicPathologyAssessment"];
+        post: operations["importPaediatricGrowthReference"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getSpecialtyPackAnatomicPathologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
-         */
-        get: operations["getSpecialtyPackAnatomicPathologyAssessment"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}/review": {
+    "/api/v1/inpatient-acute/paediatrics/growth-zscores": {
         parameters: {
             query?: never;
             header?: never;
@@ -13121,37 +13061,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * reviewSpecialtyPackAnatomicPathologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+         * calculatePaediatricZScore
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. LMS z-score from the active imported table; stores nothing. Age is interpolated between rows and refused outside the table.
          */
-        post: operations["reviewSpecialtyPackAnatomicPathologyAssessment"];
+        post: operations["calculatePaediatricZScore"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/diagnostics/standards/anatomic-pathology/checklists/{code}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * importSpecialtyPackAnatomicPathologyChecklist
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Imports (or replaces) a CAP cancer protocol checklist definition the clinic is licensed to use; If-Match is the current version, 0 when new. Synoptic reports (rule cap_synoptic) record the checklist code and protocol version.
-         */
-        put: operations["importSpecialtyPackAnatomicPathologyChecklist"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/standards/procedure-diagnostics/standards": {
+    "/api/v1/inpatient-acute/paediatrics/immunisation-schedules": {
         parameters: {
             query?: never;
             header?: never;
@@ -13159,83 +13079,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * listSpecialtyPackProcedureDiagnosticsStandards
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+         * listPaediatricImmunisationSchedules
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
          */
-        get: operations["listSpecialtyPackProcedureDiagnosticsStandards"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/standards/procedure-diagnostics/rule-config/{ruleCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * setSpecialtyPackProcedureDiagnosticsRuleConfig
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
-         */
-        put: operations["setSpecialtyPackProcedureDiagnosticsRuleConfig"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/standards/procedure-diagnostics/assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listSpecialtyPackProcedureDiagnosticsAssessments
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
-         */
-        get: operations["listSpecialtyPackProcedureDiagnosticsAssessments"];
+        get: operations["listPaediatricImmunisationSchedules"];
         put?: never;
         /**
-         * recordSpecialtyPackProcedureDiagnosticsAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+         * importPaediatricImmunisationSchedule
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports the clinic's immunisation schedule (the WHO EPI schedule as the clinic adopts it) with source and version. Audited UPDATE_SYSTEM_CONFIG.
          */
-        post: operations["recordSpecialtyPackProcedureDiagnosticsAssessment"];
+        post: operations["importPaediatricImmunisationSchedule"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getSpecialtyPackProcedureDiagnosticsAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
-         */
-        get: operations["getSpecialtyPackProcedureDiagnosticsAssessment"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}/review": {
+    "/api/v1/inpatient-acute/paediatrics/immunisation-assessments": {
         parameters: {
             query?: never;
             header?: never;
@@ -13245,17 +13105,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * reviewSpecialtyPackProcedureDiagnosticsAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+         * assessPaediatricImmunisation
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. Due / overdue / upcoming / given per scheduled dose against the date of birth; stores nothing.
          */
-        post: operations["reviewSpecialtyPackProcedureDiagnosticsAssessment"];
+        post: operations["assessPaediatricImmunisation"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/specialties/standards/dental/standards": {
+    "/api/v1/specialties/oncology/tnm-references": {
         parameters: {
             query?: never;
             header?: never;
@@ -13263,10 +13123,58 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * listSpecialtyPackDentalStandards
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+         * listOncologyTnmReferences
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
          */
-        get: operations["listSpecialtyPackDentalStandards"];
+        get: operations["listOncologyTnmReferences"];
+        put?: never;
+        /**
+         * importOncologyTnmReference
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin. Imports one stage-grouping table (site + AJCC/UICC + edition); becomes the active set for that site and system. Audited UPDATE_SYSTEM_CONFIG.
+         */
+        post: operations["importOncologyTnmReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/ctcae-catalogues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOncologyCtcaeCatalogues
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
+         */
+        get: operations["listOncologyCtcaeCatalogues"];
+        put?: never;
+        /**
+         * importOncologyCtcaeCatalogue
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin. Imports the CTCAE term catalogue with each term's defined grades and the CTCAE version. Audited UPDATE_SYSTEM_CONFIG.
+         */
+        post: operations["importOncologyCtcaeCatalogue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/ctcae-catalogues/{id}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOncologyCtcaeTerms
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; ordered by code; q matches code or name.
+         */
+        get: operations["listOncologyCtcaeTerms"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13275,27 +13183,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/specialties/standards/dental/rule-config/{ruleCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * setSpecialtyPackDentalRuleConfig
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
-         */
-        put: operations["setSpecialtyPackDentalRuleConfig"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/dental/assessments": {
+    "/api/v1/specialties/oncology/icdo-validation": {
         parameters: {
             query?: never;
             header?: never;
@@ -13303,34 +13191,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * listSpecialtyPackDentalAssessments
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+         * validateOncologyIcdo
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician. ICD-O-3 FORMAT check of a topography (C00-C80) and/or morphology (nnnn/b[g]); does not check that the code exists.
          */
-        get: operations["listSpecialtyPackDentalAssessments"];
-        put?: never;
-        /**
-         * recordSpecialtyPackDentalAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
-         */
-        post: operations["recordSpecialtyPackDentalAssessment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/dental/assessments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getSpecialtyPackDentalAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
-         */
-        get: operations["getSpecialtyPackDentalAssessment"];
+        get: operations["validateOncologyIcdo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13339,27 +13203,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/specialties/standards/dental/assessments/{id}/review": {
+    "/api/v1/specialties/oncology/staging-records": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * listOncologyStagings
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listOncologyStagings"];
         put?: never;
         /**
-         * reviewSpecialtyPackDentalAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+         * createOncologyStaging
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. clinician. Stage group from the imported grouping table; the AJCC/UICC edition is recorded on the record. Immutable; emits specialties.oncology.staging_recorded (ids only); audited CREATE_ENCOUNTER.
          */
-        post: operations["reviewSpecialtyPackDentalAssessment"];
+        post: operations["createOncologyStaging"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/specialties/standards/ophthalmology/standards": {
+    "/api/v1/specialties/oncology/staging-records/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -13367,74 +13235,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * listSpecialtyPackOphthalmologyStandards
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+         * getOncologyStaging
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician.
          */
-        get: operations["listSpecialtyPackOphthalmologyStandards"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/ophthalmology/rule-config/{ruleCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * setSpecialtyPackOphthalmologyRuleConfig
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
-         */
-        put: operations["setSpecialtyPackOphthalmologyRuleConfig"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/ophthalmology/assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listSpecialtyPackOphthalmologyAssessments
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
-         */
-        get: operations["listSpecialtyPackOphthalmologyAssessments"];
-        put?: never;
-        /**
-         * recordSpecialtyPackOphthalmologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
-         */
-        post: operations["recordSpecialtyPackOphthalmologyAssessment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/ophthalmology/assessments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getSpecialtyPackOphthalmologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
-         */
-        get: operations["getSpecialtyPackOphthalmologyAssessment"];
+        get: operations["getOncologyStaging"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13443,27 +13247,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/specialties/standards/ophthalmology/assessments/{id}/review": {
+    "/api/v1/specialties/oncology/adverse-events": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * listOncologyAdverseEvents
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listOncologyAdverseEvents"];
         put?: never;
         /**
-         * reviewSpecialtyPackOphthalmologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+         * createOncologyAdverseEvent
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. clinician. The grade must be one the imported CTCAE term defines. Immutable; emits specialties.oncology.adverse_event_recorded (ids and grade only); audited CREATE_ENCOUNTER.
          */
-        post: operations["reviewSpecialtyPackOphthalmologyAssessment"];
+        post: operations["createOncologyAdverseEvent"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/specialties/standards/ent/standards": {
+    "/api/v1/specialties/oncology/adverse-events/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -13471,304 +13279,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * listSpecialtyPackEntStandards
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+         * getOncologyAdverseEvent
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician.
          */
-        get: operations["listSpecialtyPackEntStandards"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/ent/rule-config/{ruleCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * setSpecialtyPackEntRuleConfig
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
-         */
-        put: operations["setSpecialtyPackEntRuleConfig"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/ent/assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listSpecialtyPackEntAssessments
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
-         */
-        get: operations["listSpecialtyPackEntAssessments"];
-        put?: never;
-        /**
-         * recordSpecialtyPackEntAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
-         */
-        post: operations["recordSpecialtyPackEntAssessment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/ent/assessments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getSpecialtyPackEntAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
-         */
-        get: operations["getSpecialtyPackEntAssessment"];
+        get: operations["getOncologyAdverseEvent"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/ent/assessments/{id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * reviewSpecialtyPackEntAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
-         */
-        post: operations["reviewSpecialtyPackEntAssessment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/cardiology/standards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listSpecialtyPackCardiologyStandards
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
-         */
-        get: operations["listSpecialtyPackCardiologyStandards"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/cardiology/rule-config/{ruleCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * setSpecialtyPackCardiologyRuleConfig
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
-         */
-        put: operations["setSpecialtyPackCardiologyRuleConfig"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/cardiology/assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listSpecialtyPackCardiologyAssessments
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
-         */
-        get: operations["listSpecialtyPackCardiologyAssessments"];
-        put?: never;
-        /**
-         * recordSpecialtyPackCardiologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
-         */
-        post: operations["recordSpecialtyPackCardiologyAssessment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/cardiology/assessments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getSpecialtyPackCardiologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
-         */
-        get: operations["getSpecialtyPackCardiologyAssessment"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/cardiology/assessments/{id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * reviewSpecialtyPackCardiologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
-         */
-        post: operations["reviewSpecialtyPackCardiologyAssessment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/neurology/standards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listSpecialtyPackNeurologyStandards
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
-         */
-        get: operations["listSpecialtyPackNeurologyStandards"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/neurology/rule-config/{ruleCode}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * setSpecialtyPackNeurologyRuleConfig
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
-         */
-        put: operations["setSpecialtyPackNeurologyRuleConfig"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/neurology/assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * listSpecialtyPackNeurologyAssessments
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
-         */
-        get: operations["listSpecialtyPackNeurologyAssessments"];
-        put?: never;
-        /**
-         * recordSpecialtyPackNeurologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
-         */
-        post: operations["recordSpecialtyPackNeurologyAssessment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/neurology/assessments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * getSpecialtyPackNeurologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
-         */
-        get: operations["getSpecialtyPackNeurologyAssessment"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/specialties/standards/neurology/assessments/{id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * reviewSpecialtyPackNeurologyAssessment
-         * @description Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
-         */
-        post: operations["reviewSpecialtyPackNeurologyAssessment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -23590,11 +23106,15 @@ export interface components {
             concentrationMgPerMl?: number | null;
         };
         PaediatricDose: {
-            mg: number;
-            ml?: number | null;
-            /** @enum {string} */
-            guard: "NOT_CONFIGURED";
-            notice: string;
+            vaccineCode: string;
+            doseNumber: number;
+            label: string;
+            minAgeDays: number;
+            dueAgeDays: number;
+            /** @description Age in days after which the dose is overdue; null = never overdue */
+            overdueAfterDays?: number | null;
+            /** @description Minimum days after the previous dose of the same vaccine */
+            minIntervalDays?: number | null;
         };
         RegimenMapRequest: {
             /** @enum {string} */
@@ -25779,123 +25299,258 @@ export interface components {
         QualityCapaList: {
             items: components["schemas"]["QualityCapa"][];
         };
-        SpecialtyPackAssessmentRequest: {
-            facilityId: string;
-            ruleCode: string;
-            /** @description Free reference (a patient or case); not validated against another module */
-            subjectRef?: string | null;
-            /** @description Typed inputs of the chosen rule (see GET standards); unknown or out-of-range inputs are refused */
-            inputs: {
-                [key: string]: unknown;
-            };
+        PaediatricGrowthRow: {
+            /** @description Age in the table's unit (days or months) */
+            age: number;
+            l: number;
+            m: number;
+            s: number;
         };
-        SpecialtyPackAssessment: {
-            id: string;
-            facilityId: string;
-            module: string;
-            ruleCode: string;
-            subjectRef?: string | null;
-            inputs: {
-                [key: string]: unknown;
-            };
-            /** @description The clinic parameters (and checklist code and version) in force when the rule ran */
-            paramsUsed: {
-                [key: string]: string;
-            };
-            score?: number | null;
-            band: string;
-            flags: string[];
-            details: {
-                [key: string]: unknown;
-            };
-            ruleEdition: string;
+        PaediatricGrowthImportRequest: {
             /** @enum {string} */
-            status: "recorded" | "reviewed";
-            recordedBy: string;
-            /** Format: date-time */
-            recordedAt: string;
-            reviewedBy?: string | null;
-            /** Format: date-time */
-            reviewedAt?: string | null;
-            reviewNote?: string | null;
-            /** Format: date-time */
-            updatedAt: string;
-            /** Format: int64 */
-            version: number;
+            indicator: "weight_for_age" | "length_for_age" | "height_for_age" | "bmi_for_age" | "head_circumference_for_age";
+            /** @enum {string} */
+            sex: "female" | "male";
+            /** @enum {string} */
+            ageUnit: "days" | "months";
+            /** @description Apply the published restricted adjustment beyond +/-3 SD (set from the imported table's own documentation); default false */
+            tailAdjustment?: boolean;
+            /** @description Where the table comes from (publication, edition, URL) */
+            source: string;
+            version: string;
+            rows: components["schemas"]["PaediatricGrowthRow"][];
         };
-        SpecialtyPackAssessmentPage: {
-            items: components["schemas"]["SpecialtyPackAssessment"][];
+        PaediatricScheduleImportRequest: {
+            source: string;
+            version: string;
+            doses: components["schemas"]["PaediatricDose"][];
+        };
+        PaediatricReferenceSet: {
+            id: string;
+            /** @enum {string} */
+            kind: "growth_lms" | "epi_schedule";
+            /** @enum {string|null} */
+            indicator?: "weight_for_age" | "length_for_age" | "height_for_age" | "bmi_for_age" | "head_circumference_for_age" | null;
+            /** @enum {string|null} */
+            sex?: "female" | "male" | null;
+            ageUnit: string | null;
+            tailAdjustment: boolean;
+            source: string;
+            version: string;
+            rowCount: number;
+            active: boolean;
+            importedBy: string;
+            /** Format: date-time */
+            importedAt: string;
+        };
+        PaediatricReferenceSetList: {
+            items: components["schemas"]["PaediatricReferenceSet"][];
+        };
+        PaediatricZScoreRequest: {
+            /** @enum {string} */
+            indicator: "weight_for_age" | "length_for_age" | "height_for_age" | "bmi_for_age" | "head_circumference_for_age";
+            /** @enum {string} */
+            sex: "female" | "male";
+            /** Format: date */
+            dateOfBirth: string;
+            /** Format: date */
+            measuredOn: string;
+            /** @description kg for weight, cm for length/height/head circumference, kg/m2 for BMI (the unit of the imported table) */
+            value: number;
+        };
+        PaediatricZScore: {
+            indicator: string;
+            sex: string;
+            /** Format: int64 */
+            ageDays: number;
+            /** @description Age in the imported table's unit */
+            age: number;
+            ageUnit: string;
+            zScore: number;
+            /** @description L, M, S linearly interpolated between two table rows */
+            interpolated: boolean;
+            tailAdjusted: boolean;
+            referenceSetId: string;
+            source: string;
+            version: string;
+        };
+        PaediatricGivenDose: {
+            vaccineCode: string;
+            doseNumber: number;
+            /** Format: date */
+            givenOn: string;
+        };
+        PaediatricAssessmentRequest: {
+            /** Format: date */
+            dateOfBirth: string;
+            /** Format: date */
+            asOf: string;
+            given?: components["schemas"]["PaediatricGivenDose"][];
+        };
+        PaediatricDoseStatus: {
+            vaccineCode: string;
+            doseNumber: number;
+            label: string;
+            /** @enum {string} */
+            status: "given" | "upcoming" | "due" | "overdue";
+            /** Format: date */
+            dueOn: string;
+            /** Format: date */
+            overdueFrom?: string | null;
+            /** Format: date */
+            givenOn?: string | null;
+        };
+        PaediatricAssessment: {
+            scheduleId: string;
+            source: string;
+            version: string;
+            /** Format: int64 */
+            ageDays: number;
+            doses: components["schemas"]["PaediatricDoseStatus"][];
+        };
+        OncologyTnmRule: {
+            /** @description T category as the imported table spells it; '*' = any */
+            t: string;
+            n: string;
+            m: string;
+            stageGroup: string;
+        };
+        OncologyTnmImportRequest: {
+            /** @description The clinic's own key for the cancer site / staging chapter */
+            siteCode: string;
+            /** @enum {string} */
+            stagingSystem: "AJCC" | "UICC";
+            /** @description Edition of the manual the table comes from */
+            edition: string;
+            source: string;
+            rules: components["schemas"]["OncologyTnmRule"][];
+        };
+        OncologyCtcaeTerm: {
+            code: string;
+            name: string;
+            soc?: string | null;
+            /** @description Grades the imported term defines, 1-5 strictly increasing */
+            grades: number[];
+        };
+        OncologyCtcaeImportRequest: {
+            /** @description CTCAE version, e.g. the label printed on the imported file */
+            edition: string;
+            source: string;
+            terms: components["schemas"]["OncologyCtcaeTerm"][];
+        };
+        OncologyReferenceSet: {
+            id: string;
+            /** @enum {string} */
+            kind: "tnm_grouping" | "ctcae_catalogue";
+            siteCode?: string | null;
+            /** @enum {string|null} */
+            stagingSystem?: "AJCC" | "UICC" | null;
+            edition: string;
+            source: string;
+            rowCount: number;
+            active: boolean;
+            importedBy: string;
+            /** Format: date-time */
+            importedAt: string;
+        };
+        OncologyReferenceSetList: {
+            items: components["schemas"]["OncologyReferenceSet"][];
+        };
+        OncologyCtcaeTermView: {
+            code: string;
+            name: string;
+            soc?: string | null;
+            grades: number[];
+        };
+        OncologyCtcaeTermPage: {
+            items: components["schemas"]["OncologyCtcaeTermView"][];
             nextCursor?: string | null;
         };
-        SpecialtyPackReviewRequest: {
-            /** @description Required when the assessment has flags */
+        OncologyIcdoCheck: {
+            valid: boolean;
+            reason?: string | null;
+        };
+        OncologyIcdoValidation: {
+            /** @description FORMAT only: whether the code exists is not checked */
+            valid: boolean;
+            topography: components["schemas"]["OncologyIcdoCheck"];
+            morphology: components["schemas"]["OncologyIcdoCheck"];
+        };
+        OncologyStagingRequest: {
+            facilityId: string;
+            patientId: string;
+            /** @description The imported TNM grouping whose edition applies; recorded on the staging */
+            tnmReferenceId: string;
+            /** @enum {string} */
+            basis: "clinical" | "pathological";
+            t: string;
+            n: string;
+            m: string;
+            /** Format: date */
+            stagedOn: string;
+            icdoTopography?: string | null;
+            icdoMorphology?: string | null;
             note?: string | null;
         };
-        SpecialtyPackConfigRequest: {
-            /** @description Only the parameter names the rule declares; numbers as text */
-            params: {
-                [key: string]: string;
-            };
-        };
-        SpecialtyPackRuleConfig: {
-            module: string;
-            ruleCode: string;
-            params: {
-                [key: string]: string;
-            };
-            updatedBy: string;
-            /** Format: date-time */
-            updatedAt: string;
-            /** Format: int64 */
-            version: number;
-        };
-        SpecialtyPackRule: {
-            module: string;
-            code: string;
-            title: string;
-            standard: string;
+        OncologyStaging: {
+            id: string;
+            facilityId: string;
+            patientId: string;
+            tnmReferenceId: string;
+            /** @enum {string} */
+            stagingSystem: "AJCC" | "UICC";
             edition: string;
-            citation: string;
-            inputs: string[];
-            params: string[];
-        };
-        SpecialtyPackChecklistSummary: {
-            code: string;
-            protocol: string;
-            protocolVersion: string;
-            importedBy: string;
+            siteCode: string;
+            /** @enum {string} */
+            basis: "clinical" | "pathological";
+            t: string;
+            n: string;
+            m: string;
+            /** @description From the imported grouping table; never computed from built-in rules */
+            stageGroup: string;
+            icdoTopography?: string | null;
+            icdoMorphology?: string | null;
+            /** Format: date */
+            stagedOn: string;
+            note?: string | null;
+            recordedBy: string;
             /** Format: date-time */
-            importedAt: string;
-            /** Format: int64 */
-            version: number;
+            createdAt: string;
         };
-        SpecialtyPackChecklist: {
-            code: string;
-            protocol: string;
-            protocolVersion: string;
-            definition: {
-                [key: string]: unknown;
-            };
-            importedBy: string;
+        OncologyStagingPage: {
+            items: components["schemas"]["OncologyStaging"][];
+            nextCursor?: string | null;
+        };
+        OncologyAdverseEventRequest: {
+            facilityId: string;
+            patientId: string;
+            catalogueId: string;
+            termCode: string;
+            /** @description Must be one of the grades the imported term defines */
+            grade: number;
+            /** Format: date */
+            onsetDate: string;
+            note?: string | null;
+        };
+        OncologyAdverseEvent: {
+            id: string;
+            facilityId: string;
+            patientId: string;
+            catalogueId: string;
+            edition: string;
+            termCode: string;
+            termName: string;
+            grade: number;
+            /** Format: date */
+            onsetDate: string;
+            note?: string | null;
+            recordedBy: string;
             /** Format: date-time */
-            importedAt: string;
-            /** Format: int64 */
-            version: number;
+            createdAt: string;
         };
-        /** @description A CAP cancer protocol checklist converted by the clinic to this shape (nothing is shipped): sections[].questions[] with id, text, type single|multi|text|number, required, choices, allowOther, requiredWhen{id,equals}, min, max */
-        SpecialtyPackChecklistDefinition: {
-            protocol: string;
-            version: string;
-            sections: {
-                [key: string]: unknown;
-            }[];
-        };
-        SpecialtyPackStandards: {
-            /** @description verification required banner */
-            banner: string;
-            items: components["schemas"]["SpecialtyPackRule"][];
-            configs: components["schemas"]["SpecialtyPackRuleConfig"][];
-            checklists: components["schemas"]["SpecialtyPackChecklistSummary"][];
+        OncologyAdverseEventPage: {
+            items: components["schemas"]["OncologyAdverseEvent"][];
+            nextCursor?: string | null;
         };
         SpecialtyTypeCount: {
             formType: string;
@@ -51987,7 +51642,7 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
-    listSpecialtyPackAnatomicPathologyStandards: {
+    listPaediatricGrowthReferences: {
         parameters: {
             query?: never;
             header?: never;
@@ -52002,84 +51657,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackStandards"];
+                    "application/json": components["schemas"]["PaediatricReferenceSetList"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    setSpecialtyPackAnatomicPathologyRuleConfig: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                ruleCode: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackConfigRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackRuleConfig"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackAnatomicPathologyAssessments: {
-        parameters: {
-            query?: {
-                ruleCode?: string;
-                status?: "recorded" | "reviewed";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessmentPage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    recordSpecialtyPackAnatomicPathologyAssessment: {
+    importPaediatricGrowthReference: {
         parameters: {
             query?: never;
             header: {
@@ -52090,126 +51679,58 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SpecialtyPackAssessmentRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getSpecialtyPackAnatomicPathologyAssessment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    reviewSpecialtyPackAnatomicPathologyAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Reviewed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    importSpecialtyPackAnatomicPathologyChecklist: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackChecklistDefinition"];
+                "application/json": components["schemas"]["PaediatricGrowthImportRequest"];
             };
         };
         responses: {
             /** @description Imported */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackChecklist"];
+                    "application/json": components["schemas"]["PaediatricReferenceSet"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    listSpecialtyPackProcedureDiagnosticsStandards: {
+    calculatePaediatricZScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaediatricZScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricZScore"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPaediatricImmunisationSchedules: {
         parameters: {
             query?: never;
             header?: never;
@@ -52224,57 +51745,260 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackStandards"];
+                    "application/json": components["schemas"]["PaediatricReferenceSetList"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    setSpecialtyPackProcedureDiagnosticsRuleConfig: {
+    importPaediatricImmunisationSchedule: {
         parameters: {
             query?: never;
             header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
-            path: {
-                ruleCode: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SpecialtyPackConfigRequest"];
+                "application/json": components["schemas"]["PaediatricScheduleImportRequest"];
             };
         };
         responses: {
-            /** @description Saved */
+            /** @description Imported */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricReferenceSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    assessPaediatricImmunisation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaediatricAssessmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackRuleConfig"];
+                    "application/json": components["schemas"]["PaediatricAssessment"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    listSpecialtyPackProcedureDiagnosticsAssessments: {
+    listOncologyTnmReferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyReferenceSetList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importOncologyTnmReference: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyTnmImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Imported */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyReferenceSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyCtcaeCatalogues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyReferenceSetList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importOncologyCtcaeCatalogue: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyCtcaeImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Imported */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyReferenceSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyCtcaeTerms: {
         parameters: {
             query?: {
-                ruleCode?: string;
-                status?: "recorded" | "reviewed";
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyCtcaeTermPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    validateOncologyIcdo: {
+        parameters: {
+            query?: {
+                topography?: string;
+                morphology?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyIcdoValidation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyStagings: {
+        parameters: {
+            query?: {
+                patientId?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -52290,18 +52014,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessmentPage"];
+                    "application/json": components["schemas"]["OncologyStagingPage"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    recordSpecialtyPackProcedureDiagnosticsAssessment: {
+    createOncologyStaging: {
         parameters: {
             query?: never;
             header: {
@@ -52312,7 +52036,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SpecialtyPackAssessmentRequest"];
+                "application/json": components["schemas"]["OncologyStagingRequest"];
             };
         };
         responses: {
@@ -52322,18 +52046,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
+                    "application/json": components["schemas"]["OncologyStaging"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    getSpecialtyPackProcedureDiagnosticsAssessment: {
+    getOncologyStaging: {
         parameters: {
             query?: never;
             header?: never;
@@ -52350,118 +52074,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
+                    "application/json": components["schemas"]["OncologyStaging"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    reviewSpecialtyPackProcedureDiagnosticsAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Reviewed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackDentalStandards: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackStandards"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    setSpecialtyPackDentalRuleConfig: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                ruleCode: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackConfigRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackRuleConfig"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackDentalAssessments: {
+    listOncologyAdverseEvents: {
         parameters: {
             query?: {
-                ruleCode?: string;
-                status?: "recorded" | "reviewed";
+                patientId?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -52477,18 +52104,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessmentPage"];
+                    "application/json": components["schemas"]["OncologyAdverseEventPage"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    recordSpecialtyPackDentalAssessment: {
+    createOncologyAdverseEvent: {
         parameters: {
             query?: never;
             header: {
@@ -52499,7 +52126,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SpecialtyPackAssessmentRequest"];
+                "application/json": components["schemas"]["OncologyAdverseEventRequest"];
             };
         };
         responses: {
@@ -52509,18 +52136,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
+                    "application/json": components["schemas"]["OncologyAdverseEvent"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
-    getSpecialtyPackDentalAssessment: {
+    getOncologyAdverseEvent: {
         parameters: {
             query?: never;
             header?: never;
@@ -52537,797 +52164,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
+                    "application/json": components["schemas"]["OncologyAdverseEvent"];
                 };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    reviewSpecialtyPackDentalAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Reviewed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackOphthalmologyStandards: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackStandards"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    setSpecialtyPackOphthalmologyRuleConfig: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                ruleCode: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackConfigRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackRuleConfig"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackOphthalmologyAssessments: {
-        parameters: {
-            query?: {
-                ruleCode?: string;
-                status?: "recorded" | "reviewed";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessmentPage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    recordSpecialtyPackOphthalmologyAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackAssessmentRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getSpecialtyPackOphthalmologyAssessment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    reviewSpecialtyPackOphthalmologyAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Reviewed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackEntStandards: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackStandards"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    setSpecialtyPackEntRuleConfig: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                ruleCode: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackConfigRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackRuleConfig"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackEntAssessments: {
-        parameters: {
-            query?: {
-                ruleCode?: string;
-                status?: "recorded" | "reviewed";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessmentPage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    recordSpecialtyPackEntAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackAssessmentRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getSpecialtyPackEntAssessment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    reviewSpecialtyPackEntAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Reviewed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackCardiologyStandards: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackStandards"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    setSpecialtyPackCardiologyRuleConfig: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                ruleCode: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackConfigRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackRuleConfig"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackCardiologyAssessments: {
-        parameters: {
-            query?: {
-                ruleCode?: string;
-                status?: "recorded" | "reviewed";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessmentPage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    recordSpecialtyPackCardiologyAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackAssessmentRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getSpecialtyPackCardiologyAssessment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    reviewSpecialtyPackCardiologyAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Reviewed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackNeurologyStandards: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackStandards"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    setSpecialtyPackNeurologyRuleConfig: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                ruleCode: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackConfigRequest"];
-            };
-        };
-        responses: {
-            /** @description Saved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackRuleConfig"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    listSpecialtyPackNeurologyAssessments: {
-        parameters: {
-            query?: {
-                ruleCode?: string;
-                status?: "recorded" | "reviewed";
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessmentPage"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    recordSpecialtyPackNeurologyAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackAssessmentRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    getSpecialtyPackNeurologyAssessment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    reviewSpecialtyPackNeurologyAssessment: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Current version (optimistic concurrency; 412 on mismatch) */
-                "If-Match": number;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SpecialtyPackReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Reviewed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpecialtyPackAssessment"];
-                };
-            };
-            400: components["responses"]["Problem"];
-            403: components["responses"]["Problem"];
-            404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
-            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

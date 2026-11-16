@@ -56,6 +56,8 @@ class ReplayFacilityGuardTest {
             Map.entry("InsuranceService:policy", "policy(ctx, id) is the facility-checked loader (canAccessFacility inside)"),
             Map.entry("JdbcIdempotencyKeys:?", "the idempotency store itself, returns no resource"),
             Map.entry("ModulesCService:findCatalogue", "module catalogue entries are tenant-scoped, no facility"),
+            Map.entry("OncologyReferenceService:replay", "oncology TNM and CTCAE reference imports are tenant-wide admin settings (module 28), no facility"),
+            Map.entry("PaediatricsService:replay", "paediatric growth and immunisation reference imports are tenant-wide admin settings (module 24), no facility"),
             Map.entry("RegimenCatalogueService:find", "the regimen catalogue is tenant-scoped, no facility"),
             Map.entry("RegisterService:findItem", "register catalogue items are tenant-scoped, no facility"),
             Map.entry("RegistersService:findCatalogue", "register catalogue entries are tenant-scoped, no facility"),
