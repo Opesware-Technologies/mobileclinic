@@ -1046,6 +1046,239 @@
         "summary": "updateInventoryItem"
       }
     },
+    "/api/v1/governance/document-templates": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listDocumentTemplates",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplatePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-opes-product": "platform-governance",
+        "summary": "listDocumentTemplates"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "createDocumentTemplate",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTemplate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplate"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-opes-product": "platform-governance",
+        "summary": "createDocumentTemplate"
+      }
+    },
+    "/api/v1/governance/document-templates/{id}": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getDocumentTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplate"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-opes-product": "platform-governance",
+        "summary": "getDocumentTemplate"
+      },
+      "put": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "updateDocumentTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentTemplate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTemplate"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "x-opes-product": "platform-governance",
+        "summary": "updateDocumentTemplate"
+      }
+    },
+    "/api/v1/governance/document-templates/{id}/versions": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listDocumentTemplateVersions",
+        "x-opes-product": "platform-governance",
+        "description": "Immutable version history of a document template, newest first.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDocumentTemplateVersions"
+      }
+    },
     "/api/v1/patient-access/patients": {
       "get": {
         "tags": [
@@ -8005,6 +8238,524 @@
           }
         },
         "summary": "voidGeneratedDocument"
+      }
+    },
+    "/api/v1/governance/terminology/code-systems": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listCodeSystems",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSystemList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCodeSystems"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "createCodeSystem",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Registers a code system (name, uri, version) as draft; no licensed content is shipped.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeSystemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSystem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createCodeSystem"
+      }
+    },
+    "/api/v1/governance/terminology/code-systems/{id}/status": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "setCodeSystemStatus",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. draft to active to retired; If-Match carries rowVersion.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The code system rowVersion."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeSystemStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSystem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setCodeSystemStatus"
+      }
+    },
+    "/api/v1/governance/terminology/code-systems/{id}/concepts": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "addCatalogConcept",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Adds a tenant-supplied concept.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogConceptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogConcept"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "addCatalogConcept"
+      }
+    },
+    "/api/v1/governance/terminology/concepts/search": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "searchCatalogConcepts",
+        "x-opes-product": "platform-governance",
+        "description": "Case-insensitive prefix search on code or display, tenant-scoped; at most 50 results.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "systemId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogConceptList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "searchCatalogConcepts"
+      }
+    },
+    "/api/v1/governance/terminology/concept-maps": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listConceptMaps",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMapList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listConceptMaps"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "createConceptMap",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. Creates the next version of a named map.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceptMapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMap"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createConceptMap"
+      }
+    },
+    "/api/v1/governance/terminology/concept-maps/{id}/elements": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "listConceptMapElements",
+        "x-opes-product": "platform-governance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMapElementList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listConceptMapElements"
+      },
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "proposeConceptMapElement",
+        "x-opes-product": "platform-governance",
+        "description": "Maker: proposes source to target as a draft.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceptMapElementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Proposed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMapElement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "proposeConceptMapElement"
+      }
+    },
+    "/api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision": {
+      "post": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "decideConceptMapElement",
+        "x-opes-product": "platform-governance",
+        "description": "Checker (not the maker): approve or reject; a rejection needs a note. Decided rows are final.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "elementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceptMapDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceptMapElement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "decideConceptMapElement"
       }
     },
     "/api/v1/governance/forms": {
@@ -15439,6 +16190,399 @@
           }
         },
         "summary": "resolveSyncReviewItem"
+      }
+    },
+    "/api/v1/patient-access/gateway/nodes": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listGatewayNodes",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only.",
+        "responses": {
+          "200": {
+            "description": "Nodes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GatewayNode"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listGatewayNodes"
+      },
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "createGatewayNode",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only. Metadata only; the server never calls the endpoint. Idempotent per Idempotency-Key.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatewayNodeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayNode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createGatewayNode"
+      }
+    },
+    "/api/v1/patient-access/gateway/nodes/{id}": {
+      "put": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "updateGatewayNode",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the node (412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatewayNodeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayNode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateGatewayNode"
+      },
+      "delete": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "deleteGatewayNode",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only. 412 when the version differs or runs reference the node (disable it instead).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the node (412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "deleteGatewayNode"
+      }
+    },
+    "/api/v1/patient-access/gateway/nodes/{id}/test-runs": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listInteropTestRuns",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only. Newest first, at most 100.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InteropTestRun"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listInteropTestRuns"
+      },
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "recordInteropTestRun",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only. Insert-only log of an operator-supplied result; nothing is dispatched.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteropTestRunInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteropTestRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordInteropTestRun"
+      }
+    },
+    "/api/v1/patient-access/gateway/mpi/search": {
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "searchMpiLocal",
+        "x-opes-product": "patient-health-id",
+        "description": "Searches the LOCAL registry with the existing duplicate rule (national health id or phone). No external call.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MpiQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Matches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MpiMatch"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "searchMpiLocal"
+      }
+    },
+    "/api/v1/patient-access/gateway/mpi/import-check": {
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "checkMpiImport",
+        "x-opes-product": "patient-health-id",
+        "description": "Reports whether an MPI patient would duplicate a local one. Creates nothing; import dispatch is configuration only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MpiQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MpiImportCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "checkMpiImport"
       }
     },
     "/api/v1/platform/my-subscription": {
@@ -47994,6 +49138,66 @@
           }
         }
       },
+      "DocumentTemplate": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null for organisation-wide records"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Placeholder: module PR defines the typed fields."
+          }
+        }
+      },
+      "DocumentTemplatePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentTemplate"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "PatientInput": {
         "type": "object",
         "required": [
@@ -55948,6 +57152,315 @@
           }
         }
       },
+      "CodeSystem": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "uri",
+          "version",
+          "status",
+          "rowVersion"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "retired"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CodeSystemRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "uri",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "CodeSystemStatusRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "retired"
+            ]
+          }
+        }
+      },
+      "CodeSystemList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeSystem"
+            }
+          }
+        }
+      },
+      "CatalogConceptRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "display"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          }
+        }
+      },
+      "CatalogConcept": {
+        "type": "object",
+        "required": [
+          "codeSystemId",
+          "code",
+          "display"
+        ],
+        "properties": {
+          "codeSystemId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          }
+        }
+      },
+      "CatalogConceptList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogConcept"
+            }
+          }
+        }
+      },
+      "ConceptMap": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "mapVersion",
+          "sourceSystemId",
+          "targetSystemId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mapVersion": {
+            "type": "integer"
+          },
+          "sourceSystemId": {
+            "type": "string"
+          },
+          "targetSystemId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "ConceptMapRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "sourceSystemId",
+          "targetSystemId"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sourceSystemId": {
+            "type": "string"
+          },
+          "targetSystemId": {
+            "type": "string"
+          }
+        }
+      },
+      "ConceptMapList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConceptMap"
+            }
+          }
+        }
+      },
+      "ConceptMapElement": {
+        "type": "object",
+        "required": [
+          "id",
+          "conceptMapId",
+          "sourceCode",
+          "targetCode",
+          "status",
+          "maker"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "conceptMapId": {
+            "type": "string"
+          },
+          "sourceCode": {
+            "type": "string"
+          },
+          "targetCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "rejected"
+            ]
+          },
+          "maker": {
+            "type": "string"
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checker": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ConceptMapElementRequest": {
+        "type": "object",
+        "required": [
+          "sourceCode",
+          "targetCode"
+        ],
+        "properties": {
+          "sourceCode": {
+            "type": "string"
+          },
+          "targetCode": {
+            "type": "string"
+          }
+        }
+      },
+      "ConceptMapElementList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConceptMapElement"
+            }
+          }
+        }
+      },
+      "ConceptMapDecisionRequest": {
+        "type": "object",
+        "required": [
+          "approve"
+        ],
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
       "StaffEmployeeRequest": {
         "type": "object",
         "required": [
@@ -62238,6 +63751,221 @@
               "null"
             ],
             "maxLength": 500
+          }
+        }
+      },
+      "GatewayNodeInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "endpointUrl"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mpi",
+              "fhir",
+              "hl7v2",
+              "other"
+            ]
+          },
+          "endpointUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "https only; no embedded credentials"
+          },
+          "secretRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The NAME of a secret held elsewhere; never a secret value"
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "GatewayNode": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "endpointUrl",
+          "enabled",
+          "version",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mpi",
+              "fhir",
+              "hl7v2",
+              "other"
+            ]
+          },
+          "endpointUrl": {
+            "type": "string"
+          },
+          "secretRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "InteropTestRunInput": {
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "skipped"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "InteropTestRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "nodeId",
+          "outcome",
+          "recordedBy",
+          "recordedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MpiQuery": {
+        "type": "object",
+        "properties": {
+          "nationalHealthId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "description": "At least one of the two is required"
+      },
+      "MpiMatch": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "clinicNumber",
+          "fullName",
+          "matchedFields"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "clinicNumber": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "matchedFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "nationalHealthId",
+                "phone"
+              ]
+            }
+          }
+        }
+      },
+      "MpiImportCheck": {
+        "type": "object",
+        "required": [
+          "status",
+          "matches"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "duplicate"
+            ]
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MpiMatch"
+            }
           }
         }
       },

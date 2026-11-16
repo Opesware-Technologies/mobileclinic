@@ -40,6 +40,8 @@ class ReplayFacilityGuardTest {
             Map.entry("CatalogueService:find", "revenue catalogue items are tenant-scoped, no facility"),
             Map.entry("EngagementService:findTemplate", "message templates are tenant-scoped, no facility"),
             Map.entry("FormService:detail", "governance form templates are tenant-scoped, no facility"),
+            Map.entry("GatewayService:findNode", "integration gateway nodes are tenant-wide admin configuration (D1590), no facility"),
+            Map.entry("GatewayService:findRun", "interop test runs belong to a tenant-wide gateway node (D1590), no facility"),
             Map.entry("GatewayService:find", "payment-gateway configuration is tenant-scoped, no facility"),
             Map.entry("GatewayService:findLog", "gateway logs are tenant-scoped, no facility"),
             Map.entry("GovernanceService:findChange", "governance change requests are tenant-scoped, no facility"),
@@ -58,6 +60,7 @@ class ReplayFacilityGuardTest {
             Map.entry("TariffLedgerService:findEntry", "journal entries are tenant-scoped, no facility"),
             Map.entry("TariffLedgerService:findTariff", "tariff prices are tenant-scoped, no facility"),
             Map.entry("TariffLedgerService:findChange", "tariff changes are tenant-scoped, no facility"),
+            Map.entry("TerminologyCatalogService:?", "terminology catalogs (code systems, concept maps) are tenant-wide master data, no facility"),
             Map.entry("TenantFlagAdminService:?", "platform flag administration, no facility"),
             Map.entry("WebhookService:findSubscription", "webhook subscriptions are tenant-scoped, no facility"),
             Map.entry("WorkflowService:?", "the administer replay echoes the request and returns no stored data")));
