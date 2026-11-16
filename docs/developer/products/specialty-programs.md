@@ -1,6 +1,6 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 60 operations.
+Product slug: `specialty-programs`. 64 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -27,6 +27,10 @@ Product slug: `specialty-programs`. 60 operations.
 | GET | `/api/v1/specialties/hiv-program-records` | listHivProgramRecords |
 | POST | `/api/v1/specialties/hiv-program-records` | createHivProgramRecord |
 | GET | `/api/v1/specialties/hiv-program-records/{id}` | getHivProgramRecord |
+| GET | `/api/v1/specialties/maternity/form-records` | listMaternityFormRecords |
+| POST | `/api/v1/specialties/maternity/form-records` | createMaternityFormRecord |
+| GET | `/api/v1/specialties/maternity/form-records/{id}` | getMaternityFormRecord |
+| PUT | `/api/v1/specialties/maternity/form-records/{id}` | updateMaternityFormRecord |
 | POST | `/api/v1/specialties/migrations` | runSpecialtiesMigration |
 | POST | `/api/v1/specialties/migrations/tb-dots` | runTbDotsMigration |
 | GET | `/api/v1/specialties/nephrology/records` | listNephrologyForms |
@@ -600,6 +604,108 @@ Tag: specialties
 |---|---|---|
 | 200 | OK | HivProgramRecord |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/maternity/form-records`
+
+Operation: `listMaternityFormRecords`  
+Tag: specialties
+
+Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (anc_card, birth_preparedness_plan, partograph, labour_delivery_record, caesarean_checklist, postnatal_care_mother, pmtct_pair_register, family_planning_log, cervical_screening, maternal_death_notification) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/maternity/form-records`
+
+Operation: `createMaternityFormRecord`  
+Tag: specialties
+
+Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MaternityFormRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (anc_card, birth_preparedness_plan, partograph, labour_delivery_record, caesarean_checklist, postnatal_care_mother, pmtct_pair_register, family_planning_log, cervical_screening, maternal_death_notification) | yes |
+| `linkedPatientId` | string or null | no |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/maternity/form-records/{id}`
+
+Operation: `getMaternityFormRecord`  
+Tag: specialties
+
+Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/maternity/form-records/{id}`
+
+Operation: `updateMaternityFormRecord`  
+Tag: specialties
+
+Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/specialties/migrations`
