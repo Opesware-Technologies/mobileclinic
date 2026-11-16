@@ -11968,6 +11968,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/behavioural-health/standards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBehaviouralHealthStandards
+         * @description Flag api.behavioural_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+         */
+        get: operations["listBehaviouralHealthStandards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/behavioural-health/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBehaviouralHealthAssessments
+         * @description Flag api.behavioural_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+         */
+        get: operations["listBehaviouralHealthAssessments"];
+        put?: never;
+        /**
+         * recordBehaviouralHealthAssessment
+         * @description Flag api.behavioural_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+         */
+        post: operations["recordBehaviouralHealthAssessment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/behavioural-health/assessments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBehaviouralHealthAssessment
+         * @description Flag api.behavioural_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md).
+         */
+        get: operations["getBehaviouralHealthAssessment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/behavioural-health/assessments/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * reviewBehaviouralHealthAssessment
+         * @description Flag api.behavioural_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+         */
+        post: operations["reviewBehaviouralHealthAssessment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/ent/records": {
         parameters: {
             query?: never;
@@ -22642,6 +22726,65 @@ export interface components {
         };
         QualityCapaList: {
             items: components["schemas"]["QualityCapa"][];
+        };
+        BehaviouralHealthAssessmentRequest: {
+            facilityId: string;
+            patientId?: string | null;
+            instrument: string;
+            /** @description Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused */
+            inputs: {
+                [key: string]: number | boolean | string;
+            };
+        };
+        BehaviouralHealthAssessment: {
+            id: string;
+            facilityId: string;
+            patientId?: string | null;
+            instrument: string;
+            inputs: {
+                [key: string]: number | boolean | string;
+            };
+            score?: number | null;
+            band: string;
+            flags: string[];
+            details: {
+                [key: string]: unknown;
+            };
+            ruleEdition: string;
+            /** @enum {string} */
+            status: "recorded" | "reviewed";
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            reviewedBy?: string | null;
+            /** Format: date-time */
+            reviewedAt?: string | null;
+            reviewNote?: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        BehaviouralHealthAssessmentPage: {
+            items: components["schemas"]["BehaviouralHealthAssessment"][];
+            nextCursor?: string | null;
+        };
+        BehaviouralHealthReviewRequest: {
+            /** @description Required when the assessment has flags */
+            note?: string | null;
+        };
+        BehaviouralHealthRule: {
+            code: string;
+            title: string;
+            standard: string;
+            edition: string;
+            citation: string;
+            inputs: string[];
+        };
+        BehaviouralHealthStandards: {
+            /** @description verification required banner */
+            banner: string;
+            items: components["schemas"]["BehaviouralHealthRule"][];
         };
         SpecialtyTypeCount: {
             formType: string;
@@ -46271,6 +46414,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QualityCapa"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBehaviouralHealthStandards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthStandards"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBehaviouralHealthAssessments: {
+        parameters: {
+            query?: {
+                instrument?: string;
+                status?: "recorded" | "reviewed";
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthAssessmentPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordBehaviouralHealthAssessment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BehaviouralHealthAssessmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthAssessment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBehaviouralHealthAssessment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthAssessment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reviewBehaviouralHealthAssessment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BehaviouralHealthReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Reviewed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviouralHealthAssessment"];
                 };
             };
             400: components["responses"]["Problem"];
