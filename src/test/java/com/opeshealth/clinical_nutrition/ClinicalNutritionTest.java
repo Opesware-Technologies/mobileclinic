@@ -48,7 +48,7 @@ class ClinicalNutritionTest {
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("m_login", "postgres"), "m_login", "x");
         JdbcTemplate app = new JdbcTemplate(ds);
         var tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
-        svc = new ClinicalNutritionService(tx, new JdbcClinicalNutritionRepository(app), (c, id) -> java.util.Optional.empty(), new OutboxClinicalNutritionEvents(app), new JdbcIdempotencyKeys(app), Clock.systemUTC());
+        svc = new ClinicalNutritionService(tx, new JdbcClinicalNutritionRepository(app), (c, id) -> "p1".equals(id) ? java.util.Optional.of(new com.opeshealth.patient_access.application.PatientSummary(id, "f1", "N1", "Test Patient", 30, "female", null, "en")) : java.util.Optional.empty(), new OutboxClinicalNutritionEvents(app), new JdbcIdempotencyKeys(app), Clock.systemUTC());
     }
 
     @AfterAll
@@ -61,7 +61,7 @@ class ClinicalNutritionTest {
         throw new AssertionError("expected a failure");
     }
 
-    private static ClinicalNutritionService.AssessmentInput in(String key, Map<String, Object> inputs) { return new ClinicalNutritionService.AssessmentInput("f1", null, key, inputs); }
+    private static ClinicalNutritionService.AssessmentInput in(String key, Map<String, Object> inputs) { return new ClinicalNutritionService.AssessmentInput("f1", "p1", key, inputs); }
 
 
     @Test
@@ -77,7 +77,7 @@ class ClinicalNutritionTest {
         assertThat(e("must", Map.of("weight_kg", 70, "height_cm", 175, "unplanned_weight_loss_pct", 11, "acutely_ill_no_intake_over_5_days", false)).score().intValue()).isEqualTo(2);
         assertThat(e("bmi_who", Map.of("weight_kg", 81, "height_cm", 180)).score().doubleValue()).isEqualTo(25.0);
         assertThat(e("bmi_who", Map.of("weight_kg", 81, "height_cm", 180)).band()).isEqualTo("pre_obese");
-        assertThat(e("bmi_who", Map.of("weight_kg", 60, "height_cm", 180)).band()).isEqualTo("underweight");
+        assertThat(e("bmi_who", Map.of("weight_kg", 59, "height_cm", 180)).band()).isEqualTo("underweight");
     }
 
     private static Evaluation e(String code, Map<String, Object> in) { return ClinicalNutritionInstruments.ALL.get(code).evaluate(in); }
@@ -109,8 +109,10 @@ class ClinicalNutritionTest {
         assertThat(fail(() -> svc.record(w, in("no_such_instrument", Map.of()), "k-2"))).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.record(ctx("ten_m1", "patient"), inp, "k-3"))).isEqualTo(Kind.FORBIDDEN);               // role before body
         assertThat(fail(() -> svc.record(ctx("ten_m1", "patient"), null, "k-3"))).isEqualTo(Kind.FORBIDDEN);
-        assertThat(fail(() -> svc.record(w, new ClinicalNutritionService.AssessmentInput("f-other", null, "bmi_who", Map.of("weight_kg", 70, "height_cm", 175)), "k-4"))).isEqualTo(Kind.FACILITY_FORBIDDEN);
+        assertThat(fail(() -> svc.record(w, new ClinicalNutritionService.AssessmentInput("f-other", "p1", "bmi_who", Map.of("weight_kg", 70, "height_cm", 175)), "k-4"))).isEqualTo(Kind.FACILITY_FORBIDDEN);
         assertThat(svc.standards(w)).isNotEmpty();
+        assertThat(fail(() -> svc.record(w, new ClinicalNutritionService.AssessmentInput("f1", null, inp.instrument(), inp.inputs()), "k-5"))).isEqualTo(Kind.INVALID);       // patient is mandatory
+        assertThat(fail(() -> svc.record(w, new ClinicalNutritionService.AssessmentInput("f1", "p-missing", inp.instrument(), inp.inputs()), "k-6"))).isEqualTo(Kind.NOT_FOUND);
         assertThat(fail(() -> svc.standards(ctx("ten_m1", "patient")))).isEqualTo(Kind.FORBIDDEN);
 
         var r = ctx("ten_m1", "clinician");

@@ -48,7 +48,7 @@ class FertilityIvfTest {
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("m_login", "postgres"), "m_login", "x");
         JdbcTemplate app = new JdbcTemplate(ds);
         var tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
-        svc = new FertilityIvfService(tx, new JdbcFertilityIvfRepository(app), (c, id) -> java.util.Optional.empty(), new OutboxFertilityIvfEvents(app), new JdbcIdempotencyKeys(app), Clock.systemUTC());
+        svc = new FertilityIvfService(tx, new JdbcFertilityIvfRepository(app), (c, id) -> "p1".equals(id) ? java.util.Optional.of(new com.opeshealth.patient_access.application.PatientSummary(id, "f1", "N1", "Test Patient", 30, "female", null, "en")) : java.util.Optional.empty(), new OutboxFertilityIvfEvents(app), new JdbcIdempotencyKeys(app), Clock.systemUTC());
     }
 
     @AfterAll
@@ -61,7 +61,7 @@ class FertilityIvfTest {
         throw new AssertionError("expected a failure");
     }
 
-    private static FertilityIvfService.AssessmentInput in(String key, Map<String, Object> inputs) { return new FertilityIvfService.AssessmentInput("f1", null, key, inputs); }
+    private static FertilityIvfService.AssessmentInput in(String key, Map<String, Object> inputs) { return new FertilityIvfService.AssessmentInput("f1", "p1", key, inputs); }
 
 
     @Test
@@ -108,8 +108,10 @@ class FertilityIvfTest {
         assertThat(fail(() -> svc.record(w, in("no_such_instrument", Map.of()), "k-2"))).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.record(ctx("ten_m1", "patient"), inp, "k-3"))).isEqualTo(Kind.FORBIDDEN);               // role before body
         assertThat(fail(() -> svc.record(ctx("ten_m1", "patient"), null, "k-3"))).isEqualTo(Kind.FORBIDDEN);
-        assertThat(fail(() -> svc.record(w, new FertilityIvfService.AssessmentInput("f-other", null, "semen_analysis_who6", Map.of("volume_ml", 3.0, "concentration_million_per_ml", 20, "total_motility_pct", 50, "progressive_motility_pct", 35, "vitality_pct", 60, "normal_forms_pct", 5)), "k-4"))).isEqualTo(Kind.FACILITY_FORBIDDEN);
+        assertThat(fail(() -> svc.record(w, new FertilityIvfService.AssessmentInput("f-other", "p1", "semen_analysis_who6", Map.of("volume_ml", 3.0, "concentration_million_per_ml", 20, "total_motility_pct", 50, "progressive_motility_pct", 35, "vitality_pct", 60, "normal_forms_pct", 5)), "k-4"))).isEqualTo(Kind.FACILITY_FORBIDDEN);
         assertThat(svc.standards(w)).isNotEmpty();
+        assertThat(fail(() -> svc.record(w, new FertilityIvfService.AssessmentInput("f1", null, inp.instrument(), inp.inputs()), "k-5"))).isEqualTo(Kind.INVALID);       // patient is mandatory
+        assertThat(fail(() -> svc.record(w, new FertilityIvfService.AssessmentInput("f1", "p-missing", inp.instrument(), inp.inputs()), "k-6"))).isEqualTo(Kind.NOT_FOUND);
         assertThat(fail(() -> svc.standards(ctx("ten_m1", "patient")))).isEqualTo(Kind.FORBIDDEN);
 
         var r = ctx("ten_m1", "clinician");
