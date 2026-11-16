@@ -2966,7 +2966,7 @@ def typed_g5_docservices(paths, schemas):
     schemas["DocumentVerification"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": s_("string", enum=["valid", "revoked", "not_found", "mismatch"]), "documentId": nul("string"), "kind": nul("string"), "issuedAt": nul("string", format="date-time")}}
     c = {"tags": ["document_services"], "x-opes-product": "platform-governance"}
     fl = "Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. "
-    base = "/api/v1/document-services/rendered-documents"
+    base = "/api/v1/document-verification/rendered-documents"
     def op(oid, desc, params, body, okc, okd, okschema):
         d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
         if body: d["requestBody"] = jbody(body)
@@ -2975,7 +2975,7 @@ def typed_g5_docservices(paths, schemas):
         "get": op("listRenderedDocuments", "Newest first; facility-scoped.", cl, None, "200", "Page", "IssuedDocumentPage")}
     paths[base + "/{id}"] = {"get": op("getRenderedDocument", "", [pid], None, "200", "OK", "IssuedDocument")}
     paths[base + "/{id}/revocation"] = {"post": op("revokeRenderedDocument", "Revokes; never deleted.", [pid, ifm], "IssuedDocumentRevokeRequest", "200", "Revoked", "IssuedDocument")}
-    paths["/api/v1/document-services/verifications"] = {"post": op("verifyRenderedDocument", "Checks a code (and optionally the content digest) in the caller's tenant; every attempt is logged; the text is never returned.", [], "DocumentVerificationRequest", "200", "Result", "DocumentVerification")}
+    paths["/api/v1/document-verification/verifications"] = {"post": op("verifyRenderedDocument", "Checks a code (and optionally the content digest) in the caller's tenant; every attempt is logged; the text is never returned.", [], "DocumentVerificationRequest", "200", "Result", "DocumentVerification")}
 
 
 def typed_tenant_flag_admin(paths, schemas):

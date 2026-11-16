@@ -40597,7 +40597,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/document-services/rendered-documents": {
+    "/api/v1/document-verification/rendered-documents": {
       "post": {
         "tags": [
           "document_services"
@@ -40700,7 +40700,7 @@
         "summary": "listRenderedDocuments"
       }
     },
-    "/api/v1/document-services/rendered-documents/{id}": {
+    "/api/v1/document-verification/rendered-documents/{id}": {
       "get": {
         "tags": [
           "document_services"
@@ -40751,7 +40751,7 @@
         "summary": "getRenderedDocument"
       }
     },
-    "/api/v1/document-services/rendered-documents/{id}/revocation": {
+    "/api/v1/document-verification/rendered-documents/{id}/revocation": {
       "post": {
         "tags": [
           "document_services"
@@ -40822,7 +40822,7 @@
         "summary": "revokeRenderedDocument"
       }
     },
-    "/api/v1/document-services/verifications": {
+    "/api/v1/document-verification/verifications": {
       "post": {
         "tags": [
           "document_services"

@@ -45,12 +45,12 @@ Product slug: `platform-governance`. 101 operations.
 | POST | `/api/v1/document-services/records` | createDocumentServicesRecord |
 | GET | `/api/v1/document-services/records/{id}` | getDocumentServicesRecord |
 | PATCH | `/api/v1/document-services/records/{id}` | updateDocumentServicesRecord |
-| GET | `/api/v1/document-services/rendered-documents` | listRenderedDocuments |
-| POST | `/api/v1/document-services/rendered-documents` | issueRenderedDocument |
-| GET | `/api/v1/document-services/rendered-documents/{id}` | getRenderedDocument |
-| POST | `/api/v1/document-services/rendered-documents/{id}/revocation` | revokeRenderedDocument |
 | GET | `/api/v1/document-services/reports/counts` | getDocumentServicesCounts |
-| POST | `/api/v1/document-services/verifications` | verifyRenderedDocument |
+| GET | `/api/v1/document-verification/rendered-documents` | listRenderedDocuments |
+| POST | `/api/v1/document-verification/rendered-documents` | issueRenderedDocument |
+| GET | `/api/v1/document-verification/rendered-documents/{id}` | getRenderedDocument |
+| POST | `/api/v1/document-verification/rendered-documents/{id}/revocation` | revokeRenderedDocument |
+| POST | `/api/v1/document-verification/verifications` | verifyRenderedDocument |
 | GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
 | POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
 | GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
@@ -1006,7 +1006,19 @@ Request body: `DocumentServicesRecordUpdate`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `GET /api/v1/document-services/rendered-documents`
+### `GET /api/v1/document-services/reports/counts`
+
+Operation: `getDocumentServicesCounts`  
+Tag: document_services
+
+Record counts per form and status (plain counts, no formulas).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | DocumentServicesCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/document-verification/rendered-documents`
 
 Operation: `listRenderedDocuments`  
 Tag: document_services
@@ -1028,7 +1040,7 @@ Flag api.document_services (default OFF => 404). Admin and clinician issue, admi
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `POST /api/v1/document-services/rendered-documents`
+### `POST /api/v1/document-verification/rendered-documents`
 
 Operation: `issueRenderedDocument`  
 Tag: document_services
@@ -1059,7 +1071,7 @@ Request body: `IssuedDocumentRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `GET /api/v1/document-services/rendered-documents/{id}`
+### `GET /api/v1/document-verification/rendered-documents/{id}`
 
 Operation: `getRenderedDocument`  
 Tag: document_services
@@ -1080,7 +1092,7 @@ Flag api.document_services (default OFF => 404). Admin and clinician issue, admi
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `POST /api/v1/document-services/rendered-documents/{id}/revocation`
+### `POST /api/v1/document-verification/rendered-documents/{id}/revocation`
 
 Operation: `revokeRenderedDocument`  
 Tag: document_services
@@ -1108,19 +1120,7 @@ Request body: `IssuedDocumentRevokeRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `GET /api/v1/document-services/reports/counts`
-
-Operation: `getDocumentServicesCounts`  
-Tag: document_services
-
-Record counts per form and status (plain counts, no formulas).
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Counts | DocumentServicesCounts |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/document-services/verifications`
+### `POST /api/v1/document-verification/verifications`
 
 Operation: `verifyRenderedDocument`  
 Tag: document_services

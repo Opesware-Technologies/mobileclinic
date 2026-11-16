@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
  * any body or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/document-services")
+@RequestMapping("/api/v1/document-verification")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class DocServicesController {
     public static final String FLAG = "api.document_services";

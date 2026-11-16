@@ -11968,7 +11968,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/document-services/rendered-documents": {
+    "/api/v1/document-verification/rendered-documents": {
         parameters: {
             query?: never;
             header?: never;
@@ -11992,7 +11992,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/document-services/rendered-documents/{id}": {
+    "/api/v1/document-verification/rendered-documents/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12012,7 +12012,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/document-services/rendered-documents/{id}/revocation": {
+    "/api/v1/document-verification/rendered-documents/{id}/revocation": {
         parameters: {
             query?: never;
             header?: never;
@@ -12032,7 +12032,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/document-services/verifications": {
+    "/api/v1/document-verification/verifications": {
         parameters: {
             query?: never;
             header?: never;
