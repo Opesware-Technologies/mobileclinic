@@ -54,12 +54,13 @@ export function createEmarApi(client: Client) {
     listOrders: (patientId?: string, limit = 100) => m.get<EmarOrder[]>('/orders', { patientId, limit }),
     createOrder: (input: EmarOrderCreateRequest, key?: string) => m.create<{ order: EmarOrder; tasks: EmarTask[] }>('/orders', input, key),
     listAdministrations: (o: { patientId?: string; status?: string; dueBefore?: string; limit?: number } = {}) => m.get<EmarTask[]>('/administrations', o),
-    administer: (id: string, input: EmarAdministerRequest) => m.post<EmarTask>(`/administrations/${enc(id)}/administer`, input),
-    notGiven: (id: string, input: EmarNotGivenRequest) => m.post<EmarTask>(`/administrations/${enc(id)}/not-given`, input),
+    /** The server refuses these without an Idempotency-Key; pass the action's retry-stable key. */
+    administer: (id: string, input: EmarAdministerRequest, key?: string) => m.create<EmarTask>(`/administrations/${enc(id)}/administer`, input, key),
+    notGiven: (id: string, input: EmarNotGivenRequest, key?: string) => m.create<EmarTask>(`/administrations/${enc(id)}/not-given`, input, key),
     getConfig: () => m.get<EmarConfig>('/config'),
     putConfig: (input: { windowMinutes: number; timeCriticalWindowMinutes: number }, version: number) => m.put<EmarConfig>('/config', input, version),
     listHighAlert: () => m.get<EmarHighAlertDrug[]>('/high-alert-drugs'),
-    importIsmp: () => m.post<{ added: number; source: string }>('/high-alert-drugs/ismp-import'),
+    importIsmp: (key?: string) => m.create<{ added: number; source: string }>('/high-alert-drugs/ismp-import', undefined, key),
   };
 }
 

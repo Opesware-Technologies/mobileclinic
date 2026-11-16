@@ -1,9 +1,15 @@
 # Clinical records
 
-Product slug: `clinical-records`. 199 operations.
+Product slug: `clinical-records`. 325 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/adr-reporting/adr-reports` | listAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports` | createAdrReport |
+| GET | `/api/v1/adr-reporting/adr-reports/{id}` | getAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports/{id}/causality-assessment` | causalityAssessmentAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports/{id}/closure` | closureAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports/{id}/regulator-submission` | regulatorSubmissionAdrReport |
 | GET | `/api/v1/clinical-media/catalogue-entries` | listClinicalMediaCatalogueEntries |
 | POST | `/api/v1/clinical-media/catalogue-entries` | createClinicalMediaCatalogueEntry |
 | GET | `/api/v1/clinical-media/records` | listClinicalMediaRecords |
@@ -107,6 +113,18 @@ Product slug: `clinical-records`. 199 operations.
 | GET | `/api/v1/occupational-health/records/{id}` | getOccupationalHealthRecord |
 | PATCH | `/api/v1/occupational-health/records/{id}` | updateOccupationalHealthRecord |
 | GET | `/api/v1/occupational-health/reports/counts` | getOccupationalHealthCounts |
+| GET | `/api/v1/operations-pack/infection-control/assessments` | listOpsPackInfectionControlAssessments |
+| POST | `/api/v1/operations-pack/infection-control/assessments` | recordOpsPackInfectionControlAssessment |
+| GET | `/api/v1/operations-pack/infection-control/assessments/{id}` | getOpsPackInfectionControlAssessment |
+| POST | `/api/v1/operations-pack/infection-control/assessments/{id}/review` | reviewOpsPackInfectionControlAssessment |
+| PUT | `/api/v1/operations-pack/infection-control/rule-config/{ruleCode}` | setOpsPackInfectionControlRuleConfig |
+| GET | `/api/v1/operations-pack/infection-control/standards` | listOpsPackInfectionControlStandards |
+| GET | `/api/v1/operations-pack/mortuary/assessments` | listOpsPackMortuaryAssessments |
+| POST | `/api/v1/operations-pack/mortuary/assessments` | recordOpsPackMortuaryAssessment |
+| GET | `/api/v1/operations-pack/mortuary/assessments/{id}` | getOpsPackMortuaryAssessment |
+| POST | `/api/v1/operations-pack/mortuary/assessments/{id}/review` | reviewOpsPackMortuaryAssessment |
+| PUT | `/api/v1/operations-pack/mortuary/rule-config/{ruleCode}` | setOpsPackMortuaryRuleConfig |
+| GET | `/api/v1/operations-pack/mortuary/standards` | listOpsPackMortuaryStandards |
 | POST | `/api/v1/outpatient-clinical/clinical-scores/apache-ii` | calculateApacheIi |
 | POST | `/api/v1/outpatient-clinical/clinical-scores/curb-65` | calculateCurb65 |
 | POST | `/api/v1/outpatient-clinical/clinical-scores/egfr/ckd-epi-2021` | calculateCkdEpi2021 |
@@ -140,6 +158,17 @@ Product slug: `clinical-records`. 199 operations.
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
+| GET | `/api/v1/outpatient-clinical/patient-queue/board` | getQueueBoard |
+| GET | `/api/v1/outpatient-clinical/patient-queue/service-points` | listServicePoints |
+| POST | `/api/v1/outpatient-clinical/patient-queue/service-points` | createServicePoint |
+| PUT | `/api/v1/outpatient-clinical/patient-queue/service-points/{code}` | updateServicePoint |
+| GET | `/api/v1/outpatient-clinical/patient-queue/settings` | listPatientQueueSettings |
+| PUT | `/api/v1/outpatient-clinical/patient-queue/settings/{key}` | putPatientQueueSetting |
+| GET | `/api/v1/outpatient-clinical/patient-queue/tickets` | listQueueTickets |
+| POST | `/api/v1/outpatient-clinical/patient-queue/tickets` | checkInQueueTicket |
+| GET | `/api/v1/outpatient-clinical/patient-queue/tickets/summary` | summarizeQueueTickets |
+| GET | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}` | getQueueTicket |
+| POST | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions` | transitionQueueTicket |
 | GET | `/api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | listPatientVitalsHistory |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
@@ -157,6 +186,20 @@ Product slug: `clinical-records`. 199 operations.
 | POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
 | GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
 | POST | `/api/v1/outpatient-clinical/remote-consults/{id}/status` | updateRemoteConsultStatus |
+| GET | `/api/v1/outpatient-clinical/scheduling/appointments` | listSchedulingAppointments |
+| POST | `/api/v1/outpatient-clinical/scheduling/appointments` | createSchedulingAppointment |
+| POST | `/api/v1/outpatient-clinical/scheduling/appointments/series` | createSchedulingAppointmentSeries |
+| GET | `/api/v1/outpatient-clinical/scheduling/appointments/{id}` | getSchedulingAppointment |
+| POST | `/api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule` | rescheduleSchedulingAppointment |
+| POST | `/api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions` | transitionSchedulingAppointment |
+| GET | `/api/v1/outpatient-clinical/scheduling/settings` | listSchedulingSettings |
+| PUT | `/api/v1/outpatient-clinical/scheduling/settings/{key}` | putSchedulingSetting |
+| GET | `/api/v1/outpatient-clinical/scheduling/visit-types` | listVisitTypes |
+| POST | `/api/v1/outpatient-clinical/scheduling/visit-types` | createVisitType |
+| PUT | `/api/v1/outpatient-clinical/scheduling/visit-types/{code}` | updateVisitType |
+| GET | `/api/v1/outpatient-clinical/scheduling/waitlist` | listAppointmentWaitlist |
+| POST | `/api/v1/outpatient-clinical/scheduling/waitlist` | addToAppointmentWaitlist |
+| POST | `/api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions` | resolveAppointmentWaitlistEntry |
 | GET | `/api/v1/patient-relations/catalogue-entries` | listPatientRelationsCatalogueEntries |
 | POST | `/api/v1/patient-relations/catalogue-entries` | createPatientRelationsCatalogueEntry |
 | GET | `/api/v1/patient-relations/records` | listPatientRelationsRecords |
@@ -164,6 +207,23 @@ Product slug: `clinical-records`. 199 operations.
 | GET | `/api/v1/patient-relations/records/{id}` | getPatientRelationsRecord |
 | PATCH | `/api/v1/patient-relations/records/{id}` | updatePatientRelationsRecord |
 | GET | `/api/v1/patient-relations/reports/counts` | getPatientRelationsCounts |
+| GET | `/api/v1/release-of-information/disclosure-accounting` | getRoiDisclosureAccounting |
+| GET | `/api/v1/release-of-information/requests` | listRoiRequests |
+| POST | `/api/v1/release-of-information/requests` | createRoiRequest |
+| GET | `/api/v1/release-of-information/requests/{id}` | getRoiRequest |
+| POST | `/api/v1/release-of-information/requests/{id}/approval` | approveRoiRequest |
+| POST | `/api/v1/release-of-information/requests/{id}/authority-check` | checkRoiAuthority |
+| POST | `/api/v1/release-of-information/requests/{id}/denial` | denyRoiRequest |
+| GET | `/api/v1/release-of-information/requests/{id}/redactions` | listRoiRedactions |
+| POST | `/api/v1/release-of-information/requests/{id}/redactions` | addRoiRedaction |
+| POST | `/api/v1/release-of-information/requests/{id}/release` | releaseRoiRequest |
+| GET | `/api/v1/resident-care/resident-plans` | listLtcResidentPlan |
+| POST | `/api/v1/resident-care/resident-plans` | createLtcResidentPlan |
+| GET | `/api/v1/resident-care/resident-plans/review-due` | listLtcResidentPlanReviewDue |
+| GET | `/api/v1/resident-care/resident-plans/{id}` | getLtcResidentPlan |
+| POST | `/api/v1/resident-care/resident-plans/{id}/care-plan` | carePlanLtcResidentPlan |
+| POST | `/api/v1/resident-care/resident-plans/{id}/discharge` | dischargeLtcResidentPlan |
+| POST | `/api/v1/resident-care/resident-plans/{id}/review` | reviewLtcResidentPlan |
 | GET | `/api/v1/retention-policy/catalogue` | listRetentionPolicyTypes |
 | POST | `/api/v1/retention-policy/catalogue` | createRetentionPolicyType |
 | PUT | `/api/v1/retention-policy/catalogue/{id}` | updateRetentionPolicyType |
@@ -182,6 +242,27 @@ Product slug: `clinical-records`. 199 operations.
 | GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
 | PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
 | GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
+| GET | `/api/v1/school-screening/screenings` | listSchoolScreening |
+| POST | `/api/v1/school-screening/screenings` | createSchoolScreening |
+| GET | `/api/v1/school-screening/screenings/{id}` | getSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/assessment` | assessmentSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/closure` | closureSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/parent-notification` | parentNotificationSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/referral` | referralSchoolScreening |
+| GET | `/api/v1/sick-call/sick-call-requests` | listSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests` | createSickCallRequest |
+| GET | `/api/v1/sick-call/sick-call-requests/follow-up-due` | listSickCallRequestFollowUpDue |
+| GET | `/api/v1/sick-call/sick-call-requests/{id}` | getSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests/{id}/closure` | closureSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests/{id}/consultation` | consultationSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests/{id}/triage` | triageSickCallRequest |
+| GET | `/api/v1/social-work/social-work-cases` | listSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases` | createSocialWorkCase |
+| GET | `/api/v1/social-work/social-work-cases/plan-review-due` | listSocialWorkCasePlanReviewDue |
+| GET | `/api/v1/social-work/social-work-cases/{id}` | getSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases/{id}/assessment` | assessmentSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases/{id}/closure` | closureSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases/{id}/plan` | planSocialWorkCase |
 | GET | `/api/v1/sports-pain-integrative/catalogue-entries` | listSportsPainIntegrativeCatalogueEntries |
 | POST | `/api/v1/sports-pain-integrative/catalogue-entries` | createSportsPainIntegrativeCatalogueEntry |
 | GET | `/api/v1/sports-pain-integrative/records` | listSportsPainIntegrativeRecords |
@@ -189,6 +270,51 @@ Product slug: `clinical-records`. 199 operations.
 | GET | `/api/v1/sports-pain-integrative/records/{id}` | getSportsPainIntegrativeRecord |
 | PATCH | `/api/v1/sports-pain-integrative/records/{id}` | updateSportsPainIntegrativeRecord |
 | GET | `/api/v1/sports-pain-integrative/reports/counts` | getSportsPainIntegrativeCounts |
+| GET | `/api/v1/standards-pack/clinical-nutrition/assessments` | listClinicalNutritionAssessments |
+| POST | `/api/v1/standards-pack/clinical-nutrition/assessments` | recordClinicalNutritionAssessment |
+| GET | `/api/v1/standards-pack/clinical-nutrition/assessments/{id}` | getClinicalNutritionAssessment |
+| POST | `/api/v1/standards-pack/clinical-nutrition/assessments/{id}/review` | reviewClinicalNutritionAssessment |
+| GET | `/api/v1/standards-pack/clinical-nutrition/standards` | listClinicalNutritionStandards |
+| GET | `/api/v1/standards-pack/contact-centre/assessments` | listContactCentreAssessments |
+| POST | `/api/v1/standards-pack/contact-centre/assessments` | recordContactCentreAssessment |
+| GET | `/api/v1/standards-pack/contact-centre/assessments/{id}` | getContactCentreAssessment |
+| POST | `/api/v1/standards-pack/contact-centre/assessments/{id}/review` | reviewContactCentreAssessment |
+| GET | `/api/v1/standards-pack/contact-centre/standards` | listContactCentreStandards |
+| GET | `/api/v1/standards-pack/dermatology-wound-care/assessments` | listDermatologyWoundCareAssessments |
+| POST | `/api/v1/standards-pack/dermatology-wound-care/assessments` | recordDermatologyWoundCareAssessment |
+| GET | `/api/v1/standards-pack/dermatology-wound-care/assessments/{id}` | getDermatologyWoundCareAssessment |
+| POST | `/api/v1/standards-pack/dermatology-wound-care/assessments/{id}/review` | reviewDermatologyWoundCareAssessment |
+| GET | `/api/v1/standards-pack/dermatology-wound-care/standards` | listDermatologyWoundCareStandards |
+| GET | `/api/v1/standards-pack/fertility-ivf/assessments` | listFertilityIvfAssessments |
+| POST | `/api/v1/standards-pack/fertility-ivf/assessments` | recordFertilityIvfAssessment |
+| GET | `/api/v1/standards-pack/fertility-ivf/assessments/{id}` | getFertilityIvfAssessment |
+| POST | `/api/v1/standards-pack/fertility-ivf/assessments/{id}/review` | reviewFertilityIvfAssessment |
+| GET | `/api/v1/standards-pack/fertility-ivf/standards` | listFertilityIvfStandards |
+| GET | `/api/v1/standards-pack/forensic-medico-legal/assessments` | listForensicMedicoLegalAssessments |
+| POST | `/api/v1/standards-pack/forensic-medico-legal/assessments` | recordForensicMedicoLegalAssessment |
+| GET | `/api/v1/standards-pack/forensic-medico-legal/assessments/{id}` | getForensicMedicoLegalAssessment |
+| POST | `/api/v1/standards-pack/forensic-medico-legal/assessments/{id}/review` | reviewForensicMedicoLegalAssessment |
+| GET | `/api/v1/standards-pack/forensic-medico-legal/standards` | listForensicMedicoLegalStandards |
+| GET | `/api/v1/standards-pack/home-health-palliative/assessments` | listHomeHealthPalliativeAssessments |
+| POST | `/api/v1/standards-pack/home-health-palliative/assessments` | recordHomeHealthPalliativeAssessment |
+| GET | `/api/v1/standards-pack/home-health-palliative/assessments/{id}` | getHomeHealthPalliativeAssessment |
+| POST | `/api/v1/standards-pack/home-health-palliative/assessments/{id}/review` | reviewHomeHealthPalliativeAssessment |
+| GET | `/api/v1/standards-pack/home-health-palliative/standards` | listHomeHealthPalliativeStandards |
+| GET | `/api/v1/standards-pack/occupational-health/assessments` | listOccupationalHealthAssessments |
+| POST | `/api/v1/standards-pack/occupational-health/assessments` | recordOccupationalHealthAssessment |
+| GET | `/api/v1/standards-pack/occupational-health/assessments/{id}` | getOccupationalHealthAssessment |
+| POST | `/api/v1/standards-pack/occupational-health/assessments/{id}/review` | reviewOccupationalHealthAssessment |
+| GET | `/api/v1/standards-pack/occupational-health/standards` | listOccupationalHealthStandards |
+| GET | `/api/v1/standards-pack/sports-pain-integrative/assessments` | listSportsPainIntegrativeAssessments |
+| POST | `/api/v1/standards-pack/sports-pain-integrative/assessments` | recordSportsPainIntegrativeAssessment |
+| GET | `/api/v1/standards-pack/sports-pain-integrative/assessments/{id}` | getSportsPainIntegrativeAssessment |
+| POST | `/api/v1/standards-pack/sports-pain-integrative/assessments/{id}/review` | reviewSportsPainIntegrativeAssessment |
+| GET | `/api/v1/standards-pack/sports-pain-integrative/standards` | listSportsPainIntegrativeStandards |
+| GET | `/api/v1/standards-pack/transplant-management/assessments` | listTransplantManagementAssessments |
+| POST | `/api/v1/standards-pack/transplant-management/assessments` | recordTransplantManagementAssessment |
+| GET | `/api/v1/standards-pack/transplant-management/assessments/{id}` | getTransplantManagementAssessment |
+| POST | `/api/v1/standards-pack/transplant-management/assessments/{id}/review` | reviewTransplantManagementAssessment |
+| GET | `/api/v1/standards-pack/transplant-management/standards` | listTransplantManagementStandards |
 | GET | `/api/v1/transplant-management/catalogue-entries` | listTransplantManagementCatalogueEntries |
 | POST | `/api/v1/transplant-management/catalogue-entries` | createTransplantManagementCatalogueEntry |
 | GET | `/api/v1/transplant-management/records` | listTransplantManagementRecords |
@@ -203,6 +329,169 @@ Product slug: `clinical-records`. 199 operations.
 | GET | `/api/v1/vigilance/records/{id}` | getVigilanceRecord |
 | PATCH | `/api/v1/vigilance/records/{id}` | updateVigilanceRecord |
 | GET | `/api/v1/vigilance/reports/counts` | getVigilanceCounts |
+
+### `GET /api/v1/adr-reporting/adr-reports`
+
+Operation: `listAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (reported, assessed, submitted, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AdrReportPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports`
+
+Operation: `createAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. Creates a record in state reported.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AdrReportCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `onsetDate` | string (date) | yes |
+| `patientId` | string | yes |
+| `reactionDescription` | string | yes |
+| `serious` | boolean | yes |
+| `seriousnessCriterion` | string (death, life_threatening, hospitalisation, disability, congenital_anomaly, other_medically_important) | no |
+| `suspectProduct` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/adr-reporting/adr-reports/{id}`
+
+Operation: `getAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports/{id}/causality-assessment`
+
+Operation: `causalityAssessmentAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. reported -> assessed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `AdrReportCausalityAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `causality` | string (certain, probable, possible, unlikely, conditional, unassessable) | yes |
+| `rationale` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports/{id}/closure`
+
+Operation: `closureAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. assessed/submitted -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `AdrReportClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports/{id}/regulator-submission`
+
+Operation: `regulatorSubmissionAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. assessed -> submitted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `AdrReportRegulatorSubmissionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `regulatorRef` | string | yes |
+| `submittedOn` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/clinical-media/catalogue-entries`
 
@@ -2489,6 +2778,302 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | OccupationalHealthCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/operations-pack/infection-control/assessments`
+
+Operation: `listOpsPackInfectionControlAssessments`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OpsPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/operations-pack/infection-control/assessments`
+
+Operation: `recordOpsPackInfectionControlAssessment`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OpsPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/infection-control/assessments/{id}`
+
+Operation: `getOpsPackInfectionControlAssessment`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/operations-pack/infection-control/assessments/{id}/review`
+
+Operation: `reviewOpsPackInfectionControlAssessment`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OpsPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/operations-pack/infection-control/rule-config/{ruleCode}`
+
+Operation: `setOpsPackInfectionControlRuleConfig`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OpsPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | OpsPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/infection-control/standards`
+
+Operation: `listOpsPackInfectionControlStandards`  
+Tag: infection_control
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpsPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/mortuary/assessments`
+
+Operation: `listOpsPackMortuaryAssessments`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OpsPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/operations-pack/mortuary/assessments`
+
+Operation: `recordOpsPackMortuaryAssessment`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OpsPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/mortuary/assessments/{id}`
+
+Operation: `getOpsPackMortuaryAssessment`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/operations-pack/mortuary/assessments/{id}/review`
+
+Operation: `reviewOpsPackMortuaryAssessment`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OpsPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | OpsPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/operations-pack/mortuary/rule-config/{ruleCode}`
+
+Operation: `setOpsPackMortuaryRuleConfig`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OpsPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | OpsPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/operations-pack/mortuary/standards`
+
+Operation: `listOpsPackMortuaryStandards`  
+Tag: mortuary
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OpsPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/outpatient-clinical/clinical-scores/apache-ii`
 
 Operation: `calculateApacheIi`  
@@ -3213,6 +3798,233 @@ Request body: `RemoteConsultMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/patient-queue/board`
+
+Operation: `getQueueBoard`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Waiting-room display feed: token labels only, no patient data. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+| `servicePointCode` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1QueueBoardRow |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/service-points`
+
+Operation: `listServicePoints`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Clinic-authored service points. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1ServicePoint |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/patient-queue/service-points`
+
+Operation: `createServicePoint`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1ServicePoint |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}`
+
+Operation: `updateServicePoint`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1ServicePoint |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/settings`
+
+Operation: `listPatientQueueSettings`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1FlowSetting |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/patient-queue/settings/{key}`
+
+Operation: `putPatientQueueSetting`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `key` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowSetting |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/tickets`
+
+Operation: `listQueueTickets`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Newest check-in first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | no | string |
+| `servicePointCode` | query | no | string |
+| `status` | query | no | string |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/patient-queue/tickets`
+
+Operation: `checkInQueueTicket`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Check-in: facilityId, patientId, servicePointCode, appointmentId optional. Token label is service point code plus a per-day number. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1QueueTicketView |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/tickets/summary`
+
+Operation: `summarizeQueueTickets`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Counts by service point and status. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/patient-queue/tickets/{id}`
+
+Operation: `getQueueTicket`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). One ticket with its location trail. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1QueueTicketView |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions`
+
+Operation: `transitionQueueTicket`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1QueueTicketView |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history`
 
 Operation: `listPatientVitalsHistory`  
@@ -3631,6 +4443,321 @@ Request body: `RemoteConsultStatusRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/scheduling/appointments`
+
+Operation: `listSchedulingAppointments`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Keyset page, newest start first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `providerId` | query | no | string |
+| `roomId` | query | no | string |
+| `facilityId` | query | no | string |
+| `status` | query | no | string |
+| `from` | query | no | string |
+| `to` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/appointments`
+
+Operation: `createSchedulingAppointment`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Books a slot (facilityId, patientId, visitTypeCode, providerId, roomId, startsAt, endsAt, channel desk|phone|portal). 409 when the slot is full (overbooking limit UNSET = 0). Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/appointments/series`
+
+Operation: `createSchedulingAppointmentSeries`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Recurring visits (first, intervalDays, occurrences); needs the recurrence_max_occurrences setting; all or none. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | array of G1Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/scheduling/appointments/{id}`
+
+Operation: `getSchedulingAppointment`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). One appointment. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1Appointment |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule`
+
+Operation: `rescheduleSchedulingAppointment`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). New slot (startsAt, endsAt, providerId, roomId); the old appointment becomes rescheduled. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions`
+
+Operation: `transitionSchedulingAppointment`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). action confirm|check_in|no_show|cancel (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1Appointment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/scheduling/settings`
+
+Operation: `listSchedulingSettings`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1FlowSetting |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/scheduling/settings/{key}`
+
+Operation: `putSchedulingSetting`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `key` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowSetting |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/scheduling/visit-types`
+
+Operation: `listVisitTypes`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Clinic-authored catalogue. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | array of G1VisitType |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/visit-types`
+
+Operation: `createVisitType`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Creates a visit type (code, nameEn, nameFr, colour, defaultMinutes, active). Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1VisitType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/scheduling/visit-types/{code}`
+
+Operation: `updateVisitType`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Updates a visit type. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1VisitType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/scheduling/waitlist`
+
+Operation: `listAppointmentWaitlist`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Waitlist, oldest first. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1FlowPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/waitlist`
+
+Operation: `addToAppointmentWaitlist`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). Adds a patient to the waitlist. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | G1WaitlistEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions`
+
+Operation: `resolveAppointmentWaitlistEntry`  
+Tag: outpatient_clinical
+
+Flag api.outpatient_clinical (default OFF => 404). action book (+ appointmentId) or cancel. Read and operate admin|clinician|triage_nurse (placeholders).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `G1FlowRequest`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | G1WaitlistEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/patient-relations/catalogue-entries`
 
 Operation: `listPatientRelationsCatalogueEntries`  
@@ -3781,6 +4908,441 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | PatientRelationsCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/release-of-information/disclosure-accounting`
+
+Operation: `getRoiDisclosureAccounting`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Disclosures of one patient over [from, to); no built-in period.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | yes | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RoiDisclosureList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/release-of-information/requests`
+
+Operation: `listRoiRequests`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (requested, authority_checked, approved, released, denied) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RoiRequestPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/release-of-information/requests`
+
+Operation: `createRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Logs a release-of-information request for a patient of the facility.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RoiRequestCreate`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+| `purpose` | string | yes |
+| `requesterKind` | string (patient, representative, insurer, court, authority, other) | yes |
+| `requesterName` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/release-of-information/requests/{id}`
+
+Operation: `getRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/release-of-information/requests/{id}/approval`
+
+Operation: `approveRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). authority_checked -> approved.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/release-of-information/requests/{id}/authority-check`
+
+Operation: `checkRoiAuthority`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). requested -> authority_checked.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `RoiAuthorityRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `authorityBasis` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Checked | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/release-of-information/requests/{id}/denial`
+
+Operation: `denyRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Denies with a reason before release.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `RoiDenialRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Denied | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/release-of-information/requests/{id}/redactions`
+
+Operation: `listRoiRedactions`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RoiRedactionList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/release-of-information/requests/{id}/redactions`
+
+Operation: `addRoiRedaction`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Records a part withheld or masked; not after release or denial.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RoiRedactionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `itemRef` | string | yes |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RoiRedaction |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/release-of-information/requests/{id}/release`
+
+Operation: `releaseRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). approved -> released; writes the accounting-of-disclosures row.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `RoiReleaseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `description` | string | yes |
+| `recipientAddress` | string or null | no |
+| `recipientName` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Released | RoiDisclosure |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/resident-care/resident-plans`
+
+Operation: `listLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (admitted, care_planned, discharged) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | LtcResidentPlanPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/resident-care/resident-plans`
+
+Operation: `createLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. Creates a record in state admitted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `LtcResidentPlanCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `admissionSummary` | string | yes |
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/resident-care/resident-plans/review-due`
+
+Operation: `listLtcResidentPlanReviewDue`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. Records in care_planned whose nextReviewDate is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlanList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/resident-care/resident-plans/{id}`
+
+Operation: `getLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/resident-care/resident-plans/{id}/care-plan`
+
+Operation: `carePlanLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. admitted -> care_planned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `LtcResidentPlanCarePlanRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `carePlan` | string | yes |
+| `nextReviewDate` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/resident-care/resident-plans/{id}/discharge`
+
+Operation: `dischargeLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. admitted/care_planned -> discharged.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `LtcResidentPlanDischargeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dischargeNote` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/resident-care/resident-plans/{id}/review`
+
+Operation: `reviewLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. care_planned -> care_planned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `LtcResidentPlanReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `nextReviewDate` | string (date) | yes |
+| `reviewNote` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/retention-policy/catalogue`
@@ -4202,6 +5764,556 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | SchoolHealthCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/school-screening/screenings`
+
+Operation: `listSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (screened, assessed, notified, referred, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SchoolScreeningPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings`
+
+Operation: `createSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). Creates a record in state screened.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SchoolScreeningCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+| `schoolRef` | string | yes |
+| `screeningReason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/school-screening/screenings/{id}`
+
+Operation: `getSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings/{id}/assessment`
+
+Operation: `assessmentSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). screened -> assessed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `findings` | string | yes |
+| `referralNeeded` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings/{id}/closure`
+
+Operation: `closureSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). assessed/notified/referred -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings/{id}/parent-notification`
+
+Operation: `parentNotificationSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). assessed -> notified.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningParentNotificationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `consentRef` | string | no |
+| `notificationMethod` | string (phone, letter, in_person, sms) | yes |
+| `notifiedOn` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings/{id}/referral`
+
+Operation: `referralSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). notified -> referred.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningReferralRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `referredTo` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sick-call/sick-call-requests`
+
+Operation: `listSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (received, triaged, seen, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SickCallRequestPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests`
+
+Operation: `createSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Creates a record in state received.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SickCallRequestCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `complaint` | string | yes |
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sick-call/sick-call-requests/follow-up-due`
+
+Operation: `listSickCallRequestFollowUpDue`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Records in triaged whose followUpBy is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequestList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sick-call/sick-call-requests/{id}`
+
+Operation: `getSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests/{id}/closure`
+
+Operation: `closureSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). seen -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SickCallRequestClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests/{id}/consultation`
+
+Operation: `consultationSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). triaged -> seen.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SickCallRequestConsultationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `clinicalNote` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests/{id}/triage`
+
+Operation: `triageSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). received -> triaged.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SickCallRequestTriageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `followUpBy` | string (date) | no |
+| `triageNote` | string | yes |
+| `urgency` | string (routine, urgent, emergency) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/social-work/social-work-cases`
+
+Operation: `listSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (referred, assessed, planned, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SocialWorkCasePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases`
+
+Operation: `createSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Creates a record in state referred.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SocialWorkCaseCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+| `referralReason` | string | yes |
+| `urgency` | string (routine, urgent) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/social-work/social-work-cases/plan-review-due`
+
+Operation: `listSocialWorkCasePlanReviewDue`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Records in planned whose planReviewDate is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCaseList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/social-work/social-work-cases/{id}`
+
+Operation: `getSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases/{id}/assessment`
+
+Operation: `assessmentSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). referred -> assessed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SocialWorkCaseAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assessmentSummary` | string | yes |
+| `needs` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases/{id}/closure`
+
+Operation: `closureSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). assessed/planned -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SocialWorkCaseClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases/{id}/plan`
+
+Operation: `planSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). assessed -> planned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SocialWorkCasePlanRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `goals` | string | yes |
+| `planReviewDate` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/sports-pain-integrative/catalogue-entries`
 
 Operation: `listSportsPainIntegrativeCatalogueEntries`  
@@ -4352,6 +6464,1095 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | SportsPainIntegrativeCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/clinical-nutrition/assessments`
+
+Operation: `listClinicalNutritionAssessments`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalNutritionAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/clinical-nutrition/assessments`
+
+Operation: `recordClinicalNutritionAssessment`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalNutritionAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalNutritionAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/clinical-nutrition/assessments/{id}`
+
+Operation: `getClinicalNutritionAssessment`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalNutritionAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/clinical-nutrition/assessments/{id}/review`
+
+Operation: `reviewClinicalNutritionAssessment`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ClinicalNutritionReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ClinicalNutritionAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/clinical-nutrition/standards`
+
+Operation: `listClinicalNutritionStandards`  
+Tag: clinical_nutrition
+
+Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalNutritionStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/contact-centre/assessments`
+
+Operation: `listContactCentreAssessments`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ContactCentreAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/contact-centre/assessments`
+
+Operation: `recordContactCentreAssessment`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ContactCentreAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ContactCentreAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/contact-centre/assessments/{id}`
+
+Operation: `getContactCentreAssessment`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ContactCentreAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/contact-centre/assessments/{id}/review`
+
+Operation: `reviewContactCentreAssessment`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ContactCentreReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ContactCentreAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/contact-centre/standards`
+
+Operation: `listContactCentreStandards`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ContactCentreStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/dermatology-wound-care/assessments`
+
+Operation: `listDermatologyWoundCareAssessments`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DermatologyWoundCareAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/dermatology-wound-care/assessments`
+
+Operation: `recordDermatologyWoundCareAssessment`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DermatologyWoundCareAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DermatologyWoundCareAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/dermatology-wound-care/assessments/{id}`
+
+Operation: `getDermatologyWoundCareAssessment`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DermatologyWoundCareAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/dermatology-wound-care/assessments/{id}/review`
+
+Operation: `reviewDermatologyWoundCareAssessment`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `DermatologyWoundCareReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | DermatologyWoundCareAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/dermatology-wound-care/standards`
+
+Operation: `listDermatologyWoundCareStandards`  
+Tag: dermatology_wound_care
+
+Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DermatologyWoundCareStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/fertility-ivf/assessments`
+
+Operation: `listFertilityIvfAssessments`  
+Tag: fertility_ivf
+
+Flag api.fertility_ivf (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | FertilityIvfAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/fertility-ivf/assessments`
+
+Operation: `recordFertilityIvfAssessment`  
+Tag: fertility_ivf
+
+Flag api.fertility_ivf (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `FertilityIvfAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | FertilityIvfAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/fertility-ivf/assessments/{id}`
+
+Operation: `getFertilityIvfAssessment`  
+Tag: fertility_ivf
+
+Flag api.fertility_ivf (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | FertilityIvfAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/fertility-ivf/assessments/{id}/review`
+
+Operation: `reviewFertilityIvfAssessment`  
+Tag: fertility_ivf
+
+Flag api.fertility_ivf (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `FertilityIvfReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | FertilityIvfAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/fertility-ivf/standards`
+
+Operation: `listFertilityIvfStandards`  
+Tag: fertility_ivf
+
+Flag api.fertility_ivf (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | FertilityIvfStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/forensic-medico-legal/assessments`
+
+Operation: `listForensicMedicoLegalAssessments`  
+Tag: forensic_medico_legal
+
+Flag api.forensic_medico_legal (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ForensicMedicoLegalAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/forensic-medico-legal/assessments`
+
+Operation: `recordForensicMedicoLegalAssessment`  
+Tag: forensic_medico_legal
+
+Flag api.forensic_medico_legal (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ForensicMedicoLegalAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ForensicMedicoLegalAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/forensic-medico-legal/assessments/{id}`
+
+Operation: `getForensicMedicoLegalAssessment`  
+Tag: forensic_medico_legal
+
+Flag api.forensic_medico_legal (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ForensicMedicoLegalAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/forensic-medico-legal/assessments/{id}/review`
+
+Operation: `reviewForensicMedicoLegalAssessment`  
+Tag: forensic_medico_legal
+
+Flag api.forensic_medico_legal (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ForensicMedicoLegalReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ForensicMedicoLegalAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/forensic-medico-legal/standards`
+
+Operation: `listForensicMedicoLegalStandards`  
+Tag: forensic_medico_legal
+
+Flag api.forensic_medico_legal (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ForensicMedicoLegalStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/home-health-palliative/assessments`
+
+Operation: `listHomeHealthPalliativeAssessments`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HomeHealthPalliativeAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/home-health-palliative/assessments`
+
+Operation: `recordHomeHealthPalliativeAssessment`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HomeHealthPalliativeAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HomeHealthPalliativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/home-health-palliative/assessments/{id}`
+
+Operation: `getHomeHealthPalliativeAssessment`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HomeHealthPalliativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/home-health-palliative/assessments/{id}/review`
+
+Operation: `reviewHomeHealthPalliativeAssessment`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HomeHealthPalliativeReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | HomeHealthPalliativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/home-health-palliative/standards`
+
+Operation: `listHomeHealthPalliativeStandards`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HomeHealthPalliativeStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/occupational-health/assessments`
+
+Operation: `listOccupationalHealthAssessments`  
+Tag: occupational_health
+
+Flag api.occupational_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OccupationalHealthAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/occupational-health/assessments`
+
+Operation: `recordOccupationalHealthAssessment`  
+Tag: occupational_health
+
+Flag api.occupational_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OccupationalHealthAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OccupationalHealthAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/occupational-health/assessments/{id}`
+
+Operation: `getOccupationalHealthAssessment`  
+Tag: occupational_health
+
+Flag api.occupational_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OccupationalHealthAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/occupational-health/assessments/{id}/review`
+
+Operation: `reviewOccupationalHealthAssessment`  
+Tag: occupational_health
+
+Flag api.occupational_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `OccupationalHealthReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | OccupationalHealthAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/occupational-health/standards`
+
+Operation: `listOccupationalHealthStandards`  
+Tag: occupational_health
+
+Flag api.occupational_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OccupationalHealthStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/sports-pain-integrative/assessments`
+
+Operation: `listSportsPainIntegrativeAssessments`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SportsPainIntegrativeAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/sports-pain-integrative/assessments`
+
+Operation: `recordSportsPainIntegrativeAssessment`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SportsPainIntegrativeAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SportsPainIntegrativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/sports-pain-integrative/assessments/{id}`
+
+Operation: `getSportsPainIntegrativeAssessment`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SportsPainIntegrativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/sports-pain-integrative/assessments/{id}/review`
+
+Operation: `reviewSportsPainIntegrativeAssessment`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SportsPainIntegrativeReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | SportsPainIntegrativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/sports-pain-integrative/standards`
+
+Operation: `listSportsPainIntegrativeStandards`  
+Tag: sports_pain_integrative
+
+Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SportsPainIntegrativeStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/transplant-management/assessments`
+
+Operation: `listTransplantManagementAssessments`  
+Tag: transplant_management
+
+Flag api.transplant_management (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | TransplantManagementAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/transplant-management/assessments`
+
+Operation: `recordTransplantManagementAssessment`  
+Tag: transplant_management
+
+Flag api.transplant_management (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `TransplantManagementAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | TransplantManagementAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/transplant-management/assessments/{id}`
+
+Operation: `getTransplantManagementAssessment`  
+Tag: transplant_management
+
+Flag api.transplant_management (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | TransplantManagementAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/transplant-management/assessments/{id}/review`
+
+Operation: `reviewTransplantManagementAssessment`  
+Tag: transplant_management
+
+Flag api.transplant_management (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `TransplantManagementReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | TransplantManagementAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/transplant-management/standards`
+
+Operation: `listTransplantManagementStandards`  
+Tag: transplant_management
+
+Flag api.transplant_management (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | TransplantManagementStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/transplant-management/catalogue-entries`
