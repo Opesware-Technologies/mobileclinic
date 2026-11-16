@@ -26,7 +26,7 @@ class RegistersDomainTest {
         assertThat(Registers.moduleOf("medical_waste").stateNames()).containsExactly("segregated", "collected", "stored", "disposed", "manifest_signed");
         assertThat(Registers.moduleOf("mortuary").stateNames()).containsExactly("received", "stored", "autopsy", "release_verified", "handed_over");
         assertThat(Registers.moduleOf("ambulance_fleet").stateNames()).containsExactly("call_received", "dispatched", "tracking", "on_scene", "transporting", "handed_over");
-        assertThat(Registers.MODULES).hasSize(8);
+        assertThat(Registers.MODULES).hasSize(10);
         assertThat(Registers.moduleOf("mortuary").isOptional("autopsy")).isTrue();
         assertThat(Registers.moduleOf("mortuary").isOptional("stored")).isFalse();
     }

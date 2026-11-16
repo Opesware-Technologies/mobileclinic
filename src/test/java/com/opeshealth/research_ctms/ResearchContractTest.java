@@ -3,6 +3,7 @@ package com.opeshealth.research_ctms;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.opeshealth.research_ctms.api.DeidExportsController;
+import com.opeshealth.research_ctms.api.InteropPartnersController;
 import com.opeshealth.research_ctms.api.LicensingAgreementsController;
 import com.opeshealth.research_ctms.api.PipelinesController;
 import com.opeshealth.research_ctms.api.ResearchMigrationController;
@@ -24,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ResearchContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {LicensingAgreementsController.class, ScrubbingLogsController.class, PipelinesController.class, DeidExportsController.class, ResearchMigrationController.class}) {
+        for (Class<?> c : new Class<?>[] {LicensingAgreementsController.class, ScrubbingLogsController.class, PipelinesController.class, DeidExportsController.class, ResearchMigrationController.class, InteropPartnersController.class, com.opeshealth.research_ctms.api.PharmacyIngestController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -49,7 +50,7 @@ class ResearchContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(19);      // 15 + the three de-identified export job routes (D135-D139) + the legacy importer (D214-D216); the generic export-jobs placeholder stays excluded
+        assertThat(declared).hasSize(27);      // + pharmacy ingest, study-salt rotation, scrubbing-log export (module 81); 5 interop-partner routes (module 86) + 15 + the three de-identified export job routes (D135-D139) + the legacy importer (D214-D216); the generic export-jobs placeholder stays excluded
         for (String create : new String[] {"/api/v1/research-ctms/licensing-agreements", "/api/v1/research-ctms/pipelines", "/api/v1/research-ctms/deid-exports"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

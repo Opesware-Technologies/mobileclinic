@@ -182,6 +182,37 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
         return jdbc.query("select " + ENC_COLS + " from outpatient_clinical.encounter where tenant_id = ? and id = ?", (rs, i) -> mapEnc(rs, t), t, id).stream().findFirst();
     }
 
+    private static final String VCOLS = "systolic_bp, diastolic_bp, heart_rate, respiratory_rate, temperature_c, spo2_percent, blood_glucose_mg_dl, weight_kg";
+
+    @Override
+    public Page<com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint> vitalsHistory(String t, String patientId, Set<String> facilityScope, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select * from (");
+        List<Object> args = new ArrayList<>();
+        sql.append("select 'triage' as source, id, facility_id, patient_id, recorded_at as ts, recorded_by as by_who, 'triage' as by_role, " + VCOLS
+                + " from outpatient_clinical.triage_vitals where tenant_id = ? and patient_id = ?");
+        args.add(t); args.add(patientId);
+        scope(sql, args, facilityScope);
+        sql.append(" union all select 'encounter', id, facility_id, patient_id, created_at, clinician_name, clinician_role, " + VCOLS
+                + " from outpatient_clinical.encounter where tenant_id = ? and patient_id = ?");
+        args.add(t); args.add(patientId);
+        scope(sql, args, facilityScope);
+        sql.append(") u where (systolic_bp is not null or diastolic_bp is not null or heart_rate is not null or respiratory_rate is not null or temperature_c is not null "
+                + "or spo2_percent is not null or blood_glucose_mg_dl is not null or weight_kg is not null)");
+        keyset(sql, args, cursor, "ts");
+        sql.append(" order by ts desc, id desc limit ?");
+        args.add(limit + 1);
+        List<com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint> rows = new ArrayList<>(jdbc.query(sql.toString(), (rs, i) -> new com.opeshealth.outpatient_clinical.domain.VitalsHistoryPoint(
+                rs.getString("source"), rs.getString("id"), rs.getString("facility_id"), rs.getString("patient_id"), vitals(rs), rs.getString("by_who"), rs.getString("by_role"),
+                rs.getTimestamp("ts").toInstant()), args.toArray()));
+        String next = null;
+        if (rows.size() > limit) {
+            rows = new ArrayList<>(rows.subList(0, limit));
+            var last = rows.get(rows.size() - 1);
+            next = cursorOf(last.recordedAt(), last.id());
+        }
+        return new Page<>(rows, next);
+    }
+
     @Override
     public Page<Encounter> encountersOfPatient(String t, String patientId, Set<String> facilityScope, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select " + ENC_COLS + " from outpatient_clinical.encounter where tenant_id = ? and patient_id = ?");

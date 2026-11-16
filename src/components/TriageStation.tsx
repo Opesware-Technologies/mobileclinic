@@ -31,6 +31,7 @@ import { useTriageQueueSource } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
 import { QRScannerModal } from './QRScannerModal.tsx';
+import { isDemoSeedEnabled } from '../db/demoMode.ts';
 
 interface TriageStationProps {
   language: Language;
@@ -664,7 +665,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       3. {t.vitalsHeader}
                     </h2>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  {isDemoSeedEnabled() && <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
                       1-Click Presets:
                     </span>
@@ -713,7 +714,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     >
                       HTN Crisis
                     </button>
-                  </div>
+                  </div>}
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

@@ -38,7 +38,7 @@ public class DosingService {
     }
 
     public record SuggestInput(String drugId, Double weightKg, Integer ageYears, String form, String unit, String freqTds, String contraindicatedChild) {}
-    public record SuggestionResult(DosingSuggestions.Suggestion suggestion, Regimen regimen, boolean pediatric, String guard, String notice) {}
+    public record SuggestionResult(DosingSuggestions.Suggestion suggestion, Regimen regimen, boolean pediatric, String guard, String notice, int policyVersion, String policyLabel) {}
     public record DoseResult(PediatricDose.Result dose, String guard, String notice) {}
 
     private final TenantScopedTransactions tx;
@@ -46,10 +46,12 @@ public class DosingService {
     private final Clock clock;
     private ClinicalGates gates = ClinicalGates.ALL_OFF;
     private AuditRecorder audit = AuditRecorder.NONE;
+    private com.opeshealth.platform.application.RulePolicies policies = com.opeshealth.platform.application.RulePolicies.LEGACY;
 
     public DosingService(TenantScopedTransactions tx, MapRepository map, Clock clock) { this.tx = tx; this.map = map; this.clock = clock; }
 
     public DosingService withGates(ClinicalGates gates) { this.gates = java.util.Objects.requireNonNull(gates, "gates"); return this; }
+    public DosingService withRulePolicies(com.opeshealth.platform.application.RulePolicies policies) { this.policies = java.util.Objects.requireNonNull(policies, "policies"); return this; }
     public DosingService withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
 
     public SuggestionResult suggest(TenantContext ctx, SuggestInput in) {
@@ -59,13 +61,14 @@ public class DosingService {
         if (in.ageYears() == null || in.ageYears() < 0 || in.ageYears() > 150) throw new StockException(Kind.INVALID, "age in years is required (0-150); it is never assumed");
         if (blank(in.drugId()) || blank(in.form()) || blank(in.unit()) || blank(in.freqTds()) || blank(in.contraindicatedChild()))
             throw new StockException(Kind.INVALID, "drugId, form, unit, freqTds and contraindicatedChild are required");
-        boolean paed = DosingSuggestions.isPediatricPatient(in.ageYears(), w);
+        var rules = DosingRulePolicy.resolve(policies, ctx, Instant.now(clock));          // D1206: the tenant's approved, effective version (default = legacy-ported)
+        boolean paed = DosingSuggestions.isPediatricPatient(in.ageYears(), w, rules.params());
         if (paed) gates.require(ctx, ClinicalGate.PAEDIATRIC_AUTO_DOSE);              // the paediatric regimens are BR-009 territory
         return tx.execute(ctx, () -> {
             Regimen r = map.find(ctx.tenantId(), in.drugId()).map(MapEntry::regimen).orElseThrow(() ->
                     new StockException(Kind.NOT_CONFIGURED, "no dosing regimen is configured for this drug identifier (UNSET); a clinician must prescribe by their own judgement"));
-            var s = DosingSuggestions.suggest(r, in.form(), in.unit(), w, in.ageYears(), paed, new DosingSuggestions.Texts(in.freqTds(), in.contraindicatedChild()));
-            return new SuggestionResult(s, r, paed, PrescribingGuard.Outcome.NOT_CONFIGURED.name(), NOTICE);
+            var s = DosingSuggestions.suggest(r, in.form(), in.unit(), w, in.ageYears(), paed, new DosingSuggestions.Texts(in.freqTds(), in.contraindicatedChild()), rules.params());
+            return new SuggestionResult(s, r, paed, PrescribingGuard.Outcome.NOT_CONFIGURED.name(), NOTICE, rules.versionNo(), rules.label());
         });
     }
 
