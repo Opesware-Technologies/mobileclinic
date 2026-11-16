@@ -109,4 +109,11 @@ public class GovernanceConfig {
             IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.quality.QualityService(tx, new JdbcQualityRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
     }
+
+    /** Module 78 release of information and disclosure accounting (flag api.medico_legal_roi). */
+    @Bean
+    com.opeshealth.governance.application.roi.RoiService roiService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events,
+            IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.roi.RoiService(tx, new JdbcRoiRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
 }

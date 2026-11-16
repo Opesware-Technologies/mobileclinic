@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 171 operations.
+Product slug: `clinical-records`. 181 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -84,11 +84,21 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/long-term-care/reports/counts` | getLongTermCareCounts |
 | GET | `/api/v1/medico-legal-roi/catalogue-entries` | listMedicoLegalRoiCatalogueEntries |
 | POST | `/api/v1/medico-legal-roi/catalogue-entries` | createMedicoLegalRoiCatalogueEntry |
+| GET | `/api/v1/medico-legal-roi/disclosure-accounting` | getRoiDisclosureAccounting |
 | GET | `/api/v1/medico-legal-roi/records` | listMedicoLegalRoiRecords |
 | POST | `/api/v1/medico-legal-roi/records` | createMedicoLegalRoiRecord |
 | GET | `/api/v1/medico-legal-roi/records/{id}` | getMedicoLegalRoiRecord |
 | PATCH | `/api/v1/medico-legal-roi/records/{id}` | updateMedicoLegalRoiRecord |
 | GET | `/api/v1/medico-legal-roi/reports/counts` | getMedicoLegalRoiCounts |
+| GET | `/api/v1/medico-legal-roi/requests` | listRoiRequests |
+| POST | `/api/v1/medico-legal-roi/requests` | createRoiRequest |
+| GET | `/api/v1/medico-legal-roi/requests/{id}` | getRoiRequest |
+| POST | `/api/v1/medico-legal-roi/requests/{id}/approval` | approveRoiRequest |
+| POST | `/api/v1/medico-legal-roi/requests/{id}/authority-check` | checkRoiAuthority |
+| POST | `/api/v1/medico-legal-roi/requests/{id}/denial` | denyRoiRequest |
+| GET | `/api/v1/medico-legal-roi/requests/{id}/redactions` | listRoiRedactions |
+| POST | `/api/v1/medico-legal-roi/requests/{id}/redactions` | addRoiRedaction |
+| POST | `/api/v1/medico-legal-roi/requests/{id}/release` | releaseRoiRequest |
 | GET | `/api/v1/mortuary/catalogue` | listMortuaryTypes |
 | POST | `/api/v1/mortuary/catalogue` | createMortuaryType |
 | PUT | `/api/v1/mortuary/catalogue/{id}` | updateMortuaryType |
@@ -1937,6 +1947,29 @@ Request body: `MedicoLegalRoiCatalogueRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/medico-legal-roi/disclosure-accounting`
+
+Operation: `getRoiDisclosureAccounting`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Disclosures of one patient over [from, to); no built-in period.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | yes | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RoiDisclosureList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/medico-legal-roi/records`
 
 Operation: `listMedicoLegalRoiRecords`  
@@ -2040,6 +2073,238 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | MedicoLegalRoiCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medico-legal-roi/requests`
+
+Operation: `listRoiRequests`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (requested, authority_checked, approved, released, denied) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RoiRequestPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medico-legal-roi/requests`
+
+Operation: `createRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Logs a release-of-information request for a patient of the facility.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RoiRequestCreate`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+| `purpose` | string | yes |
+| `requesterKind` | string (patient, representative, insurer, court, authority, other) | yes |
+| `requesterName` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medico-legal-roi/requests/{id}`
+
+Operation: `getRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medico-legal-roi/requests/{id}/approval`
+
+Operation: `approveRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). authority_checked -> approved.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medico-legal-roi/requests/{id}/authority-check`
+
+Operation: `checkRoiAuthority`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). requested -> authority_checked.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `RoiAuthorityRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `authorityBasis` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Checked | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medico-legal-roi/requests/{id}/denial`
+
+Operation: `denyRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Denies with a reason before release.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `RoiDenialRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Denied | RoiRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/medico-legal-roi/requests/{id}/redactions`
+
+Operation: `listRoiRedactions`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RoiRedactionList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medico-legal-roi/requests/{id}/redactions`
+
+Operation: `addRoiRedaction`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). Records a part withheld or masked; not after release or denial.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RoiRedactionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `itemRef` | string | yes |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RoiRedaction |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/medico-legal-roi/requests/{id}/release`
+
+Operation: `releaseRoiRequest`  
+Tag: medico_legal_roi
+
+Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). approved -> released; writes the accounting-of-disclosures row.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `RoiReleaseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `description` | string | yes |
+| `recipientAddress` | string or null | no |
+| `recipientName` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Released | RoiDisclosure |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/mortuary/catalogue`
