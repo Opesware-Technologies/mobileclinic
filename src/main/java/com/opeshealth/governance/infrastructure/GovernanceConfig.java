@@ -109,4 +109,11 @@ public class GovernanceConfig {
             IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.quality.QualityService(tx, new JdbcQualityRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
     }
+
+    /** Module 77 policy document control: review dates and read-receipts (flag api.committees_policies). */
+    @Bean
+    com.opeshealth.governance.application.policy.PolicyService policyService(TenantScopedTransactions tx, JdbcTemplate jdbc, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.policy.PolicyService(tx, new JdbcPolicyRepository(jdbc), events, idem, clock).withAudit(auditRecorder);
+    }
 }
