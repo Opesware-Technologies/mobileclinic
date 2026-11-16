@@ -210,10 +210,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/change-requests` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/change-requests/{id}` | platform-governance | api.governance | saas_admin, admin | scope platform-governance:read |  |
 | `POST /api/v1/governance/change-requests/{id}/transitions` | platform-governance | api.governance | admin | scope platform-governance:write |  |
-| `GET /api/v1/governance/document-templates` | (none) | api.governance | ? | never |  |
-| `POST /api/v1/governance/document-templates` | (none) | api.governance | ? | never |  |
-| `GET /api/v1/governance/document-templates/{id}` | (none) | api.governance | ? | never |  |
-| `PUT /api/v1/governance/document-templates/{id}` | (none) | api.governance | ? | never |  |
+| `GET /api/v1/governance/document-templates` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/document-templates` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `PUT /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/governance/form-submissions/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/forms` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/forms` | platform-governance | api.governance | admin | scope platform-governance:write |  |
@@ -919,10 +919,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 314 of 901
+- saas_admin: 316 of 901
 - research_officer: 17 of 901
-- admin: 782 of 901
-- clinician: 587 of 901
+- admin: 786 of 901
+- clinician: 591 of 901
 - patient: 6 of 901
 - fhir_partner: 4 of 901
 - platform_admin: 58 of 901

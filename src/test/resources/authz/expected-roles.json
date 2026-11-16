@@ -3678,5 +3678,10 @@
  "PUT /api/v1/governance/document-templates/{id}": [
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/governance/document-templates/{id}/versions": [
+  "saas_admin",
+  "admin",
+  "clinician"
  ]
 }

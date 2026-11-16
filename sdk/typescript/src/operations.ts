@@ -505,6 +505,7 @@ export const OPERATIONS = {
   listDispensations: { method: "get", path: "/api/v1/orders-medication/dispensations", product: null, idempotencyRequired: false },
   listDocumentServicesCatalogueEntries: { method: "get", path: "/api/v1/document-services/catalogue-entries", product: "platform-governance", idempotencyRequired: false },
   listDocumentServicesRecords: { method: "get", path: "/api/v1/document-services/records", product: "platform-governance", idempotencyRequired: false },
+  listDocumentTemplateVersions: { method: "get", path: "/api/v1/governance/document-templates/{id}/versions", product: "platform-governance", idempotencyRequired: false },
   listDocumentTemplates: { method: "get", path: "/api/v1/governance/document-templates", product: "platform-governance", idempotencyRequired: false },
   listDuplicateCandidates: { method: "get", path: "/api/v1/patient-access/duplicate-candidates", product: "patient-health-id", idempotencyRequired: false },
   listEmergencyBroadcasts: { method: "get", path: "/api/v1/hospital-operations/emergency-broadcasts", product: "resource-scheduling", idempotencyRequired: false },

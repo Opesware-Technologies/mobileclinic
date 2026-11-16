@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 86 operations.
+Product slug: `platform-governance`. 87 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -57,6 +57,7 @@ Product slug: `platform-governance`. 86 operations.
 | POST | `/api/v1/governance/document-templates` | createDocumentTemplate |
 | GET | `/api/v1/governance/document-templates/{id}` | getDocumentTemplate |
 | PUT | `/api/v1/governance/document-templates/{id}` | updateDocumentTemplate |
+| GET | `/api/v1/governance/document-templates/{id}/versions` | listDocumentTemplateVersions |
 | GET | `/api/v1/governance/form-submissions/{id}` | getFormSubmission |
 | GET | `/api/v1/governance/forms` | listForms |
 | POST | `/api/v1/governance/forms` | createForm |
@@ -1232,6 +1233,25 @@ Request body: `DocumentTemplate`
 | 200 | Updated | DocumentTemplate |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/document-templates/{id}/versions`
+
+Operation: `listDocumentTemplateVersions`  
+Tag: governance
+
+Immutable version history of a document template, newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | object |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/form-submissions/{id}`
