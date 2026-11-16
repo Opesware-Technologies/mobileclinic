@@ -588,9 +588,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/roles/assignments/revoke` | platform | - | admin | never |  |
 | `GET /api/v1/platform/roles/permission-history` | platform | - | admin | never |  |
 | `PUT /api/v1/platform/roles/{roleKey}/permissions/{code}` | platform | - | admin | never |  |
-| `GET /api/v1/platform/sensitive-categories` | platform | - | admin, platform_admin | never |  |
-| `PUT /api/v1/platform/sensitive-categories` | platform | - | admin, platform_admin | never |  |
-| `GET /api/v1/platform/sensitive-reads` | platform | - | admin, platform_admin | never |  |
 | `GET /api/v1/platform/sync-review` | platform | - | admin | never |  |
 | `GET /api/v1/platform/sync-review/{reviewId}` | platform | - | admin | never |  |
 | `POST /api/v1/platform/sync-review/{reviewId}/resolution` | platform | - | admin | never |  |
@@ -663,6 +660,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/migrations` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/migrations/cash` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/money-rules` | billing-payments | api.revenue_cycle | saas_admin, admin, cashier, clinician | scope billing-payments:read |  |
+| `PUT /api/v1/revenue-cycle/money-rules` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/payer-conventions` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/payer-conventions` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/payer-conventions/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
@@ -673,12 +672,18 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/payment-gateways/{id}/ping` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/payments` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/payments/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
+| `POST /api/v1/revenue-cycle/payments/{id}/reconciliation` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/pricing/export` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/pricing/import` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/pricing/readiness` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/pricing/settings` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/pricing/settings` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/pricing/starter-template` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/reconciliations/pending` | billing-payments | api.revenue_cycle | admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/refunds` | billing-payments | api.revenue_cycle | saas_admin, admin, cashier, clinician | scope billing-payments:read |  |
+| `POST /api/v1/revenue-cycle/refunds` | billing-payments | api.revenue_cycle | admin, cashier | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/refunds/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, cashier, clinician | scope billing-payments:read |  |
+| `POST /api/v1/revenue-cycle/refunds/{id}/decision` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/tariff-changes` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/tariff-changes/{id}` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/tariff-changes/{id}/approve` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
@@ -840,16 +845,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 287 of 822
-- research_officer: 17 of 822
-- admin: 718 of 822
-- clinician: 542 of 822
-- patient: 6 of 822
-- fhir_partner: 4 of 822
-- platform_admin: 49 of 822
-- triage_nurse: 9 of 822
-- pharmacist: 26 of 822
-- cashier: 14 of 822
-- lab_technician: 12 of 822
-- radiographer: 11 of 822
-- hr_payroll: 20 of 822
+- saas_admin: 290 of 827
+- research_officer: 17 of 827
+- admin: 723 of 827
+- clinician: 545 of 827
+- patient: 6 of 827
+- fhir_partner: 4 of 827
+- platform_admin: 46 of 827
+- triage_nurse: 9 of 827
+- pharmacist: 26 of 827
+- cashier: 18 of 827
+- lab_technician: 12 of 827
+- radiographer: 11 of 827
+- hr_payroll: 20 of 827
