@@ -1,6 +1,6 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 76 operations.
+Product slug: `specialty-programs`. 106 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -77,6 +77,36 @@ Product slug: `specialty-programs`. 76 operations.
 | GET | `/api/v1/specialties/rehabilitation/records/{id}` | getRehabilitationForm |
 | PUT | `/api/v1/specialties/rehabilitation/records/{id}` | updateRehabilitationForm |
 | GET | `/api/v1/specialties/rehabilitation/reports/record-counts` | countRehabilitationForms |
+| GET | `/api/v1/specialties/standards/cardiology/assessments` | listSpecialtyPackCardiologyAssessments |
+| POST | `/api/v1/specialties/standards/cardiology/assessments` | recordSpecialtyPackCardiologyAssessment |
+| GET | `/api/v1/specialties/standards/cardiology/assessments/{id}` | getSpecialtyPackCardiologyAssessment |
+| POST | `/api/v1/specialties/standards/cardiology/assessments/{id}/review` | reviewSpecialtyPackCardiologyAssessment |
+| PUT | `/api/v1/specialties/standards/cardiology/rule-config/{ruleCode}` | setSpecialtyPackCardiologyRuleConfig |
+| GET | `/api/v1/specialties/standards/cardiology/standards` | listSpecialtyPackCardiologyStandards |
+| GET | `/api/v1/specialties/standards/dental/assessments` | listSpecialtyPackDentalAssessments |
+| POST | `/api/v1/specialties/standards/dental/assessments` | recordSpecialtyPackDentalAssessment |
+| GET | `/api/v1/specialties/standards/dental/assessments/{id}` | getSpecialtyPackDentalAssessment |
+| POST | `/api/v1/specialties/standards/dental/assessments/{id}/review` | reviewSpecialtyPackDentalAssessment |
+| PUT | `/api/v1/specialties/standards/dental/rule-config/{ruleCode}` | setSpecialtyPackDentalRuleConfig |
+| GET | `/api/v1/specialties/standards/dental/standards` | listSpecialtyPackDentalStandards |
+| GET | `/api/v1/specialties/standards/ent/assessments` | listSpecialtyPackEntAssessments |
+| POST | `/api/v1/specialties/standards/ent/assessments` | recordSpecialtyPackEntAssessment |
+| GET | `/api/v1/specialties/standards/ent/assessments/{id}` | getSpecialtyPackEntAssessment |
+| POST | `/api/v1/specialties/standards/ent/assessments/{id}/review` | reviewSpecialtyPackEntAssessment |
+| PUT | `/api/v1/specialties/standards/ent/rule-config/{ruleCode}` | setSpecialtyPackEntRuleConfig |
+| GET | `/api/v1/specialties/standards/ent/standards` | listSpecialtyPackEntStandards |
+| GET | `/api/v1/specialties/standards/neurology/assessments` | listSpecialtyPackNeurologyAssessments |
+| POST | `/api/v1/specialties/standards/neurology/assessments` | recordSpecialtyPackNeurologyAssessment |
+| GET | `/api/v1/specialties/standards/neurology/assessments/{id}` | getSpecialtyPackNeurologyAssessment |
+| POST | `/api/v1/specialties/standards/neurology/assessments/{id}/review` | reviewSpecialtyPackNeurologyAssessment |
+| PUT | `/api/v1/specialties/standards/neurology/rule-config/{ruleCode}` | setSpecialtyPackNeurologyRuleConfig |
+| GET | `/api/v1/specialties/standards/neurology/standards` | listSpecialtyPackNeurologyStandards |
+| GET | `/api/v1/specialties/standards/ophthalmology/assessments` | listSpecialtyPackOphthalmologyAssessments |
+| POST | `/api/v1/specialties/standards/ophthalmology/assessments` | recordSpecialtyPackOphthalmologyAssessment |
+| GET | `/api/v1/specialties/standards/ophthalmology/assessments/{id}` | getSpecialtyPackOphthalmologyAssessment |
+| POST | `/api/v1/specialties/standards/ophthalmology/assessments/{id}/review` | reviewSpecialtyPackOphthalmologyAssessment |
+| PUT | `/api/v1/specialties/standards/ophthalmology/rule-config/{ruleCode}` | setSpecialtyPackOphthalmologyRuleConfig |
+| GET | `/api/v1/specialties/standards/ophthalmology/standards` | listSpecialtyPackOphthalmologyStandards |
 | GET | `/api/v1/specialties/tb-dots-records` | listTbDotsRecords |
 | POST | `/api/v1/specialties/tb-dots-records` | createTbDotsRecord |
 | GET | `/api/v1/specialties/tb-dots-records/{id}` | getTbDotsRecord |
@@ -1810,6 +1840,746 @@ Blueprint specialist report 'sessions completed': records per form type created 
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/cardiology/assessments`
+
+Operation: `listSpecialtyPackCardiologyAssessments`  
+Tag: cardiology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SpecialtyPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/cardiology/assessments`
+
+Operation: `recordSpecialtyPackCardiologyAssessment`  
+Tag: cardiology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SpecialtyPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/cardiology/assessments/{id}`
+
+Operation: `getSpecialtyPackCardiologyAssessment`  
+Tag: cardiology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/cardiology/assessments/{id}/review`
+
+Operation: `reviewSpecialtyPackCardiologyAssessment`  
+Tag: cardiology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/standards/cardiology/rule-config/{ruleCode}`
+
+Operation: `setSpecialtyPackCardiologyRuleConfig`  
+Tag: cardiology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | SpecialtyPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/cardiology/standards`
+
+Operation: `listSpecialtyPackCardiologyStandards`  
+Tag: cardiology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/dental/assessments`
+
+Operation: `listSpecialtyPackDentalAssessments`  
+Tag: dental
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SpecialtyPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/dental/assessments`
+
+Operation: `recordSpecialtyPackDentalAssessment`  
+Tag: dental
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SpecialtyPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/dental/assessments/{id}`
+
+Operation: `getSpecialtyPackDentalAssessment`  
+Tag: dental
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/dental/assessments/{id}/review`
+
+Operation: `reviewSpecialtyPackDentalAssessment`  
+Tag: dental
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/standards/dental/rule-config/{ruleCode}`
+
+Operation: `setSpecialtyPackDentalRuleConfig`  
+Tag: dental
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | SpecialtyPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/dental/standards`
+
+Operation: `listSpecialtyPackDentalStandards`  
+Tag: dental
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/ent/assessments`
+
+Operation: `listSpecialtyPackEntAssessments`  
+Tag: ent
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SpecialtyPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/ent/assessments`
+
+Operation: `recordSpecialtyPackEntAssessment`  
+Tag: ent
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SpecialtyPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/ent/assessments/{id}`
+
+Operation: `getSpecialtyPackEntAssessment`  
+Tag: ent
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/ent/assessments/{id}/review`
+
+Operation: `reviewSpecialtyPackEntAssessment`  
+Tag: ent
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/standards/ent/rule-config/{ruleCode}`
+
+Operation: `setSpecialtyPackEntRuleConfig`  
+Tag: ent
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | SpecialtyPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/ent/standards`
+
+Operation: `listSpecialtyPackEntStandards`  
+Tag: ent
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/neurology/assessments`
+
+Operation: `listSpecialtyPackNeurologyAssessments`  
+Tag: neurology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SpecialtyPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/neurology/assessments`
+
+Operation: `recordSpecialtyPackNeurologyAssessment`  
+Tag: neurology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SpecialtyPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/neurology/assessments/{id}`
+
+Operation: `getSpecialtyPackNeurologyAssessment`  
+Tag: neurology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/neurology/assessments/{id}/review`
+
+Operation: `reviewSpecialtyPackNeurologyAssessment`  
+Tag: neurology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/standards/neurology/rule-config/{ruleCode}`
+
+Operation: `setSpecialtyPackNeurologyRuleConfig`  
+Tag: neurology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | SpecialtyPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/neurology/standards`
+
+Operation: `listSpecialtyPackNeurologyStandards`  
+Tag: neurology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/ophthalmology/assessments`
+
+Operation: `listSpecialtyPackOphthalmologyAssessments`  
+Tag: ophthalmology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SpecialtyPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/ophthalmology/assessments`
+
+Operation: `recordSpecialtyPackOphthalmologyAssessment`  
+Tag: ophthalmology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SpecialtyPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/ophthalmology/assessments/{id}`
+
+Operation: `getSpecialtyPackOphthalmologyAssessment`  
+Tag: ophthalmology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/standards/ophthalmology/assessments/{id}/review`
+
+Operation: `reviewSpecialtyPackOphthalmologyAssessment`  
+Tag: ophthalmology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/standards/ophthalmology/rule-config/{ruleCode}`
+
+Operation: `setSpecialtyPackOphthalmologyRuleConfig`  
+Tag: ophthalmology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | SpecialtyPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/standards/ophthalmology/standards`
+
+Operation: `listSpecialtyPackOphthalmologyStandards`  
+Tag: ophthalmology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/tb-dots-records`
