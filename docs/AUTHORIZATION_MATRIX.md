@@ -15,12 +15,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 | Operation | Product | Flag | Allowed roles | API key | Note |
 |---|---|---|---|---|---|
-| `GET /api/v1/adr-reporting/adr-reports` | clinical-records | api.vigilance | admin, clinician, pharmacist | scope clinical-records:read |  |
-| `POST /api/v1/adr-reporting/adr-reports` | clinical-records | api.vigilance | admin, clinician, triage_nurse, pharmacist | scope clinical-records:write |  |
-| `GET /api/v1/adr-reporting/adr-reports/{id}` | clinical-records | api.vigilance | admin, clinician, pharmacist | scope clinical-records:read |  |
-| `POST /api/v1/adr-reporting/adr-reports/{id}/causality-assessment` | clinical-records | api.vigilance | admin, clinician, pharmacist | scope clinical-records:write |  |
-| `POST /api/v1/adr-reporting/adr-reports/{id}/closure` | clinical-records | api.vigilance | admin, pharmacist | scope clinical-records:write |  |
-| `POST /api/v1/adr-reporting/adr-reports/{id}/regulator-submission` | clinical-records | api.vigilance | admin, pharmacist | scope clinical-records:write |  |
 | `GET /api/v1/ambulance-fleet/catalogue` | resource-scheduling | api.ambulance_fleet | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/ambulance-fleet/catalogue` | resource-scheduling | api.ambulance_fleet | admin | scope resource-scheduling:write |  |
 | `PUT /api/v1/ambulance-fleet/catalogue/{id}` | resource-scheduling | api.ambulance_fleet | admin | scope resource-scheduling:write |  |
@@ -69,16 +63,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/charity-donor-grants/records/{id}` | platform-governance | api.charity_donor_grants | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `PATCH /api/v1/charity-donor-grants/records/{id}` | platform-governance | api.charity_donor_grants | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/charity-donor-grants/reports/counts` | platform-governance | api.charity_donor_grants | saas_admin, admin, clinician | scope platform-governance:read |  |
-| `GET /api/v1/chart-tracking/charts` | platform-governance | api.health_information_mgmt | admin, clinician, triage_nurse | scope platform-governance:read |  |
-| `POST /api/v1/chart-tracking/charts` | platform-governance | api.health_information_mgmt | admin, clinician, triage_nurse | scope platform-governance:write |  |
-| `GET /api/v1/chart-tracking/charts/destruction-due` | platform-governance | api.health_information_mgmt | admin | scope platform-governance:read |  |
-| `GET /api/v1/chart-tracking/charts/{id}` | platform-governance | api.health_information_mgmt | admin, clinician, triage_nurse | scope platform-governance:read |  |
-| `POST /api/v1/chart-tracking/charts/{id}/check-in` | platform-governance | api.health_information_mgmt | admin, clinician, triage_nurse | scope platform-governance:write |  |
-| `POST /api/v1/chart-tracking/charts/{id}/check-out` | platform-governance | api.health_information_mgmt | admin, clinician, triage_nurse | scope platform-governance:write |  |
-| `POST /api/v1/chart-tracking/charts/{id}/destruction` | platform-governance | api.health_information_mgmt | admin | scope platform-governance:write |  |
-| `GET /api/v1/chart-tracking/charts/{id}/movements` | platform-governance | api.health_information_mgmt | admin, clinician, triage_nurse | scope platform-governance:read |  |
-| `GET /api/v1/chart-tracking/retention-rules` | platform-governance | api.health_information_mgmt | admin, clinician, triage_nurse | scope platform-governance:read |  |
-| `PUT /api/v1/chart-tracking/retention-rules/{recordClass}` | platform-governance | api.health_information_mgmt | admin | scope platform-governance:write |  |
 | `GET /api/v1/chw-mobile/catalogue-entries` | public-health-surveillance | api.chw_mobile | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
 | `POST /api/v1/chw-mobile/catalogue-entries` | public-health-surveillance | api.chw_mobile | admin | scope public-health-surveillance:write |  |
 | `GET /api/v1/chw-mobile/records` | public-health-surveillance | api.chw_mobile | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
@@ -208,11 +192,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/document-services/records/{id}` | platform-governance | api.document_services | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `PATCH /api/v1/document-services/records/{id}` | platform-governance | api.document_services | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/document-services/reports/counts` | platform-governance | api.document_services | saas_admin, admin, clinician | scope platform-governance:read |  |
-| `GET /api/v1/document-verification/rendered-documents` | platform-governance | api.document_services | admin, clinician | scope platform-governance:read |  |
-| `POST /api/v1/document-verification/rendered-documents` | platform-governance | api.document_services | admin, clinician | scope platform-governance:write |  |
-| `GET /api/v1/document-verification/rendered-documents/{id}` | platform-governance | api.document_services | admin, clinician | scope platform-governance:read |  |
-| `POST /api/v1/document-verification/rendered-documents/{id}/revocation` | platform-governance | api.document_services | admin | scope platform-governance:write |  |
-| `POST /api/v1/document-verification/verifications` | platform-governance | api.document_services | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:write |  |
 | `GET /api/v1/facility-preparedness/catalogue` | resource-scheduling | api.facility_preparedness | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/facility-preparedness/catalogue` | resource-scheduling | api.facility_preparedness | admin | scope resource-scheduling:write |  |
 | `PUT /api/v1/facility-preparedness/catalogue/{id}` | resource-scheduling | api.facility_preparedness | admin | scope resource-scheduling:write |  |
@@ -439,11 +418,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/long-term-care/records/{id}` | clinical-records | api.long_term_care | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/long-term-care/records/{id}` | clinical-records | api.long_term_care | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/long-term-care/reports/counts` | clinical-records | api.long_term_care | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `GET /api/v1/master-data-items/items` | platform-governance | api.data_master | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:read |  |
-| `POST /api/v1/master-data-items/items` | platform-governance | api.data_master | admin | scope platform-governance:write |  |
-| `GET /api/v1/master-data-items/items/{id}` | platform-governance | api.data_master | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:read |  |
-| `POST /api/v1/master-data-items/items/{id}/approval` | platform-governance | api.data_master | admin | scope platform-governance:write |  |
-| `POST /api/v1/master-data-items/items/{id}/retirement` | platform-governance | api.data_master | admin | scope platform-governance:write |  |
 | `GET /api/v1/medical-education/catalogue` | hr-payroll | api.medical_education | saas_admin, admin, clinician | scope hr-payroll:read |  |
 | `POST /api/v1/medical-education/catalogue` | hr-payroll | api.medical_education | admin | scope hr-payroll:write |  |
 | `PUT /api/v1/medical-education/catalogue/{id}` | hr-payroll | api.medical_education | admin | scope hr-payroll:write |  |
@@ -938,30 +912,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/webhooks/subscriptions/{id}` | platform | api.webhooks | admin | never |  |
 | `PUT /api/v1/platform/webhooks/subscriptions/{id}` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | platform | api.webhooks | admin | never |  |
-| `GET /api/v1/policy-control/policy-documents` | platform-governance | api.committees_policies | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:read |  |
-| `POST /api/v1/policy-control/policy-documents` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
-| `GET /api/v1/policy-control/policy-documents/review-due` | platform-governance | api.committees_policies | admin | scope platform-governance:read |  |
-| `GET /api/v1/policy-control/policy-documents/{id}` | platform-governance | api.committees_policies | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:read |  |
-| `GET /api/v1/policy-control/policy-documents/{id}/acknowledgements` | platform-governance | api.committees_policies | admin | scope platform-governance:read |  |
-| `POST /api/v1/policy-control/policy-documents/{id}/acknowledgements` | platform-governance | api.committees_policies | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:write |  |
-| `POST /api/v1/policy-control/policy-documents/{id}/publication` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
-| `POST /api/v1/policy-control/policy-documents/{id}/retirement` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
-| `POST /api/v1/policy-control/policy-documents/{id}/revision` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
-| `GET /api/v1/population-health/registrations` | analytics-ai | api.analytics_bi | admin | scope analytics-ai:read |  |
 | `POST /api/v1/public-health/migrations` | public-health-surveillance | api.public_health | admin | scope public-health-surveillance:write |  |
 | `GET /api/v1/public-health/public-health-alerts` | public-health-surveillance | api.public_health | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
 | `POST /api/v1/public-health/public-health-alerts` | public-health-surveillance | api.public_health | admin | scope public-health-surveillance:write |  |
 | `GET /api/v1/public-health/public-health-alerts/{id}` | public-health-surveillance | api.public_health | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `GET /api/v1/release-of-information/disclosure-accounting` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:read |  |
-| `GET /api/v1/release-of-information/requests` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:read |  |
-| `POST /api/v1/release-of-information/requests` | clinical-records | api.medico_legal_roi | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope clinical-records:write |  |
-| `GET /api/v1/release-of-information/requests/{id}` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:read |  |
-| `POST /api/v1/release-of-information/requests/{id}/approval` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:write |  |
-| `POST /api/v1/release-of-information/requests/{id}/authority-check` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:write |  |
-| `POST /api/v1/release-of-information/requests/{id}/denial` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:write |  |
-| `GET /api/v1/release-of-information/requests/{id}/redactions` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:read |  |
-| `POST /api/v1/release-of-information/requests/{id}/redactions` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:write |  |
-| `POST /api/v1/release-of-information/requests/{id}/release` | clinical-records | api.medico_legal_roi | admin | scope clinical-records:write |  |
 | `GET /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write | body validated before the role (BLOCKERS AUTHZ-2) |
 | `GET /api/v1/research-ctms/deid-exports/{id}` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
@@ -989,13 +943,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/research-ctms/scrubbing-logs` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/scrubbing-logs/export` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/study-salts/{protocolId}/rotation` | de-identified-research-data | api.research_ctms | admin | scope de-identified-research-data:write |  |
-| `GET /api/v1/resident-care/resident-plans` | clinical-records | api.long_term_care | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `POST /api/v1/resident-care/resident-plans` | clinical-records | api.long_term_care | admin, clinician, triage_nurse | scope clinical-records:write |  |
-| `GET /api/v1/resident-care/resident-plans/review-due` | clinical-records | api.long_term_care | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `GET /api/v1/resident-care/resident-plans/{id}` | clinical-records | api.long_term_care | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `POST /api/v1/resident-care/resident-plans/{id}/care-plan` | clinical-records | api.long_term_care | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/resident-care/resident-plans/{id}/discharge` | clinical-records | api.long_term_care | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/resident-care/resident-plans/{id}/review` | clinical-records | api.long_term_care | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/retention-policy/catalogue` | clinical-records | api.retention_policy | admin | scope clinical-records:write |  |
 | `PUT /api/v1/retention-policy/catalogue/{id}` | clinical-records | api.retention_policy | admin | scope clinical-records:write |  |
@@ -1094,27 +1041,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/school-health/records/{id}` | clinical-records | api.school_health | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/school-health/records/{id}` | clinical-records | api.school_health | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/school-health/reports/counts` | clinical-records | api.school_health | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `GET /api/v1/school-screening/screenings` | clinical-records | api.school_health | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `POST /api/v1/school-screening/screenings` | clinical-records | api.school_health | admin, clinician, triage_nurse | scope clinical-records:write |  |
-| `GET /api/v1/school-screening/screenings/{id}` | clinical-records | api.school_health | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `POST /api/v1/school-screening/screenings/{id}/assessment` | clinical-records | api.school_health | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/school-screening/screenings/{id}/closure` | clinical-records | api.school_health | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/school-screening/screenings/{id}/parent-notification` | clinical-records | api.school_health | admin, clinician, triage_nurse | scope clinical-records:write |  |
-| `POST /api/v1/school-screening/screenings/{id}/referral` | clinical-records | api.school_health | admin, clinician | scope clinical-records:write |  |
-| `GET /api/v1/sick-call/sick-call-requests` | clinical-records | api.correctional_health | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `POST /api/v1/sick-call/sick-call-requests` | clinical-records | api.correctional_health | admin, clinician, triage_nurse | scope clinical-records:write |  |
-| `GET /api/v1/sick-call/sick-call-requests/follow-up-due` | clinical-records | api.correctional_health | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `GET /api/v1/sick-call/sick-call-requests/{id}` | clinical-records | api.correctional_health | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `POST /api/v1/sick-call/sick-call-requests/{id}/closure` | clinical-records | api.correctional_health | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/sick-call/sick-call-requests/{id}/consultation` | clinical-records | api.correctional_health | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/sick-call/sick-call-requests/{id}/triage` | clinical-records | api.correctional_health | admin, clinician, triage_nurse | scope clinical-records:write |  |
-| `GET /api/v1/social-work/social-work-cases` | clinical-records | api.patient_relations | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `POST /api/v1/social-work/social-work-cases` | clinical-records | api.patient_relations | admin, clinician, triage_nurse | scope clinical-records:write |  |
-| `GET /api/v1/social-work/social-work-cases/plan-review-due` | clinical-records | api.patient_relations | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `GET /api/v1/social-work/social-work-cases/{id}` | clinical-records | api.patient_relations | admin, clinician, triage_nurse | scope clinical-records:read |  |
-| `POST /api/v1/social-work/social-work-cases/{id}/assessment` | clinical-records | api.patient_relations | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/social-work/social-work-cases/{id}/closure` | clinical-records | api.patient_relations | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/social-work/social-work-cases/{id}/plan` | clinical-records | api.patient_relations | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/specialties/behavioural-health/records` | specialty-programs | api.behavioural_health | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/behavioural-health/records` | specialty-programs | api.behavioural_health | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/behavioural-health/records/{id}` | specialty-programs | api.behavioural_health | admin, clinician | scope specialty-programs:read |  |
@@ -1239,6 +1165,81 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/staff-learning/records/{id}/transitions` | hr-payroll | api.staff_learning | admin, clinician | scope hr-payroll:write |  |
 | `GET /api/v1/staff-learning/reports/status-times` | hr-payroll | api.staff_learning | saas_admin, admin, clinician | scope hr-payroll:read |  |
 | `GET /api/v1/staff-learning/reports/summary` | hr-payroll | api.staff_learning | saas_admin, admin, clinician | scope hr-payroll:read |  |
+| `GET /api/v1/standards-pack/behavioural-health/assessments` | specialty-programs | api.behavioural_health | clinician | scope specialty-programs:read |  |
+| `POST /api/v1/standards-pack/behavioural-health/assessments` | specialty-programs | api.behavioural_health | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/standards-pack/behavioural-health/assessments/{id}` | specialty-programs | api.behavioural_health | clinician | scope specialty-programs:read |  |
+| `POST /api/v1/standards-pack/behavioural-health/assessments/{id}/review` | specialty-programs | api.behavioural_health | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/standards-pack/behavioural-health/standards` | specialty-programs | api.behavioural_health | clinician | scope specialty-programs:read |  |
+| `GET /api/v1/standards-pack/budgeting-treasury-assets/assessments` | platform-governance | api.budgeting_treasury_assets | admin | scope platform-governance:read |  |
+| `POST /api/v1/standards-pack/budgeting-treasury-assets/assessments` | platform-governance | api.budgeting_treasury_assets | admin | scope platform-governance:write |  |
+| `GET /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}` | platform-governance | api.budgeting_treasury_assets | admin | scope platform-governance:read |  |
+| `POST /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}/review` | platform-governance | api.budgeting_treasury_assets | admin | scope platform-governance:write |  |
+| `GET /api/v1/standards-pack/budgeting-treasury-assets/standards` | platform-governance | api.budgeting_treasury_assets | admin | scope platform-governance:read |  |
+| `GET /api/v1/standards-pack/charity-donor-grants/assessments` | platform-governance | api.charity_donor_grants | admin | scope platform-governance:read |  |
+| `POST /api/v1/standards-pack/charity-donor-grants/assessments` | platform-governance | api.charity_donor_grants | admin | scope platform-governance:write |  |
+| `GET /api/v1/standards-pack/charity-donor-grants/assessments/{id}` | platform-governance | api.charity_donor_grants | admin | scope platform-governance:read |  |
+| `POST /api/v1/standards-pack/charity-donor-grants/assessments/{id}/review` | platform-governance | api.charity_donor_grants | admin | scope platform-governance:write |  |
+| `GET /api/v1/standards-pack/charity-donor-grants/standards` | platform-governance | api.charity_donor_grants | admin | scope platform-governance:read |  |
+| `GET /api/v1/standards-pack/chw-mobile/assessments` | public-health-surveillance | api.chw_mobile | admin, clinician, triage_nurse | scope public-health-surveillance:read |  |
+| `POST /api/v1/standards-pack/chw-mobile/assessments` | public-health-surveillance | api.chw_mobile | clinician, triage_nurse | scope public-health-surveillance:write |  |
+| `GET /api/v1/standards-pack/chw-mobile/assessments/{id}` | public-health-surveillance | api.chw_mobile | admin, clinician, triage_nurse | scope public-health-surveillance:read |  |
+| `POST /api/v1/standards-pack/chw-mobile/assessments/{id}/review` | public-health-surveillance | api.chw_mobile | clinician | scope public-health-surveillance:write |  |
+| `GET /api/v1/standards-pack/chw-mobile/standards` | public-health-surveillance | api.chw_mobile | admin, clinician, triage_nurse | scope public-health-surveillance:read |  |
+| `GET /api/v1/standards-pack/clinical-coding-cdi/assessments` | platform-governance | api.clinical_coding_cdi | admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/standards-pack/clinical-coding-cdi/assessments` | platform-governance | api.clinical_coding_cdi | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}` | platform-governance | api.clinical_coding_cdi | admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}/review` | platform-governance | api.clinical_coding_cdi | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/standards-pack/clinical-coding-cdi/standards` | platform-governance | api.clinical_coding_cdi | admin, clinician | scope platform-governance:read |  |
+| `GET /api/v1/standards-pack/clinical-nutrition/assessments` | clinical-records | api.clinical_nutrition | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/clinical-nutrition/assessments` | clinical-records | api.clinical_nutrition | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/clinical-nutrition/assessments/{id}` | clinical-records | api.clinical_nutrition | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/clinical-nutrition/assessments/{id}/review` | clinical-records | api.clinical_nutrition | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/clinical-nutrition/standards` | clinical-records | api.clinical_nutrition | admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/standards-pack/contact-centre/assessments` | clinical-records | api.contact_centre | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/contact-centre/assessments` | clinical-records | api.contact_centre | clinician, triage_nurse | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/contact-centre/assessments/{id}` | clinical-records | api.contact_centre | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/contact-centre/assessments/{id}/review` | clinical-records | api.contact_centre | clinician, triage_nurse | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/contact-centre/standards` | clinical-records | api.contact_centre | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `GET /api/v1/standards-pack/dermatology-wound-care/assessments` | clinical-records | api.dermatology_wound_care | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/dermatology-wound-care/assessments` | clinical-records | api.dermatology_wound_care | clinician, triage_nurse | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/dermatology-wound-care/assessments/{id}` | clinical-records | api.dermatology_wound_care | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/dermatology-wound-care/assessments/{id}/review` | clinical-records | api.dermatology_wound_care | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/dermatology-wound-care/standards` | clinical-records | api.dermatology_wound_care | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `GET /api/v1/standards-pack/fertility-ivf/assessments` | clinical-records | api.fertility_ivf | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/fertility-ivf/assessments` | clinical-records | api.fertility_ivf | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/fertility-ivf/assessments/{id}` | clinical-records | api.fertility_ivf | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/fertility-ivf/assessments/{id}/review` | clinical-records | api.fertility_ivf | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/fertility-ivf/standards` | clinical-records | api.fertility_ivf | admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/standards-pack/forensic-medico-legal/assessments` | clinical-records | api.forensic_medico_legal | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/forensic-medico-legal/assessments` | clinical-records | api.forensic_medico_legal | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/forensic-medico-legal/assessments/{id}` | clinical-records | api.forensic_medico_legal | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/forensic-medico-legal/assessments/{id}/review` | clinical-records | api.forensic_medico_legal | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/forensic-medico-legal/standards` | clinical-records | api.forensic_medico_legal | admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/standards-pack/home-health-palliative/assessments` | clinical-records | api.home_health_palliative | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/home-health-palliative/assessments` | clinical-records | api.home_health_palliative | clinician, triage_nurse | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/home-health-palliative/assessments/{id}` | clinical-records | api.home_health_palliative | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/home-health-palliative/assessments/{id}/review` | clinical-records | api.home_health_palliative | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/home-health-palliative/standards` | clinical-records | api.home_health_palliative | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `GET /api/v1/standards-pack/occupational-health/assessments` | clinical-records | api.occupational_health | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/occupational-health/assessments` | clinical-records | api.occupational_health | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/occupational-health/assessments/{id}` | clinical-records | api.occupational_health | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/occupational-health/assessments/{id}/review` | clinical-records | api.occupational_health | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/occupational-health/standards` | clinical-records | api.occupational_health | admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/standards-pack/rehabilitation/assessments` | specialty-programs | api.rehabilitation | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/standards-pack/rehabilitation/assessments` | specialty-programs | api.rehabilitation | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/standards-pack/rehabilitation/assessments/{id}` | specialty-programs | api.rehabilitation | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/standards-pack/rehabilitation/assessments/{id}/review` | specialty-programs | api.rehabilitation | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/standards-pack/rehabilitation/standards` | specialty-programs | api.rehabilitation | admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/standards-pack/sports-pain-integrative/assessments` | clinical-records | api.sports_pain_integrative | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/sports-pain-integrative/assessments` | clinical-records | api.sports_pain_integrative | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/sports-pain-integrative/assessments/{id}` | clinical-records | api.sports_pain_integrative | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/sports-pain-integrative/assessments/{id}/review` | clinical-records | api.sports_pain_integrative | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/sports-pain-integrative/standards` | clinical-records | api.sports_pain_integrative | admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/standards-pack/transplant-management/assessments` | clinical-records | api.transplant_management | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/transplant-management/assessments` | clinical-records | api.transplant_management | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/transplant-management/assessments/{id}` | clinical-records | api.transplant_management | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/standards-pack/transplant-management/assessments/{id}/review` | clinical-records | api.transplant_management | clinician | scope clinical-records:write |  |
+| `GET /api/v1/standards-pack/transplant-management/standards` | clinical-records | api.transplant_management | admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/sync/pull` | (none) | - | admin, clinician | never |  |
 | `POST /api/v1/sync/push` | (none) | - | admin, clinician | never |  |
 | `GET /api/v1/transplant-management/catalogue-entries` | clinical-records | api.transplant_management | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -1311,16 +1312,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1293
-- research_officer: 19 of 1293
-- admin: 1167 of 1293
-- clinician: 854 of 1293
-- patient: 6 of 1293
-- fhir_partner: 4 of 1293
-- platform_admin: 61 of 1293
-- triage_nurse: 70 of 1293
-- pharmacist: 48 of 1293
-- cashier: 36 of 1293
-- lab_technician: 20 of 1293
-- radiographer: 19 of 1293
-- hr_payroll: 20 of 1293
+- saas_admin: 405 of 1294
+- research_officer: 19 of 1294
+- admin: 1141 of 1294
+- clinician: 870 of 1294
+- patient: 6 of 1294
+- fhir_partner: 4 of 1294
+- platform_admin: 61 of 1294
+- triage_nurse: 55 of 1294
+- pharmacist: 35 of 1294
+- cashier: 29 of 1294
+- lab_technician: 13 of 1294
+- radiographer: 12 of 1294
+- hr_payroll: 20 of 1294

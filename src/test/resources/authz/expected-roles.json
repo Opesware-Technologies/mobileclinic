@@ -2847,6 +2847,189 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/standards-pack/behavioural-health/assessments": [
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/behavioural-health/assessments/{id}": [
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/behavioural-health/standards": [
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/budgeting-treasury-assets/assessments": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/budgeting-treasury-assets/standards": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/charity-donor-grants/assessments": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/charity-donor-grants/assessments/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/charity-donor-grants/standards": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/chw-mobile/assessments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/chw-mobile/assessments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/chw-mobile/standards": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/clinical-coding-cdi/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-coding-cdi/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-nutrition/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-nutrition/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-nutrition/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/contact-centre/assessments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/contact-centre/assessments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/contact-centre/standards": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/dermatology-wound-care/assessments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/dermatology-wound-care/assessments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/dermatology-wound-care/standards": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/fertility-ivf/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/fertility-ivf/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/fertility-ivf/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/forensic-medico-legal/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/forensic-medico-legal/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/forensic-medico-legal/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/home-health-palliative/assessments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/home-health-palliative/assessments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/home-health-palliative/standards": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/occupational-health/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/occupational-health/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/occupational-health/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/rehabilitation/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/rehabilitation/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/rehabilitation/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/sports-pain-integrative/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/sports-pain-integrative/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/sports-pain-integrative/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/transplant-management/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/transplant-management/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/transplant-management/standards": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/sync/pull": [
   "admin",
   "clinician"
@@ -4842,6 +5025,103 @@
  ],
  "POST /api/v1/staff-learning/records/{id}/transitions": [
   "admin",
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/behavioural-health/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/behavioural-health/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/budgeting-treasury-assets/assessments": [
+  "admin"
+ ],
+ "POST /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}/review": [
+  "admin"
+ ],
+ "POST /api/v1/standards-pack/charity-donor-grants/assessments": [
+  "admin"
+ ],
+ "POST /api/v1/standards-pack/charity-donor-grants/assessments/{id}/review": [
+  "admin"
+ ],
+ "POST /api/v1/standards-pack/chw-mobile/assessments": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/chw-mobile/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/clinical-coding-cdi/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/clinical-nutrition/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/clinical-nutrition/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/contact-centre/assessments": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/contact-centre/assessments/{id}/review": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/dermatology-wound-care/assessments": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/dermatology-wound-care/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/fertility-ivf/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/fertility-ivf/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/forensic-medico-legal/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/forensic-medico-legal/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/home-health-palliative/assessments": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/home-health-palliative/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/occupational-health/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/occupational-health/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/rehabilitation/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/rehabilitation/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/sports-pain-integrative/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/sports-pain-integrative/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/transplant-management/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/transplant-management/assessments/{id}/review": [
   "clinician"
  ],
  "POST /api/v1/sync/push": [

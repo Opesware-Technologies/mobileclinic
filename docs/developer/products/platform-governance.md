@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 148 operations.
+Product slug: `platform-governance`. 163 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -152,6 +152,21 @@ Product slug: `platform-governance`. 148 operations.
 | POST | `/api/v1/policy-control/policy-documents/{id}/publication` | publishPolicyDocument |
 | POST | `/api/v1/policy-control/policy-documents/{id}/retirement` | retirePolicyDocument |
 | POST | `/api/v1/policy-control/policy-documents/{id}/revision` | revisePolicyDocument |
+| GET | `/api/v1/standards-pack/budgeting-treasury-assets/assessments` | listBudgetingTreasuryAssetsAssessments |
+| POST | `/api/v1/standards-pack/budgeting-treasury-assets/assessments` | recordBudgetingTreasuryAssetsAssessment |
+| GET | `/api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}` | getBudgetingTreasuryAssetsAssessment |
+| POST | `/api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}/review` | reviewBudgetingTreasuryAssetsAssessment |
+| GET | `/api/v1/standards-pack/budgeting-treasury-assets/standards` | listBudgetingTreasuryAssetsStandards |
+| GET | `/api/v1/standards-pack/charity-donor-grants/assessments` | listCharityDonorGrantsAssessments |
+| POST | `/api/v1/standards-pack/charity-donor-grants/assessments` | recordCharityDonorGrantsAssessment |
+| GET | `/api/v1/standards-pack/charity-donor-grants/assessments/{id}` | getCharityDonorGrantsAssessment |
+| POST | `/api/v1/standards-pack/charity-donor-grants/assessments/{id}/review` | reviewCharityDonorGrantsAssessment |
+| GET | `/api/v1/standards-pack/charity-donor-grants/standards` | listCharityDonorGrantsStandards |
+| GET | `/api/v1/standards-pack/clinical-coding-cdi/assessments` | listClinicalCodingCdiAssessments |
+| POST | `/api/v1/standards-pack/clinical-coding-cdi/assessments` | recordClinicalCodingCdiAssessment |
+| GET | `/api/v1/standards-pack/clinical-coding-cdi/assessments/{id}` | getClinicalCodingCdiAssessment |
+| POST | `/api/v1/standards-pack/clinical-coding-cdi/assessments/{id}/review` | reviewClinicalCodingCdiAssessment |
+| GET | `/api/v1/standards-pack/clinical-coding-cdi/standards` | listClinicalCodingCdiStandards |
 
 ### `GET /api/v1/budgeting-treasury-assets/catalogue-entries`
 
@@ -3519,6 +3534,369 @@ Request body: `PolicyDocumentRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Revised | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/budgeting-treasury-assets/assessments`
+
+Operation: `listBudgetingTreasuryAssetsAssessments`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BudgetingTreasuryAssetsAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/budgeting-treasury-assets/assessments`
+
+Operation: `recordBudgetingTreasuryAssetsAssessment`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BudgetingTreasuryAssetsAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | BudgetingTreasuryAssetsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}`
+
+Operation: `getBudgetingTreasuryAssetsAssessment`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BudgetingTreasuryAssetsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}/review`
+
+Operation: `reviewBudgetingTreasuryAssetsAssessment`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `BudgetingTreasuryAssetsReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | BudgetingTreasuryAssetsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/budgeting-treasury-assets/standards`
+
+Operation: `listBudgetingTreasuryAssetsStandards`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BudgetingTreasuryAssetsStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/charity-donor-grants/assessments`
+
+Operation: `listCharityDonorGrantsAssessments`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CharityDonorGrantsAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/charity-donor-grants/assessments`
+
+Operation: `recordCharityDonorGrantsAssessment`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CharityDonorGrantsAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CharityDonorGrantsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/charity-donor-grants/assessments/{id}`
+
+Operation: `getCharityDonorGrantsAssessment`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CharityDonorGrantsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/charity-donor-grants/assessments/{id}/review`
+
+Operation: `reviewCharityDonorGrantsAssessment`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `CharityDonorGrantsReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | CharityDonorGrantsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/charity-donor-grants/standards`
+
+Operation: `listCharityDonorGrantsStandards`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CharityDonorGrantsStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/clinical-coding-cdi/assessments`
+
+Operation: `listClinicalCodingCdiAssessments`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalCodingCdiAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/clinical-coding-cdi/assessments`
+
+Operation: `recordClinicalCodingCdiAssessment`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalCodingCdiAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalCodingCdiAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}`
+
+Operation: `getClinicalCodingCdiAssessment`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalCodingCdiAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}/review`
+
+Operation: `reviewClinicalCodingCdiAssessment`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ClinicalCodingCdiReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ClinicalCodingCdiAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/clinical-coding-cdi/standards`
+
+Operation: `listClinicalCodingCdiStandards`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalCodingCdiStandards |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

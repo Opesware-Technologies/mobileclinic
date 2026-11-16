@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (259)
+## Operations that require the header (274)
 
 - `POST /api/v1/adr-reporting/adr-reports`
 - `POST /api/v1/ambulance-fleet/catalogue`
@@ -257,6 +257,21 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/sports-pain-integrative/records`
 - `POST /api/v1/staff-learning/catalogue`
 - `POST /api/v1/staff-learning/records`
+- `POST /api/v1/standards-pack/behavioural-health/assessments`
+- `POST /api/v1/standards-pack/budgeting-treasury-assets/assessments`
+- `POST /api/v1/standards-pack/charity-donor-grants/assessments`
+- `POST /api/v1/standards-pack/chw-mobile/assessments`
+- `POST /api/v1/standards-pack/clinical-coding-cdi/assessments`
+- `POST /api/v1/standards-pack/clinical-nutrition/assessments`
+- `POST /api/v1/standards-pack/contact-centre/assessments`
+- `POST /api/v1/standards-pack/dermatology-wound-care/assessments`
+- `POST /api/v1/standards-pack/fertility-ivf/assessments`
+- `POST /api/v1/standards-pack/forensic-medico-legal/assessments`
+- `POST /api/v1/standards-pack/home-health-palliative/assessments`
+- `POST /api/v1/standards-pack/occupational-health/assessments`
+- `POST /api/v1/standards-pack/rehabilitation/assessments`
+- `POST /api/v1/standards-pack/sports-pain-integrative/assessments`
+- `POST /api/v1/standards-pack/transplant-management/assessments`
 - `POST /api/v1/transplant-management/catalogue-entries`
 - `POST /api/v1/transplant-management/records`
 - `POST /api/v1/vigilance/catalogue-entries`
