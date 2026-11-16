@@ -2985,6 +2985,44 @@ def typed_g3_quality(paths, schemas):
     paths["/api/v1/governance/quality-capas/{capaId}/status"] = {"post": op("updateQualityCapaStatus", "open -> in_progress -> done; cancel allowed.", [cid, ifm], "QualityCapaStatusRequest", "200", "OK", "QualityCapa")}
 
 
+def typed_std_occupational_health(paths, schemas):
+    """Module 40 Occupational health: standards-based typed assessments (D5400). Flag api.occupational_health (default OFF => 404). Roles are placeholders: write clinician, read admin/clinician, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "OccupationalHealth"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["occupational_health"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.occupational_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/occupational-health"
+    paths[base + "/standards"] = {"get": op("listOccupationalHealthStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordOccupationalHealthAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listOccupationalHealthAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getOccupationalHealthAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewOccupationalHealthAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
 def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -4134,6 +4172,7 @@ def build():
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
     typed_g3_quality(paths, schemas)
+    typed_std_occupational_health(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
