@@ -2943,6 +2943,41 @@ def typed_g3_quality(paths, schemas):
     paths["/api/v1/governance/quality-capas/{capaId}/status"] = {"post": op("updateQualityCapaStatus", "open -> in_progress -> done; cancel allowed.", [cid, ifm], "QualityCapaStatusRequest", "200", "OK", "QualityCapa")}
 
 
+def typed_g5_docservices(paths, schemas):
+    """Module 93 document rendering and verification (NIST FIPS 180-4, ISO/IEC 18004:2015; verification required). Flag api.document_services (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    schemas["IssuedDocumentRequest"] = {"type": "object", "required": ["facilityId", "kind", "templateRef", "templateText"], "properties": {"facilityId": s_("string"), "kind": s_("string", pattern="^[a-z][a-z0-9_]{0,59}$"),
+        "templateRef": s_("string", maxLength=120), "templateText": s_("string", maxLength=50000, description="Clinic-supplied text with {{name}} placeholders"), "values": {"type": "object", "additionalProperties": s_("string")}}}
+    schemas["IssuedDocument"] = {"type": "object", "required": ["id", "facilityId", "kind", "templateRef", "renderedText", "contentSha256", "verificationCode", "status", "issuedBy", "issuedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "kind": s_("string"), "templateRef": s_("string"), "renderedText": s_("string"), "contentSha256": s_("string", description="SHA-256 (FIPS 180-4) of the rendered text"),
+        "verificationCode": s_("string", description="128-bit random code; the client draws it as a QR Code (ISO/IEC 18004:2015)"), "status": s_("string", enum=["issued", "revoked"]), "issuedBy": s_("string"), "issuedAt": dt(),
+        "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time"), "revocationReason": nul("string"), "version": s_("integer", format="int64")}}
+    schemas["IssuedDocumentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/IssuedDocument"}), "nextCursor": nul("string")}}
+    schemas["IssuedDocumentRevokeRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", maxLength=500)}}
+    schemas["DocumentVerificationRequest"] = {"type": "object", "required": ["code"], "properties": {"code": s_("string"), "contentSha256": nul("string", description="Optional SHA-256 of the printed text to compare")}}
+    schemas["DocumentVerification"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": s_("string", enum=["valid", "revoked", "not_found", "mismatch"]), "documentId": nul("string"), "kind": nul("string"), "issuedAt": nul("string", format="date-time")}}
+    c = {"tags": ["document_services"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. "
+    base = "/api/v1/document-services/rendered-documents"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("issueRenderedDocument", "Renders the clinic's template with the values (a missing value is a 400) and issues a verification code.", [idp], "IssuedDocumentRequest", "201", "Issued", "IssuedDocument"),
+        "get": op("listRenderedDocuments", "Newest first; facility-scoped.", cl, None, "200", "Page", "IssuedDocumentPage")}
+    paths[base + "/{id}"] = {"get": op("getRenderedDocument", "", [pid], None, "200", "OK", "IssuedDocument")}
+    paths[base + "/{id}/revocation"] = {"post": op("revokeRenderedDocument", "Revokes; never deleted.", [pid, ifm], "IssuedDocumentRevokeRequest", "200", "Revoked", "IssuedDocument")}
+    paths["/api/v1/document-services/verifications"] = {"post": op("verifyRenderedDocument", "Checks a code (and optionally the content digest) in the caller's tenant; every attempt is logged; the text is never returned.", [], "DocumentVerificationRequest", "200", "Result", "DocumentVerification")}
+
+
 def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -4092,6 +4127,7 @@ def build():
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
     typed_g3_quality(paths, schemas)
+    typed_g5_docservices(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})

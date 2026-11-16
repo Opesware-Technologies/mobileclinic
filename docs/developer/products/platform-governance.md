@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 96 operations.
+Product slug: `platform-governance`. 101 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -45,7 +45,12 @@ Product slug: `platform-governance`. 96 operations.
 | POST | `/api/v1/document-services/records` | createDocumentServicesRecord |
 | GET | `/api/v1/document-services/records/{id}` | getDocumentServicesRecord |
 | PATCH | `/api/v1/document-services/records/{id}` | updateDocumentServicesRecord |
+| GET | `/api/v1/document-services/rendered-documents` | listRenderedDocuments |
+| POST | `/api/v1/document-services/rendered-documents` | issueRenderedDocument |
+| GET | `/api/v1/document-services/rendered-documents/{id}` | getRenderedDocument |
+| POST | `/api/v1/document-services/rendered-documents/{id}/revocation` | revokeRenderedDocument |
 | GET | `/api/v1/document-services/reports/counts` | getDocumentServicesCounts |
+| POST | `/api/v1/document-services/verifications` | verifyRenderedDocument |
 | GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
 | POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
 | GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
@@ -1001,6 +1006,108 @@ Request body: `DocumentServicesRecordUpdate`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/document-services/rendered-documents`
+
+Operation: `listRenderedDocuments`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | IssuedDocumentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-services/rendered-documents`
+
+Operation: `issueRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Renders the clinic's template with the values (a missing value is a 400) and issues a verification code.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `IssuedDocumentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `kind` | string | yes |
+| `templateRef` | string | yes |
+| `templateText` | string | yes |
+| `values` | object | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Issued | IssuedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/document-services/rendered-documents/{id}`
+
+Operation: `getRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | IssuedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-services/rendered-documents/{id}/revocation`
+
+Operation: `revokeRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Revokes; never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `IssuedDocumentRevokeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | IssuedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/document-services/reports/counts`
 
 Operation: `getDocumentServicesCounts`  
@@ -1011,6 +1118,30 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | DocumentServicesCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-services/verifications`
+
+Operation: `verifyRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Checks a code (and optionally the content digest) in the caller's tenant; every attempt is logged; the text is never returned.
+
+Request body: `DocumentVerificationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `contentSha256` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | DocumentVerification |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/audit-log-entries`
