@@ -156,6 +156,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/cash-payouts`
 - `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/in-kind-claims`
 - `POST /api/v1/research-ctms/pipelines`
+- `POST /api/v1/resident-care/resident-plans`
 - `POST /api/v1/revenue-cycle/cashier-shifts`
 - `POST /api/v1/revenue-cycle/catalogue-items`
 - `POST /api/v1/revenue-cycle/gateway-logs`
