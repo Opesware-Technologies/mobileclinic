@@ -16,6 +16,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class SyncService {
 
     /** Never auto-merged: medication (D28) plus financial and stock-ledger entities (D124): a version mismatch goes to the human review queue. */
+    /** W4 (D1109): highly sensitive entities are never part of the broad offline synchronisation (neither pushed nor pulled); they are online-only, with the sensitive-read audit. */
+    public static final Set<String> OFFLINE_BLOCKED_ENTITIES = Set.of("hiv_program_record");
     public static final Set<String> DEFAULT_REVIEW_ENTITIES = Set.of("medication_order", "medication_administration", "invoice", "payment", "stock_receipt");
 
     public record Change(String opId, String entity, String recordId, String facilityId, long baseVersion,
@@ -88,6 +90,9 @@ public class SyncService {
         if (!ctx.canAccessFacility(c.facilityId())) {
             return new Result(c.opId(), Status.REJECTED, null, "facility not allowed");
         }
+        if (OFFLINE_BLOCKED_ENTITIES.contains(c.entity())) {
+            return new Result(c.opId(), Status.REJECTED, null, "this record type is online-only and is not synchronised offline");
+        }
         if (!"UPSERT".equals(c.action()) && !"DELETE".equals(c.action())) {
             return new Result(c.opId(), Status.REJECTED, null, "unknown action");
         }
@@ -144,6 +149,7 @@ public class SyncService {
                             + "from platform.sync_records where server_seq > ? order by server_seq limit ?",
                     rs -> {
                         String fac = rs.getString("facility_id");
+                        if (OFFLINE_BLOCKED_ENTITIES.contains(rs.getString("entity"))) return;
                         if (all || fac == null || ctx.allowedFacilityIds().contains(fac)) {
                             recs.add(new PulledRecord(rs.getString("entity"), rs.getString("record_id"), fac,
                                     rs.getLong("version"), rs.getBoolean("deleted"), rs.getString("payload"),

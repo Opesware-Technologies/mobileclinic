@@ -29,6 +29,13 @@ public class EngagementConfig {
         var svc = new com.opeshealth.patient_engagement.application.OptOutService(tx, repo, dir, events, idem, clock);
         return auditRecorder == null ? svc : svc.withAudit(auditRecorder);
     }
+    @Bean com.opeshealth.patient_engagement.application.SecureCommsRepository secureCommsRepository(JdbcTemplate jdbc) { return new JdbcSecureCommsRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.patient_engagement.application.SecureCommsService secureCommsService(TenantScopedTransactions tx, com.opeshealth.patient_engagement.application.SecureCommsRepository repo, EngagementRepository chat, IdempotencyKeys idem, Clock clock) {
+        var svc = new com.opeshealth.patient_engagement.application.SecureCommsService(tx, repo, chat, idem, clock);
+        return auditRecorder == null ? svc : svc.withAudit(auditRecorder);
+    }
     @Bean @ConditionalOnMissingBean Clock engagementClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys engagementIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean EngagementRepository engagementRepository(JdbcTemplate jdbc) { return new JdbcEngagementRepository(jdbc); }

@@ -28,9 +28,15 @@ public class InpatientConfig {
     @Bean @ConditionalOnMissingBean Clock inpatientClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys inpatientIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean
-    com.opeshealth.inpatient_acute.application.News2Service news2Service(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, com.opeshealth.platform.application.ClinicalGates gates) {
-        return new com.opeshealth.inpatient_acute.application.News2Service(tx, new JdbcNews2LevelRepository(jdbc), clock).withGates(gates).withAudit(auditRecorder);
+    com.opeshealth.inpatient_acute.application.News2Service news2Service(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, com.opeshealth.platform.application.ClinicalGates gates,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RulePolicies> policies) {
+        return new com.opeshealth.inpatient_acute.application.News2Service(tx, new JdbcNews2LevelRepository(jdbc), clock).withGates(gates).withAudit(auditRecorder)
+                .withRulePolicies(policies.getIfAvailable(() -> com.opeshealth.platform.application.RulePolicies.LEGACY));
     }
+
+    /** NEWS2 bands and cut-offs as configurable, versioned data (D1205). */
+    @Bean
+    com.opeshealth.platform.application.RuleFamilyDefinition news2RuleFamily() { return new com.opeshealth.inpatient_acute.application.News2RulePolicy(); }
 
     @Bean InpatientRepository inpatientRepository(JdbcTemplate jdbc) { return new JdbcInpatientRepository(jdbc); }
     @Bean InpatientEvents inpatientEvents(JdbcTemplate jdbc) { return new OutboxInpatientEvents(jdbc); }

@@ -40,7 +40,8 @@ class InpatientContractTest {
         Set<String> declared = new TreeSet<>();
         for (var e : spec.get("paths").properties()) {
             if (!e.getKey().startsWith("/api/v1/inpatient-acute")) continue;
-            if (e.getKey().startsWith("/api/v1/inpatient-acute/neonatal/") || e.getKey().startsWith("/api/v1/inpatient-acute/theatre/")) continue;   // Pass 11a: ClinicalRecords11aBContractTest
+            if (e.getKey().startsWith("/api/v1/inpatient-acute/neonatal/") || e.getKey().startsWith("/api/v1/inpatient-acute/paediatrics/") || e.getKey().startsWith("/api/v1/inpatient-acute/theatre/")
+                    || e.getKey().startsWith("/api/v1/inpatient-acute/nursing/") || e.getKey().startsWith("/api/v1/inpatient-acute/critical-care/")) continue;   // Pass 11a: ClinicalRecords11aBContractTest (+ nursing/critical-care form records)
             for (var op : e.getValue().properties()) {
                 declared.add(op.getKey().toUpperCase() + " " + e.getKey());
                 assertThat(op.getValue().path("x-opes-product").asString("")).as(op.getValue().path("operationId").asString()).isNotBlank();
