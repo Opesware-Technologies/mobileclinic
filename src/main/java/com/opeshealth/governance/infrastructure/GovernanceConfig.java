@@ -109,4 +109,11 @@ public class GovernanceConfig {
             IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.quality.QualityService(tx, new JdbcQualityRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
     }
+
+    /** Module 96 Long-Term Care Resident Plan (flag api.long_term_care). */
+    @Bean
+    com.opeshealth.governance.application.longtermcare.LongTermCareService longtermcareService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.longtermcare.LongTermCareService(tx, new JdbcLongTermCareRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
 }

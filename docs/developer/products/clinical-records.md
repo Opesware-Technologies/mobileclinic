@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 171 operations.
+Product slug: `clinical-records`. 178 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -82,6 +82,13 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/long-term-care/records/{id}` | getLongTermCareRecord |
 | PATCH | `/api/v1/long-term-care/records/{id}` | updateLongTermCareRecord |
 | GET | `/api/v1/long-term-care/reports/counts` | getLongTermCareCounts |
+| GET | `/api/v1/long-term-care/resident-plans` | listLtcResidentPlan |
+| POST | `/api/v1/long-term-care/resident-plans` | createLtcResidentPlan |
+| GET | `/api/v1/long-term-care/resident-plans/review-due` | listLtcResidentPlanReviewDue |
+| GET | `/api/v1/long-term-care/resident-plans/{id}` | getLtcResidentPlan |
+| POST | `/api/v1/long-term-care/resident-plans/{id}/care-plan` | carePlanLtcResidentPlan |
+| POST | `/api/v1/long-term-care/resident-plans/{id}/discharge` | dischargeLtcResidentPlan |
+| POST | `/api/v1/long-term-care/resident-plans/{id}/review` | reviewLtcResidentPlan |
 | GET | `/api/v1/medico-legal-roi/catalogue-entries` | listMedicoLegalRoiCatalogueEntries |
 | POST | `/api/v1/medico-legal-roi/catalogue-entries` | createMedicoLegalRoiCatalogueEntry |
 | GET | `/api/v1/medico-legal-roi/records` | listMedicoLegalRoiRecords |
@@ -1888,6 +1895,186 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | LongTermCareCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/long-term-care/resident-plans`
+
+Operation: `listLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (admitted, care_planned, discharged) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | LtcResidentPlanPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/long-term-care/resident-plans`
+
+Operation: `createLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. Creates a record in state admitted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `LtcResidentPlanCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `admissionSummary` | string | yes |
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/long-term-care/resident-plans/review-due`
+
+Operation: `listLtcResidentPlanReviewDue`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. Records in care_planned whose nextReviewDate is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlanList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/long-term-care/resident-plans/{id}`
+
+Operation: `getLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/long-term-care/resident-plans/{id}/care-plan`
+
+Operation: `carePlanLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. admitted -> care_planned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `LtcResidentPlanCarePlanRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `carePlan` | string | yes |
+| `nextReviewDate` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/long-term-care/resident-plans/{id}/discharge`
+
+Operation: `dischargeLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. admitted/care_planned -> discharged.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `LtcResidentPlanDischargeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dischargeNote` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/long-term-care/resident-plans/{id}/review`
+
+Operation: `reviewLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. care_planned -> care_planned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `LtcResidentPlanReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `nextReviewDate` | string (date) | yes |
+| `reviewNote` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/medico-legal-roi/catalogue-entries`
