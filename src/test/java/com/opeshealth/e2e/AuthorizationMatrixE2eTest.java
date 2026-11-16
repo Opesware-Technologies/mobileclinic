@@ -61,6 +61,12 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",
             "POST /api/v1/hospital-operations/worklist-items/{id}/complete", "role not permitted for this queue",
             "POST /api/v1/hospital-operations/worklist-items/{id}/dispense", "role not permitted for this queue");
+    /** Membership-gated routes (module 74): a thread is a private conversation, so an allowed role that is NOT a member of the seeded thread (or, for closing, not its creator) legitimately gets 403 with this text. The role gate itself is still asserted for every other role by the table row; only a 403 carrying exactly this text is accepted, a 401, a 5xx or any other 403 still fails. */
+    static final Map<String, String> MEMBERSHIP_GATED = Map.of(
+            "GET /api/v1/patient-engagement/secure-comms/threads/{id}", "not a member of this thread",
+            "GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages", "not a member of this thread",
+            "POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages", "not a member of this thread",
+            "POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures", "only the creator or an admin may close a thread");
     static final Set<String> DESK_ROLES = Set.of("triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
     /** Routes that are open to every authenticated role on purpose, with the reason (shown in the matrix document). */
     static final Map<String, String> OPEN_BY_DESIGN = Map.of(
@@ -427,7 +433,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             boolean keyable = !p.isEmpty() && !p.equals("platform");
             s.append("| `").append(o.method()).append(' ').append(o.path()).append("` | ").append(p.isEmpty() ? "(none)" : p).append(" | ").append(flag.isEmpty() ? "-" : flag).append(" | ")
              .append(String.join(", ", TABLE_ROLES.getOrDefault(o.key(), List.of("?")))).append(" | ").append(keyable ? "scope " + p + (o.writes() ? ":write" : ":read") : "never").append(" | ")
-             .append(OPEN_BY_DESIGN.getOrDefault(o.key(), VALIDATION_FIRST.contains(o.key()) ? "body validated before the role (BLOCKERS AUTHZ-2)" : ALLOWED_BUT_GATED.containsKey(o.key()) ? "also gated by a tenant/MFA precondition" : OWN_QUEUE_ONLY.containsKey(o.key()) ? "desk roles: items of their own queue only" : o.path().endsWith("/queues/{queue}") ? "desk roles: their own queue only (another queue is 403)" : "")).append(" |\n");
+             .append(OPEN_BY_DESIGN.getOrDefault(o.key(), VALIDATION_FIRST.contains(o.key()) ? "body validated before the role (BLOCKERS AUTHZ-2)" : ALLOWED_BUT_GATED.containsKey(o.key()) ? "also gated by a tenant/MFA precondition" : MEMBERSHIP_GATED.containsKey(o.key()) ? "members of the thread only (a non-member is 403 'not a member of this thread')" : OWN_QUEUE_ONLY.containsKey(o.key()) ? "desk roles: items of their own queue only" : o.path().endsWith("/queues/{queue}") ? "desk roles: their own queue only (another queue is 403)" : "")).append(" |\n");
         }
         Map<String, Integer> perRole = new TreeMap<>();
         for (Op o : OPS) for (String r : TABLE_ROLES.getOrDefault(o.key(), List.of())) perRole.merge(r, 1, Integer::sum);
@@ -612,6 +618,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                 if (r.getStatus() != 401 && r.getStatus() != 403) seen.add(role);
                 st.append(r.getStatus()).append(' ');
                 boolean gated = r.getStatus() == 403 && ((ALLOWED_BUT_GATED.containsKey(op.key()) && r.getContentAsString().contains(ALLOWED_BUT_GATED.get(op.key())))
+                        || (MEMBERSHIP_GATED.containsKey(op.key()) && r.getContentAsString().contains(MEMBERSHIP_GATED.get(op.key())))
                         || (DESK_ROLES.contains(role) && OWN_QUEUE_ONLY.containsKey(op.key()) && r.getContentAsString().contains(OWN_QUEUE_ONLY.get(op.key()))));
                 if (TABLE_ROLES.getOrDefault(op.key(), List.of()).contains(role) && (r.getStatus() == 401 || r.getStatus() == 403) && !gated) bad.add(op.key() + " table allows " + role + " but got " + r.getStatus() + " " + r.getContentAsString());
             }

@@ -23,7 +23,8 @@ public final class ApiModules {
             "behavioural_health", "blood_bank", "emergency", "theatre",
             "neonatal", "patient_transport", "ambulance_fleet", "mortuary",
             "visitor_security", "ai_services", "platform_subscription", "biomedical_equipment",
-            "inventory_procurement");
+            "inventory_procurement", "interop_partners", "quality_incidents", "clinical_comms",
+            "ctms_studies", "secure_comms");
 
     private ApiModules() {}
 

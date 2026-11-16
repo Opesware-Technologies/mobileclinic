@@ -379,9 +379,12 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - Whether and how a suspended subscription (`status = suspended`) maps to read-only instead of the identity layer's blocked statuses: the identity default blocks only deprovisioned tenants; confirm that suspended must never lock out existing records.
 - Overdue detection is manual (the operator records the date); linking it to the platform invoice due date is future work.
 
+## G3 module 76 incident, risk and quality (D1420-D1424): placeholders
+- Severity scale, which levels need an RCA, who may report/triage (roles are placeholders: any desk reports, admin manages), RCA method, CAPA deadlines and reminders, accreditation checklists (JCI, ISO), peer review, M&M review: all clinic content, none bundled. Accreditation checklists, peer review and M&M forms are NOT built.
 
 ## G1 modules 8, 9, 10 (D1330-D1344): placeholders and open items
 - Order-set contents, CDS rules (interaction pairs, allergy and condition rules, critical-value bounds, preventive reminders) are clinic-authored; the platform ships none. The `severity` label is a display choice, not a clinical grading.
 - Verbal-order co-signature window and refill expiry are UNSET until the clinic sets them.
 - Controlled-substance policy, PDMP checks, 2FA for controlled prescribing, eRx to retail/mail-order pharmacies: not built.
 - Medication reconciliation has no drug-matching or allergy cross-check.
+- **D1362 modules 19/21/23**: roles (read admin|clinician, write clinician) are placeholders. Clinical lead must define the fields of each form and any scoring (Braden, Morse, GCS, pain, VTE, SOFA, APACHE II, RASS, CAM-ICU, partograph alert lines, ANC schedule, PMTCT rules) as versioned configuration before any is computed. A typed eMAR administration record (given/held/refused) is not built yet.
