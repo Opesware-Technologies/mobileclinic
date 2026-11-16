@@ -379,3 +379,9 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - Whether and how a suspended subscription (`status = suspended`) maps to read-only instead of the identity layer's blocked statuses: the identity default blocks only deprovisioned tenants; confirm that suspended must never lock out existing records.
 - Overdue detection is manual (the operator records the date); linking it to the platform invoice due date is future work.
 
+
+## G1 modules 8, 9, 10 (D1330-D1344): placeholders and open items
+- Order-set contents, CDS rules (interaction pairs, allergy and condition rules, critical-value bounds, preventive reminders) are clinic-authored; the platform ships none. The `severity` label is a display choice, not a clinical grading.
+- Verbal-order co-signature window and refill expiry are UNSET until the clinic sets them.
+- Controlled-substance policy, PDMP checks, 2FA for controlled prescribing, eRx to retail/mail-order pharmacies: not built.
+- Medication reconciliation has no drug-matching or allergy cross-check.

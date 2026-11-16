@@ -61,6 +61,24 @@ public class OrdersMedicationConfig {
                 .withRulePolicies(policies.getIfAvailable(() -> com.opeshealth.platform.application.RulePolicies.LEGACY));
     }
 
+    @Bean com.opeshealth.orders_medication.application.OrderingRepository orderingRepository(JdbcTemplate jdbc, JsonMapper mapper) { return new JdbcOrderingRepository(jdbc, mapper); }
+
+    @Bean
+    com.opeshealth.orders_medication.application.CpoeService cpoeService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.OrderingRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.orders_medication.application.CpoeService(tx, repo, events, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.orders_medication.application.MedicationManagementService medicationManagementService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.OrderingRepository repo, StockEvents events,
+            IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.orders_medication.application.MedicationManagementService(tx, repo, events, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.orders_medication.application.CdsRuleService cdsRuleService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.OrderingRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.orders_medication.application.CdsRuleService(tx, repo, events, idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean StockRepository stockRepository(JdbcTemplate jdbc) { return new JdbcStockRepository(jdbc); }
     @Bean StockEvents stockEvents(JdbcTemplate jdbc) { return new OutboxStockEvents(jdbc); }
     @Bean DispenseFeed dispenseFeed(OutboxReader outbox, JsonMapper mapper) { return new OutboxDispenseFeed(outbox, mapper); }
