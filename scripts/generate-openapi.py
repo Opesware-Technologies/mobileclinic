@@ -396,6 +396,48 @@ def typed_stock_fefo(paths, schemas):
         "responses": {**jok("200", "Dispensed", ref("StockDispense")), "400": prob, "403": prob, "409": prob, "default": prob}}}
 
 
+def typed_standards_pack(paths, schemas):
+    """Published-standards pack: stateless scores, medication safety engine, ABO/Rh compatibility. Every rule cites its standard in docs/CERTIFICATION_REGISTER.md (status pending); gates default OFF."""
+    s_ = lambda t, **k: {"type": t, **k}
+    prob = {"$ref": "#/components/responses/Problem"}
+    obj = lambda d, **k: {"type": "object", "additionalProperties": True, "description": d, **k}
+    schemas["ClinicalScoreResult"] = obj("Score with components, interpretation, the cited standard and version, and the notice 'Clinician review required'. Nothing is stored.")
+    schemas["RenalFunctionResult"] = obj("Estimated renal function (value, unit, cited standard and version) with the clinician review notice. Nothing is stored.")
+    schemas["MedicationSafetyDatasetView"] = obj("Metadata of an imported medication safety dataset version (source, licence, entry count, content hash, active flag).")
+    schemas["MedicationSafetyCheckResult"] = obj("Findings (allergy, interaction, duplicate therapy, maximum daily dose, renal adjustment), the list of checks that could not be made, and the clinician review notice.")
+    schemas["BloodCompatibilityEvaluation"] = obj("ABO/Rh decision for a red cell or plasma unit (AABB tables), reasons, the cited standard and the clinician review notice. Nothing is stored.")
+    gate = lambda g, std: f"CLINICAL-RISK. Role first, then per-tenant gate {g} (default OFF, 403 FEATURE_NOT_ENABLED). Standard: {std}. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required."
+    body = lambda d: {"required": True, "content": {"application/json": {"schema": obj(d)}}}
+    def post(path, op, tag, prod, desc, req, res, extra=None):
+        paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "parameters": extra or [],
+            "requestBody": body(req), "responses": {**jok("200", "Result", ref(res)), "400": prob, "403": prob, "404": prob, "default": prob}}}
+    base = "/api/v1/outpatient-clinical/clinical-scores"
+    sc = "Gate clinical_scores. Admin or clinician. "
+    post(base + "/gcs", "calculateGcs", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "Glasgow Coma Scale, Teasdale and Jennett, Lancet 1974"), "eye 1-4, verbal 1-5, motor 1-6", "ClinicalScoreResult")
+    post(base + "/qsofa", "calculateQsofa", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "qSOFA, Seymour et al., JAMA 2016 (Sepsis-3)"), "respiratoryRate, systolicBp, gcsTotal or alteredMentation", "ClinicalScoreResult")
+    post(base + "/curb-65", "calculateCurb65", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "CURB-65, Lim et al., Thorax 2003; BTS 2009 grouping"), "confusion, ureaMmolL, respiratoryRate, systolicBp, diastolicBp, ageYears", "ClinicalScoreResult")
+    post(base + "/sofa", "calculateSofa", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "SOFA, Vincent et al., 1996; Singer et al., JAMA 2016 Table 1"), "paO2FiO2, respiratorySupport, plateletsK, bilirubinMgDl, meanArterialPressure, vasopressor, vasopressorDose, gcsTotal, creatinineMgDl, urineOutputMlDay (any organ system may be omitted)", "ClinicalScoreResult")
+    post(base + "/apache-ii", "calculateApacheIi", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "APACHE II, Knaus et al., Crit Care Med 1985"), "the twelve physiology values, ageYears, chronicHealthCondition, admissionType", "ClinicalScoreResult")
+    post(base + "/egfr/cockcroft-gault", "calculateCockcroftGault", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "Cockcroft and Gault, Nephron 1976"), "ageYears, weightKg, creatinineMgDl, female", "RenalFunctionResult")
+    post(base + "/egfr/ckd-epi-2021", "calculateCkdEpi2021", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "CKD-EPI 2021 race-free creatinine equation, Inker et al., NEJM 2021"), "ageYears, creatinineMgDl, female", "RenalFunctionResult")
+    ms = "/api/v1/orders-medication/medication-safety"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    paths[ms + "/datasets"] = {
+        "post": {"tags": ["orders_medication"], "operationId": "importMedicationSafetyDataset", "x-opes-product": "e-prescribing-pharmacy",
+            "description": "Admin or pharmacist. Imports a clinic-licensed dataset in the interchange shape opes.medication-safety.dataset/1 (codes: RxNorm, ATC, UNII, SNOMED CT; severity contraindicated|major|moderate|minor; optional NCC MERP harmCategory A-I). Validated completely before anything is written (400 lists the errors), versioned, append-only, audited, Idempotency-Key required. No pharmacology ships with the product. " + gate("medication_safety", "interchange shape; severity per FDA labelling classes and NCC MERP index"),
+            "parameters": [idp], "requestBody": body("opes.medication-safety.dataset/1 document"),
+            "responses": {**jok("201", "Imported", ref("MedicationSafetyDatasetView")), "400": prob, "403": prob, "404": prob, "409": prob, "default": prob}},
+        "get": {"tags": ["orders_medication"], "operationId": "listMedicationSafetyDatasets", "x-opes-product": "e-prescribing-pharmacy", "description": "Dataset versions, newest first. Admin, clinician or pharmacist. Gate medication_safety.",
+            "responses": {**jok("200", "Versions", obj("items: MedicationSafetyDatasetView[]")), "403": prob, "404": prob, "default": prob}}}
+    paths[ms + "/datasets/active"] = {"get": {"tags": ["orders_medication"], "operationId": "getActiveMedicationSafetyDataset", "x-opes-product": "e-prescribing-pharmacy", "description": "The active dataset version (404 when none imported). Gate medication_safety.",
+        "responses": {**jok("200", "Active dataset", ref("MedicationSafetyDatasetView")), "403": prob, "404": prob, "default": prob}}}
+    post(ms + "/checks", "checkMedicationSafety", "orders_medication", "e-prescribing-pharmacy", "Admin, clinician or pharmacist. Checks proposed drugs against recorded allergies and current medications using the ACTIVE imported dataset (422 NOT_CONFIGURED while none exists). Absence of a finding never means safe: unchecked items are listed. " + gate("medication_safety", "clinic-imported dataset"),
+         "proposed[{drug{system,code},dailyDose,unit}], current[], allergies[{system,code}], egfr, ageGroup", "MedicationSafetyCheckResult")
+    paths[ms + "/checks"]["post"]["responses"]["422"] = prob
+    post("/api/v1/diagnostics/blood-bank/compatibility-evaluations", "evaluateBloodCompatibility", "diagnostics", "lab-imaging-results", "Flag api.blood_bank. Admin or clinician. " + gate("blood_compatibility", "AABB Technical Manual 21st ed. 2023; AABB Standards for Blood Banks and Transfusion Services 33rd ed. 2022") + " The decision is recorded by staff as a form record of kind crossmatch_decision.",
+         "component RED_CELLS|PLASMA, recipientAbo, recipientRh, unitAbo, unitRh, antibodyScreen NEGATIVE|POSITIVE|NOT_DONE, recipientGroupConfirmedTwice", "BloodCompatibilityEvaluation")
+
+
 def typed_stock_control(paths, schemas):
     """W2 / PR2 (owner answers Q-C9, Q-C10): typed shortfall resolution, per item per site thresholds, signed lot-level opening count."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -2575,7 +2617,7 @@ CLINICAL_RECORDS_11A_B = [
       "imci_sick_child", "perinatal_death_notification", "nicu_flow_sheet", "phototherapy_bilirubin_chart", "kangaroo_mother_care_log", "neonatal_feeding_chart"], [], [],
      "admin|clinician", "clinician", "Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother."),
     ("/api/v1/diagnostics/blood-bank/form-records", "diagnostics", "lab-imaging-results", "api.blood_bank", "BloodBankFormRecord",
-     ["donor_health_screening", "donor_deferral_notice", "group_crossmatch_slip", "cold_chain_issue_voucher", "transfusion_reaction_investigation", "unit_discard_log"], [], [],
+     ["donor_health_screening", "donor_deferral_notice", "group_crossmatch_slip", "cold_chain_issue_voucher", "transfusion_reaction_investigation", "unit_discard_log", "crossmatch_decision"], [], [],
      "admin|clinician", "clinician", "Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms)."),
     ("/api/v1/diagnostics/blood-bank/units", "diagnostics", "lab-imaging-results", "api.blood_bank", "BloodUnit", ["blood_unit"], [], [],
      "admin|clinician", "admin|clinician", "Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required."),
@@ -3967,11 +4009,11 @@ def typed_w4_money_rules(paths, schemas):
     oa["responses"]["403"] = P
     # 1. gates
     schemas["ClinicalGate"] = {"type": "object", "required": ["gate", "rule", "enabled", "version"], "properties": {
-        "gate": s_("string", enum=["triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose"]), "rule": s_("string", description="Business rule id, e.g. BR-001"),
+        "gate": s_("string", enum=["triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose", "clinical_scores", "medication_safety", "blood_compatibility"]), "rule": s_("string", description="Business rule id, e.g. BR-001"),
         "enabled": s_("boolean", description="Default false (OFF) for every tenant"), "signoffReference": nul("string"), "policyVersion": nul("string"), "changedBy": nul("string"),
         "changedAt": nul("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set")}}
     schemas["ClinicalGateList"] = {"type": "object", "required": ["gates"], "properties": {"gates": arr(ref("ClinicalGate"))}}
-    schemas["ClinicalGateChangeRequest"] = {"type": "object", "required": ["gate", "enabled"], "properties": {"gate": s_("string", enum=["triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose"]), "enabled": s_("boolean"),
+    schemas["ClinicalGateChangeRequest"] = {"type": "object", "required": ["gate", "enabled"], "properties": {"gate": s_("string", enum=["triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose", "clinical_scores", "medication_safety", "blood_compatibility"]), "enabled": s_("boolean"),
         "signoffReference": nul("string", maxLength=300, description="Required (free text) when enabled=true"), "policyVersion": nul("string", maxLength=80, description="Required (free text) when enabled=true")}}
     schemas["ClinicalGateChange"] = {"type": "object", "required": ["id", "gate", "fromEnabled", "toEnabled", "changedBy", "changedAt"], "properties": {"id": s_("string"), "gate": s_("string"), "fromEnabled": s_("boolean"),
         "toEnabled": s_("boolean"), "signoffReference": nul("string"), "policyVersion": nul("string"), "changedBy": s_("string"), "changedAt": s_("string", format="date-time")}}
@@ -4289,6 +4331,7 @@ def build():
     typed_stock_fefo(paths, schemas)
     typed_stock_control(paths, schemas)
     typed_rule_policies(paths, schemas)
+    typed_standards_pack(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

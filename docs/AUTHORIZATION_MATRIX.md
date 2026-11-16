@@ -133,6 +133,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/dermatology-wound-care/records/{id}` | clinical-records | api.dermatology_wound_care | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/dermatology-wound-care/records/{id}` | clinical-records | api.dermatology_wound_care | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/dermatology-wound-care/reports/counts` | clinical-records | api.dermatology_wound_care | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/diagnostics/blood-bank/compatibility-evaluations` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/blood-bank/form-records` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/blood-bank/form-records` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/blood-bank/form-records/{id}` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:read |  |
@@ -461,6 +462,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/orders-medication/medication-reconciliations/{id}` | platform | api.orders_medication | saas_admin, admin, clinician, pharmacist | never |  |
 | `PUT /api/v1/orders-medication/medication-reconciliations/{id}` | platform | api.orders_medication | clinician | never |  |
 | `POST /api/v1/orders-medication/medication-reconciliations/{id}/completion` | platform | api.orders_medication | clinician | never |  |
+| `POST /api/v1/orders-medication/medication-safety/checks` | e-prescribing-pharmacy | api.orders_medication | admin, clinician, pharmacist | scope e-prescribing-pharmacy:write |  |
+| `GET /api/v1/orders-medication/medication-safety/datasets` | e-prescribing-pharmacy | api.orders_medication | admin, clinician, pharmacist | scope e-prescribing-pharmacy:read |  |
+| `POST /api/v1/orders-medication/medication-safety/datasets` | e-prescribing-pharmacy | api.orders_medication | admin, pharmacist | scope e-prescribing-pharmacy:write |  |
+| `GET /api/v1/orders-medication/medication-safety/datasets/active` | e-prescribing-pharmacy | api.orders_medication | admin, clinician, pharmacist | scope e-prescribing-pharmacy:read |  |
 | `POST /api/v1/orders-medication/migrations` | e-prescribing-pharmacy | api.orders_medication | admin | scope e-prescribing-pharmacy:write |  |
 | `POST /api/v1/orders-medication/migrations/prescription-orders` | e-prescribing-pharmacy | api.orders_medication | admin | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/order-sets` | platform | api.orders_medication | saas_admin, admin, clinician | never |  |
@@ -514,6 +519,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/orders-medication/verbal-orders/{id}` | platform | api.orders_medication | saas_admin, admin, clinician | never |  |
 | `POST /api/v1/orders-medication/verbal-orders/{id}/cosignature` | platform | api.orders_medication | clinician | never |  |
 | `POST /api/v1/orders-medication/verbal-orders/{id}/rejection` | platform | api.orders_medication | clinician | never |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/apache-ii` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/curb-65` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/egfr/ckd-epi-2021` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/egfr/cockcroft-gault` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/gcs` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/qsofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/sofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks/summary` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
@@ -1018,16 +1030,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 338 of 1000
-- research_officer: 19 of 1000
-- admin: 876 of 1000
-- clinician: 640 of 1000
-- patient: 6 of 1000
-- fhir_partner: 4 of 1000
-- platform_admin: 61 of 1000
-- triage_nurse: 10 of 1000
-- pharmacist: 31 of 1000
-- cashier: 19 of 1000
-- lab_technician: 13 of 1000
-- radiographer: 12 of 1000
-- hr_payroll: 20 of 1000
+- saas_admin: 338 of 1012
+- research_officer: 19 of 1012
+- admin: 888 of 1012
+- clinician: 651 of 1012
+- patient: 6 of 1012
+- fhir_partner: 4 of 1012
+- platform_admin: 61 of 1012
+- triage_nurse: 10 of 1012
+- pharmacist: 35 of 1012
+- cashier: 19 of 1012
+- lab_technician: 13 of 1012
+- radiographer: 12 of 1012
+- hr_payroll: 20 of 1012

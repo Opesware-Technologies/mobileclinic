@@ -1,9 +1,13 @@
 # e-Prescribing and pharmacy
 
-Product slug: `e-prescribing-pharmacy`. 21 operations.
+Product slug: `e-prescribing-pharmacy`. 25 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| POST | `/api/v1/orders-medication/medication-safety/checks` | checkMedicationSafety |
+| GET | `/api/v1/orders-medication/medication-safety/datasets` | listMedicationSafetyDatasets |
+| POST | `/api/v1/orders-medication/medication-safety/datasets` | importMedicationSafetyDataset |
+| GET | `/api/v1/orders-medication/medication-safety/datasets/active` | getActiveMedicationSafetyDataset |
 | POST | `/api/v1/orders-medication/migrations` | runStockMigration |
 | POST | `/api/v1/orders-medication/migrations/prescription-orders` | runPrescriptionOrderMigration |
 | GET | `/api/v1/orders-medication/stock-counts` | listStockCounts |
@@ -25,6 +29,76 @@ Product slug: `e-prescribing-pharmacy`. 21 operations.
 | POST | `/api/v1/orders-medication/stock-shortfalls/{id}/resolutions` | resolveStockShortfallTyped |
 | POST | `/api/v1/orders-medication/stock-shortfalls/{id}/resolve` | resolveStockShortfall |
 | GET | `/api/v1/orders-medication/stock-summaries/{id}` | getStockSummary |
+
+### `POST /api/v1/orders-medication/medication-safety/checks`
+
+Operation: `checkMedicationSafety`  
+Tag: orders_medication
+
+Admin, clinician or pharmacist. Checks proposed drugs against recorded allergies and current medications using the ACTIVE imported dataset (422 NOT_CONFIGURED while none exists). Absence of a finding never means safe: unchecked items are listed. CLINICAL-RISK. Role first, then per-tenant gate medication_safety (default OFF, 403 FEATURE_NOT_ENABLED). Standard: clinic-imported dataset. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | MedicationSafetyCheckResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/medication-safety/datasets`
+
+Operation: `listMedicationSafetyDatasets`  
+Tag: orders_medication
+
+Dataset versions, newest first. Admin, clinician or pharmacist. Gate medication_safety.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Versions | object |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/medication-safety/datasets`
+
+Operation: `importMedicationSafetyDataset`  
+Tag: orders_medication
+
+Admin or pharmacist. Imports a clinic-licensed dataset in the interchange shape opes.medication-safety.dataset/1 (codes: RxNorm, ATC, UNII, SNOMED CT; severity contraindicated|major|moderate|minor; optional NCC MERP harmCategory A-I). Validated completely before anything is written (400 lists the errors), versioned, append-only, audited, Idempotency-Key required. No pharmacology ships with the product. CLINICAL-RISK. Role first, then per-tenant gate medication_safety (default OFF, 403 FEATURE_NOT_ENABLED). Standard: interchange shape; severity per FDA labelling classes and NCC MERP index. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Imported | MedicationSafetyDatasetView |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/medication-safety/datasets/active`
+
+Operation: `getActiveMedicationSafetyDataset`  
+Tag: orders_medication
+
+The active dataset version (404 when none imported). Gate medication_safety.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Active dataset | MedicationSafetyDatasetView |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/orders-medication/migrations`
 

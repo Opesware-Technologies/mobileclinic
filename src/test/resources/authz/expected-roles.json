@@ -1109,6 +1109,16 @@
   "clinician",
   "pharmacist"
  ],
+ "GET /api/v1/orders-medication/medication-safety/datasets": [
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "GET /api/v1/orders-medication/medication-safety/datasets/active": [
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
  "GET /api/v1/orders-medication/order-sets": [
   "saas_admin",
   "admin",
@@ -2595,6 +2605,10 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/diagnostics/blood-bank/compatibility-evaluations": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/diagnostics/blood-bank/form-records": [
   "clinician"
  ],
@@ -3034,6 +3048,15 @@
  "POST /api/v1/orders-medication/medication-reconciliations/{id}/completion": [
   "clinician"
  ],
+ "POST /api/v1/orders-medication/medication-safety/checks": [
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/medication-safety/datasets": [
+  "admin",
+  "pharmacist"
+ ],
  "POST /api/v1/orders-medication/migrations": [
   "admin"
  ],
@@ -3122,6 +3145,34 @@
   "clinician"
  ],
  "POST /api/v1/orders-medication/verbal-orders/{id}/rejection": [
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/clinical-scores/apache-ii": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/clinical-scores/curb-65": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/clinical-scores/egfr/ckd-epi-2021": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/clinical-scores/egfr/cockcroft-gault": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/clinical-scores/gcs": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/clinical-scores/qsofa": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/clinical-scores/sofa": [
+  "admin",
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/clinician-inbox-tasks": [
