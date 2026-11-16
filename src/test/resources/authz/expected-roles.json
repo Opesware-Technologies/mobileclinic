@@ -38,6 +38,15 @@
  "GET /api/v1/analytics-ai/ai-decisions/{id}": [
   "admin"
  ],
+ "GET /api/v1/analytics-ai/ai-services/decisions": [
+  "admin"
+ ],
+ "GET /api/v1/analytics-ai/ai-services/decisions/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/analytics-ai/ai-services/monitoring-records": [
+  "admin"
+ ],
  "GET /api/v1/analytics-bi/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -1129,11 +1138,6 @@
   "admin",
   "clinician"
  ],
- "GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
  "GET /api/v1/outpatient-clinical/encounters": [
   "saas_admin",
   "admin",
@@ -1155,6 +1159,11 @@
   "clinician"
  ],
  "GET /api/v1/outpatient-clinical/follow-ups/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history": [
   "saas_admin",
   "admin",
   "clinician"
@@ -2211,6 +2220,13 @@
  "POST /api/v1/ambulance-fleet/records/{id}/transitions": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/analytics-ai/ai-services/decisions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/analytics-ai/ai-services/monitoring-records": [
+  "admin"
  ],
  "POST /api/v1/analytics-ai/ner-scrub-requests": [
   "admin",

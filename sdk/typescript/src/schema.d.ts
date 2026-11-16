@@ -3144,6 +3144,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics-ai/ai-services/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listAiServicesDecisions
+         * @description Admin only. Newest first.
+         */
+        get: operations["listAiServicesDecisions"];
+        put?: never;
+        /**
+         * recordAiServicesDecision
+         * @description Admin or clinician. Flag api.ai_services (404 when OFF). Logs a human ACCEPT / EDIT / REJECT of an AI suggestion with a sign-off reference; insert-only (no update, no If-Match). Idempotency-Key required.
+         */
+        post: operations["recordAiServicesDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics-ai/ai-services/decisions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getAiServicesDecision
+         * @description Admin only.
+         */
+        get: operations["getAiServicesDecision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics-ai/ai-services/monitoring-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listAiServicesMonitoring
+         * @description Admin only. Newest first.
+         */
+        get: operations["listAiServicesMonitoring"];
+        put?: never;
+        /**
+         * recordAiServicesMonitoring
+         * @description Admin only. Flag api.ai_services (404 when OFF). A clinic-entered model metric; insert-only. Idempotency-Key required.
+         */
+        post: operations["recordAiServicesMonitoring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/migrations": {
         parameters: {
             query?: never;
@@ -15500,6 +15568,70 @@ export interface components {
         };
         AiDecisionPage: {
             items: components["schemas"]["AiDecision"][];
+            nextCursor?: string | null;
+        };
+        AiServicesDecisionRequest: {
+            facilityId?: string | null;
+            suggestionRef: string;
+            /** @enum {string} */
+            decision: "ACCEPT" | "EDIT" | "REJECT";
+            /** @description Required for EDIT, forbidden otherwise */
+            editedText?: string | null;
+            /** @description Required for REJECT */
+            reason?: string | null;
+            signoffReference: string;
+        };
+        AiServicesDecision: {
+            /** Format: uuid */
+            id: string;
+            facilityId?: string | null;
+            suggestionRef: string;
+            /** @enum {string} */
+            decision: "ACCEPT" | "EDIT" | "REJECT";
+            editedText?: string | null;
+            reason?: string | null;
+            signoffReference: string;
+            decidedBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiServicesDecisionPage: {
+            items: components["schemas"]["AiServicesDecision"][];
+            nextCursor?: string | null;
+        };
+        AiServicesMonitoringRequest: {
+            facilityId?: string | null;
+            modelName: string;
+            modelVersion?: string | null;
+            metricName: string;
+            metricValue: number;
+            sampleSize?: number | null;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            notes?: string | null;
+        };
+        AiServicesMonitoringRecord: {
+            /** Format: uuid */
+            id: string;
+            facilityId?: string | null;
+            modelName: string;
+            modelVersion?: string | null;
+            metricName: string;
+            metricValue: number;
+            sampleSize?: number | null;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            notes?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AiServicesMonitoringPage: {
+            items: components["schemas"]["AiServicesMonitoringRecord"][];
             nextCursor?: string | null;
         };
         ReconciliationEntityReport: {
@@ -28348,6 +28480,146 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAiServicesDecisions: {
+        parameters: {
+            query?: {
+                suggestionRef?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiServicesDecisionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordAiServicesDecision: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiServicesDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiServicesDecision"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAiServicesDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiServicesDecision"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAiServicesMonitoring: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiServicesMonitoringPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordAiServicesMonitoring: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiServicesMonitoringRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiServicesMonitoringRecord"];
+                };
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];

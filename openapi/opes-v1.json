@@ -10905,6 +10905,250 @@
         "summary": "recordAiDecision"
       }
     },
+    "/api/v1/analytics-ai/ai-services/decisions": {
+      "post": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "recordAiServicesDecision",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin or clinician. Flag api.ai_services (404 when OFF). Logs a human ACCEPT / EDIT / REJECT of an AI suggestion with a sign-off reference; insert-only (no update, no If-Match). Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiServicesDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiServicesDecision"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordAiServicesDecision"
+      },
+      "get": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "listAiServicesDecisions",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin only. Newest first.",
+        "parameters": [
+          {
+            "name": "suggestionRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiServicesDecisionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listAiServicesDecisions"
+      }
+    },
+    "/api/v1/analytics-ai/ai-services/decisions/{id}": {
+      "get": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "getAiServicesDecision",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiServicesDecision"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getAiServicesDecision"
+      }
+    },
+    "/api/v1/analytics-ai/ai-services/monitoring-records": {
+      "post": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "recordAiServicesMonitoring",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin only. Flag api.ai_services (404 when OFF). A clinic-entered model metric; insert-only. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiServicesMonitoringRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiServicesMonitoringRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordAiServicesMonitoring"
+      },
+      "get": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "listAiServicesMonitoring",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin only. Newest first.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiServicesMonitoringPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listAiServicesMonitoring"
+      }
+    },
     "/api/v1/outpatient-clinical/migrations": {
       "post": {
         "tags": [
@@ -54123,6 +54367,275 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AiDecision"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AiServicesDecisionRequest": {
+        "type": "object",
+        "required": [
+          "suggestionRef",
+          "decision",
+          "signoffReference"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suggestionRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "EDIT",
+              "REJECT"
+            ]
+          },
+          "editedText": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000,
+            "description": "Required for EDIT, forbidden otherwise"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000,
+            "description": "Required for REJECT"
+          },
+          "signoffReference": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "AiServicesDecision": {
+        "type": "object",
+        "required": [
+          "id",
+          "suggestionRef",
+          "decision",
+          "signoffReference",
+          "decidedBy",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suggestionRef": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "EDIT",
+              "REJECT"
+            ]
+          },
+          "editedText": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signoffReference": {
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AiServicesDecisionPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiServicesDecision"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AiServicesMonitoringRequest": {
+        "type": "object",
+        "required": [
+          "modelName",
+          "metricName",
+          "metricValue",
+          "periodStart",
+          "periodEnd"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modelName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "modelVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "metricName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "metricValue": {
+            "type": "number"
+          },
+          "sampleSize": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          }
+        }
+      },
+      "AiServicesMonitoringRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "modelName",
+          "metricName",
+          "metricValue",
+          "periodStart",
+          "periodEnd",
+          "recordedBy",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "modelVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metricName": {
+            "type": "string"
+          },
+          "metricValue": {
+            "type": "number"
+          },
+          "sampleSize": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AiServicesMonitoringPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiServicesMonitoringRecord"
             }
           },
           "nextCursor": {
