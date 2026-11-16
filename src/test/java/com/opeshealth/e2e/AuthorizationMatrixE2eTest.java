@@ -55,7 +55,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     /** An allowed role is still refused with 403 here for a reason that is not the role: the text the body must carry. */
     static final Map<String, String> ALLOWED_BUT_GATED = Map.of(
             "POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant",
-            "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "");
+            "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "",
+            "POST /api/v1/revenue-cycle/refunds/{id}/decision", "dual control");   // the probe's admin also requested the refund (W4 dual control), not a role refusal
     /** DESK roles (D760) pass the route gate but may meet a 403 on an item of ANOTHER desk's queue: the text such a refusal must carry (the same table row still asserts the role gate for everyone else). */
     static final Map<String, String> OWN_QUEUE_ONLY = Map.of(
             "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",
