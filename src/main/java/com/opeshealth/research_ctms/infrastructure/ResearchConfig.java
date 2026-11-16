@@ -24,6 +24,13 @@ public class ResearchConfig {
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys researchIdempotencyKeys(JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) { return new JdbcIdempotencyKeys(jdbc, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)); }
     @Bean ResearchRepository researchRepository(JdbcTemplate jdbc) { return new JdbcResearchRepository(jdbc); }
     @Bean ResearchEvents researchEvents(JdbcTemplate jdbc) { return new OutboxResearchEvents(jdbc); }
+    @Bean com.opeshealth.research_ctms.application.InteropPartnerRepository interopPartnerRepository(JdbcTemplate jdbc) { return new JdbcInteropPartnerRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.research_ctms.application.InteropPartnerService interopPartnerService(TenantScopedTransactions tx, com.opeshealth.research_ctms.application.InteropPartnerRepository repo, ResearchEvents events, IdempotencyKeys idem) {
+        return new com.opeshealth.research_ctms.application.InteropPartnerService(tx, repo, events, idem);
+    }
+
     @Bean InKindCatalog inKindCatalog() { return InKindCatalog.fromClasspath(); }
 
     @Bean
