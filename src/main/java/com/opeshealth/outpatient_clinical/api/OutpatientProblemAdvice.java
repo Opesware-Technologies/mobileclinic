@@ -17,7 +17,8 @@ public class OutpatientProblemAdvice {
         HttpStatus s = switch (e.kind()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case FORBIDDEN, FACILITY_FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case IDEMPOTENCY_CONFLICT -> HttpStatus.CONFLICT;
+            case IDEMPOTENCY_CONFLICT, CONFLICT -> HttpStatus.CONFLICT;
+            case PRECONDITION_FAILED -> HttpStatus.PRECONDITION_FAILED;
             case INVALID -> HttpStatus.BAD_REQUEST;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
