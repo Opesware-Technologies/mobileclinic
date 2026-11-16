@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 181 operations.
+Product slug: `clinical-records`. 182 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -133,6 +133,7 @@ Product slug: `clinical-records`. 181 operations.
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
+| GET | `/api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | listPatientVitalsHistory |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
 | GET | `/api/v1/outpatient-clinical/remote-consults` | listRemoteConsults |
@@ -2583,7 +2584,7 @@ Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; 
 Operation: `evaluateClinicalAlerts`  
 Tag: outpatient_clinical
 
-CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
+CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
 
 Request body: `AlertRequest`
 
@@ -3069,6 +3070,26 @@ Request body: `RemoteConsultMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history`
+
+Operation: `listPatientVitalsHistory`  
+Tag: outpatient_clinical
+
+Read-only (D1570). Triage and encounter vitals of one patient as recorded, newest first (recordedAt desc, id desc), cursor-paged. A value that was not recorded is null; nothing is defaulted or interpolated. Rows with no value at all are not returned. Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Newest first | VitalsHistoryPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/preconsults`
 
 Operation: `listWaitingPreconsults`  
@@ -3092,7 +3113,7 @@ Waiting triage queue, newest first, with each visit's latest vitals.
 Operation: `recordTriage`  
 Tag: outpatient_clinical
 
-CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
+CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
