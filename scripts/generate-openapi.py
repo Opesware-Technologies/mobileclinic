@@ -993,6 +993,29 @@ def typed_tariff_ledger(paths, schemas):
         "get": {"tags": tag, "operationId": "listJournalEntries", "x-opes-product": prod, "description": "Admin or saas_admin (placeholder).", "parameters": [{"name": "transactionType", "in": "query", "schema": s_("string", enum=types)}] + cl, "responses": {**jok("200", "Page", ref("JournalEntryPage")), **bad, **forb, **err}},
         "post": {"tags": tag, "operationId": "recordJournalEntry", "x-opes-product": prod, "description": "CLINICAL-RISK (billing amounts). Append-only: entries are never edited or deleted. Voucher number assigned by the server.", "parameters": [idp], "requestBody": jbody("JournalEntryRequest"), "responses": {**jok("201", "Recorded", ref("JournalEntry")), **bad, **forb, **err}}}
     paths[base + "/journal-entries/{id}"] = {"get": {"tags": tag, "operationId": "getJournalEntry", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("JournalEntry")), **forb, **nf, **err}}}
+    # Module 55 minimal general ledger (flag api.general_ledger). Clinic-entered chart of accounts; maker-checker journal entries.
+    gtag = ["general_ledger"]
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string")}
+    schemas["GlAccountRequest"] = {"type": "object", "required": ["code", "name", "accountType"], "properties": {"code": s_("string"), "name": s_("string"), "accountType": s_("string", enum=["asset", "liability", "equity", "revenue", "expense"])}}
+    schemas["GlAccount"] = {"type": "object", "required": ["id", "code", "name", "accountType", "createdBy", "createdAt"], "properties": {"id": s_("string"), "code": s_("string"), "name": s_("string"), "accountType": s_("string"), "createdBy": s_("string"), "createdAt": s_("string")}}
+    page("GlAccountPage", "GlAccount")
+    schemas["GlLine"] = {"type": "object", "required": ["accountCode", "side", "amount"], "properties": {"accountCode": s_("string"), "side": s_("string", enum=["debit", "credit"]), "amount": s_("integer")}}
+    schemas["GlEntryRequest"] = {"type": "object", "required": ["entryDate", "description", "lines"], "properties": {"entryDate": s_("string"), "description": s_("string"), "lines": {"type": "array", "items": ref("GlLine")}}}
+    schemas["GlEntry"] = {"type": "object", "required": ["id", "entryDate", "description", "lines", "status", "maker", "madeAt"], "properties": {"id": s_("string"), "entryDate": s_("string"), "description": s_("string"), "lines": {"type": "array", "items": ref("GlLine")}, "status": s_("string", enum=["draft", "approved", "rejected"]), "maker": s_("string"), "madeAt": s_("string"), "checker": s_("string"), "decidedAt": s_("string"), "decisionNote": s_("string")}}
+    page("GlEntryPage", "GlEntry")
+    schemas["GlDecisionRequest"] = {"type": "object", "properties": {"note": s_("string")}}
+    gl = base + "/general-ledger"
+    paths[gl + "/accounts"] = {
+        "get": {"tags": gtag, "operationId": "listGlAccounts", "x-opes-product": prod, "description": "Admin or saas_admin. The clinic's own chart of accounts (nothing is seeded).", "parameters": cl, "responses": {**jok("200", "Page", ref("GlAccountPage")), **bad, **forb, **err}},
+        "post": {"tags": gtag, "operationId": "createGlAccount", "x-opes-product": prod, "description": "Admin. Clinic-entered account; the code is unique per tenant. Audited.", "parameters": [idp], "requestBody": jbody("GlAccountRequest"), "responses": {**jok("201", "Created", ref("GlAccount")), **bad, **forb, **err}}}
+    paths[gl + "/entries"] = {
+        "get": {"tags": gtag, "operationId": "listGlEntries", "x-opes-product": prod, "description": "Admin or saas_admin. Newest first.", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["draft", "approved", "rejected"])}] + cl, "responses": {**jok("200", "Page", ref("GlEntryPage")), **bad, **forb, **err}},
+        "post": {"tags": gtag, "operationId": "proposeGlEntry", "x-opes-product": prod, "description": "Admin. Records a DRAFT journal entry (maker). Debits must equal credits (400 otherwise); nothing is posted until a DIFFERENT admin approves. Audited.", "parameters": [idp], "requestBody": jbody("GlEntryRequest"), "responses": {**jok("201", "Draft recorded", ref("GlEntry")), **bad, **forb, **err}}}
+    paths[gl + "/entries/{id}"] = {"get": {"tags": gtag, "operationId": "getGlEntry", "x-opes-product": prod, "description": "Admin or saas_admin. Returns an ETag for If-Match on approve/reject.", "parameters": [pid], "responses": {**jok("200", "OK", ref("GlEntry")), **forb, **nf, **err}}}
+    paths[gl + "/entries/{id}/approve"] = {"post": {"tags": gtag, "operationId": "approveGlEntry", "x-opes-product": prod, "description": "Admin, a DIFFERENT user than the maker (409 SEPARATION_OF_DUTIES; the database refuses it too). Posts the entry; posted entries are append-only. Period close is an owner decision and not built. Audited.",
+        "parameters": [pid, ifm], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("GlDecisionRequest")}}}, "responses": {**jok("200", "Posted", ref("GlEntry")), **bad, **forb, **nf, **err}}}
+    paths[gl + "/entries/{id}/reject"] = {"post": {"tags": gtag, "operationId": "rejectGlEntry", "x-opes-product": prod, "description": "Admin, not the maker. A reason is required. Audited.",
+        "parameters": [pid, ifm], "requestBody": jbody("GlDecisionRequest"), "responses": {**jok("200", "Rejected", ref("GlEntry")), **bad, **forb, **nf, **err}}}
 
 
 def typed_patient_engagement(paths, schemas):

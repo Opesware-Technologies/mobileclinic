@@ -65,7 +65,7 @@ abstract class E2eBase {
             "api.blood_bank", "api.neonatal", "api.theatre", "api.emergency",
             "api.patient_transport", "api.ambulance_fleet", "api.mortuary", "api.visitor_security",
             "api.ai_services", "api.quality_incidents", "api.clinical_comms", "api.ctms_studies",
-            "api.secure_comms", "api.retention_policy", "api.partner_ecosystem");
+            "api.secure_comms", "api.general_ledger", "api.retention_policy", "api.partner_ecosystem");
 
     static {
         try {

@@ -1292,6 +1292,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/partner-ecosystem/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/partner-ecosystem/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/patient-access/appointments": [
   "saas_admin",
   "admin",
@@ -1751,6 +1781,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/retention-policy/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/records/{id}/history": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/reports/status-times": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/retention-policy/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/revenue-cycle/cashier-shifts": [
   "saas_admin",
   "admin",
@@ -1774,6 +1834,18 @@
  "GET /api/v1/revenue-cycle/gateway-logs": [
   "saas_admin",
   "admin"
+ ],
+ "GET /api/v1/revenue-cycle/general-ledger/accounts": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/general-ledger/entries": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/general-ledger/entries/{id}": [
+  "admin",
+  "saas_admin"
  ],
  "GET /api/v1/revenue-cycle/invoices": [
   "saas_admin",
@@ -3100,6 +3172,17 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/partner-ecosystem/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/partner-ecosystem/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/partner-ecosystem/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/patient-access/appointments": [
   "admin",
   "clinician"
@@ -3397,6 +3480,17 @@
  "POST /api/v1/research-ctms/study-salts/{protocolId}/rotation": [
   "admin"
  ],
+ "POST /api/v1/retention-policy/catalogue": [
+  "admin"
+ ],
+ "POST /api/v1/retention-policy/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/retention-policy/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/revenue-cycle/cashier-shifts": [
   "admin"
  ],
@@ -3410,6 +3504,18 @@
   "admin"
  ],
  "POST /api/v1/revenue-cycle/gateway-logs": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/general-ledger/accounts": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/general-ledger/entries": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/general-ledger/entries/{id}/approve": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/general-ledger/entries/{id}/reject": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/invoices": [
@@ -3763,6 +3869,13 @@
  "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
  ],
+ "PUT /api/v1/partner-ecosystem/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/partner-ecosystem/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PUT /api/v1/patient-access/appointments/{id}": [
   "admin",
   "clinician"
@@ -3841,6 +3954,13 @@
  "PUT /api/v1/research-ctms/pipelines/{id}": [
   "research_officer",
   "admin"
+ ],
+ "PUT /api/v1/retention-policy/catalogue/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/retention-policy/records/{id}": [
+  "admin",
+  "clinician"
  ],
  "PUT /api/v1/revenue-cycle/catalogue-items/{id}": [
   "admin"
@@ -3922,101 +4042,5 @@
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"
- ],
- "GET /api/v1/retention-policy/catalogue": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/partner-ecosystem/catalogue": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/retention-policy/records": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/partner-ecosystem/records": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/retention-policy/records/{id}": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/partner-ecosystem/records/{id}": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/retention-policy/records/{id}/history": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/partner-ecosystem/records/{id}/history": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/retention-policy/reports/status-times": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/partner-ecosystem/reports/status-times": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/retention-policy/reports/summary": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "GET /api/v1/partner-ecosystem/reports/summary": [
-  "saas_admin",
-  "admin",
-  "clinician"
- ],
- "POST /api/v1/retention-policy/catalogue": [
-  "admin"
- ],
- "POST /api/v1/partner-ecosystem/catalogue": [
-  "admin"
- ],
- "POST /api/v1/retention-policy/records": [
-  "admin",
-  "clinician"
- ],
- "POST /api/v1/partner-ecosystem/records": [
-  "admin",
-  "clinician"
- ],
- "POST /api/v1/retention-policy/records/{id}/transitions": [
-  "admin",
-  "clinician"
- ],
- "POST /api/v1/partner-ecosystem/records/{id}/transitions": [
-  "admin",
-  "clinician"
- ],
- "PUT /api/v1/retention-policy/catalogue/{id}": [
-  "admin"
- ],
- "PUT /api/v1/partner-ecosystem/catalogue/{id}": [
-  "admin"
- ],
- "PUT /api/v1/retention-policy/records/{id}": [
-  "admin",
-  "clinician"
- ],
- "PUT /api/v1/partner-ecosystem/records/{id}": [
-  "admin",
-  "clinician"
  ]
 }
