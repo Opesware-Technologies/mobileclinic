@@ -41,7 +41,7 @@ public class TriageController extends OutpatientApi {
     @PostMapping("/decision-support/alerts")
     public AlertsView alerts(@RequestBody AlertRequest in) {
         var ctx = gate();
-        return new AlertsView(service.evaluateAlerts(ctx, OutpatientDtos.vitals(in.vitals()) == null ? com.opeshealth.outpatient_clinical.domain.VitalSigns.none() : OutpatientDtos.vitals(in.vitals()), in.age())
-                .stream().map(OutpatientDtos::view).toList());
+        var r = service.evaluateAlertsWithPolicy(ctx, OutpatientDtos.vitals(in.vitals()) == null ? com.opeshealth.outpatient_clinical.domain.VitalSigns.none() : OutpatientDtos.vitals(in.vitals()), in.age());
+        return new AlertsView(r.alerts().stream().map(OutpatientDtos::view).toList(), r.policyVersion(), r.policyLabel());
     }
 }

@@ -163,7 +163,7 @@ import {
   INITIAL_CHANGE_REQUESTS,
 } from './wave1SeedData.ts';
 
-import { demoOnly } from './demoMode.ts';
+import { demoOnly, isDemoSeedEnabled } from './demoMode.ts';
 
 // DEMO_SEED (D611): these arrays carry made-up prices; they exist only in demo/sandbox mode, never for a real clinic tenant.
 const seedINVOICES = () => demoOnly(DEMO_INVOICES);
@@ -1165,16 +1165,16 @@ class OfflineSqlEngine {
             generatedDocuments: parsed.generatedDocuments || INITIAL_DOCUMENTS,
             invoices: parsed.invoices,
             payments: parsed.payments,
-            wards: parsed.wards || INITIAL_WARDS,
-            beds: parsed.beds || INITIAL_BEDS,
+            wards: parsed.wards || demoOnly(INITIAL_WARDS),
+            beds: parsed.beds || demoOnly(INITIAL_BEDS),
             admissions: parsed.admissions || INITIAL_ADMISSIONS,
             nursingNotes: parsed.nursingNotes || INITIAL_NURSING_NOTES,
             pregnancyRecords: parsed.pregnancyRecords || INITIAL_PREGNANCIES,
             hivRecords: parsed.hivRecords || INITIAL_HIV_RECORDS,
             radiologyStudies: parsed.radiologyStudies || INITIAL_RADIOLOGY,
-            messages: parsed.messages || INITIAL_MESSAGES,
-            smsLogs: parsed.smsLogs || INITIAL_SMS_LOGS,
-            alerts: parsed.alerts || INITIAL_ALERTS,
+            messages: parsed.messages || demoOnly(INITIAL_MESSAGES),
+            smsLogs: parsed.smsLogs || demoOnly(INITIAL_SMS_LOGS),
+            alerts: parsed.alerts || demoOnly(INITIAL_ALERTS),
             remoteConsults: parsed.remoteConsults || INITIAL_REMOTE_CONSULTS,
             auditLogs: parsed.auditLogs || this.getInitialAuditLogs(),
             labOrders: parsed.labOrders || INITIAL_LAB_ORDERS,
@@ -1202,42 +1202,42 @@ class OfflineSqlEngine {
       console.warn('Could not read from localStorage, using initial memory seed', e);
     }
     return {
-      patients: INITIAL_PATIENTS,
-      preconsults: INITIAL_PRECONSULTS,
-      vitals: INITIAL_VITALS,
-      encounters: INITIAL_ENCOUNTERS,
-      inventory: INITIAL_INVENTORY,
-      followups: INITIAL_FOLLOWUPS,
+      patients: demoOnly(INITIAL_PATIENTS),
+      preconsults: demoOnly(INITIAL_PRECONSULTS),
+      vitals: demoOnly(INITIAL_VITALS),
+      encounters: demoOnly(INITIAL_ENCOUNTERS),
+      inventory: demoOnly(INITIAL_INVENTORY),
+      followups: demoOnly(INITIAL_FOLLOWUPS),
       changelog: INITIAL_SYNC_QUEUE,
       syncAuditLogs: INITIAL_AUDIT_LOGS,
       lastSyncTimestamp: '2026-11-09T07:15:22Z',
       isSimulatedOffline: false,
-      generatedDocuments: INITIAL_DOCUMENTS,
+      generatedDocuments: demoOnly(INITIAL_DOCUMENTS),
       invoices: undefined,
       payments: undefined,
-      wards: INITIAL_WARDS,
-      beds: INITIAL_BEDS,
-      admissions: INITIAL_ADMISSIONS,
-      nursingNotes: INITIAL_NURSING_NOTES,
-      pregnancyRecords: INITIAL_PREGNANCIES,
-      hivRecords: INITIAL_HIV_RECORDS,
-      radiologyStudies: INITIAL_RADIOLOGY,
-      messages: INITIAL_MESSAGES,
-      smsLogs: INITIAL_SMS_LOGS,
-      alerts: INITIAL_ALERTS,
-      remoteConsults: INITIAL_REMOTE_CONSULTS,
+      wards: demoOnly(INITIAL_WARDS),
+      beds: demoOnly(INITIAL_BEDS),
+      admissions: demoOnly(INITIAL_ADMISSIONS),
+      nursingNotes: demoOnly(INITIAL_NURSING_NOTES),
+      pregnancyRecords: demoOnly(INITIAL_PREGNANCIES),
+      hivRecords: demoOnly(INITIAL_HIV_RECORDS),
+      radiologyStudies: demoOnly(INITIAL_RADIOLOGY),
+      messages: demoOnly(INITIAL_MESSAGES),
+      smsLogs: demoOnly(INITIAL_SMS_LOGS),
+      alerts: demoOnly(INITIAL_ALERTS),
+      remoteConsults: demoOnly(INITIAL_REMOTE_CONSULTS),
       auditLogs: this.getInitialAuditLogs(),
-      labOrders: INITIAL_LAB_ORDERS,
+      labOrders: demoOnly(INITIAL_LAB_ORDERS),
       platformSubscriptions: undefined,
-      gatewayConfigs: INITIAL_GATEWAY_CONFIGS,
-      gatewayLogs: INITIAL_GATEWAY_LOGS,
+      gatewayConfigs: demoOnly(INITIAL_GATEWAY_CONFIGS),
+      gatewayLogs: demoOnly(INITIAL_GATEWAY_LOGS),
       scrubbingLogs: this.getInitialScrubbingLogs(),
       studyProtocolSalts: {},
       fhirDeadLetters: [],
       zeroPhiClientIsolation: false,
-      payerConventions: INITIAL_PAYER_CONVENTIONS,
-      lettersOfGuarantee: INITIAL_LETTERS_OF_GUARANTEE,
-      cashierShifts: INITIAL_CASHIER_SHIFTS,
+      payerConventions: demoOnly(INITIAL_PAYER_CONVENTIONS),
+      lettersOfGuarantee: demoOnly(INITIAL_LETTERS_OF_GUARANTEE),
+      cashierShifts: demoOnly(INITIAL_CASHIER_SHIFTS),
       payrollSlips: undefined,
       terminologyConcepts: INITIAL_TERMINOLOGY_CONCEPTS,
       versionedForms: INITIAL_VERSIONED_FORMS,
@@ -1616,6 +1616,7 @@ class OfflineSqlEngine {
     bloodGlucoseMgDl?: number;
     weightKg?: number;
   }> {
+    if (!isDemoSeedEnabled()) return [];
     if (patientId === 'p-101') {
       return [
         { date: 'Aug 14', systolicBp: 138, diastolicBp: 88, heartRate: 74, temperatureC: 36.6, spO2Percent: 99, bloodGlucoseMgDl: 102, weightKg: 70.2 },
@@ -1644,11 +1645,8 @@ class OfflineSqlEngine {
       ];
     }
 
-    return [
-      { date: '3 Mos Ago', systolicBp: 124, diastolicBp: 80, heartRate: 72, temperatureC: 36.6, spO2Percent: 98, bloodGlucoseMgDl: 100, weightKg: 65.0 },
-      { date: '1 Mo Ago', systolicBp: 122, diastolicBp: 78, heartRate: 70, temperatureC: 36.7, spO2Percent: 99, bloodGlucoseMgDl: 98, weightKg: 65.5 },
-      { date: 'Today', systolicBp: 120, diastolicBp: 80, heartRate: 72, temperatureC: 36.8, spO2Percent: 98, bloodGlucoseMgDl: 95, weightKg: 65.2 },
-    ];
+    // Unknown patient: no fabricated history; the chart shows 'not recorded'.
+    return [];
   }
 
   public evaluateCdsRules(vitals: VitalSigns, age: number = 30): CdsAlert[] {
@@ -3262,16 +3260,16 @@ class OfflineSqlEngine {
       generatedDocuments: [...INITIAL_DOCUMENTS],
       invoices: [...seedINVOICES()],
       payments: [...seedPAYMENTS()],
-      wards: [...INITIAL_WARDS],
-      beds: [...INITIAL_BEDS],
+      wards: demoOnly(INITIAL_WARDS),
+      beds: demoOnly(INITIAL_BEDS),
       admissions: [...INITIAL_ADMISSIONS],
       nursingNotes: [...INITIAL_NURSING_NOTES],
       pregnancyRecords: [...INITIAL_PREGNANCIES],
       hivRecords: [...INITIAL_HIV_RECORDS],
       radiologyStudies: [...INITIAL_RADIOLOGY],
-      messages: [...INITIAL_MESSAGES],
-      smsLogs: [...INITIAL_SMS_LOGS],
-      alerts: [...INITIAL_ALERTS],
+      messages: demoOnly(INITIAL_MESSAGES),
+      smsLogs: demoOnly(INITIAL_SMS_LOGS),
+      alerts: demoOnly(INITIAL_ALERTS),
       remoteConsults: [...INITIAL_REMOTE_CONSULTS],
     };
     this.saveState();
@@ -3387,14 +3385,14 @@ class OfflineSqlEngine {
   // --- IPD / Ward Methods ---
   public getWards(): Ward[] {
     if (!this.state.wards || this.state.wards.length < INITIAL_WARDS.length) {
-      this.state.wards = INITIAL_WARDS;
+      this.state.wards = demoOnly(INITIAL_WARDS);
     }
     return this.state.wards;
   }
 
   public getBeds(wardId?: string): Bed[] {
     if (!this.state.beds || this.state.beds.length < INITIAL_BEDS.length) {
-      this.state.beds = INITIAL_BEDS;
+      this.state.beds = demoOnly(INITIAL_BEDS);
     }
     const beds = this.state.beds;
     return wardId ? beds.filter((b) => b.wardId === wardId) : beds;
@@ -3614,7 +3612,7 @@ class OfflineSqlEngine {
 
   // --- Public Health & Tele-Health ---
   public getPublicHealthAlerts(): PublicHealthAlert[] {
-    return this.state.alerts || INITIAL_ALERTS;
+    return this.state.alerts || demoOnly(INITIAL_ALERTS);
   }
 
   public createPublicHealthAlert(
@@ -3625,7 +3623,7 @@ class OfflineSqlEngine {
       id: `pha-${Date.now()}`,
       publishedDate: new Date().toISOString().split('T')[0],
     };
-    const current = this.state.alerts || INITIAL_ALERTS;
+    const current = this.state.alerts || demoOnly(INITIAL_ALERTS);
     this.state.alerts = [newAlert, ...current];
     this.saveState();
     this.logActivity(
@@ -3944,7 +3942,7 @@ class OfflineSqlEngine {
   // --- HR & Staff Lifecycle Management ---
   public getStaffEmployees(): StaffEmployee[] {
     if (!this.state.staffEmployees || this.state.staffEmployees.length === 0) {
-      this.state.staffEmployees = [...INITIAL_STAFF_EMPLOYEES];
+      this.state.staffEmployees = demoOnly(INITIAL_STAFF_EMPLOYEES);
     }
     return this.state.staffEmployees;
   }
@@ -4098,7 +4096,7 @@ class OfflineSqlEngine {
   // --- SaaS Platform Admin & Multi-Tenant Management ---
   public getTenantHospitals(): TenantHospital[] {
     if (!this.state.tenantHospitals || this.state.tenantHospitals.length === 0) {
-      this.state.tenantHospitals = [...INITIAL_TENANT_HOSPITALS];
+      this.state.tenantHospitals = demoOnly(INITIAL_TENANT_HOSPITALS);
     }
     return this.state.tenantHospitals;
   }
@@ -4149,7 +4147,7 @@ class OfflineSqlEngine {
   }
 
   public resetTenantHospitals(): TenantHospital[] {
-    this.state.tenantHospitals = [...INITIAL_TENANT_HOSPITALS];
+    this.state.tenantHospitals = demoOnly(INITIAL_TENANT_HOSPITALS);
     this.saveState();
     this.logActivity('UPDATE_SYSTEM_CONFIG', 'Reset tenant registry to 10 standard MINSANTE demo hospitals');
     return this.state.tenantHospitals;
@@ -4205,7 +4203,7 @@ class OfflineSqlEngine {
   // --- Global Audit Trail & Secure Activity Logging ---
   public getGlobalAuditLogs(facilityId?: string): PlatformGlobalAuditEntry[] {
     if (!this.state.globalAuditLogs || this.state.globalAuditLogs.length === 0) {
-      this.state.globalAuditLogs = [...INITIAL_GLOBAL_AUDIT_LOGS];
+      this.state.globalAuditLogs = demoOnly(INITIAL_GLOBAL_AUDIT_LOGS);
     }
     if (!facilityId || facilityId === 'all') {
       return this.state.globalAuditLogs;
@@ -4364,7 +4362,7 @@ class OfflineSqlEngine {
     // Map each patient with realistic facility attribution
     const rawPatients = this.getPatients();
     const patients = rawPatients.map((p, idx) => {
-      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[idx % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...p,
         facilityId: assignedTenant.id,
@@ -4376,7 +4374,7 @@ class OfflineSqlEngine {
     // Map encounters & consultations
     const rawEncounters = this.getEncounters();
     const encounters = rawEncounters.map((enc, idx) => {
-      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[idx % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...enc,
         facilityId: assignedTenant.id,
@@ -4408,7 +4406,7 @@ class OfflineSqlEngine {
     // Map triage intakes
     const rawQueue = this.getPreconsultQueue();
     const preconsults = rawQueue.map((pc, idx) => {
-      const assignedTenant = tenants[(idx + 1) % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[(idx + 1) % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...pc,
         facilityId: assignedTenant.id,
@@ -4420,7 +4418,7 @@ class OfflineSqlEngine {
     // Map lab orders
     const rawLabOrders = this.getLabOrders();
     const labOrders = rawLabOrders.map((lo, idx) => {
-      const assignedTenant = tenants[(idx + 2) % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[(idx + 2) % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...lo,
         facilityId: assignedTenant.id,
@@ -4432,7 +4430,7 @@ class OfflineSqlEngine {
     // Map inpatient admissions
     const rawAdmissions = this.getAdmissions();
     const admissions = rawAdmissions.map((adm: InpatientAdmission, idx: number) => {
-      const assignedTenant = tenants[(idx + 3) % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[(idx + 3) % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...adm,
         facilityId: assignedTenant.id,
@@ -4444,7 +4442,7 @@ class OfflineSqlEngine {
     // Map staff directory
     const rawStaff = this.getStaffEmployees();
     const staff = rawStaff.map((st, idx) => {
-      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[idx % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...st,
         facilityId: assignedTenant.id,
@@ -4456,7 +4454,7 @@ class OfflineSqlEngine {
     // Map revenue vouchers
     const rawJournal = this.getAccountingJournal();
     const invoices = rawJournal.map((jrn, idx) => {
-      const assignedTenant = tenants[idx % tenants.length] || tenants[0];
+      const assignedTenant = (tenants.length ? tenants[idx % tenants.length] : { id: '', name: '', code: '' });
       return {
         ...jrn,
         facilityId: assignedTenant.id,
