@@ -658,6 +658,10 @@ Tag: platform
 
 Feature-flagged (opes.sync.enabled).
 
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `X-Device-Id` | header | no | string |
+
 Request body: `object`
 
 | Field | Type | Required |

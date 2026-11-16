@@ -2057,6 +2057,50 @@ def typed_sync_review(paths, schemas):
                        {"name": "Idempotency-Key", "in": "header", "required": False, "schema": s_("string", maxLength=128)}], "requestBody": jbody("SyncReviewResolveRequest"),
         "responses": {**jok("200", "Resolved item", ref("SyncReviewItem")), "400": P, "403": P, "404": P, "409": P, "412": P, "default": P}}}
 
+    # Sync recovery: rejected operations (retry once manually / discard) and per-device listing
+    OPST = ["pending", "retried", "discarded"]
+    schemas["SyncRejectedOp"] = {"type": "object", "required": ["rejectedId", "opId", "entity", "recordId", "baseVersion", "action", "payloadJson", "reason", "status", "createdAt"], "properties": {
+        "rejectedId": s_("string", format="uuid"), "opId": s_("string"), "deviceId": nul("string"), "facilityId": nul("string"), "entity": s_("string"), "recordId": s_("string"),
+        "baseVersion": s_("integer", format="int64"), "action": s_("string"), "payloadJson": s_("string", description="The rejected change, as received"), "reason": s_("string"),
+        "status": s_("string", enum=OPST), "createdAt": s_("string", format="date-time"), "handledBy": nul("string"), "handledAt": nul("string", format="date-time"), "handledNote": nul("string"),
+        "retryStatus": nul("string", enum=["APPLIED", "DUPLICATE", "CONFLICT", "REVIEW_QUEUED", "REJECTED", None]), "retryVersion": nul("integer", format="int64"), "retryDetail": nul("string")}}
+    schemas["SyncRejectedOpPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("SyncRejectedOp")), "nextCursor": nul("string")}}
+    schemas["SyncRecoveryHandleRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=500)}}
+    schemas["SyncDevice"] = {"type": "object", "required": ["deviceId", "operations", "pendingRejected"], "properties": {"deviceId": s_("string"), "operations": s_("integer", format="int64"),
+        "lastOperationAt": nul("string", format="date-time"), "pendingRejected": s_("integer", format="int64")}}
+    schemas["SyncDevicePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("SyncDevice")), "nextCursor": nul("string")}}
+    schemas["SyncDeviceOperation"] = {"type": "object", "required": ["opId", "status", "createdAt"], "properties": {"opId": s_("string"), "status": s_("string"), "facilityId": nul("string"),
+        "createdAt": s_("string", format="date-time"), "rejectedId": nul("string", format="uuid"), "rejectedStatus": nul("string", enum=OPST + [None]), "reason": nul("string")}}
+    schemas["SyncDeviceOperationPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("SyncDeviceOperation")), "nextCursor": nul("string")}}
+    rec = "/api/v1/platform/sync-recovery/operations"
+    oid = {"name": "id", "in": "path", "required": True, "schema": s_("string", format="uuid")}
+    hdrs = [{"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "ETag from GET of the operation; stale is 412, missing is 428."},
+            {"name": "Idempotency-Key", "in": "header", "required": True, "schema": s_("string", maxLength=128), "description": "Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409."}]
+    rad = "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists."
+    paths[rec] = {"get": {"tags": tag, "operationId": "listSyncRejectedOperations", "x-opes-product": prod, "security": sec,
+        "description": rad + " Oldest first; limit is 1-200; cursor = last rejectedId of the previous page.",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=OPST)}, {"name": "entity", "in": "query", "schema": s_("string")}, {"name": "deviceId", "in": "query", "schema": s_("string")},
+                       {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {**jok("200", "Page of rejected operations", ref("SyncRejectedOpPage")), "400": P, "403": P, "404": P, "default": P}}}
+    paths[rec + "/{id}"] = {"get": {"tags": tag, "operationId": "getSyncRejectedOperation", "x-opes-product": prod, "security": sec, "description": rad + " Returns an ETag for If-Match.", "parameters": [oid],
+        "responses": {**jok("200", "Rejected operation", ref("SyncRejectedOp")), "403": P, "404": P, "default": P}}}
+    paths[rec + "/{id}/retry"] = {"post": {"tags": tag, "operationId": "retrySyncRejectedOperation", "x-opes-product": prod, "security": sec,
+        "description": rad + " Re-submits the stored change ONCE through the normal sync path (operation id retry:<id>, original base version); the outcome is stored on the row. A refused retry is not queued again.",
+        "parameters": [oid] + hdrs, "requestBody": {"required": False, "content": {"application/json": {"schema": ref("SyncRecoveryHandleRequest")}}},
+        "responses": {**jok("200", "Handled operation", ref("SyncRejectedOp")), "400": P, "403": P, "404": P, "409": P, "412": P, "428": P, "default": P}}}
+    paths[rec + "/{id}/discard"] = {"post": {"tags": tag, "operationId": "discardSyncRejectedOperation", "x-opes-product": prod, "security": sec,
+        "description": rad + " Marks the operation discarded; nothing is re-submitted.", "parameters": [oid] + hdrs,
+        "requestBody": {"required": False, "content": {"application/json": {"schema": ref("SyncRecoveryHandleRequest")}}},
+        "responses": {**jok("200", "Handled operation", ref("SyncRejectedOp")), "400": P, "403": P, "404": P, "409": P, "412": P, "428": P, "default": P}}}
+    paths["/api/v1/platform/sync/devices"] = {"get": {"tags": tag, "operationId": "listSyncDevices", "x-opes-product": prod, "security": sec,
+        "description": "Tenant admin only; devices that sent X-Device-Id on push, facility-scoped. Ordered by deviceId; limit 1-200; cursor = last deviceId.",
+        "parameters": [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {**jok("200", "Page of devices", ref("SyncDevicePage")), "403": P, "default": P}}}
+    paths["/api/v1/platform/sync/devices/{deviceId}/operations"] = {"get": {"tags": tag, "operationId": "listSyncDeviceOperations", "x-opes-product": prod, "security": sec,
+        "description": "Tenant admin only; operations one device pushed, oldest first; limit 1-200; cursor = last opId.",
+        "parameters": [{"name": "deviceId", "in": "path", "required": True, "schema": s_("string")}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {**jok("200", "Page of operations", ref("SyncDeviceOperationPage")), "403": P, "404": P, "default": P}}}
+
 
 def typed_roles(paths, schemas):
     """Role and permission catalogue (module 87, D140-D144). Kernel (no flag). Admin login only, default deny; product 'platform' (no API-key access)."""
@@ -3523,6 +3567,7 @@ def build():
     tags.append({"name": "platform"})
     paths["/api/v1/sync/push"] = {"post": {
         "tags": ["platform"], "operationId": "syncPush", "description": "Feature-flagged (opes.sync.enabled).",
+        "parameters": [{"name": "X-Device-Id", "in": "header", "required": False, "schema": {"type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]{1,128}$"}, "description": "Optional device identifier recorded with each operation (sync recovery, per-device listing)."}],
         "requestBody": {"required": True, "content": {"application/json": {"schema": {
             "type": "object", "properties": {"changes": {"type": "array", "items": {"$ref": "#/components/schemas/SyncChange"}}}}}}},
         "responses": {"200": {"description": "Per-change results", "content": {"application/json": {"schema": {

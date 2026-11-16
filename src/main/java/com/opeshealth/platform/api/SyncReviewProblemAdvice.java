@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** RFC 9457 mapping for the sync review endpoints only. */
-@RestControllerAdvice(assignableTypes = SyncReviewController.class)
+@RestControllerAdvice(assignableTypes = {SyncReviewController.class, SyncRecoveryController.class})
 public class SyncReviewProblemAdvice {
     @ExceptionHandler(SyncReviewException.class)
     ProblemDetail handle(SyncReviewException e) {
@@ -18,6 +18,7 @@ public class SyncReviewProblemAdvice {
             case INVALID -> HttpStatus.BAD_REQUEST;
             case CONFLICT -> HttpStatus.CONFLICT;
             case PRECONDITION_FAILED -> HttpStatus.PRECONDITION_FAILED;
+            case PRECONDITION_REQUIRED -> HttpStatus.PRECONDITION_REQUIRED;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));

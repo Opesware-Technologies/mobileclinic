@@ -21,6 +21,13 @@ public class PlatformPersistenceConfig {
         return new com.opeshealth.platform.application.SyncReviewService(tx, jdbcTemplate, sync);
     }
 
+    /** Recovery of rejected sync operations (manual retry once / discard) and per-device listing. */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.sync.enabled", havingValue = "true")
+    com.opeshealth.platform.application.SyncRecoveryService syncRecoveryService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate, com.opeshealth.platform.application.SyncService sync) {
+        return new com.opeshealth.platform.application.SyncRecoveryService(tx, jdbcTemplate, sync, new JdbcIdempotencyKeys(jdbcTemplate));
+    }
+
     @Bean
     @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.sync.enabled", havingValue = "true")
     com.opeshealth.platform.application.SyncService syncService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
