@@ -388,3 +388,6 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - Controlled-substance policy, PDMP checks, 2FA for controlled prescribing, eRx to retail/mail-order pharmacies: not built.
 - Medication reconciliation has no drug-matching or allergy cross-check.
 - **D1362 modules 19/21/23**: roles (read admin|clinician, write clinician) are placeholders. Clinical lead must define the fields of each form and any scoring (Braden, Morse, GCS, pain, VTE, SOFA, APACHE II, RASS, CAM-ICU, partograph alert lines, ANC schedule, PMTCT rules) as versioned configuration before any is computed. A typed eMAR administration record (given/held/refused) is not built yet.
+
+## Module 44 Community health worker mobile (D5440): verification required
+- Every rule in `ChwMobileInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
