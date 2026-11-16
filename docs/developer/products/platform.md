@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 97 operations.
+Product slug: `platform`. 100 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -78,6 +78,9 @@ Product slug: `platform`. 97 operations.
 | POST | `/api/v1/platform/roles/assignments/revoke` | revokeRole |
 | GET | `/api/v1/platform/roles/permission-history` | listRolePermissionHistory |
 | PUT | `/api/v1/platform/roles/{roleKey}/permissions/{code}` | setRolePermission |
+| GET | `/api/v1/platform/sensitive-categories` | listSensitiveCategories |
+| PUT | `/api/v1/platform/sensitive-categories` | setSensitiveCategory |
+| GET | `/api/v1/platform/sensitive-reads` | listSensitiveReads |
 | GET | `/api/v1/platform/sync-review` | listSyncReviewItems |
 | GET | `/api/v1/platform/sync-review/{reviewId}` | getSyncReviewItem |
 | POST | `/api/v1/platform/sync-review/{reviewId}/resolution` | resolveSyncReviewItem |
@@ -1748,6 +1751,68 @@ Request body: `RolePermissionChange`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sensitive-categories`
+
+Operation: `listSensitiveCategories`  
+Tag: platform
+
+Roles: admin, platform_admin. Record kinds this tenant marks sensitive, beyond the built-in HIV and pregnancy kinds (data; none seeded).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Categories | SensitiveCategoryList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/sensitive-categories`
+
+Operation: `setSensitiveCategory`  
+Tag: platform
+
+Roles: admin, platform_admin. Adds, changes or switches off one record kind. Audited. Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SensitiveCategoryRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `category` | string | yes |
+| `enabled` | boolean | yes |
+| `recordKind` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | SensitiveCategory |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sensitive-reads`
+
+Operation: `listSensitiveReads`  
+Tag: platform
+
+Roles: admin, platform_admin. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `category` | query | no | string |
+| `actorId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SensitiveReadPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/sync-review`
