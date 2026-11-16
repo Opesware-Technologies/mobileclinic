@@ -1,12 +1,17 @@
 # de-identified-research-data
 
-Product slug: `de-identified-research-data`. 24 operations.
+Product slug: `de-identified-research-data`. 34 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/research-ctms/deid-exports` | listDeidExports |
 | POST | `/api/v1/research-ctms/deid-exports` | createDeidExport |
 | GET | `/api/v1/research-ctms/deid-exports/{id}` | getDeidExport |
+| GET | `/api/v1/research-ctms/fhir/dead-letters` | listFhirDeadLetters |
+| GET | `/api/v1/research-ctms/fhir/dead-letters/{id}` | getFhirDeadLetter |
+| POST | `/api/v1/research-ctms/fhir/dead-letters/{id}/dismissal` | dismissFhirDeadLetter |
+| POST | `/api/v1/research-ctms/fhir/dead-letters/{id}/replay` | replayFhirDeadLetter |
+| POST | `/api/v1/research-ctms/fhir/ingest` | ingestFhirBundle |
 | GET | `/api/v1/research-ctms/interop-partners` | listInteropPartners |
 | POST | `/api/v1/research-ctms/interop-partners` | createInteropPartner |
 | POST | `/api/v1/research-ctms/interop-partners/fhir-dry-run` | dryRunFhirBundle |
@@ -21,6 +26,11 @@ Product slug: `de-identified-research-data`. 24 operations.
 | GET | `/api/v1/research-ctms/licensing-agreements/{facilityId}/ledger` | listLicensingLedger |
 | POST | `/api/v1/research-ctms/licensing-agreements/{facilityId}/signature` | signLicensingAgreement |
 | POST | `/api/v1/research-ctms/migrations` | runResearchMigration |
+| GET | `/api/v1/research-ctms/pharmacy-exports` | listPharmacyExports |
+| POST | `/api/v1/research-ctms/pharmacy-exports` | createPharmacyExport |
+| GET | `/api/v1/research-ctms/pharmacy-exports/preview` | previewPharmacyExport |
+| POST | `/api/v1/research-ctms/pharmacy-exports/privacy-audit` | generatePharmacyPrivacyAudit |
+| GET | `/api/v1/research-ctms/pharmacy-exports/{id}` | getPharmacyExport |
 | GET | `/api/v1/research-ctms/pipelines` | listDeidPipelines |
 | POST | `/api/v1/research-ctms/pipelines` | createDeidPipeline |
 | GET | `/api/v1/research-ctms/pipelines/{id}` | getDeidPipeline |
@@ -91,6 +101,113 @@ Tag: research_ctms
 |---|---|---|
 | 200 | OK | DeidExportJob |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/fhir/dead-letters`
+
+Operation: `listFhirDeadLetters`  
+Tag: interop_partners
+
+FHIR_INGEST role. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (pending_replay, replayed, dismissed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | FhirDeadLetterPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/fhir/dead-letters/{id}`
+
+Operation: `getFhirDeadLetter`  
+Tag: interop_partners
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | FhirDeadLetter |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/fhir/dead-letters/{id}/dismissal`
+
+Operation: `dismissFhirDeadLetter`  
+Tag: interop_partners
+
+FHIR_INGEST role. Dismisses a pending entry and clears its stored payload.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Dismissed | FhirDeadLetter |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/fhir/dead-letters/{id}/replay`
+
+Operation: `replayFhirDeadLetter`  
+Tag: interop_partners
+
+FHIR_INGEST role. Replays a pending entry (stored or corrected bundle). Success clears the stored payload; a still-invalid bundle leaves the entry pending (400).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `FhirReplayRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `bundle` | object | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Replayed | FhirIngestResult |
+| 400 | Rejected bundle (OperationOutcome); kept in the dead-letter queue | FhirOperationOutcome |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/fhir/ingest`
+
+Operation: `ingestFhirBundle`  
+Tag: interop_partners
+
+CLINICAL-RISK. FHIR_INGEST role. Ingests MedicationDispense resources idempotently (key facility::id). A bundle that fails validation is stored whole in the dead-letter queue and answers 400 with an OperationOutcome; nothing is invented for missing fields.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `FhirIngestRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `bundle` | object | yes |
+| `facilityId` | string | yes |
+| `facilityRegion` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Ingested | FhirIngestResult |
+| 400 | Rejected bundle (OperationOutcome); kept in the dead-letter queue | FhirOperationOutcome |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/research-ctms/interop-partners`
@@ -423,6 +540,113 @@ Request body: `ResearchMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/pharmacy-exports`
+
+Operation: `listPharmacyExports`  
+Tag: research_ctms
+
+Holders of RESEARCH_DEID_EXPORT. Newest first; only jobs whose facilities the caller may access.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PharmacyExportJobPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/pharmacy-exports`
+
+Operation: `createPharmacyExport`  
+Tag: research_ctms
+
+CLINICAL-RISK. Generates a drug-betterment or epidemiological dataset from FHIR-ingested dispensations with the study-protocol salt, k-anonymity and a residual identifier scan, in one transaction; records the artefact, the scrubbing-log entry and the audit trail. Never returns, downloads or releases the payload. AI-training and clinical-research datasets need encounters (no Java source) and are refused.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PharmacyExportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `exportCategory` | string (drug_betterment_pharmacology, epidemiological_surveillance) | yes |
+| `facilityIds` | array of string | yes |
+| `intendedUse` | string | yes |
+| `irbProtocol` | string | yes |
+| `kAnonymityThreshold` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created (completed or failed) | PharmacyExportJob |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/pharmacy-exports/preview`
+
+Operation: `previewPharmacyExport`  
+Tag: research_ctms
+
+Holders of RESEARCH_DEID_EXPORT. Aggregate counts only (cells below 5 suppressed); the TypeScript row-level preview stream is not ported (D139).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityIds` | query | yes | string |
+| `drugCategory` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Aggregates | PharmacyExportPreview |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/pharmacy-exports/privacy-audit`
+
+Operation: `generatePharmacyPrivacyAudit`  
+Tag: research_ctms
+
+Holders of RESEARCH_DEID_EXPORT. Category privacy audit with counts from the real dispensations; audited.
+
+Request body: `PharmacyPrivacyAuditRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `exportCategory` | string (clinical_medicine_research, ai_machine_learning_training, drug_betterment_pharmacology, epidemiological_surveillance, health_economics_supply_chain) | yes |
+| `facilityIds` | array of string | yes |
+| `irbProtocol` | string | yes |
+| `outputFormat` | string (csv, json, jsonl, sql, fhir_json) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Audit report | PharmacyPrivacyAudit |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/pharmacy-exports/{id}`
+
+Operation: `getPharmacyExport`  
+Tag: research_ctms
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PharmacyExportJob |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/research-ctms/pipelines`

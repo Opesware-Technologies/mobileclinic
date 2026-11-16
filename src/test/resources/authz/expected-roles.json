@@ -3839,5 +3839,60 @@
  ],
  "POST /api/v1/research-ctms/interop-partners/fhir-dry-run": [
   "admin"
+ ],
+ "POST /api/v1/research-ctms/fhir/ingest": [
+  "saas_admin",
+  "admin",
+  "fhir_partner"
+ ],
+ "GET /api/v1/research-ctms/fhir/dead-letters": [
+  "saas_admin",
+  "admin",
+  "fhir_partner"
+ ],
+ "GET /api/v1/research-ctms/fhir/dead-letters/{id}": [
+  "saas_admin",
+  "admin",
+  "fhir_partner"
+ ],
+ "POST /api/v1/research-ctms/fhir/dead-letters/{id}/replay": [
+  "saas_admin",
+  "admin",
+  "fhir_partner"
+ ],
+ "POST /api/v1/research-ctms/fhir/dead-letters/{id}/dismissal": [
+  "saas_admin",
+  "admin",
+  "fhir_partner"
+ ],
+ "POST /api/v1/research-ctms/pharmacy-exports": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/pharmacy-exports": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/pharmacy-exports/{id}": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/research-ctms/pharmacy-exports/privacy-audit": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/pharmacy-exports/preview": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
  ]
 }

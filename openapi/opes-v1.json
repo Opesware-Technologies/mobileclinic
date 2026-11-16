@@ -14286,6 +14286,487 @@
         "summary": "dryRunFhirBundle"
       }
     },
+    "/api/v1/research-ctms/fhir/ingest": {
+      "post": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "ingestFhirBundle",
+        "x-opes-product": "de-identified-research-data",
+        "description": "CLINICAL-RISK. FHIR_INGEST role. Ingests MedicationDispense resources idempotently (key facility::id). A bundle that fails validation is stored whole in the dead-letter queue and answers 400 with an OperationOutcome; nothing is invented for missing fields.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FhirIngestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ingested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirIngestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected bundle (OperationOutcome); kept in the dead-letter queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirOperationOutcome"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "ingestFhirBundle"
+      }
+    },
+    "/api/v1/research-ctms/fhir/dead-letters": {
+      "get": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "listFhirDeadLetters",
+        "x-opes-product": "de-identified-research-data",
+        "description": "FHIR_INGEST role. Newest first; facility-scoped.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_replay",
+                "replayed",
+                "dismissed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirDeadLetterPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listFhirDeadLetters"
+      }
+    },
+    "/api/v1/research-ctms/fhir/dead-letters/{id}": {
+      "get": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "getFhirDeadLetter",
+        "x-opes-product": "de-identified-research-data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirDeadLetter"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getFhirDeadLetter"
+      }
+    },
+    "/api/v1/research-ctms/fhir/dead-letters/{id}/replay": {
+      "post": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "replayFhirDeadLetter",
+        "x-opes-product": "de-identified-research-data",
+        "description": "FHIR_INGEST role. Replays a pending entry (stored or corrected bundle). Success clears the stored payload; a still-invalid bundle leaves the entry pending (400).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FhirReplayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirIngestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected bundle (OperationOutcome); kept in the dead-letter queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirOperationOutcome"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "replayFhirDeadLetter"
+      }
+    },
+    "/api/v1/research-ctms/fhir/dead-letters/{id}/dismissal": {
+      "post": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "dismissFhirDeadLetter",
+        "x-opes-product": "de-identified-research-data",
+        "description": "FHIR_INGEST role. Dismisses a pending entry and clears its stored payload.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dismissed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirDeadLetter"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dismissFhirDeadLetter"
+      }
+    },
+    "/api/v1/research-ctms/pharmacy-exports": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "listPharmacyExports",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of RESEARCH_DEID_EXPORT. Newest first; only jobs whose facilities the caller may access.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyExportJobPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPharmacyExports"
+      },
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "createPharmacyExport",
+        "x-opes-product": "de-identified-research-data",
+        "description": "CLINICAL-RISK. Generates a drug-betterment or epidemiological dataset from FHIR-ingested dispensations with the study-protocol salt, k-anonymity and a residual identifier scan, in one transaction; records the artefact, the scrubbing-log entry and the audit trail. Never returns, downloads or releases the payload. AI-training and clinical-research datasets need encounters (no Java source) and are refused.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PharmacyExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created (completed or failed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyExportJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createPharmacyExport"
+      }
+    },
+    "/api/v1/research-ctms/pharmacy-exports/{id}": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "getPharmacyExport",
+        "x-opes-product": "de-identified-research-data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyExportJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPharmacyExport"
+      }
+    },
+    "/api/v1/research-ctms/pharmacy-exports/privacy-audit": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "generatePharmacyPrivacyAudit",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of RESEARCH_DEID_EXPORT. Category privacy audit with counts from the real dispensations; audited.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PharmacyPrivacyAuditRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Audit report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyPrivacyAudit"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "generatePharmacyPrivacyAudit"
+      }
+    },
+    "/api/v1/research-ctms/pharmacy-exports/preview": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "previewPharmacyExport",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of RESEARCH_DEID_EXPORT. Aggregate counts only (cells below 5 suppressed); the TypeScript row-level preview stream is not ported (D139).",
+        "parameters": [
+          {
+            "name": "facilityIds",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated facility ids"
+          },
+          {
+            "name": "drugCategory",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyExportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "previewPharmacyExport"
+      }
+    },
     "/api/v1/platform/api-clients": {
       "get": {
         "tags": [
@@ -61684,6 +62165,606 @@
           },
           "medicationDispenseCount": {
             "type": "integer"
+          }
+        }
+      },
+      "FhirIngestRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "bundle"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The facility the dispenses belong to; the caller must have access to it"
+          },
+          "facilityRegion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Region used when a Patient carries no address.state"
+          },
+          "bundle": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "HL7 FHIR R4 Bundle with at least one MedicationDispense"
+          }
+        }
+      },
+      "FhirIngestResult": {
+        "type": "object",
+        "required": [
+          "resourceType",
+          "ingestedCount",
+          "skippedDuplicatesCount",
+          "recordIds"
+        ],
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "enum": [
+              "OperationOutcome"
+            ]
+          },
+          "ingestedCount": {
+            "type": "integer"
+          },
+          "skippedDuplicatesCount": {
+            "type": "integer",
+            "description": "Dispenses whose facility::id key was already ingested (idempotent skip)"
+          },
+          "recordIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FhirOperationOutcome": {
+        "type": "object",
+        "required": [
+          "resourceType",
+          "issue"
+        ],
+        "description": "A rejected bundle: stored whole in the dead-letter queue, nothing ingested.",
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "enum": [
+              "OperationOutcome"
+            ]
+          },
+          "deadLetterId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent when a replay of a still-invalid bundle left the entry pending"
+          },
+          "issue": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "severity",
+                "code",
+                "diagnostics"
+              ],
+              "properties": {
+                "severity": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "diagnostics": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "FhirDeadLetter": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "receivedAt",
+          "sourceActor",
+          "errors",
+          "payloadBytes",
+          "status",
+          "version"
+        ],
+        "description": "The stored payload is never returned.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourceActor": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "payloadBytes": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_replay",
+              "replayed",
+              "dismissed"
+            ]
+          },
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FhirDeadLetterPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FhirDeadLetter"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FhirReplayRequest": {
+        "type": "object",
+        "properties": {
+          "bundle": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "A corrected bundle; omit to replay the stored one"
+          }
+        }
+      },
+      "PharmacyExportRequest": {
+        "type": "object",
+        "required": [
+          "exportCategory",
+          "irbProtocol",
+          "intendedUse",
+          "kAnonymityThreshold",
+          "facilityIds"
+        ],
+        "properties": {
+          "exportCategory": {
+            "type": "string",
+            "enum": [
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance"
+            ]
+          },
+          "irbProtocol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Study protocol whose salt (research_ctms.study_protocol_salts) pseudonymises the records; must exist, there is no default"
+          },
+          "intendedUse": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "kAnonymityThreshold": {
+            "type": "integer",
+            "minimum": 5,
+            "description": "Required, at least 5"
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "More than one facility needs a research role and only facilities with an active licensing agreement are included."
+          }
+        }
+      },
+      "PharmacyExportJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "exportCategory",
+          "irbProtocol",
+          "studySaltKeyVersion",
+          "intendedUse",
+          "kAnonymityThreshold",
+          "requestedFacilityIds",
+          "includedFacilityIds",
+          "excludedFacilityIds",
+          "requestedBy",
+          "requestedAt",
+          "recordCount",
+          "sourceRecordCount",
+          "removedByKAnonymity",
+          "zeroPhiAttested"
+        ],
+        "description": "The artefact RECORD. The payload is never returned and there is no download or release route (owner decision D139).",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "failed"
+            ]
+          },
+          "exportCategory": {
+            "type": "string",
+            "enum": [
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance"
+            ]
+          },
+          "irbProtocol": {
+            "type": "string"
+          },
+          "studySaltKeyVersion": {
+            "type": "integer"
+          },
+          "intendedUse": {
+            "type": "string"
+          },
+          "kAnonymityThreshold": {
+            "type": "integer"
+          },
+          "requestedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "includedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "NO_ELIGIBLE_FACILITY",
+              "NO_RECORDS",
+              "K_ANONYMITY_REMOVED_ALL",
+              "PHI_RESIDUAL_DETECTED",
+              null
+            ]
+          },
+          "errorMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sourceRecordCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "removedByKAnonymity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "checksumSha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "byteSize": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "zeroPhiAttested": {
+            "type": "boolean",
+            "description": "True only when the residual identifier scan found nothing"
+          },
+          "certificateId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scrubbingLogId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PharmacyExportJobPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PharmacyExportJob"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PharmacyPrivacyAuditRequest": {
+        "type": "object",
+        "required": [
+          "exportCategory",
+          "irbProtocol",
+          "facilityIds"
+        ],
+        "properties": {
+          "exportCategory": {
+            "type": "string",
+            "enum": [
+              "clinical_medicine_research",
+              "ai_machine_learning_training",
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance",
+              "health_economics_supply_chain"
+            ]
+          },
+          "outputFormat": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "json",
+              "jsonl",
+              "sql",
+              "fhir_json"
+            ]
+          },
+          "irbProtocol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        }
+      },
+      "PharmacyPrivacyAuditField": {
+        "type": "object",
+        "required": [
+          "hipaaIdentifierCategory",
+          "rawPiiFields",
+          "scrubbingMethod",
+          "removalAction",
+          "recordsAffectedCount",
+          "beforeExample",
+          "afterExample"
+        ],
+        "properties": {
+          "hipaaIdentifierCategory": {
+            "type": "string"
+          },
+          "rawPiiFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scrubbingMethod": {
+            "type": "string"
+          },
+          "removalAction": {
+            "type": "string"
+          },
+          "recordsAffectedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "beforeExample": {
+            "type": "string"
+          },
+          "afterExample": {
+            "type": "string"
+          }
+        }
+      },
+      "PharmacyPrivacyAudit": {
+        "type": "object",
+        "required": [
+          "auditId",
+          "generatedAt",
+          "exportCategory",
+          "categoryLabel",
+          "recordsAuditedCount",
+          "totalPiiFieldsRemovedCount",
+          "sha256AuditDigest",
+          "zeroPhiAttestation",
+          "piiFieldsRemoved"
+        ],
+        "description": "Lists the transformations of a category with counts from the real data. It never attests zero PHI: only an export job's residual identifier scan does.",
+        "properties": {
+          "auditId": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "auditorActor": {
+            "type": "string"
+          },
+          "exportCategory": {
+            "type": "string",
+            "enum": [
+              "clinical_medicine_research",
+              "ai_machine_learning_training",
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance",
+              "health_economics_supply_chain"
+            ]
+          },
+          "categoryLabel": {
+            "type": "string"
+          },
+          "outputFormat": {
+            "type": "string"
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "irbProtocol": {
+            "type": "string"
+          },
+          "recordsAuditedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPiiFieldsRemovedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256AuditDigest": {
+            "type": "string"
+          },
+          "categorySummaryNote": {
+            "type": "string"
+          },
+          "zeroPhiAttestation": {
+            "type": "string"
+          },
+          "piiFieldsRemoved": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PharmacyPrivacyAuditField"
+            }
+          }
+        }
+      },
+      "PharmacyExportPreview": {
+        "type": "object",
+        "required": [
+          "recordCount",
+          "kThreshold",
+          "byDrugCategory",
+          "byAgeBand",
+          "byGender"
+        ],
+        "description": "Aggregates only: no row-level record is returned.",
+        "properties": {
+          "recordCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kThreshold": {
+            "type": "integer"
+          },
+          "byDrugCategory": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Counts per value; a cell below 5 is reported as -1 (suppressed)"
+          },
+          "byAgeBand": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Counts per value; a cell below 5 is reported as -1 (suppressed)"
+          },
+          "byGender": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Counts per value; a cell below 5 is reported as -1 (suppressed)"
           }
         }
       },

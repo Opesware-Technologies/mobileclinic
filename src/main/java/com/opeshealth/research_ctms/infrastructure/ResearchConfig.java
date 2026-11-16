@@ -51,4 +51,20 @@ public class ResearchConfig {
 
     @Bean
     ExportService exportService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idem, ExportService.ExportSource source, Clock clock) { return new ExportService(tx, repo, events, idem, source, clock); }
+
+    // Module 86 FHIR ingest with dead-letter queue / replay (D1650) and pharmacy category exports (D1651-D1655)
+    @Bean com.opeshealth.research_ctms.application.FhirIngestRepository fhirIngestRepository(JdbcTemplate jdbc) { return new JdbcFhirIngestRepository(jdbc); }
+    @Bean com.opeshealth.research_ctms.application.PharmacyExportRepository pharmacyExportRepository(JdbcTemplate jdbc) { return new JdbcPharmacyExportRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.research_ctms.application.FhirIngestService fhirIngestService(TenantScopedTransactions tx, com.opeshealth.research_ctms.application.FhirIngestRepository repo, ResearchEvents events, IdempotencyKeys idem,
+            com.opeshealth.platform.application.AuditRecorder audit, Clock clock) {
+        return new com.opeshealth.research_ctms.application.FhirIngestService(tx, repo, events, idem, audit, clock);
+    }
+
+    @Bean
+    com.opeshealth.research_ctms.application.PharmacyExportService pharmacyExportService(TenantScopedTransactions tx, com.opeshealth.research_ctms.application.PharmacyExportRepository repo, ResearchRepository research, ResearchEvents events,
+            IdempotencyKeys idem, com.opeshealth.platform.application.AuditRecorder audit, Clock clock) {
+        return new com.opeshealth.research_ctms.application.PharmacyExportService(tx, repo, research, events, idem, audit, clock);
+    }
 }
