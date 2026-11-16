@@ -108,7 +108,7 @@ public class QualityService {
             requireFacility(ctx, facility);
             String patientId = in.patientId() == null || in.patientId().isBlank() ? null : in.patientId();
             if (patientId != null) {
-                var pt = patients.find(ctx, patientId).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "patient not found"));
+                var pt = patients.find(patientLookup(ctx), patientId).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "patient not found"));
                 if (!pt.facilityId().equals(facility)) throw invalid("the patient belongs to another facility");
             }
             Instant now = now();
@@ -299,6 +299,11 @@ public class QualityService {
     private void publish(TenantContext ctx, Incident i, String what) {
         events.publish(ctx, i.facilityId(), i.id(), "quality_incident", "governance.quality_incident." + what,
                 "{\"incidentId\":\"" + i.id() + "\",\"type\":\"" + i.type().db() + "\",\"event\":\"" + what + "\"}");
+    }
+
+    /** Reporting is open to every staff desk (REPORT_ROLES, already enforced); the patient link only needs existence and the facility match, which the narrow summary gives to the internal system role. Same tenant, same facilities, same actor: no tenant or facility widening. */
+    private static TenantContext patientLookup(TenantContext ctx) {
+        return new TenantContext(ctx.tenantId(), ctx.allowedFacilityIds(), ctx.actorId(), Set.of("system"), ctx.mfaVerified());
     }
 
     private static void requireFacility(TenantContext ctx, String facilityId) {
