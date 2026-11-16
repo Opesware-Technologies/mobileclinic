@@ -148,6 +148,13 @@ public class InsuranceService {
         return tx.execute(ctx, () -> { patient(ctx, patientId); return repo.policiesOfPatient(ctx.tenantId(), patientId, cursor, l); });
     }
 
+    /** Facility-wide (tenant-wide when facilityId is null) bounded keyset list; role check precedes any read. */
+    public Paged<InsurancePolicy> listFacilityWide(TenantContext ctx, String facilityId, String cursor, int limit) {
+        requireRole(ctx, PatientService.READ_ROLES);
+        int l = Math.max(1, Math.min(limit, 200));
+        return tx.execute(ctx, () -> repo.policiesOfFacility(ctx.tenantId(), facilityId, cursor, l));
+    }
+
     public Paged<InsuranceVerification> verifications(TenantContext ctx, String policyId, String cursor, int limit) {
         requireRole(ctx, PatientService.READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));

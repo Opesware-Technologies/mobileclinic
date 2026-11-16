@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class InteropPartnersController {
     static final String FLAG = "api.interop_partners";
 
+    /** Create requires protocol; update treats a missing protocol as "unchanged". */
     public record PartnerRequest(String name, String protocol, String baseUrl, Boolean active) {}
     public record PartnerView(String id, String name, String protocol, String baseUrl, boolean active, int version, String createdBy, Instant createdAt, Instant updatedAt) {}
     public record PartnerPage(List<PartnerView> items, String nextCursor) {}
@@ -63,7 +64,7 @@ public class InteropPartnersController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PartnerView create(@RequestBody PartnerRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
-        return view(service.create(gate(), in.name(), in.protocol(), in.baseUrl(), key));
+        return view(service.create(gate(), in.name(), in.protocol(), in.baseUrl(), in.active(), key));
     }
 
     @PutMapping("/{id}")
@@ -72,7 +73,7 @@ public class InteropPartnersController {
         if (ifMatch == null || ifMatch.isBlank()) throw new ResearchException(Kind.INVALID, "If-Match header is required");
         int v;
         try { v = Integer.parseInt(ifMatch.replace("\"", "").trim()); } catch (NumberFormatException e) { throw new ResearchException(Kind.INVALID, "invalid If-Match"); }
-        Partner p = service.update(ctx, id(id), v, in.name(), in.baseUrl(), in.active() == null || in.active());
+        Partner p = service.update(ctx, id(id), v, in.name(), in.protocol(), in.baseUrl(), in.active() == null || in.active());
         return ResponseEntity.ok().eTag("\"" + p.version() + "\"").body(view(p));
     }
 
