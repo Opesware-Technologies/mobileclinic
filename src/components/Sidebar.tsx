@@ -5,6 +5,7 @@
  * Developed by Opes Health Systems
  */
 
+import { wpT } from '../i18n/wiringScreens';
 import React from 'react';
 import {
   ClipboardList,
@@ -68,6 +69,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const opsOn = useApiFlag('hospital_operations'); // paperless workflow desks (D730): visible only when the tenant flag is ON
   const revenueOn = useApiFlag('revenue_cycle');
+  const clinicalOn = useApiFlag('outpatient_clinical');
+  const ordersOn = useApiFlag('orders_medication');
+  const wp = wpT(language);
   const clinicalModules = useEnabledClinicalModules(role); // patient-bound clinical form screens (D800): only ON modules whose records this role may read
   const registerModules = useEnabledRegisterModules(); // generic register screens (D780): only modules whose api.<module> flag is ON
   const baseMenu =
@@ -203,6 +207,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     ] : []),
     ...(revenueOn && (role === 'clinician' || role === 'admin') ? [{ id: 'catalogue', label: w('Clinic catalogue'), icon: Coins }] : []),
   ];
+  const staff = role === 'clinician' || role === 'admin';
+  const wiringItems = [
+    ...(staff && (revenueOn || ordersOn) ? [{ id: 'approvals-inbox', label: wp('Approvals inbox'), icon: ClipboardList }] : []),
+    ...(revenueOn && staff ? [{ id: 'money-controls', label: wp('Money controls'), icon: Coins }] : []),
+    ...(clinicalOn && staff ? [{ id: 'scheduling-desk', label: wp('Appointments, queue and referrals'), icon: ClipboardList }] : []),
+    ...(ordersOn && staff ? [{ id: 'ordering-desk', label: wp('Orders and medication reconciliation'), icon: PackageCheck }] : []),
+    ...(staff ? [{ id: 'rule-policies', label: wp('Rule policies'), icon: Settings }] : []),
+  ];
   const regLang = language === 'fr' ? 'fr' : 'en';
   const moreItems = role === 'patient' ? [] : registerModules
     .map((m) => ({ id: `reg-${m.module}`, label: registerModuleName(m.module, regLang), icon: ClipboardList }))
@@ -210,7 +222,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const clinicalItems = role === 'patient' ? [] : clinicalModules
     .map((m) => ({ id: `clin-${m.module}`, label: clinicalModuleName(m.module, regLang), icon: Stethoscope, n: m.number }))
     .sort((a, b) => a.n - b.n);
-  const withWorkflow = workflowItems.length ? [...baseMenu, { section: w('Clinic workflow'), items: workflowItems }] : baseMenu;
+  const allWorkflow = [...workflowItems, ...wiringItems];
+  const withWorkflow = allWorkflow.length ? [...baseMenu, { section: w('Clinic workflow'), items: allWorkflow }] : baseMenu;
   const withClinical = clinicalItems.length ? [...withWorkflow, { section: clinT(regLang)('Clinical modules'), items: clinicalItems }] : withWorkflow;
   const menuItems = moreItems.length ? [...withClinical, { section: regT(regLang)('More modules'), items: moreItems }] : withClinical;
 
