@@ -130,8 +130,10 @@ public class RevenueConfig {
 
     @Bean
     com.opeshealth.revenue_cycle.application.CashService cashService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.CashRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir,
-                                                                      RevenueEvents events, IdempotencyKeys idem, Clock clock) {
-        return new com.opeshealth.revenue_cycle.application.CashService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
+                                                                      RevenueEvents events, IdempotencyKeys idem, Clock clock,
+                                                                      org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RulePolicies> policies) {
+        return new com.opeshealth.revenue_cycle.application.CashService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder)
+                .withRulePolicies(policies.getIfAvailable(() -> com.opeshealth.platform.application.RulePolicies.LEGACY));
     }
 
     @Bean

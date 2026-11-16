@@ -3549,6 +3549,69 @@ def typed_w4_money_rules(paths, schemas):
                 "responses": {**jok("200", "Saved", ref("MoneyRules")), "400": P, "403": P, "409": P, "default": P}}}
 
 
+def typed_rule_policies(paths, schemas):
+    """D1200-D1210: versioned, effective-dated, maker-checker rule policies (every clinical/commercial rule is data). No rule value is defined here: the default is the legacy-ported set."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    ref = lambda n: {"$ref": "#/components/schemas/" + n}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre, con = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}, {"409": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Propose: the family's latest version number you saw (0 = none yet). Approve/reject: the proposal's version number. 412 on mismatch"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    fam = {"name": "family", "in": "path", "required": True, "schema": s_("string"), "description": "Rule family key, for example triage_scoring"}
+    vid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    params = {"type": "object", "additionalProperties": True, "description": "The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default"}
+    schemas["RulePolicyFamily"] = {"type": "object", "required": ["family", "rule", "activeVersionNo", "activeLabel", "latestVersionNo", "pendingProposals"], "properties": {"family": s_("string"), "rule": s_("string", description="Business rule id, e.g. BR-001"),
+        "activeVersionNo": s_("integer", description="0 = the default legacy-ported policy"), "activeLabel": s_("string"), "latestVersionNo": s_("integer"), "pendingProposals": s_("integer")}}
+    schemas["RulePolicyFamilyList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RulePolicyFamily"))}}
+    schemas["RulePolicy"] = {"type": "object", "required": ["family", "rule", "activeVersionNo", "activeLabel", "activeIsDefault", "activeParams", "defaultParams", "defaultLabel", "latestVersionNo"], "properties": {"family": s_("string"), "rule": s_("string"),
+        "activeVersionNo": s_("integer"), "activeLabel": s_("string"), "activeIsDefault": s_("boolean"), "activeParams": params, "defaultParams": params, "defaultLabel": s_("string", description="legacy-ported, owner-provisional"), "latestVersionNo": s_("integer", description="Use as If-Match when proposing")}}
+    schemas["RulePolicyVersion"] = {"type": "object", "required": ["id", "family", "versionNo", "label", "signoffReference", "effectiveFrom", "appliesFrom", "params", "status", "maker", "proposedAt"], "properties": {"id": s_("string"), "family": s_("string"), "versionNo": s_("integer"),
+        "label": s_("string"), "signoffReference": s_("string"), "effectiveFrom": s_("string", format="date-time"), "appliesFrom": s_("string", format="date-time", description="The later of effectiveFrom and the approval time; a version never applies before it was approved"),
+        "params": params, "status": s_("string", enum=["draft", "approved", "rejected"]), "maker": s_("string"), "proposedAt": s_("string", format="date-time"), "checker": nul("string"), "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string")}}
+    schemas["RulePolicyVersionPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RulePolicyVersion")), "nextCursor": nul("string")}}
+    schemas["RulePolicyProposeRequest"] = {"type": "object", "required": ["label", "signoffReference", "params"], "properties": {"label": s_("string", maxLength=200, description="Free text; the default's own label is reserved"), "effectiveFrom": nul("string", format="date-time"),
+        "signoffReference": s_("string", maxLength=300), "params": params}}
+    schemas["RulePolicyDecisionRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=1000, description="Required when rejecting")}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    base = "/api/v1/platform/rule-policies"
+    paths[base] = {"get": {"tags": tag, "operationId": "listRulePolicyFamilies", "x-opes-product": prod, "security": sec, "description": "Every configurable rule family with the version in force. Admin, platform_admin, saas_admin or clinician.",
+        "responses": {**{"200": {"description": "Families", "content": {"application/json": {"schema": ref("RulePolicyFamilyList")}}}}, **forb, **err}}}
+    paths[base + "/{family}"] = {"get": {"tags": tag, "operationId": "getRulePolicy", "x-opes-product": prod, "security": sec, "parameters": [fam],
+        "description": "The parameters in force for this tenant and the legacy-ported default (version 0, 'legacy-ported, owner-provisional'). Admin, platform_admin, saas_admin or clinician.",
+        "responses": {**{"200": {"description": "Policy", "content": {"application/json": {"schema": ref("RulePolicy")}}}}, **forb, **nf, **err}}}
+    paths[base + "/{family}/versions"] = {"get": {"tags": tag, "operationId": "listRulePolicyVersions", "x-opes-product": prod, "security": sec, "parameters": [fam] + cl,
+        "description": "Every version ever proposed, newest first (insert-only: approved, rejected and superseded versions are all kept). Same roles as the read.",
+        "responses": {**{"200": {"description": "Page", "content": {"application/json": {"schema": ref("RulePolicyVersionPage")}}}}, **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "proposeRulePolicyVersion", "x-opes-product": prod, "security": sec, "parameters": [fam, ifm, idp],
+        "description": "Admin or platform_admin only (role checked before the path or body). Proposes the full parameter set as a DRAFT; nothing changes until a DIFFERENT admin approves. Idempotent on the Idempotency-Key; If-Match = latest version number. Audited.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("RulePolicyProposeRequest")}}},
+        "responses": {**{"200": {"description": "Draft version", "content": {"application/json": {"schema": ref("RulePolicyVersion")}}}}, **bad, **forb, **nf, **pre, **con, **err}}}
+    for action, verb in (("approve", "Approves"), ("reject", "Rejects")):
+        paths[base + "/{family}/versions/{id}/" + action] = {"post": {"tags": tag, "operationId": action + "RulePolicyVersion", "x-opes-product": prod, "security": sec, "parameters": [fam, vid, ifm, idp],
+            "description": verb + " a draft. Admin or platform_admin; the proposer cannot decide their own proposal (409). A decided version is final. " + ("It applies from the later of its effective time and now." if action == "approve" else "A reason (note) is required."),
+            "requestBody": {"required": False, "content": {"application/json": {"schema": ref("RulePolicyDecisionRequest")}}},
+            "responses": {**{"200": {"description": "Decided version", "content": {"application/json": {"schema": ref("RulePolicyVersion")}}}}, **bad, **forb, **nf, **pre, **con, **err}}}
+    schemas["TriageOutcome"]["required"] += ["scorePolicyVersion", "scorePolicyLabel"]
+    schemas["TriageOutcome"]["properties"]["scorePolicyVersion"] = s_("integer", description="Rule policy version used for the score (0 = default legacy-ported)")
+    schemas["TriageOutcome"]["properties"]["scorePolicyLabel"] = s_("string")
+    # D1204/D1205: decision-support alerts and NEWS2 report the policy version they ran under
+    schemas["TriageOutcome"]["required"] += ["alertsPolicyVersion", "alertsPolicyLabel"]
+    schemas["TriageOutcome"]["properties"]["alertsPolicyVersion"] = s_("integer", description="Rule policy version used for the alerts (0 = default legacy-ported)")
+    schemas["TriageOutcome"]["properties"]["alertsPolicyLabel"] = s_("string")
+    schemas["AlertList"]["required"] += ["policyVersion", "policyLabel"]
+    schemas["AlertList"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
+    schemas["AlertList"]["properties"]["policyLabel"] = s_("string")
+    schemas["News2Result"]["required"] += ["policyVersion", "policyLabel"]
+    schemas["News2Result"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
+    schemas["News2Result"]["properties"]["policyLabel"] = s_("string")
+    schemas["DosingSuggestion"]["required"] += ["policyVersion", "policyLabel"]
+    schemas["DosingSuggestion"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
+    schemas["DosingSuggestion"]["properties"]["policyLabel"] = s_("string")
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -3686,6 +3749,7 @@ def build():
     typed_11a_b(paths, schemas)
     typed_stock_fefo(paths, schemas)
     typed_stock_control(paths, schemas)
+    typed_rule_policies(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

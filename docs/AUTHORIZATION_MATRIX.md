@@ -592,6 +592,12 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/roles/assignments/revoke` | platform | - | admin | never |  |
 | `GET /api/v1/platform/roles/permission-history` | platform | - | admin | never |  |
 | `PUT /api/v1/platform/roles/{roleKey}/permissions/{code}` | platform | - | admin | never |  |
+| `GET /api/v1/platform/rule-policies` | platform | - | saas_admin, admin, clinician, platform_admin | never |  |
+| `GET /api/v1/platform/rule-policies/{family}` | platform | - | saas_admin, admin, clinician, platform_admin | never |  |
+| `GET /api/v1/platform/rule-policies/{family}/versions` | platform | - | saas_admin, admin, clinician, platform_admin | never |  |
+| `POST /api/v1/platform/rule-policies/{family}/versions` | platform | - | admin, platform_admin | never |  |
+| `POST /api/v1/platform/rule-policies/{family}/versions/{id}/approve` | platform | - | admin, platform_admin | never |  |
+| `POST /api/v1/platform/rule-policies/{family}/versions/{id}/reject` | platform | - | admin, platform_admin | never |  |
 | `GET /api/v1/platform/sensitive-categories` | platform | - | admin, platform_admin | never |  |
 | `PUT /api/v1/platform/sensitive-categories` | platform | - | admin, platform_admin | never |  |
 | `GET /api/v1/platform/sensitive-reads` | platform | - | admin, platform_admin | never |  |
@@ -852,16 +858,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 291 of 834
-- research_officer: 17 of 834
-- admin: 727 of 834
-- clinician: 546 of 834
-- patient: 6 of 834
-- fhir_partner: 4 of 834
-- platform_admin: 52 of 834
-- triage_nurse: 9 of 834
-- pharmacist: 26 of 834
-- cashier: 18 of 834
-- lab_technician: 12 of 834
-- radiographer: 11 of 834
-- hr_payroll: 20 of 834
+- saas_admin: 294 of 840
+- research_officer: 17 of 840
+- admin: 733 of 840
+- clinician: 549 of 840
+- patient: 6 of 840
+- fhir_partner: 4 of 840
+- platform_admin: 58 of 840
+- triage_nurse: 9 of 840
+- pharmacist: 26 of 840
+- cashier: 18 of 840
+- lab_technician: 12 of 840
+- radiographer: 11 of 840
+- hr_payroll: 20 of 840

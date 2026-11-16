@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 104 operations.
+Product slug: `platform`. 110 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -82,6 +82,12 @@ Product slug: `platform`. 104 operations.
 | POST | `/api/v1/platform/roles/assignments/revoke` | revokeRole |
 | GET | `/api/v1/platform/roles/permission-history` | listRolePermissionHistory |
 | PUT | `/api/v1/platform/roles/{roleKey}/permissions/{code}` | setRolePermission |
+| GET | `/api/v1/platform/rule-policies` | listRulePolicyFamilies |
+| GET | `/api/v1/platform/rule-policies/{family}` | getRulePolicy |
+| GET | `/api/v1/platform/rule-policies/{family}/versions` | listRulePolicyVersions |
+| POST | `/api/v1/platform/rule-policies/{family}/versions` | proposeRulePolicyVersion |
+| POST | `/api/v1/platform/rule-policies/{family}/versions/{id}/approve` | approveRulePolicyVersion |
+| POST | `/api/v1/platform/rule-policies/{family}/versions/{id}/reject` | rejectRulePolicyVersion |
 | GET | `/api/v1/platform/sensitive-categories` | listSensitiveCategories |
 | PUT | `/api/v1/platform/sensitive-categories` | setSensitiveCategory |
 | GET | `/api/v1/platform/sensitive-reads` | listSensitiveReads |
@@ -1842,6 +1848,149 @@ Request body: `RolePermissionChange`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/rule-policies`
+
+Operation: `listRulePolicyFamilies`  
+Tag: platform
+
+Every configurable rule family with the version in force. Admin, platform_admin, saas_admin or clinician.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Families | RulePolicyFamilyList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/rule-policies/{family}`
+
+Operation: `getRulePolicy`  
+Tag: platform
+
+The parameters in force for this tenant and the legacy-ported default (version 0, 'legacy-ported, owner-provisional'). Admin, platform_admin, saas_admin or clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `family` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Policy | RulePolicy |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/rule-policies/{family}/versions`
+
+Operation: `listRulePolicyVersions`  
+Tag: platform
+
+Every version ever proposed, newest first (insert-only: approved, rejected and superseded versions are all kept). Same roles as the read.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `family` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RulePolicyVersionPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/rule-policies/{family}/versions`
+
+Operation: `proposeRulePolicyVersion`  
+Tag: platform
+
+Admin or platform_admin only (role checked before the path or body). Proposes the full parameter set as a DRAFT; nothing changes until a DIFFERENT admin approves. Idempotent on the Idempotency-Key; If-Match = latest version number. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `family` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RulePolicyProposeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `effectiveFrom` | string or null (date-time) | no |
+| `label` | string | yes |
+| `params` | object | yes |
+| `signoffReference` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Draft version | RulePolicyVersion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/rule-policies/{family}/versions/{id}/approve`
+
+Operation: `approveRulePolicyVersion`  
+Tag: platform
+
+Approves a draft. Admin or platform_admin; the proposer cannot decide their own proposal (409). A decided version is final. It applies from the later of its effective time and now.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `family` | path | yes | string |
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RulePolicyDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Decided version | RulePolicyVersion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/rule-policies/{family}/versions/{id}/reject`
+
+Operation: `rejectRulePolicyVersion`  
+Tag: platform
+
+Rejects a draft. Admin or platform_admin; the proposer cannot decide their own proposal (409). A decided version is final. A reason (note) is required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `family` | path | yes | string |
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RulePolicyDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Decided version | RulePolicyVersion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/sensitive-categories`

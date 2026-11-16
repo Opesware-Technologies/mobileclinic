@@ -37,7 +37,7 @@ public class News2Service {
     public record Input(Integer ageYears, Double respiratoryRate, Double spo2Pct, String spo2Scale, Boolean onSupplementalO2, Double systolicBp, Double heartRate, Double temperatureCelsius, String avpu, String pregnancyStatus) {}
 
     /** {@code response} is null when the clinic has not configured that trigger (UNSET). */
-    public record Evaluation(News2.Detailed detail, String triggerCode, Level response, boolean responseConfigured, String notice) {}
+    public record Evaluation(News2.Detailed detail, String triggerCode, Level response, boolean responseConfigured, String notice, int policyVersion, String policyLabel) {}
 
     public static final String NOTICE = "Clinician review required. NEWS2 is a decision-support score, not an order.";
 
@@ -46,10 +46,12 @@ public class News2Service {
     private final Clock clock;
     private ClinicalGates gates = ClinicalGates.ALL_OFF;
     private AuditRecorder audit = AuditRecorder.NONE;
+    private com.opeshealth.platform.application.RulePolicies policies = com.opeshealth.platform.application.RulePolicies.LEGACY;
 
     public News2Service(TenantScopedTransactions tx, LevelRepository levels, Clock clock) { this.tx = tx; this.levels = levels; this.clock = clock; }
 
     public News2Service withGates(ClinicalGates gates) { this.gates = java.util.Objects.requireNonNull(gates, "gates"); return this; }
+    public News2Service withRulePolicies(com.opeshealth.platform.application.RulePolicies policies) { this.policies = java.util.Objects.requireNonNull(policies, "policies"); return this; }
     public News2Service withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
 
     public Evaluation evaluate(TenantContext ctx, Input in) {
@@ -76,15 +78,16 @@ public class News2Service {
         if (avpu == null || in.onSupplementalO2() == null) throw new InpatientException(Kind.INVALID, "avpu (A, V, P, U) and onSupplementalO2 are required");
         for (Double d : new Double[] {in.respiratoryRate(), in.spo2Pct(), in.systolicBp(), in.heartRate(), in.temperatureCelsius()})
             if (d == null || d.isNaN() || d.isInfinite() || d < 0) throw new InpatientException(Kind.INVALID, "every NEWS2 parameter must be recorded (a missing value is never assumed normal)");
+        var rules = News2RulePolicy.resolve(policies, ctx, Instant.now(clock));          // D1205: the tenant's approved, effective version (default = legacy-ported)
         News2.Detailed detail;
         try {
-            detail = News2.evaluate(new News2.Input(in.respiratoryRate(), in.spo2Pct(), in.onSupplementalO2(), in.systolicBp(), in.heartRate(), in.temperatureCelsius(), avpu), scale);
+            detail = News2.evaluate(new News2.Input(in.respiratoryRate(), in.spo2Pct(), in.onSupplementalO2(), in.systolicBp(), in.heartRate(), in.temperatureCelsius(), avpu), scale, rules.params());
         } catch (News2.ScaleNotConfiguredException e) {
             throw new InpatientException(Kind.NOT_CONFIGURED, e.getMessage());
         }
         String trigger = detail.riskLevel() == News2.Risk.HIGH ? "HIGH" : detail.riskLevel() == News2.Risk.MEDIUM ? "MEDIUM" : detail.singleParameterRed() ? "RED_SINGLE_PARAMETER" : "LOW";
         Level response = tx.execute(ctx, () -> levels.find(ctx.tenantId(), trigger).orElse(null));
-        return new Evaluation(detail, trigger, response, response != null, NOTICE);
+        return new Evaluation(detail, trigger, response, response != null, NOTICE, rules.versionNo(), rules.label());
     }
 
     public List<Level> levels(TenantContext ctx) {

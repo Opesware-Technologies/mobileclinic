@@ -20,7 +20,7 @@ public class News2Controller extends InpatientApi {
                                Double temperatureCelsius, String avpu, String pregnancyStatus) {}
     public record EscalationView(String triggerCode, String responder, String responseTime, String signoffReference, String updatedBy, Instant updatedAt, long version) {}
     public record News2Result(int score, String riskLevel, boolean sepsisScreeningRequired, boolean singleParameterRed, List<String> redParameters, Map<String, Integer> parameterScores,
-                              String triggerCode, boolean responseConfigured, EscalationView response, String notice) {}
+                              String triggerCode, boolean responseConfigured, EscalationView response, String notice, int policyVersion, String policyLabel) {}
     public record EscalationLevelsView(List<EscalationView> items) {}
     public record EscalationRequest(String triggerCode, String responder, String responseTime, String signoffReference) {}
 
@@ -37,7 +37,7 @@ public class News2Controller extends InpatientApi {
                 in.temperatureCelsius(), in.avpu(), in.pregnancyStatus()));
         var d = e.detail();
         return new News2Result(d.score(), d.riskLevel().db(), d.sepsisScreeningRequired(), d.singleParameterRed(), d.redParameters(), d.parameterScores(), e.triggerCode(), e.responseConfigured(),
-                e.response() == null ? null : view(e.response()), e.notice());
+                e.response() == null ? null : view(e.response()), e.notice(), e.policyVersion(), e.policyLabel());
     }
 
     @GetMapping("/escalation-levels")
