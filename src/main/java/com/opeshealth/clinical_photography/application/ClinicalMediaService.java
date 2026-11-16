@@ -118,7 +118,7 @@ public class ClinicalMediaService {
         try { captured = t(capturedAt) == null ? Instant.now() : Instant.parse(capturedAt.trim()); } catch (java.time.format.DateTimeParseException e) { throw new DocumentStoreException(Kind.INVALID, "capturedAt must be an ISO-8601 instant"); }
         if (captured.isAfter(Instant.now().plusSeconds(300))) throw new DocumentStoreException(Kind.INVALID, "capturedAt is in the future");
         facility(ctx, fac);
-        String req = IdempotencyKeys.sha256("media|" + fac + "|" + pat + "|" + enc + "|" + ct + "|" + site + "|" + desc + "|" + consent + "|" + scope + "|" + hash + "|" + sizeBytes + "|" + captured);
+        String req = IdempotencyKeys.sha256("media|" + fac + "|" + pat + "|" + enc + "|" + ct + "|" + site + "|" + desc + "|" + consent + "|" + scope + "|" + hash + "|" + sizeBytes + "|" + t(capturedAt));
         return tx.execute(ctx, () -> {
             var prior = store.findByKey(ctx.tenantId(), k);
             if (prior.isPresent()) {
