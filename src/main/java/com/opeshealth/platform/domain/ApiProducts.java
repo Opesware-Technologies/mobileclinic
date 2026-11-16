@@ -49,7 +49,9 @@ public final class ApiProducts {
         for (String r : new String[] {"queues", "worklist-items", "check-ins", "admission-requests", "administrations"}) PREFIXES.put(api + "hospital-operations/" + r, "clinical-records");
         // D600 operational registers (one URL segment per module)
         for (String r : new String[] {"medical-waste", "facility-preparedness", "patient-transport", "ambulance-fleet", "visitor-security"}) PREFIXES.put(api + r, "resource-scheduling");
-        PREFIXES.put(api + "mortuary", "clinical-records");   // names and bodies of deceased patients
+        PREFIXES.put(api + "mortuary", "clinical-records");
+        for (String r : new String[] {"lab-interface", "imaging"}) PREFIXES.put(api + "device-interop/" + r, "lab-imaging-results");   // analyser results and imaging study references
+        PREFIXES.put(api + "device-interop/remote-monitoring", "clinical-records");   // patient vital signs   // names and bodies of deceased patients
         for (String r : new String[] {"staff-learning", "medical-education"}) PREFIXES.put(api + r, "hr-payroll");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
