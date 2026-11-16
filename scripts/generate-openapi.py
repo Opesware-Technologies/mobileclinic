@@ -2991,6 +2991,8 @@ def typed_g5_docservices(paths, schemas):
     """Module 93 document rendering and verification (NIST FIPS 180-4, ISO/IEC 18004:2015; verification required). Flag api.document_services (default OFF => 404)."""
 def typed_g5_roi(paths, schemas):
     """Module 78 release of information and disclosure accounting (HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b); verification required). Flag api.medico_legal_roi (default OFF => 404)."""
+def typed_g5_him(paths, schemas):
+    """Module 79 chart tracking and retention schedules (ISO 15489-1:2016; verification required). Flag api.health_information_mgmt (default OFF => 404)."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
@@ -3051,6 +3053,29 @@ def typed_g5_roi(paths, schemas):
     c = {"tags": ["medico_legal_roi"], "x-opes-product": "clinical-records"}
     fl = "Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). "
     base = "/api/v1/release-of-information/requests"
+    sts = ["filed", "checked_out", "destroyed"]
+    schemas["HimRetentionRuleRequest"] = {"type": "object", "required": ["labelEn", "labelFr", "retentionYears", "authorityRef"], "properties": {"labelEn": s_("string", maxLength=120), "labelFr": s_("string", maxLength=120),
+        "retentionYears": s_("integer", minimum=1, maximum=200, description="Typed by the clinic; no default"), "authorityRef": s_("string", maxLength=300, description="The law or policy that sets the period"), "active": s_("boolean")}}
+    schemas["HimRetentionRule"] = {"type": "object", "required": ["recordClass", "labelEn", "labelFr", "retentionYears", "authorityRef", "active", "updatedBy", "updatedAt", "version"], "properties": {"recordClass": s_("string"),
+        "labelEn": s_("string"), "labelFr": s_("string"), "retentionYears": s_("integer"), "authorityRef": s_("string"), "active": s_("boolean"), "updatedBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["HimRetentionRuleList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/HimRetentionRule"})}}
+    schemas["HimChartRegisterRequest"] = {"type": "object", "required": ["facilityId", "patientId", "recordClass", "closedOn", "location"], "properties": {"facilityId": s_("string"), "patientId": s_("string"),
+        "recordClass": s_("string"), "closedOn": s_("string", format="date"), "location": s_("string", maxLength=200)}}
+    schemas["HimChart"] = {"type": "object", "required": ["id", "facilityId", "patientId", "recordClass", "closedOn", "retentionDue", "ruleVersion", "location", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "recordClass": s_("string"), "closedOn": s_("string", format="date"), "retentionDue": s_("string", format="date"),
+        "ruleVersion": s_("integer", format="int64"), "location": s_("string"), "status": s_("string", enum=sts), "destroyedAt": nul("string", format="date-time"), "destroyedBy": nul("string"),
+        "authorisedBy": nul("string"), "certificateRef": nul("string"), "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["HimChartPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/HimChart"}), "nextCursor": nul("string")}}
+    schemas["HimChartList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/HimChart"})}}
+    schemas["HimCheckOutRequest"] = {"type": "object", "required": ["borrower"], "properties": {"borrower": s_("string", maxLength=200), "reason": nul("string", maxLength=500)}}
+    schemas["HimCheckInRequest"] = {"type": "object", "required": ["location"], "properties": {"location": s_("string", maxLength=200)}}
+    schemas["HimDestroyRequest"] = {"type": "object", "required": ["authorisedBy", "certificateRef"], "properties": {"authorisedBy": s_("string", maxLength=120), "certificateRef": s_("string", maxLength=120)}}
+    schemas["HimMovement"] = {"type": "object", "required": ["id", "chartId", "movement", "party", "movedBy", "movedAt"], "properties": {"id": s_("string"), "chartId": s_("string"), "movement": s_("string", enum=["out", "in"]),
+        "party": s_("string"), "reason": nul("string"), "movedBy": s_("string"), "movedAt": dt()}}
+    schemas["HimMovementList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/HimMovement"})}}
+    c = {"tags": ["health_information_mgmt"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. "
+    base = "/api/v1/chart-tracking/charts"
     def op(oid, desc, params, body, okc, okd, okschema):
         d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
         if body: d["requestBody"] = jbody(body)
@@ -3081,6 +3106,17 @@ def typed_g5_roi(paths, schemas):
     paths["/api/v1/release-of-information/disclosure-accounting"] = {"get": op("getRoiDisclosureAccounting", "Disclosures of one patient over [from, to); no built-in period.",
         [{"name": "patientId", "in": "query", "required": True, "schema": s_("string")}, {"name": "from", "in": "query", "schema": s_("string", format="date-time")}, {"name": "to", "in": "query", "schema": s_("string", format="date-time")}],
         None, "200", "OK", "RoiDisclosureList")}
+    paths["/api/v1/chart-tracking/retention-rules"] = {"get": op("listHimRetentionRules", "The clinic's retention schedule (ships empty).", [], None, "200", "OK", "HimRetentionRuleList")}
+    paths["/api/v1/chart-tracking/retention-rules/{recordClass}"] = {"put": op("putHimRetentionRule", "Create (no If-Match) or replace (If-Match = current version) a rule; versioned and audited.",
+        [{"name": "recordClass", "in": "path", "required": True, "schema": s_("string")}, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "HimRetentionRuleRequest", "200", "Saved", "HimRetentionRule")}
+    paths[base] = {"post": op("registerHimChart", "Registers a chart; the retention due date is closure + the configured years (refused when the class has no active rule).", [idp], "HimChartRegisterRequest", "201", "Created", "HimChart"),
+        "get": op("listHimCharts", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "HimChartPage")}
+    paths[base + "/destruction-due"] = {"get": op("listHimChartsDestructionDue", "Filed charts past their retention due date (asOf default today, UTC); admin only.", [{"name": "asOf", "in": "query", "schema": s_("string", format="date")}], None, "200", "OK", "HimChartList")}
+    paths[base + "/{id}"] = {"get": op("getHimChart", "", [pid], None, "200", "OK", "HimChart")}
+    paths[base + "/{id}/movements"] = {"get": op("listHimChartMovements", "Insert-only movement log.", [pid], None, "200", "OK", "HimMovementList")}
+    paths[base + "/{id}/check-out"] = {"post": op("checkOutHimChart", "filed -> checked_out.", [pid, ifm], "HimCheckOutRequest", "200", "OK", "HimChart")}
+    paths[base + "/{id}/check-in"] = {"post": op("checkInHimChart", "checked_out -> filed at the stated location.", [pid, ifm], "HimCheckInRequest", "200", "OK", "HimChart")}
+    paths[base + "/{id}/destruction"] = {"post": op("destroyHimChart", "Only after the retention due date; needs the authorising person and certificate reference.", [pid, ifm], "HimDestroyRequest", "200", "Destroyed", "HimChart")}
 
 
 def typed_tenant_flag_admin(paths, schemas):
@@ -4235,6 +4271,7 @@ def build():
     typed_g5_policy(paths, schemas)
     typed_g5_docservices(paths, schemas)
     typed_g5_roi(paths, schemas)
+    typed_g5_him(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})

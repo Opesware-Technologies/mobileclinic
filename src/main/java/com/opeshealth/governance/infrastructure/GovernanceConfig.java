@@ -125,5 +125,10 @@ public class GovernanceConfig {
     com.opeshealth.governance.application.roi.RoiService roiService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events,
             IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.roi.RoiService(tx, new JdbcRoiRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    /** Module 79 chart tracking and retention schedules (flag api.health_information_mgmt). */
+    @Bean
+    com.opeshealth.governance.application.him.HimService himService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events,
+            IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.him.HimService(tx, new JdbcHimRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
     }
 }
