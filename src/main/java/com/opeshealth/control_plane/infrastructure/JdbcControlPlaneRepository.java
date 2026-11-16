@@ -225,6 +225,25 @@ public class JdbcControlPlaneRepository implements ControlPlaneRepository {
         jdbc.queryForObject("select platform.cp_set_pricing(?::bigint, ?::bigint, ?::int, ?::int, ?::int)", Integer.class, s.minMonthlyFeeXaf(), s.maxMonthlyFeeXaf(), s.quarterlyDiscountPct(), s.annualDiscountPct(), s.trialMonths());
     }
 
+    // ---- platform billing terms (V36830) ------------------------------------------------------------------------------------------
+    @Override
+    public Optional<BillingTerms> billingTerms(String tenantId) {
+        return jdbc.query("select contract_reference, grace_days, after_grace_action, overdue_since, version, updated_at, updated_by from platform.cp_get_billing_terms(?)",
+                (rs, i) -> new BillingTerms(tenantId, rs.getString(1), intOrNull(rs, 2), rs.getString(3), instant(rs, "overdue_since"), rs.getLong(5), instant(rs, "updated_at"), rs.getString(7)), tenantId).stream().findFirst();
+    }
+
+    @Override
+    public long setBillingTerms(String tenantId, String contractReference, Integer graceDays, String afterGraceAction, long expectedVersion, String reason, Instant now) {
+        Long v = jdbc.queryForObject("select platform.cp_set_billing_terms(?, ?, ?::int, ?, ?, ?, ?)", Long.class, tenantId, contractReference, graceDays, afterGraceAction, expectedVersion, reason, Timestamp.from(now));
+        return v == null ? -1 : v;
+    }
+
+    @Override
+    public long setBillingOverdue(String tenantId, Instant overdueSince, String reason, Instant now) {
+        Long v = jdbc.queryForObject("select platform.cp_set_billing_overdue(?, ?::timestamptz, ?, ?)", Long.class, tenantId, overdueSince == null ? null : Timestamp.from(overdueSince), reason, Timestamp.from(now));
+        return v == null ? -1 : v;
+    }
+
     // ---- statutory parameter sets (V34600) ----------------------------------------------------------------------------------------
     @Override
     public List<StatutorySet> statutorySets(String code) {

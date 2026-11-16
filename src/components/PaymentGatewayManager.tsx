@@ -74,7 +74,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
   const [testProvider, setTestProvider] = useState<MobileMoneyProvider>('MTN MoMo');
   const [testScope, setTestScope] = useState<PaymentScope>('hospital_collection');
   const [testPhone, setTestPhone] = useState('+237 677 123 456');
-  const [testAmount, setTestAmount] = useState('5000');
+  const [testAmount, setTestAmount] = useState('');
   const [testSimulating, setTestSimulating] = useState(false);
   const [testSuccessNotice, setTestSuccessNotice] = useState<string | null>(null);
 
@@ -162,7 +162,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
     setTestProvider(provider);
     setTestScope(scope);
     setTestPhone(provider === 'MTN MoMo' ? '+237 677 123 456' : '+237 699 987 654');
-    setTestAmount(scope === 'hospital_collection' ? '5000' : '75000');
+    setTestAmount(''); // amount must be entered by the tester
     setTestModalOpen(true);
   };
 
@@ -172,7 +172,8 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
     setTestSimulating(true);
 
     setTimeout(() => {
-      const amt = Number(testAmount) || 5000;
+      const amt = Number(testAmount);
+      if (!(amt > 0)) { setTestSimulating(false); return; }
       const txRef = `${testProvider === 'MTN MoMo' ? 'MTN' : 'OM'}-SIM-${Date.now().toString().slice(-6)}`;
       const invoices = offlineDb.getInvoices();
       const openInv = invoices.find((i) => i.balanceDue > 0) || invoices[0];
