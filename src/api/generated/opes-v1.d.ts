@@ -12164,7 +12164,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patient-relations/social-work-cases": {
+    "/api/v1/social-work/social-work-cases": {
         parameters: {
             query?: never;
             header?: never;
@@ -12188,7 +12188,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patient-relations/social-work-cases/plan-review-due": {
+    "/api/v1/social-work/social-work-cases/plan-review-due": {
         parameters: {
             query?: never;
             header?: never;
@@ -12208,7 +12208,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patient-relations/social-work-cases/{id}": {
+    "/api/v1/social-work/social-work-cases/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12228,7 +12228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patient-relations/social-work-cases/{id}/assessment": {
+    "/api/v1/social-work/social-work-cases/{id}/assessment": {
         parameters: {
             query?: never;
             header?: never;
@@ -12248,7 +12248,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patient-relations/social-work-cases/{id}/plan": {
+    "/api/v1/social-work/social-work-cases/{id}/plan": {
         parameters: {
             query?: never;
             header?: never;
@@ -12268,7 +12268,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patient-relations/social-work-cases/{id}/closure": {
+    "/api/v1/social-work/social-work-cases/{id}/closure": {
         parameters: {
             query?: never;
             header?: never;

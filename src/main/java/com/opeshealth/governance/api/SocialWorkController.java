@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
  * Module 80 Social Work Case Flow (verification required: NASW Standards for Social Work Practice in Health Care Settings (2016)). Flag api.patient_relations (default OFF => 404). The role is checked in the service before any body or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/patient-relations")
+@RequestMapping("/api/v1/social-work")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class SocialWorkController {
     public static final String FLAG = "api.patient_relations";

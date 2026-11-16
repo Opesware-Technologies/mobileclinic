@@ -41262,7 +41262,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/patient-relations/social-work-cases": {
+    "/api/v1/social-work/social-work-cases": {
       "post": {
         "tags": [
           "patient_relations"
@@ -41378,7 +41378,7 @@
         "summary": "listSocialWorkCase"
       }
     },
-    "/api/v1/patient-relations/social-work-cases/plan-review-due": {
+    "/api/v1/social-work/social-work-cases/plan-review-due": {
       "get": {
         "tags": [
           "patient_relations"
@@ -41429,7 +41429,7 @@
         "summary": "listSocialWorkCasePlanReviewDue"
       }
     },
-    "/api/v1/patient-relations/social-work-cases/{id}": {
+    "/api/v1/social-work/social-work-cases/{id}": {
       "get": {
         "tags": [
           "patient_relations"
@@ -41480,7 +41480,7 @@
         "summary": "getSocialWorkCase"
       }
     },
-    "/api/v1/patient-relations/social-work-cases/{id}/assessment": {
+    "/api/v1/social-work/social-work-cases/{id}/assessment": {
       "post": {
         "tags": [
           "patient_relations"
@@ -41551,7 +41551,7 @@
         "summary": "assessmentSocialWorkCase"
       }
     },
-    "/api/v1/patient-relations/social-work-cases/{id}/plan": {
+    "/api/v1/social-work/social-work-cases/{id}/plan": {
       "post": {
         "tags": [
           "patient_relations"
@@ -41622,7 +41622,7 @@
         "summary": "planSocialWorkCase"
       }
     },
-    "/api/v1/patient-relations/social-work-cases/{id}/closure": {
+    "/api/v1/social-work/social-work-cases/{id}/closure": {
       "post": {
         "tags": [
           "patient_relations"

@@ -147,13 +147,6 @@ Product slug: `clinical-records`. 178 operations.
 | GET | `/api/v1/patient-relations/records/{id}` | getPatientRelationsRecord |
 | PATCH | `/api/v1/patient-relations/records/{id}` | updatePatientRelationsRecord |
 | GET | `/api/v1/patient-relations/reports/counts` | getPatientRelationsCounts |
-| GET | `/api/v1/patient-relations/social-work-cases` | listSocialWorkCase |
-| POST | `/api/v1/patient-relations/social-work-cases` | createSocialWorkCase |
-| GET | `/api/v1/patient-relations/social-work-cases/plan-review-due` | listSocialWorkCasePlanReviewDue |
-| GET | `/api/v1/patient-relations/social-work-cases/{id}` | getSocialWorkCase |
-| POST | `/api/v1/patient-relations/social-work-cases/{id}/assessment` | assessmentSocialWorkCase |
-| POST | `/api/v1/patient-relations/social-work-cases/{id}/closure` | closureSocialWorkCase |
-| POST | `/api/v1/patient-relations/social-work-cases/{id}/plan` | planSocialWorkCase |
 | GET | `/api/v1/school-health/catalogue-entries` | listSchoolHealthCatalogueEntries |
 | POST | `/api/v1/school-health/catalogue-entries` | createSchoolHealthCatalogueEntry |
 | GET | `/api/v1/school-health/records` | listSchoolHealthRecords |
@@ -161,6 +154,13 @@ Product slug: `clinical-records`. 178 operations.
 | GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
 | PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
 | GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
+| GET | `/api/v1/social-work/social-work-cases` | listSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases` | createSocialWorkCase |
+| GET | `/api/v1/social-work/social-work-cases/plan-review-due` | listSocialWorkCasePlanReviewDue |
+| GET | `/api/v1/social-work/social-work-cases/{id}` | getSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases/{id}/assessment` | assessmentSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases/{id}/closure` | closureSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases/{id}/plan` | planSocialWorkCase |
 | GET | `/api/v1/sports-pain-integrative/catalogue-entries` | listSportsPainIntegrativeCatalogueEntries |
 | POST | `/api/v1/sports-pain-integrative/catalogue-entries` | createSportsPainIntegrativeCatalogueEntry |
 | GET | `/api/v1/sports-pain-integrative/records` | listSportsPainIntegrativeRecords |
@@ -3380,187 +3380,6 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | PatientRelationsCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `GET /api/v1/patient-relations/social-work-cases`
-
-Operation: `listSocialWorkCase`  
-Tag: patient_relations
-
-Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Newest first; facility-scoped.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `status` | query | no | string (referred, assessed, planned, closed) |
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | SocialWorkCasePage |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/patient-relations/social-work-cases`
-
-Operation: `createSocialWorkCase`  
-Tag: patient_relations
-
-Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Creates a record in state referred.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `Idempotency-Key` | header | yes | string |
-
-Request body: `SocialWorkCaseCreateRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `facilityId` | string | yes |
-| `patientId` | string | yes |
-| `referralReason` | string | yes |
-| `urgency` | string (routine, urgent) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 201 | Created | SocialWorkCase |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/patient-relations/social-work-cases/plan-review-due`
-
-Operation: `listSocialWorkCasePlanReviewDue`  
-Tag: patient_relations
-
-Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Records in planned whose planReviewDate is on or before asOf (default today, UTC).
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `asOf` | query | no | string (date) |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SocialWorkCaseList |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/patient-relations/social-work-cases/{id}`
-
-Operation: `getSocialWorkCase`  
-Tag: patient_relations
-
-Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). 
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SocialWorkCase |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/patient-relations/social-work-cases/{id}/assessment`
-
-Operation: `assessmentSocialWorkCase`  
-Tag: patient_relations
-
-Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). referred -> assessed.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | integer (int64) |
-
-Request body: `SocialWorkCaseAssessmentRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `assessmentSummary` | string | yes |
-| `needs` | string | no |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SocialWorkCase |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/patient-relations/social-work-cases/{id}/closure`
-
-Operation: `closureSocialWorkCase`  
-Tag: patient_relations
-
-Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). assessed/planned -> closed.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | integer (int64) |
-
-Request body: `SocialWorkCaseClosureRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `outcome` | string | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SocialWorkCase |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/patient-relations/social-work-cases/{id}/plan`
-
-Operation: `planSocialWorkCase`  
-Tag: patient_relations
-
-Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). assessed -> planned.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | integer (int64) |
-
-Request body: `SocialWorkCasePlanRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `goals` | string | yes |
-| `planReviewDate` | string (date) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SocialWorkCase |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
 ### `GET /api/v1/school-health/catalogue-entries`
 
 Operation: `listSchoolHealthCatalogueEntries`  
@@ -3711,6 +3530,187 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | SchoolHealthCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/social-work/social-work-cases`
+
+Operation: `listSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (referred, assessed, planned, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SocialWorkCasePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases`
+
+Operation: `createSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Creates a record in state referred.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SocialWorkCaseCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+| `referralReason` | string | yes |
+| `urgency` | string (routine, urgent) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/social-work/social-work-cases/plan-review-due`
+
+Operation: `listSocialWorkCasePlanReviewDue`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Records in planned whose planReviewDate is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCaseList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/social-work/social-work-cases/{id}`
+
+Operation: `getSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases/{id}/assessment`
+
+Operation: `assessmentSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). referred -> assessed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SocialWorkCaseAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assessmentSummary` | string | yes |
+| `needs` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases/{id}/closure`
+
+Operation: `closureSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). assessed/planned -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SocialWorkCaseClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases/{id}/plan`
+
+Operation: `planSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). assessed -> planned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SocialWorkCasePlanRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `goals` | string | yes |
+| `planReviewDate` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/sports-pain-integrative/catalogue-entries`

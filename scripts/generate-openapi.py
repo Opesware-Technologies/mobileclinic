@@ -3006,7 +3006,7 @@ def typed_g5_sw(paths, schemas):
     schemas["SocialWorkCaseClosureRequest"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": {"type": "string", "maxLength": 2000}}}
     c = {"tags": ["patient_relations"], "x-opes-product": "clinical-records"}
     fl = "Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). "
-    base = "/api/v1/patient-relations/social-work-cases"
+    base = "/api/v1/social-work/social-work-cases"
     def op(oid, desc, params, body, okc, okd, okschema):
         d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
         if body: d["requestBody"] = jbody(body)
