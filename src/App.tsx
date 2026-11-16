@@ -59,19 +59,28 @@ import { ApiAccessAdmin } from './components/ApiAccessAdmin.tsx';
 import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
 import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
 import { DeidExportAdmin } from './components/DeidExportAdmin.tsx';
+import { ResearchOpsPanels } from './components/ResearchOpsPanels.tsx';
+import { MySubscriptionPanel } from './components/MySubscriptionPanel.tsx';
 import { DataImportAdmin } from './components/DataImportAdmin.tsx';
 import { TenantOnboardingWizard } from './components/TenantOnboardingWizard.tsx';
 import { UserMembershipsAdmin } from './components/UserMembershipsAdmin.tsx';
 import { SyncReviewQueue } from './components/SyncReviewQueue.tsx';
 import { FacilitySelector } from './components/FacilitySelector.tsx';
 import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJavaHub.tsx';
+import { MoneyControlsPanel } from './components/MoneyControlsPanel.tsx';
+import { SchedulingDeskPanel } from './components/SchedulingDeskPanel.tsx';
+import { OrderingDeskPanel } from './components/OrderingDeskPanel.tsx';
+import { RulePoliciesPanel } from './components/RulePoliciesPanel.tsx';
+import { ApprovalsInbox } from './components/ApprovalsInbox.tsx';
 import { DeskQueue } from './components/DeskQueue.tsx';
 import { RegisterModuleScreen } from './components/RegisterModuleScreen.tsx';
 import { getRegisterModule } from './api/registerApi';
+import { StandardsAssessmentScreen } from './components/StandardsAssessmentScreen.tsx';
 import { ClinicalFormsScreen } from './components/ClinicalFormsScreen.tsx';
 import { getClinicalModule } from './api/clinicalApi';
 import { PricesAndSetup } from './components/PricesAndSetup.tsx';
 import { PlatformPricing } from './components/PlatformPricing.tsx';
+import { Approvals } from './components/Approvals.tsx';
 import { SalarySetup } from './components/SalarySetup.tsx';
 import { SET_PRICE_EVENT } from './pricing/setPriceNavigation.ts';
 import { CatalogueManager } from './components/CatalogueManager.tsx';
@@ -465,6 +474,7 @@ export default function App() {
             )}
 
             {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} language={language === 'fr' ? 'fr' : 'en'} />)}
+            {currentTab === 'standards' && <StandardsAssessmentScreen role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
               <RegisterModuleScreen key={currentTab} def={getRegisterModule(currentTab.slice(4))!} role={role} language={language === 'fr' ? 'fr' : 'en'} />
             )}
@@ -473,11 +483,17 @@ export default function App() {
             )}
             {currentTab === 'prices-setup' && (role === 'admin' || role === 'clinician') && <PricesAndSetup key="prices-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} onNavigateTab={setCurrentTab} />}
             {currentTab === 'platform-pricing' && role === 'saas_admin' && <PlatformPricing key="platform-pricing" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'approvals' && (role === 'admin' || role === 'saas_admin') && <Approvals key="approvals" language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'salaries-setup' && role === 'admin' && <SalarySetup key="salaries-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'money-controls' && <MoneyControlsPanel key="money-controls" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'scheduling-desk' && <SchedulingDeskPanel key="scheduling-desk" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'ordering-desk' && <OrderingDeskPanel key="ordering-desk" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'rule-policies' && <RulePoliciesPanel key="rule-policies" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'approvals-inbox' && <ApprovalsInbox key="approvals-inbox" role={role} language={language === 'fr' ? 'fr' : 'en'} onOpen={setCurrentTab} />}
             {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'go-live' && <GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'deid-exports' && <DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'go-live' && <><GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />{role === 'admin' && <div className="max-w-6xl mx-auto p-4 md:p-6"><MySubscriptionPanel language={language === 'fr' ? 'fr' : 'en'} /></div>}</>}
+            {currentTab === 'deid-exports' && <><DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} /><div className="max-w-6xl mx-auto p-4 md:p-6"><ResearchOpsPanels language={language === 'fr' ? 'fr' : 'en'} /></div></>}
             {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'tenant-onboarding' && role === 'saas_admin' && <TenantOnboardingWizard key={`tenant-onboarding-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'user-memberships' && (role === 'admin' || role === 'saas_admin') && <UserMembershipsAdmin key={`user-memberships-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}

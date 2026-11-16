@@ -298,7 +298,8 @@ export const GENERATED_CLINICAL_MODULES: GeneratedClinicalModule[] = [
           'group_crossmatch_slip',
           'cold_chain_issue_voucher',
           'transfusion_reaction_investigation',
-          'unit_discard_log'
+          'unit_discard_log',
+          'crossmatch_decision'
         ],
         'statusParam': null,
         'statuses': [],
@@ -312,7 +313,8 @@ export const GENERATED_CLINICAL_MODULES: GeneratedClinicalModule[] = [
           'group_crossmatch_slip',
           'cold_chain_issue_voucher',
           'transfusion_reaction_investigation',
-          'unit_discard_log'
+          'unit_discard_log',
+          'crossmatch_decision'
         ],
         'signatoryRoles': [],
         'linkedPatient': false,
