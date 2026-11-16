@@ -1535,6 +1535,36 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/patient-queue/board": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/service-points": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/settings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/tickets": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/tickets/summary": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/patient-queue/tickets/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history": [
   "saas_admin",
   "admin",
@@ -1566,6 +1596,31 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/appointments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/appointments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/settings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/visit-types": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/scheduling/waitlist": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/partner-ecosystem/catalogue": [
   "saas_admin",
@@ -3696,6 +3751,19 @@
  "POST /api/v1/outpatient-clinical/migrations/remote-consults": [
   "admin"
  ],
+ "POST /api/v1/outpatient-clinical/patient-queue/service-points": [
+  "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/patient-queue/tickets": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/outpatient-clinical/preconsults": [
   "clinician"
  ],
@@ -3729,6 +3797,39 @@
  "POST /api/v1/outpatient-clinical/remote-consults/{id}/status": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/appointments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/appointments/series": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/visit-types": [
+  "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/waitlist": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/partner-ecosystem/catalogue": [
   "admin"
@@ -4502,7 +4603,19 @@
  "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
  ],
+ "PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/patient-queue/settings/{key}": [
+  "admin"
+ ],
  "PUT /api/v1/outpatient-clinical/referral-directory/{id}/active": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/scheduling/settings/{key}": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/scheduling/visit-types/{code}": [
   "admin"
  ],
  "PUT /api/v1/partner-ecosystem/catalogue/{id}": [
