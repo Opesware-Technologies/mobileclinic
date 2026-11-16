@@ -37,6 +37,7 @@ export type ApiModule =
   | 'medical_waste' | 'facility_preparedness' | 'staff_learning' | 'medical_education'
   | 'mortuary' | 'patient_transport' | 'ambulance_fleet' | 'visitor_security' | 'quality_incidents' | 'clinical_comms' | 'ctms_studies' | 'ai_services'
   | 'secure_comms' | 'interop_partners'
+  | 'emar' | 'referrals' | 'credit_notes' | 'claims_register' | 'general_ledger' | 'e_signature' | 'access_review'
   /*CLINICAL*/
   | 'consent' | 'clinician_inbox' | 'anatomic_pathology' | 'procedure_diagnostics' | 'blood_bank' | 'emergency' | 'theatre' | 'neonatal'
   | 'dental' | 'ophthalmology' | 'ent' | 'oncology' | 'nephrology' | 'cardiology' | 'neurology' | 'behavioural_health' | 'rehabilitation';
