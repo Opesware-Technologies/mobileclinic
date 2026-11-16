@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 171 operations.
+Product slug: `clinical-records`. 176 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -53,6 +53,10 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/forensic-medico-legal/records/{id}` | getForensicMedicoLegalRecord |
 | PATCH | `/api/v1/forensic-medico-legal/records/{id}` | updateForensicMedicoLegalRecord |
 | GET | `/api/v1/forensic-medico-legal/reports/counts` | getForensicMedicoLegalCounts |
+| GET | `/api/v1/home-health-palliative/assessments` | listHomeHealthPalliativeAssessments |
+| POST | `/api/v1/home-health-palliative/assessments` | recordHomeHealthPalliativeAssessment |
+| GET | `/api/v1/home-health-palliative/assessments/{id}` | getHomeHealthPalliativeAssessment |
+| POST | `/api/v1/home-health-palliative/assessments/{id}/review` | reviewHomeHealthPalliativeAssessment |
 | GET | `/api/v1/home-health-palliative/catalogue-entries` | listHomeHealthPalliativeCatalogueEntries |
 | POST | `/api/v1/home-health-palliative/catalogue-entries` | createHomeHealthPalliativeCatalogueEntry |
 | GET | `/api/v1/home-health-palliative/records` | listHomeHealthPalliativeRecords |
@@ -60,6 +64,7 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/home-health-palliative/records/{id}` | getHomeHealthPalliativeRecord |
 | PATCH | `/api/v1/home-health-palliative/records/{id}` | updateHomeHealthPalliativeRecord |
 | GET | `/api/v1/home-health-palliative/reports/counts` | getHomeHealthPalliativeCounts |
+| GET | `/api/v1/home-health-palliative/standards` | listHomeHealthPalliativeStandards |
 | POST | `/api/v1/hospital-operations/administrations` | recordAdministration |
 | POST | `/api/v1/hospital-operations/admission-requests` | requestAdmission |
 | POST | `/api/v1/hospital-operations/check-ins` | checkInPatient |
@@ -1240,6 +1245,110 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | ForensicMedicoLegalCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/home-health-palliative/assessments`
+
+Operation: `listHomeHealthPalliativeAssessments`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HomeHealthPalliativeAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/home-health-palliative/assessments`
+
+Operation: `recordHomeHealthPalliativeAssessment`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HomeHealthPalliativeAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HomeHealthPalliativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/assessments/{id}`
+
+Operation: `getHomeHealthPalliativeAssessment`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HomeHealthPalliativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/home-health-palliative/assessments/{id}/review`
+
+Operation: `reviewHomeHealthPalliativeAssessment`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HomeHealthPalliativeReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | HomeHealthPalliativeAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/home-health-palliative/catalogue-entries`
 
 Operation: `listHomeHealthPalliativeCatalogueEntries`  
@@ -1390,6 +1499,23 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | HomeHealthPalliativeCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/home-health-palliative/standards`
+
+Operation: `listHomeHealthPalliativeStandards`  
+Tag: home_health_palliative
+
+Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HomeHealthPalliativeStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/hospital-operations/administrations`
