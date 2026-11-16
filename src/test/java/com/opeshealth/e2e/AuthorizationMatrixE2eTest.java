@@ -306,6 +306,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                       + "select tenant_id, 'azs-pay-' || id, id, 1, date '2000-01-01', 100000, now(), 'azs-seed' from workforce.staff_employee where tenant_id = ? on conflict do nothing", X);   // D834: a payslip needs the clinic's pay configuration (synthetic test figure), so the payslip routes still have real rows to attack
               harvested = harvest();
             }
+            // dual control (refund decisions): the seeded refund was requested by someone other than the admin who will decide it
+            OWNER.update("update revenue_cycle.refund set requested_by = 'u-seed-requester' where tenant_id = ?", X);
             System.out.println("AUTHZ harvested tables: " + harvested.keySet());
             return harvested;
         }
