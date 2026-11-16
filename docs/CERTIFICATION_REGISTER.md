@@ -1,5 +1,11 @@
 # Certification register (provider adapters)
 
+> **VERIFICATION REQUIRED BEFORE CERTIFICATION.** The MTN MoMo Collection, Orange Money WebPay, Africa's Talking SMS and WhatsApp Cloud API adapters were written from the build
+> agent's recollection of the providers' public documentation (no network access to the documentation at build time). Every endpoint path, header, status value and callback
+> format must be checked against the providers' current published documentation and a live sandbox before any real tenant uses these adapters.
+> The provider callback routes (`/api/v1/provider-callbacks/**`) are intentionally unauthenticated by login (providers cannot log in); they rely on a signed token and on re-querying
+> the provider for the status. Security review of that design is required.
+
 Each row: what the adapter implements, the public specification it follows, what is NOT verified. No adapter has been run against a live provider (no contract, no credentials in this repo);
 all behaviour is tested against a deterministic loopback mock server shaped like the public docs. Certification against each provider's sandbox/UAT is an owner action.
 
