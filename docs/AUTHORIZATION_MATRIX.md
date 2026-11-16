@@ -1237,32 +1237,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-<<<<<<< HEAD
-- saas_admin: 366 of 1116
-- research_officer: 19 of 1116
-- admin: 990 of 1116
-- clinician: 721 of 1116
-- patient: 6 of 1116
-- fhir_partner: 4 of 1116
-- platform_admin: 61 of 1116
-- triage_nurse: 19 of 1116
-- pharmacist: 35 of 1116
-- cashier: 29 of 1116
-- lab_technician: 13 of 1116
-- radiographer: 12 of 1116
-- hr_payroll: 20 of 1116
-=======
-- saas_admin: 384 of 1176
-- research_officer: 19 of 1176
-- admin: 1050 of 1176
-- clinician: 770 of 1176
-- patient: 6 of 1176
-- fhir_partner: 4 of 1176
-- platform_admin: 61 of 1176
-- triage_nurse: 38 of 1176
-- pharmacist: 35 of 1176
-- cashier: 29 of 1176
-- lab_technician: 13 of 1176
-- radiographer: 12 of 1176
-- hr_payroll: 20 of 1176
->>>>>>> feat/slice-c-operations-pack
+- saas_admin: 405 of 1219
+- research_officer: 19 of 1219
+- admin: 1093 of 1219
+- clinician: 805 of 1219
+- patient: 6 of 1219
+- fhir_partner: 4 of 1219
+- platform_admin: 61 of 1219
+- triage_nurse: 38 of 1219
+- pharmacist: 35 of 1219
+- cashier: 29 of 1219
+- lab_technician: 13 of 1219
+- radiographer: 12 of 1219
+- hr_payroll: 20 of 1219
