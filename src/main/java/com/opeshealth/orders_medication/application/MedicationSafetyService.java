@@ -37,6 +37,8 @@ public class MedicationSafetyService {
         Optional<StoredDataset> findByKey(String tenantId, String key);
         Optional<StoredDataset> findActive(String tenantId);
         int maxVersion(String tenantId);
+        /** Transaction-scoped per-tenant lock; blocks until concurrent importers for the tenant finish. */
+        default void lockTenant(String tenantId) {}
         void deactivateAll(String tenantId);
         void insert(String tenantId, StoredDataset d);
         List<DatasetMeta> list(String tenantId, int limit);
@@ -69,6 +71,7 @@ public class MedicationSafetyService {
         String canonical = body.toString();
         String sha = sha256(canonical);
         return tx.execute(ctx, () -> {
+            repo.lockTenant(ctx.tenantId());
             var prior = repo.findByKey(ctx.tenantId(), idempotencyKey);
             if (prior.isPresent()) {
                 if (!prior.get().meta().contentSha256().equals(sha)) throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key was used with a different dataset");

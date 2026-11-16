@@ -73,11 +73,18 @@ public final class MedicationSafetyEngine {
             var rules = ds.maxDailyDoses().stream().filter(r -> r.drug().covers(p.drug()) && (r.population().equals("any") || r.population().equals(rq.ageGroup()))).toList();
             if (rules.isEmpty()) { notChecked.add("max daily dose: no dataset rule for " + p.drug() + (rq.ageGroup() == null ? " (age group not supplied; population-specific rules were skipped)" : "")); continue; }
             for (MaxDailyDose r : rules) {
-                if (p.dailyDose() == null || p.unit() == null) { notChecked.add("max daily dose: dose and unit are required for " + p.drug()); continue; }
-                if (!p.unit().equals(r.unit())) { notChecked.add("max daily dose: unit " + p.unit() + " differs from the dataset unit " + r.unit() + " for " + p.drug() + " (no conversion is attempted)"); continue; }
-                double total = 0;
-                for (Line l : all) if (l.drug().equals(p.drug()) && r.unit().equals(l.unit()) && l.dailyDose() != null) total += l.dailyDose();
-                if (total > r.maxPerDay()) findings.add(new Finding("max_daily_dose", "major", "Total daily dose of " + p.drug() + " is " + total + " " + r.unit() + ", above the dataset maximum of " + r.maxPerDay() + " " + r.unit() + ".", List.of(p.drug().toString()), null));
+                java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+                boolean complete = true;
+                for (Line l : all) {
+                    if (!l.drug().equals(p.drug())) continue;
+                    if (l.dailyDose() == null || l.unit() == null || l.unit().isBlank()) { complete = false; notChecked.add("max daily dose: dose and unit are required for every line of " + p.drug() + "; a line without them could not be added to the total"); continue; }
+                    java.math.BigDecimal v = convert(l.dailyDose(), l.unit(), r.unit());
+                    if (v == null) { complete = false; notChecked.add("max daily dose: unit " + l.unit() + " cannot be converted to the dataset unit " + r.unit() + " for " + p.drug() + " (only mass units mg, g and mcg convert); that line was not added to the total"); continue; }
+                    total = total.add(v);
+                }
+                if (total.compareTo(java.math.BigDecimal.valueOf(r.maxPerDay())) > 0)
+                    findings.add(new Finding("max_daily_dose", "major", "Total daily dose of " + p.drug() + " is " + total.stripTrailingZeros().toPlainString() + " " + r.unit() + (complete ? "" : " (a lower bound: some lines could not be added)") + ", above the dataset maximum of " + r.maxPerDay() + " " + r.unit() + ".", List.of(p.drug().toString()), null));
+                else if (!complete) notChecked.add("max daily dose: the total for " + p.drug() + " is incomplete, so the maximum was not evaluated");
             }
         }
 
@@ -91,5 +98,22 @@ public final class MedicationSafetyEngine {
                     findings.add(new Finding("renal_adjustment", r.action().equals("avoid") ? "major" : "moderate", "eGFR " + rq.egfr() + " is below " + r.egfrBelow() + " for " + p.drug() + ": " + r.action() + (r.note() == null ? "" : ". " + r.note()), List.of(p.drug().toString()), null));
         }
         return new Result(List.copyOf(findings), List.copyOf(notChecked), REVIEW);
+    }
+
+    /** Exact conversion within the mass dimension (mg, g, mcg/ug); same unit passes through; anything else is null (never guessed). */
+    static java.math.BigDecimal convert(double dose, String from, String to) {
+        var v = java.math.BigDecimal.valueOf(dose);
+        if (from.equals(to)) return v;
+        var f = toMg(from); var t = toMg(to);
+        if (f == null || t == null) return null;
+        return v.multiply(f).divide(t, java.math.MathContext.DECIMAL64);
+    }
+    private static java.math.BigDecimal toMg(String u) {
+        return switch (u) {
+            case "mg" -> java.math.BigDecimal.ONE;
+            case "g" -> new java.math.BigDecimal("1000");
+            case "mcg", "ug" -> new java.math.BigDecimal("0.001");
+            default -> null;
+        };
     }
 }

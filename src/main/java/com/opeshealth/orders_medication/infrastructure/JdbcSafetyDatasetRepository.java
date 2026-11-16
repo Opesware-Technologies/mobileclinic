@@ -18,6 +18,7 @@ public class JdbcSafetyDatasetRepository implements Repository {
 
     public JdbcSafetyDatasetRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    @Override public void lockTenant(String t) { jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "safety_dataset:" + t); }
     @Override public Optional<StoredDataset> findByKey(String t, String key) {
         return jdbc.query("select * from orders_medication.safety_dataset where tenant_id = ? and idempotency_key = ?", FULL, t, key).stream().findFirst();
     }

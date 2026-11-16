@@ -74,4 +74,29 @@ class MedicationSafetyDbTest {
         var rec = svc.create(ctx("ten_ms1", "clinician", "f1"), new CreateInput("crossmatch_decision", null, null, "f1", "XM-1", json("{\"decision\":\"ABO_RH_COMPATIBLE\"}"), null), "xm1");
         assertThat(rec.kind()).isEqualTo("crossmatch_decision");
     }
+
+    @Test void concurrentImportsSerializePerTenantNeverRawConstraintViolation() throws Exception {
+        var t = ctx("ten_ms4", "pharmacist", "f1");
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var gate = new java.util.concurrent.CountDownLatch(1);
+        try {
+            java.util.function.Function<String, java.util.concurrent.Future<Object>> go = key -> pool.submit(() -> {
+                gate.await();
+                try { return on.importDataset(t, json(DS.formatted("c")), key); } catch (StockException e) { return e; }
+            });
+            var f1 = go.apply("ck"); var f2 = go.apply("ck");
+            gate.countDown();
+            var r = List.of(f1.get(30, java.util.concurrent.TimeUnit.SECONDS), f2.get(30, java.util.concurrent.TimeUnit.SECONDS));
+            assertThat(r).allSatisfy(o -> assertThat(o).isInstanceOf(MedicationSafetyService.ImportResult.class));
+            assertThat(r.stream().filter(o -> ((MedicationSafetyService.ImportResult) o).replay()).count()).isEqualTo(1);
+            assertThat(db.count(t, "select count(*) from orders_medication.safety_dataset")).isEqualTo(1);
+        } finally { pool.shutdownNow(); }
+        var pool2 = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var fa = pool2.submit(() -> on.importDataset(t, json(DS.formatted("a")), "ka"));
+            var fb = pool2.submit(() -> on.importDataset(t, json(DS.formatted("b")), "kb"));
+            assertThat(java.util.Set.of(fa.get(30, java.util.concurrent.TimeUnit.SECONDS).dataset().version(), fb.get(30, java.util.concurrent.TimeUnit.SECONDS).dataset().version())).hasSize(2);
+            assertThat(db.count(t, "select count(*) from orders_medication.safety_dataset where active")).isEqualTo(1);
+        } finally { pool2.shutdownNow(); }
+    }
 }

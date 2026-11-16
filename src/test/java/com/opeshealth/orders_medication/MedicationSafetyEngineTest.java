@@ -49,7 +49,23 @@ class MedicationSafetyEngineTest {
         assertThat(has(run(List.of(l("4001", 60.0)), List.of(l("4001", 50.0)), List.of(rx("9")), null), "max_daily_dose")).isTrue();
         assertThat(has(run(List.of(l("4001", 60.0)), List.of(l("4001", 40.0)), List.of(rx("9")), null), "max_daily_dose")).isFalse();
         var wrongUnit = MedicationSafetyEngine.check(ds(), new Request(List.of(new Line(rx("4001"), 500.0, "g")), List.of(), List.of(rx("9")), null, "adult"));
-        assertThat(wrongUnit.notChecked()).anyMatch(s -> s.contains("no conversion"));
+        assertThat(has(wrongUnit, "max_daily_dose")).isTrue();            // 500 g = 500000 mg, converted exactly
+        var gram = new Line(rx("4001"), 0.05, "g");
+        assertThat(has(run(List.of(l("4001", 60.0)), List.of(gram), List.of(rx("9")), null), "max_daily_dose")).isTrue();   // 60 mg + 50 mg
+        var small = new Line(rx("4001"), 0.03, "g");
+        var ok = run(List.of(l("4001", 60.0)), List.of(small), List.of(rx("9")), null);                                       // 60 + 30 = 90
+        assertThat(has(ok, "max_daily_dose")).isFalse(); assertThat(ok.notChecked()).noneMatch(s -> s.startsWith("max daily dose"));
+    }
+    @Test void missingDoseOrUnsupportedUnitOnAMatchingLineIsReportedNotSilentlyDropped() {
+        var noDose = run(List.of(l("4001", 60.0)), List.of(new Line(rx("4001"), null, null)), List.of(rx("9")), null);
+        assertThat(has(noDose, "max_daily_dose")).isFalse();
+        assertThat(noDose.notChecked()).anyMatch(s -> s.contains("max daily dose") && s.contains("required"));
+        var iu = run(List.of(l("4001", 60.0)), List.of(new Line(rx("4001"), 5.0, "IU")), List.of(rx("9")), null);
+        assertThat(has(iu, "max_daily_dose")).isFalse();
+        assertThat(iu.notChecked()).anyMatch(s -> s.contains("cannot be converted"));
+        var over = run(List.of(l("4001", 90.0)), List.of(l("4001", 20.0), new Line(rx("4001"), 5.0, "IU")), List.of(rx("9")), null);
+        assertThat(has(over, "max_daily_dose")).isTrue();                  // convertible part alone already exceeds
+        assertThat(over.notChecked()).anyMatch(s -> s.contains("cannot be converted"));
     }
     @Test void renalHook() {
         assertThat(has(run(List.of(l("5001", 1.0)), List.of(), List.of(rx("9")), 25.0), "renal_adjustment")).isTrue();
