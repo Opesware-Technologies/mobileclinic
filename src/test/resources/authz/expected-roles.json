@@ -1387,6 +1387,11 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-access/patients/age-bracket-stats": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/patient-access/patients/{id}": [
   "saas_admin",
   "admin",

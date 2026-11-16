@@ -592,6 +592,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/patient-access/numbering/{id}` | patient-health-id | api.patient_access | admin | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/patients` | patient-health-id | api.patient_access | saas_admin, admin, clinician | scope patient-health-id:read |  |
 | `POST /api/v1/patient-access/patients` | patient-health-id | api.patient_access | admin, clinician | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/patients/age-bracket-stats` | patient-health-id | api.patient_access | saas_admin, admin, clinician | scope patient-health-id:read |  |
 | `GET /api/v1/patient-access/patients/{id}` | patient-health-id | api.patient_access | saas_admin, admin, clinician | scope patient-health-id:read |  |
 | `PUT /api/v1/patient-access/patients/{id}` | patient-health-id | api.patient_access | admin, clinician | scope patient-health-id:write |  |
 | `POST /api/v1/patient-access/patients/{id}/archive` | patient-health-id | api.patient_access | admin, clinician | scope patient-health-id:write |  |
@@ -1017,16 +1018,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 337 of 999
-- research_officer: 19 of 999
-- admin: 875 of 999
-- clinician: 639 of 999
-- patient: 6 of 999
-- fhir_partner: 4 of 999
-- platform_admin: 61 of 999
-- triage_nurse: 10 of 999
-- pharmacist: 31 of 999
-- cashier: 19 of 999
-- lab_technician: 13 of 999
-- radiographer: 12 of 999
-- hr_payroll: 20 of 999
+- saas_admin: 338 of 1000
+- research_officer: 19 of 1000
+- admin: 876 of 1000
+- clinician: 640 of 1000
+- patient: 6 of 1000
+- fhir_partner: 4 of 1000
+- platform_admin: 61 of 1000
+- triage_nurse: 10 of 1000
+- pharmacist: 31 of 1000
+- cashier: 19 of 1000
+- lab_technician: 13 of 1000
+- radiographer: 12 of 1000
+- hr_payroll: 20 of 1000
