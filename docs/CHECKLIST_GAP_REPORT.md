@@ -77,13 +77,14 @@ Evidence abbreviations: **pkg** = Java package under `com.opeshealth`, **V** = F
 | 57 | Charity, Donor & Grant | NONE | - | Not in TS |
 | 58 | Inventory, Procurement & Supply | PART | Pharmacy stock DONE (module 16); `hospital-operations/inventory-items` is the generic scaffold (no TS logic for non-drug supplies, D44) | Procurement, POs, suppliers, reorder: not in TS |
 | 59 | Biomedical Asset & Equipment | PART | `hospital_operations.resource` (rooms/equipment/vehicles, status) | Maintenance scheduling, calibration: not in TS |
-| 60-69 | CSSD, Housekeeping, Dietary, Linen, Waste, Mortuary, Porter, Ambulance & Fleet, Visitor/Security, Facility/Utilities | NONE (each) | no package content | None exist in TS |
+| 60-63 | CSSD, Housekeeping, Dietary, Linen | PART (configurable registers) | `modules_c` catalogue keys cssd, housekeeping, dietary_food_services, linen_laundry; API `ModulesCController`; flags V31010/V31020 | Standards-based domain rules (e.g. sterilisation cycle validation) not built; none exist in TS |
+| 64-69 | Waste, Mortuary, Porter, Ambulance & Fleet, Visitor/Security, Facility/Utilities | PART (configurable registers) | `hospital_operations` Registers keys medical_waste, mortuary, patient_transport, ambulance_fleet, visitor_security, facility_preparedness; controllers in `hospital_operations/api`; V11400; flags V1810/V1811 | Standards-based domain rules not built; none exist in TS |
 | 70 | HR, Credentialing & Rostering | PART | Staff employees typed (V12100, D43; offboarding not delete). Shifts typed: `workforce/staff-shifts` with overlap exclusion, status transitions and importer (D45, 4A-1) | `rbacRoles` matrix + `toggleRbacPermission` (platform, see 87); leave, appraisals, licence-expiry alerts not built/not in TS |
 | 71 | Payroll & Benefits | DONE | pkg `workforce` (CameroonPayroll BR-017), V12100, API `workforce/payslips` (+approval, payment, dipe-declaration); T PayrollParityTest (golden vectors from real TS), StaffServiceTest | Payroll runs/bank files, DIPE submission to CNPS, tax certificates (not in TS) |
-| 72 | Staff Learning (LMS) | NONE | - | Not in TS |
-| 73 | Academic & Medical Education | NONE | - | Not in TS |
+| 72 | Staff Learning (LMS) | PART (configurable register) | `hospital_operations` key staff_learning, `StaffLearningController`, V11400 | Course catalogue/competency rules not built; not in TS |
+| 73 | Academic & Medical Education | PART (configurable register) | `hospital_operations` key medical_education, `MedicalEducationController`, V11400 | Rotation/co-sign rules not built; not in TS |
 | 74 | Secure Clinical Communication | PART | Staff chat messages typed (D41, `patient-engagement/messages`) | Attachments, group threads, read receipts: not in TS |
-| 75 | Infection Prevention & Control | NONE | - | Not in TS |
+| 75 | Infection Prevention & Control | PART (configurable register) | `registers` key infection_control (6 forms), flags V1800/V1801 | HAI case-definition logic not built; not in TS |
 | 76 | Incident, Risk & Quality | PART | Only change requests (`governance/change-requests`, placeholder state machine D42) | Incident reporting, RCA, risk register: not in TS |
 | 77 | Committees, Policies, Document Control | NONE | - | Not in TS |
 | 78 | Medico-Legal & Release of Information | NONE | - | Not in TS |
