@@ -122,6 +122,8 @@ class ImportParityE2eTest extends E2eBase {
         return out;
     }
 
+    @org.junit.jupiter.api.AfterAll static void gatesOffForB() { OWNER.update("delete from platform.clinical_gate where tenant_id = ?", B); }
+
     @Test
     void everyTypeScriptSeedCollectionWithAnImporterIsAccountedForExactly() throws Exception {
         enableClinicalGates(P); enableClinicalGates(B);   // W4: the trial gates are default OFF per tenant; this test exercises the importers and flag gating, not the gates

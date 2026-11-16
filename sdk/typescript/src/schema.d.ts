@@ -7608,6 +7608,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRefunds
+         * @description Roles: admin, cashier, clinician, saas_admin.
+         */
+        get: operations["listRefunds"];
+        put?: never;
+        /**
+         * requestRefund
+         * @description Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).
+         */
+        post: operations["requestRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/refunds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getRefund
+         * @description Roles: admin, cashier, clinician, saas_admin.
+         */
+        get: operations["getRefund"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/refunds/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * decideRefund
+         * @description Role: admin (supervisor), and never the person who requested it. A written reason is required for approve and reject. Approval reopens the invoice balance by the refunded amount.
+         */
+        post: operations["decideRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payments/{id}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * reconcilePayment
+         * @description Role: admin (finance), not the person who recorded the payment. Marks a manual mobile-money, bank or insurance entry reconciled after the merchant statement was checked.
+         */
+        post: operations["reconcilePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reconciliations/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPendingReconciliations
+         * @description Role: admin. Non-cash payments not yet reconciled, oldest first.
+         */
+        get: operations["listPendingReconciliations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/money-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMoneyRules
+         * @description Roles: admin, cashier, clinician, saas_admin. Whether the price list and mobile-money proof rules are enforced for this tenant.
+         */
+        get: operations["getMoneyRules"];
+        /**
+         * setMoneyRules
+         * @description Role: admin. Switches the rules for this tenant with a written reason; audited.
+         */
+        put: operations["setMoneyRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/medical-waste/catalogue": {
         parameters: {
             query?: never;
@@ -12853,6 +12981,8 @@ export interface components {
              */
             discount: number;
             insurancePolicyId?: string | null;
+            /** @description W4: a line whose unit price is not the clinic tariff price is refused (400) unless a supervisor (admin) gives this written reason; the override is recorded append-only */
+            priceOverrideReason?: string | null;
         };
         Invoice: {
             id: string;
@@ -12913,6 +13043,8 @@ export interface components {
             provider?: string | null;
             /** @description Required for non-cash; unique per method and provider */
             reference?: string | null;
+            /** @description W4: proof of a manual mobile-money entry (required for mobile_money while the money rules are enforced); the transaction reference stays in reference and is checked for duplicates */
+            proofReference?: string | null;
         };
         Payment: {
             id: string;
@@ -18348,6 +18480,8 @@ export interface components {
              * @description Whole XAF per unit, supplied by the caller. The server never guesses or looks up a price.
              */
             unitPrice: number;
+            /** @description W4: while the money rules are enforced a line with no list price is priced only by a supervisor (admin), with this written reason */
+            overrideReason?: string | null;
         };
         PricedInvoiceLine: {
             invoice: components["schemas"]["Invoice"];
@@ -18529,6 +18663,70 @@ export interface components {
             responder: string;
             responseTime: string;
             signoffReference: string;
+        };
+        Refund: {
+            id: string;
+            facilityId?: string | null;
+            paymentId: string;
+            invoiceId: string;
+            /** Format: int64 */
+            amount: number;
+            reason: string;
+            /** @enum {string} */
+            status: "requested" | "approved" | "rejected";
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            decidedBy?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            decisionReason?: string | null;
+        };
+        RefundPage: {
+            items: components["schemas"]["Refund"][];
+            nextCursor?: string | null;
+        };
+        RefundRequest: {
+            paymentId: string;
+            /**
+             * Format: int64
+             * @description Cannot exceed what is left of the payment after requested and approved refunds
+             */
+            amount: number;
+            reason: string;
+        };
+        RefundDecisionRequest: {
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            reason: string;
+        };
+        ReconcileRequest: {
+            /** @description The merchant statement line that was checked */
+            statementReference: string;
+            note?: string | null;
+        };
+        PaymentReconciliation: {
+            paymentId: string;
+            statementReference: string;
+            note?: string | null;
+            reconciledBy: string;
+            /** Format: date-time */
+            reconciledAt: string;
+        };
+        PendingReconciliations: {
+            items: components["schemas"]["Payment"][];
+        };
+        MoneyRules: {
+            enforced: boolean;
+            /** @description false: the platform default applies */
+            tenantSet: boolean;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        MoneyRulesRequest: {
+            enforce: boolean;
+            reason: string;
         };
         RegisterField: {
             name: string;
@@ -34976,6 +35174,231 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["News2EscalationLevel"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRefunds: {
+        parameters: {
+            query?: {
+                status?: "requested" | "approved" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestRefund: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundRequest"];
+            };
+        };
+        responses: {
+            /** @description Requested */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refund"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refund"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    decideRefund: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Decided */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refund"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reconcilePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciled */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentReconciliation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPendingReconciliations: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pending */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingReconciliations"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMoneyRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRules"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setMoneyRules: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRulesRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRules"];
                 };
             };
             400: components["responses"]["Problem"];

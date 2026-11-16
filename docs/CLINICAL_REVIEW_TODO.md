@@ -360,6 +360,13 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - The route table gates the named APIs only. The generic `/api/v1/domain-a..n` blueprint controllers (other than `domain-h` telehealth) and the per-module `form-records` endpoints are not mapped to a gate; the owner must say which of them are "clinical forms" or other trial-off scope.
 - `e_signature` currently guards only the research licensing-agreement signature. Clinician note/result signing is NOT blocked (it is clinical signing, not the e-signature product); owner to confirm that reading.
 - The sign-off reference and policy version for each gate are supplied by the named signer at turn-on; none exists yet. The partner API key policy values (lifetime, rotation, rate) stay configuration; no key is activated.
+## W4 money rules (D1110-D1117): open items for finance / owner
+- A separate supervisor role does not exist: "supervisor" is the `admin` role. The owner must name the supervisor roles, and whether finance reconciliation needs its own role.
+- Tariff matching for off-list detection is by tariff code, else by name; the owner must confirm how packages, bundles, insurance co-pay prices (`subsidizedPriceXaf`) and negotiated payer prices count as "on the list".
+- Whether an approved refund must also reduce the open cashier shift's expected cash (`refundsDisbursedXaf`) and which payment methods may be refunded by which route (cash vs mobile money reversal).
+- Refund approval does not limit by age of the payment, number per day or amount: any such limit is clinic configuration to be defined by finance (none invented).
+- Which mobile-money provider names are accepted, and what counts as proof (screenshot, SMS id, receipt number): free text today.
+- The reconciliation step does not import a merchant statement; it records that a person checked it. Statement import is future work.
 ## W4 sensitive-read audit (D1105-D1109): open items
 - Which other record kinds count as sensitive (for example mental-health-type, substance use, sexual and reproductive health, forensic) and their category names: owner/clinical lead; none seeded. A kind row needs a matching recording call in that module's read path before it is audited.
 - Who may read HIV data ("explicitly authorised care-team roles") is still the existing role gate (D38); the named care-team role list is an owner decision.
