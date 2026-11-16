@@ -1,6 +1,6 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 64 operations.
+Product slug: `specialty-programs`. 65 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -33,6 +33,7 @@ Product slug: `specialty-programs`. 64 operations.
 | PUT | `/api/v1/specialties/maternity/form-records/{id}` | updateMaternityFormRecord |
 | POST | `/api/v1/specialties/migrations` | runSpecialtiesMigration |
 | POST | `/api/v1/specialties/migrations/tb-dots` | runTbDotsMigration |
+| POST | `/api/v1/specialties/nephrology-scores/ckd-classification` | classifyCkd |
 | GET | `/api/v1/specialties/nephrology/records` | listNephrologyForms |
 | POST | `/api/v1/specialties/nephrology/records` | createNephrologyForm |
 | GET | `/api/v1/specialties/nephrology/records/{id}` | getNephrologyForm |
@@ -748,6 +749,30 @@ Request body: `TbDotsMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/nephrology-scores/ckd-classification`
+
+Operation: `classifyCkd`  
+Tag: nephrology
+
+Flag api.nephrology (default OFF => 404). KDIGO 2012/2024 GFR (G1-G5) and albuminuria (A1-A3) categories and the heat-map risk. Stateless; clinician review required. Roles admin|clinician (placeholders).
+
+Request body: `CkdClassificationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `acr` | number | no |
+| `acrUnit` | string (mg_per_g, mg_per_mmol) | no |
+| `albuminuriaCategory` | string (A1, A2, A3) | no |
+| `egfr` | number | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Classification | CkdClassification |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/nephrology/records`

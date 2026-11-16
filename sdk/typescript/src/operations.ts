@@ -40,6 +40,7 @@ export const OPERATIONS = {
   changeStockLotStatus: { method: "post", path: "/api/v1/orders-medication/stock-lots/{id}/status-transitions", product: "e-prescribing-pharmacy", idempotencyRequired: true },
   checkInPatient: { method: "post", path: "/api/v1/hospital-operations/check-ins", product: "clinical-records", idempotencyRequired: true },
   claimInKindCompensation: { method: "post", path: "/api/v1/research-ctms/licensing-agreements/{facilityId}/in-kind-claims", product: "de-identified-research-data", idempotencyRequired: true },
+  classifyCkd: { method: "post", path: "/api/v1/specialties/nephrology-scores/ckd-classification", product: "specialty-programs", idempotencyRequired: false },
   clearCpTenantFlag: { method: "delete", path: "/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}", product: "platform", idempotencyRequired: true },
   closeCashierShift: { method: "post", path: "/api/v1/revenue-cycle/cashier-shifts/{id}/close", product: "billing-payments", idempotencyRequired: false },
   closeQualityIncident: { method: "post", path: "/api/v1/governance/quality-incidents/{id}/closure", product: "platform-governance", idempotencyRequired: false },

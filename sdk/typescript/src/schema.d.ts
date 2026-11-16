@@ -12164,6 +12164,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/specialties/nephrology-scores/ckd-classification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * classifyCkd
+         * @description Flag api.nephrology (default OFF => 404). KDIGO 2012/2024 GFR (G1-G5) and albuminuria (A1-A3) categories and the heat-map risk. Stateless; clinician review required. Roles admin|clinician (placeholders).
+         */
+        post: operations["classifyCkd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/ent/records": {
         parameters: {
             query?: never;
@@ -22954,6 +22974,33 @@ export interface components {
         };
         QualityCapaList: {
             items: components["schemas"]["QualityCapa"][];
+        };
+        CkdClassificationRequest: {
+            /** @description Supplied eGFR in mL/min/1.73 m2; never computed here */
+            egfr: number;
+            /** @description Albumin-creatinine ratio; give this or albuminuriaCategory */
+            acr?: number;
+            /**
+             * @description Default mg_per_g
+             * @enum {string}
+             */
+            acrUnit?: "mg_per_g" | "mg_per_mmol";
+            /** @enum {string} */
+            albuminuriaCategory?: "A1" | "A2" | "A3";
+        };
+        CkdClassification: {
+            /** @enum {string} */
+            gfrCategory: "G1" | "G2" | "G3a" | "G3b" | "G4" | "G5";
+            /** @enum {string|null} */
+            albuminuriaCategory?: "A1" | "A2" | "A3" | null;
+            /**
+             * @description KDIGO heat map; null when no albuminuria was given
+             * @enum {string|null}
+             */
+            riskLevel?: "low" | "moderately_increased" | "high" | "very_high" | null;
+            standard: string;
+            /** @description Always says clinician review is required */
+            note: string;
         };
         SpecialtyTypeCount: {
             formType: string;
@@ -46967,6 +47014,34 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    classifyCkd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CkdClassificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Classification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CkdClassification"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
