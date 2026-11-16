@@ -88,3 +88,16 @@ const FRT = (en: string): string => FR[en] ?? en;
 /** Returns a STABLE function per language (safe in hook dependency lists). */
 export const wpT = (language: WpLanguage | string | undefined): ((en: string) => string) => (language === 'fr' ? FRT : EN);
 export const WP_FR_KEYS = Object.keys(FR);
+
+/* Call-site picker used by the server-backed panels from main: `t('Save', 'Enregistrer')`. */
+export type WiringLanguage = 'en' | 'fr';
+export const tr = (language: string | undefined) => (en: string, fr: string): string => (language === 'fr' ? fr : en);
+
+import { wfT } from './workflowScreens';
+const FR_PROBLEM: Record<string, string> = {
+  'Conflict (409): the server refused this change.': 'Conflit (409) : le serveur a refusé cette modification.',
+  'The record was changed by someone else. Reload the list and try again.': 'L’enregistrement a été modifié par quelqu’un d’autre. Actualisez la liste et réessayez.',
+  'Not accepted (422): the server rejected this input.': 'Non accepté (422) : le serveur a rejeté cette saisie.',
+};
+/** Translator for the fixed problem sentences used by registerProblemText (403/404/network come from the workflow screens map). */
+export const problemT = (language: string | undefined) => (en: string): string => (language === 'fr' && FR_PROBLEM[en]) || wfT(language)(en);

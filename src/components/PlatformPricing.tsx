@@ -12,6 +12,9 @@ import type { AppRole } from '../types/index.ts';
 import { useModuleApi } from '../api/moduleSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { createControlPlaneApi, type CpPlan, type CpPricingSettings } from '../api/controlPlaneApi';
+import { createPriceCatalogueApi } from '../api/payPricingApi';
+import { isDraftResult } from '../api/payPricingApi';
+import { PriceCataloguePanel } from './PriceCataloguePanel.tsx';
 import { CHARGE_KINDS, loadPlatformCharges, savePlatformCharges, validateCharge, type ChargeKind, type PlatformChargesData } from '../pricing/platformChargesStore.ts';
 
 export const canEditPlatformPricing = (role: AppRole) => role === 'saas_admin';
@@ -22,7 +25,7 @@ const FR: Record<string, string> = {
   'Quarterly discount %': 'Remise trimestrielle %', 'Annual discount %': 'Remise annuelle %', 'Trial length (months)': 'Durée de l’essai (mois)',
   'Other charges': 'Autres frais', 'Kind': 'Type', 'Name': 'Nom', 'Unit': 'Unité', 'Amount (XAF)': 'Montant (XAF)', 'Add charge': 'Ajouter des frais', 'Remove': 'Retirer',
   'Currency': 'Devise', 'Tax %': 'Taxe %', 'Platform administrators only.': 'Réservé aux administrateurs de la plateforme.',
-  'Saved.': 'Enregistré.', 'The platform pricing service is not enabled for this account.': 'Le service de tarification de la plateforme n’est pas activé pour ce compte.',
+  'Saved.': 'Enregistré.', 'Submitted for approval. It takes effect once another person approves it.': 'Soumis pour approbation. Il prendra effet quand une autre personne l’aura approuvé.', 'The platform pricing service is not enabled for this account.': 'Le service de tarification de la plateforme n’est pas activé pour ce compte.',
   'These charges are stored in this browser only until the platform pricing endpoint is available.': 'Ces frais sont conservés uniquement dans ce navigateur jusqu’à la disponibilité du service de tarification.',
   'module': 'module', 'add_on': 'option', 'data_storage': 'données / stockage', 'usage_api': 'usage / API', 'support_tier': 'niveau de support', 'research_licence': 'licence de données de recherche', 'messaging': 'messagerie (refacturation)', 'other': 'autre',
 };
@@ -32,6 +35,7 @@ const whole = (s: string) => /^\d+$/.test(s.trim());
 export const PlatformPricing: React.FC<{ role: AppRole; language?: string }> = ({ role, language = 'en' }) => {
   const t = (s: string) => (language === 'fr' ? FR[s] ?? s : s);
   const api = useModuleApi('platform_admin', createControlPlaneApi);
+  const catApi = useModuleApi('platform_admin', createPriceCatalogueApi);
   const mayEdit = canEditPlatformPricing(role);
   const [plans, setPlans] = useState<CpPlan[]>([]);
   const [fees, setFees] = useState<Record<string, string>>({});
@@ -54,7 +58,7 @@ export const PlatformPricing: React.FC<{ role: AppRole; language?: string }> = (
   const savePlan = async (p: CpPlan) => {
     setError(null); setNote(null);
     if (!whole(fees[p.id] ?? '')) return setError(`${p.name}: ${t('Monthly fee (XAF)')} - whole XAF only.`);
-    try { await api!.setPlanPrice(p.id, { monthlyFeeXaf: Number(fees[p.id]) }); setNote(t('Proposed. A second platform admin must approve it before it is used.')); await load(); } catch (e) { setError(toProblemInfo(e).message); }
+    try { const r = await api!.setPlanPrice(p.id, { monthlyFeeXaf: Number(fees[p.id]) }); setNote(isDraftResult(r, 'monthlyFeeXaf') ? t('Proposed. A second platform admin must approve it before it is used.') : t('Saved.')); await load(); } catch (e) { setError(toProblemInfo(e).message); }
   };
   const saveSettings = async () => {
     if (!settings) return; setError(null); setNote(null);
@@ -110,6 +114,8 @@ export const PlatformPricing: React.FC<{ role: AppRole; language?: string }> = (
           {mayEdit && <button type="button" onClick={saveSettings} aria-label={`${t('Save')} ${t('Price band, discounts and trial')}`} className="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold cursor-pointer">{t('Save')}</button>}
         </div>
       )}
+
+      {catApi && <PriceCataloguePanel api={catApi} mayEdit={mayEdit} language={language} />}
 
       <div className="space-y-2">
         <h2 className="font-bold">{t('Other charges')}</h2>

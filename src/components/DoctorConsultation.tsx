@@ -52,6 +52,9 @@ import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PrescriptionHelper } from './PrescriptionHelper.tsx';
 import { TrendingUp } from 'lucide-react';
+import { ClinicalScoresPanel } from './ClinicalScoresPanel.tsx';
+import { MedicationSafetyCheckPanel } from './MedicationSafetyPanels.tsx';
+import { ReferralsPanel } from './ReferralsPanel.tsx';
 
 /** Offline LIS dispatch map, moved verbatim so the API path uses the same values. */
 const LIS_CATEGORY_MAP: Record<string, { cat: 'hematology' | 'parasitology' | 'biochemistry' | 'serology' | 'urinalysis'; spec: 'blood' | 'serum' | 'urine' }> = {
@@ -1349,6 +1352,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               </button>
             </div>
           </form>
+          {/* Server-backed tools: each renders nothing (and sends nothing) unless its tenant flag is ON */}
+          <div className="mt-6 space-y-4">
+            <ClinicalScoresPanel language={language} />
+            <MedicationSafetyCheckPanel language={language} />
+            <ReferralsPanel language={language} patientId={activePatient?.id} />
+          </div>
         </div>
       )}
 
