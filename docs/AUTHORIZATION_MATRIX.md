@@ -560,6 +560,19 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-engagement/notifications` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/notifications/{id}` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
 | `GET /api/v1/patient-engagement/notifications/{id}/delivery` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
+| `GET /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/escalations/{id}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/escalations/{id}/acknowledgements` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/on-call` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/on-call` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
+| `POST /api/v1/patient-engagement/secure-comms/on-call/{id}/retirements` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/threads` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
+| `POST /api/v1/patient-engagement/secure-comms/threads` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
+| `GET /api/v1/patient-engagement/secure-comms/threads/{id}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read | members of the thread only (a non-member is 403 'not a member of this thread') |
+| `POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write | members of the thread only (a non-member is 403 'not a member of this thread') |
+| `GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read | members of the thread only (a non-member is 403 'not a member of this thread') |
+| `POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write | members of the thread only (a non-member is 403 'not a member of this thread') |
 | `GET /api/v1/patient-relations/catalogue-entries` | clinical-records | api.patient_relations | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/patient-relations/catalogue-entries` | clinical-records | api.patient_relations | admin | scope clinical-records:write |  |
 | `GET /api/v1/patient-relations/records` | clinical-records | api.patient_relations | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -915,16 +928,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 314 of 897
-- research_officer: 17 of 897
-- admin: 782 of 897
-- clinician: 587 of 897
-- patient: 6 of 897
-- fhir_partner: 4 of 897
-- platform_admin: 58 of 897
-- triage_nurse: 9 of 897
-- pharmacist: 30 of 897
-- cashier: 18 of 897
-- lab_technician: 12 of 897
-- radiographer: 11 of 897
-- hr_payroll: 20 of 897
+- saas_admin: 314 of 910
+- research_officer: 17 of 910
+- admin: 795 of 910
+- clinician: 598 of 910
+- patient: 6 of 910
+- fhir_partner: 4 of 910
+- platform_admin: 58 of 910
+- triage_nurse: 9 of 910
+- pharmacist: 30 of 910
+- cashier: 18 of 910
+- lab_technician: 12 of 910
+- radiographer: 11 of 910
+- hr_payroll: 20 of 910

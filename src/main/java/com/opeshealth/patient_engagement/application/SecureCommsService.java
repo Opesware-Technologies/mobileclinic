@@ -60,7 +60,7 @@ public class SecureCommsService {
             repo.insertOnCall(ctx.tenantId(), o);
             audit.record(ctx, o.facilityId(), "CREATE_SHIFT", o.id(), "Recorded on-call entry " + o.id() + " (" + o.roleLabel() + ")");
             return o;
-        }, OnCall::id));
+        }, OnCall::id, OnCall::facilityId));
     }
 
     public OnCall retireOnCall(TenantContext ctx, String id) {
@@ -101,7 +101,7 @@ public class SecureCommsService {
             repo.insertThread(ctx.tenantId(), th, new ArrayList<>(members.values()), th.createdAt());
             audit.record(ctx, th.facilityId(), "UPDATE_SYSTEM_CONFIG", id, "Created secure thread " + id + " with " + members.size() + " members");
             return new ThreadDetail(th, new ArrayList<>(members.values()));
-        }, d -> d.thread().id()));
+        }, d -> d.thread().id(), d -> d.thread().facilityId()));
     }
 
     public ThreadDetail getThread(TenantContext ctx, String id) {
@@ -127,7 +127,7 @@ public class SecureCommsService {
                 Message m = new Message(UUID.randomUUID().toString(), th.facilityId(), th.channelId(), ctx.actorId(), name, text, now());
                 chat.insertMessage(ctx.tenantId(), m);
                 return m;
-            }, Message::id);
+            }, Message::id, Message::facilityId);
         });
     }
 
@@ -181,7 +181,7 @@ public class SecureCommsService {
             repo.insertEscalation(ctx.tenantId(), e);
             audit.record(ctx, e.facilityId(), "UPDATE_SYSTEM_CONFIG", e.id(), "Recorded page of " + e.pagedActor() + " (escalation " + e.id() + ")");
             return e;
-        }, Escalation::id));
+        }, Escalation::id, Escalation::facilityId));
     }
 
     public Escalation acknowledge(TenantContext ctx, String id, int version, String note) {
@@ -226,13 +226,16 @@ public class SecureCommsService {
     }
 
     /** Idempotency-Key is required; a replay returns the original result (facility access re-checked by the loader), a reused key with a different request is a conflict. */
-    private <T> T idem(TenantContext ctx, String key, String fingerprint, java.util.function.Function<String, T> load, Supplier<T> create, java.util.function.Function<T, String> idOf) {
+    private <T> T idem(TenantContext ctx, String key, String fingerprint, java.util.function.Function<String, T> load, Supplier<T> create, java.util.function.Function<T, String> idOf, java.util.function.Function<T, String> facilityOf) {
         if (key == null || key.isBlank()) throw invalid("Idempotency-Key header is required");
         String hash = IdempotencyKeys.sha256(fingerprint + "|" + ctx.actorId());
         var prior = idempotency.find(ctx.tenantId(), key);
         if (prior.isPresent()) {
             if (!prior.get().requestHash().equals(hash)) throw new EngagementException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-            return load.apply(prior.get().resultId());
+            T replay = load.apply(prior.get().resultId());
+            String replayFacility = facilityOf.apply(replay);
+            if (replayFacility != null && !ctx.canAccessFacility(replayFacility)) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            return replay;
         }
         T out = create.get();
         idempotency.remember(ctx.tenantId(), key, hash, idOf.apply(out));
