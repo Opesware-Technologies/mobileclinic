@@ -2968,7 +2968,7 @@ def typed_g5_policy(paths, schemas):
         "items": arr({"$ref": "#/components/schemas/PolicyReadReceipt"})}}
     c = {"tags": ["committees_policies"], "x-opes-product": "platform-governance"}
     fl = "Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. "
-    base = "/api/v1/committees-policies/policy-documents"
+    base = "/api/v1/policy-control/policy-documents"
     def op(oid, desc, params, body, okc, okd, okschema):
         d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
         if body: d["requestBody"] = jbody(body)

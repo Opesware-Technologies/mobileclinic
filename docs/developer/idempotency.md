@@ -27,8 +27,6 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/clinical-nutrition/catalogue-entries`
 - `POST /api/v1/clinical-nutrition/records`
 - `POST /api/v1/committees-policies/catalogue-entries`
-- `POST /api/v1/committees-policies/policy-documents`
-- `POST /api/v1/committees-policies/policy-documents/{id}/acknowledgements`
 - `POST /api/v1/committees-policies/records`
 - `POST /api/v1/contact-centre/catalogue-entries`
 - `POST /api/v1/contact-centre/records`
@@ -147,6 +145,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/platform/rule-policies/{family}/versions/{id}/reject`
 - `PUT /api/v1/platform/sensitive-categories`
 - `POST /api/v1/platform/webhooks/subscriptions`
+- `POST /api/v1/policy-control/policy-documents`
+- `POST /api/v1/policy-control/policy-documents/{id}/acknowledgements`
 - `POST /api/v1/public-health/public-health-alerts`
 - `POST /api/v1/research-ctms/deid-exports`
 - `POST /api/v1/research-ctms/licensing-agreements`

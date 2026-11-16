@@ -11968,7 +11968,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/committees-policies/policy-documents": {
+    "/api/v1/policy-control/policy-documents": {
         parameters: {
             query?: never;
             header?: never;
@@ -11992,7 +11992,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/committees-policies/policy-documents/review-due": {
+    "/api/v1/policy-control/policy-documents/review-due": {
         parameters: {
             query?: never;
             header?: never;
@@ -12012,7 +12012,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/committees-policies/policy-documents/{id}": {
+    "/api/v1/policy-control/policy-documents/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12032,7 +12032,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/committees-policies/policy-documents/{id}/publication": {
+    "/api/v1/policy-control/policy-documents/{id}/publication": {
         parameters: {
             query?: never;
             header?: never;
@@ -12052,7 +12052,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/committees-policies/policy-documents/{id}/revision": {
+    "/api/v1/policy-control/policy-documents/{id}/revision": {
         parameters: {
             query?: never;
             header?: never;
@@ -12072,7 +12072,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/committees-policies/policy-documents/{id}/retirement": {
+    "/api/v1/policy-control/policy-documents/{id}/retirement": {
         parameters: {
             query?: never;
             header?: never;
@@ -12092,7 +12092,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/committees-policies/policy-documents/{id}/acknowledgements": {
+    "/api/v1/policy-control/policy-documents/{id}/acknowledgements": {
         parameters: {
             query?: never;
             header?: never;

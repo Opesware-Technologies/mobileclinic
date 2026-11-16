@@ -40597,7 +40597,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/committees-policies/policy-documents": {
+    "/api/v1/policy-control/policy-documents": {
       "post": {
         "tags": [
           "committees_policies"
@@ -40712,7 +40712,7 @@
         "summary": "listPolicyDocuments"
       }
     },
-    "/api/v1/committees-policies/policy-documents/review-due": {
+    "/api/v1/policy-control/policy-documents/review-due": {
       "get": {
         "tags": [
           "committees_policies"
@@ -40763,7 +40763,7 @@
         "summary": "listPolicyDocumentsReviewDue"
       }
     },
-    "/api/v1/committees-policies/policy-documents/{id}": {
+    "/api/v1/policy-control/policy-documents/{id}": {
       "get": {
         "tags": [
           "committees_policies"
@@ -40814,7 +40814,7 @@
         "summary": "getPolicyDocument"
       }
     },
-    "/api/v1/committees-policies/policy-documents/{id}/publication": {
+    "/api/v1/policy-control/policy-documents/{id}/publication": {
       "post": {
         "tags": [
           "committees_policies"
@@ -40875,7 +40875,7 @@
         "summary": "publishPolicyDocument"
       }
     },
-    "/api/v1/committees-policies/policy-documents/{id}/revision": {
+    "/api/v1/policy-control/policy-documents/{id}/revision": {
       "post": {
         "tags": [
           "committees_policies"
@@ -40946,7 +40946,7 @@
         "summary": "revisePolicyDocument"
       }
     },
-    "/api/v1/committees-policies/policy-documents/{id}/retirement": {
+    "/api/v1/policy-control/policy-documents/{id}/retirement": {
       "post": {
         "tags": [
           "committees_policies"
@@ -41007,7 +41007,7 @@
         "summary": "retirePolicyDocument"
       }
     },
-    "/api/v1/committees-policies/policy-documents/{id}/acknowledgements": {
+    "/api/v1/policy-control/policy-documents/{id}/acknowledgements": {
       "post": {
         "tags": [
           "committees_policies"
