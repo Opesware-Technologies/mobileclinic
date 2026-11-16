@@ -2943,6 +2943,47 @@ def typed_g3_quality(paths, schemas):
     paths["/api/v1/governance/quality-capas/{capaId}/status"] = {"post": op("updateQualityCapaStatus", "open -> in_progress -> done; cancel allowed.", [cid, ifm], "QualityCapaStatusRequest", "200", "OK", "QualityCapa")}
 
 
+def typed_g5_policy(paths, schemas):
+    """Module 77 policy document control: review dates and read-receipts (ISO 9001:2015 7.5, ISO 15189:2022 8.3; verification required). Flag api.committees_policies (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sts = ["draft", "published", "retired"]
+    schemas["PolicyDocumentRequest"] = {"type": "object", "required": ["title", "body", "ownerId", "reviewIntervalDays"], "properties": {"title": s_("string", maxLength=200), "body": s_("string", maxLength=20000),
+        "ownerId": s_("string"), "reviewIntervalDays": s_("integer", minimum=1, maximum=3660, description="Typed by the owner; no default interval")}}
+    schemas["PolicyDocument"] = {"type": "object", "required": ["id", "title", "body", "ownerId", "reviewIntervalDays", "docVersion", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "title": s_("string"), "body": s_("string"), "ownerId": s_("string"), "reviewIntervalDays": s_("integer"), "docVersion": s_("integer"), "status": s_("string", enum=sts),
+        "publishedAt": nul("string", format="date-time"), "publishedBy": nul("string"), "nextReviewDate": nul("string", format="date"), "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(),
+        "version": s_("integer", format="int64")}}
+    schemas["PolicyDocumentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/PolicyDocument"}), "nextCursor": nul("string")}}
+    schemas["PolicyDocumentList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/PolicyDocument"})}}
+    schemas["PolicyReadReceipt"] = {"type": "object", "required": ["policyId", "docVersion", "staffId", "acknowledgedAt"], "properties": {"policyId": s_("string"), "docVersion": s_("integer"), "staffId": s_("string"), "acknowledgedAt": dt()}}
+    schemas["PolicyAcknowledgementList"] = {"type": "object", "required": ["policyId", "docVersion", "count", "items"], "properties": {"policyId": s_("string"), "docVersion": s_("integer"), "count": s_("integer"),
+        "items": arr({"$ref": "#/components/schemas/PolicyReadReceipt"})}}
+    c = {"tags": ["committees_policies"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. "
+    base = "/api/v1/committees-policies/policy-documents"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("createPolicyDocument", "Creates a draft (version 1).", [idp], "PolicyDocumentRequest", "201", "Created", "PolicyDocument"),
+        "get": op("listPolicyDocuments", "Newest first.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "PolicyDocumentPage")}
+    paths[base + "/review-due"] = {"get": op("listPolicyDocumentsReviewDue", "Published documents whose next review date is on or before asOf (default today, UTC).", [{"name": "asOf", "in": "query", "schema": s_("string", format="date")}], None, "200", "OK", "PolicyDocumentList")}
+    paths[base + "/{id}"] = {"get": op("getPolicyDocument", "", [pid], None, "200", "OK", "PolicyDocument")}
+    paths[base + "/{id}/publication"] = {"post": op("publishPolicyDocument", "draft -> published; next review date = publication date + the owner's interval.", [pid, ifm], None, "200", "Published", "PolicyDocument")}
+    paths[base + "/{id}/revision"] = {"post": op("revisePolicyDocument", "published -> draft with version + 1; staff must acknowledge the new version.", [pid, ifm], "PolicyDocumentRequest", "200", "Revised", "PolicyDocument")}
+    paths[base + "/{id}/retirement"] = {"post": op("retirePolicyDocument", "Retires a document; never deleted.", [pid, ifm], None, "200", "Retired", "PolicyDocument")}
+    paths[base + "/{id}/acknowledgements"] = {"post": op("acknowledgePolicyDocument", "The caller acknowledges the current published version; repeating is harmless.", [pid, idp], None, "201", "Acknowledged", "PolicyReadReceipt"),
+        "get": op("listPolicyAcknowledgements", "Receipts for a version (default the current one); admin only.", [pid, {"name": "docVersion", "in": "query", "schema": s_("integer")}], None, "200", "OK", "PolicyAcknowledgementList")}
+
+
 def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -4092,6 +4133,7 @@ def build():
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
     typed_g3_quality(paths, schemas)
+    typed_g5_policy(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
