@@ -12164,6 +12164,270 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient-acute/paediatrics/growth-references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPaediatricGrowthReferences
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200, without the rows.
+         */
+        get: operations["listPaediatricGrowthReferences"];
+        put?: never;
+        /**
+         * importPaediatricGrowthReference
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports one LMS table (indicator + sex) with its source and version; becomes the active set, the earlier one is kept inactive. Audited UPDATE_SYSTEM_CONFIG.
+         */
+        post: operations["importPaediatricGrowthReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/paediatrics/growth-zscores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculatePaediatricZScore
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. LMS z-score from the active imported table; stores nothing. Age is interpolated between rows and refused outside the table.
+         */
+        post: operations["calculatePaediatricZScore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/paediatrics/immunisation-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPaediatricImmunisationSchedules
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
+         */
+        get: operations["listPaediatricImmunisationSchedules"];
+        put?: never;
+        /**
+         * importPaediatricImmunisationSchedule
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports the clinic's immunisation schedule (the WHO EPI schedule as the clinic adopts it) with source and version. Audited UPDATE_SYSTEM_CONFIG.
+         */
+        post: operations["importPaediatricImmunisationSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient-acute/paediatrics/immunisation-assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * assessPaediatricImmunisation
+         * @description Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. Due / overdue / upcoming / given per scheduled dose against the date of birth; stores nothing.
+         */
+        post: operations["assessPaediatricImmunisation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/tnm-references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOncologyTnmReferences
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
+         */
+        get: operations["listOncologyTnmReferences"];
+        put?: never;
+        /**
+         * importOncologyTnmReference
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin. Imports one stage-grouping table (site + AJCC/UICC + edition); becomes the active set for that site and system. Audited UPDATE_SYSTEM_CONFIG.
+         */
+        post: operations["importOncologyTnmReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/ctcae-catalogues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOncologyCtcaeCatalogues
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
+         */
+        get: operations["listOncologyCtcaeCatalogues"];
+        put?: never;
+        /**
+         * importOncologyCtcaeCatalogue
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin. Imports the CTCAE term catalogue with each term's defined grades and the CTCAE version. Audited UPDATE_SYSTEM_CONFIG.
+         */
+        post: operations["importOncologyCtcaeCatalogue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/ctcae-catalogues/{id}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOncologyCtcaeTerms
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; ordered by code; q matches code or name.
+         */
+        get: operations["listOncologyCtcaeTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/icdo-validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * validateOncologyIcdo
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician. ICD-O-3 FORMAT check of a topography (C00-C80) and/or morphology (nnnn/b[g]); does not check that the code exists.
+         */
+        get: operations["validateOncologyIcdo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/staging-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOncologyStagings
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listOncologyStagings"];
+        put?: never;
+        /**
+         * createOncologyStaging
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. clinician. Stage group from the imported grouping table; the AJCC/UICC edition is recorded on the record. Immutable; emits specialties.oncology.staging_recorded (ids only); audited CREATE_ENCOUNTER.
+         */
+        post: operations["createOncologyStaging"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/staging-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOncologyStaging
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician.
+         */
+        get: operations["getOncologyStaging"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/adverse-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listOncologyAdverseEvents
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, in the caller's facility scope.
+         */
+        get: operations["listOncologyAdverseEvents"];
+        put?: never;
+        /**
+         * createOncologyAdverseEvent
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. clinician. The grade must be one the imported CTCAE term defines. Immutable; emits specialties.oncology.adverse_event_recorded (ids and grade only); audited CREATE_ENCOUNTER.
+         */
+        post: operations["createOncologyAdverseEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/oncology/adverse-events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getOncologyAdverseEvent
+         * @description Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician.
+         */
+        get: operations["getOncologyAdverseEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/ent/records": {
         parameters: {
             query?: never;
@@ -20766,11 +21030,15 @@ export interface components {
             concentrationMgPerMl?: number | null;
         };
         PaediatricDose: {
-            mg: number;
-            ml?: number | null;
-            /** @enum {string} */
-            guard: "NOT_CONFIGURED";
-            notice: string;
+            vaccineCode: string;
+            doseNumber: number;
+            label: string;
+            minAgeDays: number;
+            dueAgeDays: number;
+            /** @description Age in days after which the dose is overdue; null = never overdue */
+            overdueAfterDays?: number | null;
+            /** @description Minimum days after the previous dose of the same vaccine */
+            minIntervalDays?: number | null;
         };
         RegimenMapRequest: {
             /** @enum {string} */
@@ -22954,6 +23222,259 @@ export interface components {
         };
         QualityCapaList: {
             items: components["schemas"]["QualityCapa"][];
+        };
+        PaediatricGrowthRow: {
+            /** @description Age in the table's unit (days or months) */
+            age: number;
+            l: number;
+            m: number;
+            s: number;
+        };
+        PaediatricGrowthImportRequest: {
+            /** @enum {string} */
+            indicator: "weight_for_age" | "length_for_age" | "height_for_age" | "bmi_for_age" | "head_circumference_for_age";
+            /** @enum {string} */
+            sex: "female" | "male";
+            /** @enum {string} */
+            ageUnit: "days" | "months";
+            /** @description Apply the published restricted adjustment beyond +/-3 SD (set from the imported table's own documentation); default false */
+            tailAdjustment?: boolean;
+            /** @description Where the table comes from (publication, edition, URL) */
+            source: string;
+            version: string;
+            rows: components["schemas"]["PaediatricGrowthRow"][];
+        };
+        PaediatricScheduleImportRequest: {
+            source: string;
+            version: string;
+            doses: components["schemas"]["PaediatricDose"][];
+        };
+        PaediatricReferenceSet: {
+            id: string;
+            /** @enum {string} */
+            kind: "growth_lms" | "epi_schedule";
+            /** @enum {string|null} */
+            indicator?: "weight_for_age" | "length_for_age" | "height_for_age" | "bmi_for_age" | "head_circumference_for_age" | null;
+            /** @enum {string|null} */
+            sex?: "female" | "male" | null;
+            ageUnit: string | null;
+            tailAdjustment: boolean;
+            source: string;
+            version: string;
+            rowCount: number;
+            active: boolean;
+            importedBy: string;
+            /** Format: date-time */
+            importedAt: string;
+        };
+        PaediatricReferenceSetList: {
+            items: components["schemas"]["PaediatricReferenceSet"][];
+        };
+        PaediatricZScoreRequest: {
+            /** @enum {string} */
+            indicator: "weight_for_age" | "length_for_age" | "height_for_age" | "bmi_for_age" | "head_circumference_for_age";
+            /** @enum {string} */
+            sex: "female" | "male";
+            /** Format: date */
+            dateOfBirth: string;
+            /** Format: date */
+            measuredOn: string;
+            /** @description kg for weight, cm for length/height/head circumference, kg/m2 for BMI (the unit of the imported table) */
+            value: number;
+        };
+        PaediatricZScore: {
+            indicator: string;
+            sex: string;
+            /** Format: int64 */
+            ageDays: number;
+            /** @description Age in the imported table's unit */
+            age: number;
+            ageUnit: string;
+            zScore: number;
+            /** @description L, M, S linearly interpolated between two table rows */
+            interpolated: boolean;
+            tailAdjusted: boolean;
+            referenceSetId: string;
+            source: string;
+            version: string;
+        };
+        PaediatricGivenDose: {
+            vaccineCode: string;
+            doseNumber: number;
+            /** Format: date */
+            givenOn: string;
+        };
+        PaediatricAssessmentRequest: {
+            /** Format: date */
+            dateOfBirth: string;
+            /** Format: date */
+            asOf: string;
+            given?: components["schemas"]["PaediatricGivenDose"][];
+        };
+        PaediatricDoseStatus: {
+            vaccineCode: string;
+            doseNumber: number;
+            label: string;
+            /** @enum {string} */
+            status: "given" | "upcoming" | "due" | "overdue";
+            /** Format: date */
+            dueOn: string;
+            /** Format: date */
+            overdueFrom?: string | null;
+            /** Format: date */
+            givenOn?: string | null;
+        };
+        PaediatricAssessment: {
+            scheduleId: string;
+            source: string;
+            version: string;
+            /** Format: int64 */
+            ageDays: number;
+            doses: components["schemas"]["PaediatricDoseStatus"][];
+        };
+        OncologyTnmRule: {
+            /** @description T category as the imported table spells it; '*' = any */
+            t: string;
+            n: string;
+            m: string;
+            stageGroup: string;
+        };
+        OncologyTnmImportRequest: {
+            /** @description The clinic's own key for the cancer site / staging chapter */
+            siteCode: string;
+            /** @enum {string} */
+            stagingSystem: "AJCC" | "UICC";
+            /** @description Edition of the manual the table comes from */
+            edition: string;
+            source: string;
+            rules: components["schemas"]["OncologyTnmRule"][];
+        };
+        OncologyCtcaeTerm: {
+            code: string;
+            name: string;
+            soc?: string | null;
+            /** @description Grades the imported term defines, 1-5 strictly increasing */
+            grades: number[];
+        };
+        OncologyCtcaeImportRequest: {
+            /** @description CTCAE version, e.g. the label printed on the imported file */
+            edition: string;
+            source: string;
+            terms: components["schemas"]["OncologyCtcaeTerm"][];
+        };
+        OncologyReferenceSet: {
+            id: string;
+            /** @enum {string} */
+            kind: "tnm_grouping" | "ctcae_catalogue";
+            siteCode?: string | null;
+            /** @enum {string|null} */
+            stagingSystem?: "AJCC" | "UICC" | null;
+            edition: string;
+            source: string;
+            rowCount: number;
+            active: boolean;
+            importedBy: string;
+            /** Format: date-time */
+            importedAt: string;
+        };
+        OncologyReferenceSetList: {
+            items: components["schemas"]["OncologyReferenceSet"][];
+        };
+        OncologyCtcaeTermView: {
+            code: string;
+            name: string;
+            soc?: string | null;
+            grades: number[];
+        };
+        OncologyCtcaeTermPage: {
+            items: components["schemas"]["OncologyCtcaeTermView"][];
+            nextCursor?: string | null;
+        };
+        OncologyIcdoCheck: {
+            valid: boolean;
+            reason?: string | null;
+        };
+        OncologyIcdoValidation: {
+            /** @description FORMAT only: whether the code exists is not checked */
+            valid: boolean;
+            topography: components["schemas"]["OncologyIcdoCheck"];
+            morphology: components["schemas"]["OncologyIcdoCheck"];
+        };
+        OncologyStagingRequest: {
+            facilityId: string;
+            patientId: string;
+            /** @description The imported TNM grouping whose edition applies; recorded on the staging */
+            tnmReferenceId: string;
+            /** @enum {string} */
+            basis: "clinical" | "pathological";
+            t: string;
+            n: string;
+            m: string;
+            /** Format: date */
+            stagedOn: string;
+            icdoTopography?: string | null;
+            icdoMorphology?: string | null;
+            note?: string | null;
+        };
+        OncologyStaging: {
+            id: string;
+            facilityId: string;
+            patientId: string;
+            tnmReferenceId: string;
+            /** @enum {string} */
+            stagingSystem: "AJCC" | "UICC";
+            edition: string;
+            siteCode: string;
+            /** @enum {string} */
+            basis: "clinical" | "pathological";
+            t: string;
+            n: string;
+            m: string;
+            /** @description From the imported grouping table; never computed from built-in rules */
+            stageGroup: string;
+            icdoTopography?: string | null;
+            icdoMorphology?: string | null;
+            /** Format: date */
+            stagedOn: string;
+            note?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OncologyStagingPage: {
+            items: components["schemas"]["OncologyStaging"][];
+            nextCursor?: string | null;
+        };
+        OncologyAdverseEventRequest: {
+            facilityId: string;
+            patientId: string;
+            catalogueId: string;
+            termCode: string;
+            /** @description Must be one of the grades the imported term defines */
+            grade: number;
+            /** Format: date */
+            onsetDate: string;
+            note?: string | null;
+        };
+        OncologyAdverseEvent: {
+            id: string;
+            facilityId: string;
+            patientId: string;
+            catalogueId: string;
+            edition: string;
+            termCode: string;
+            termName: string;
+            grade: number;
+            /** Format: date */
+            onsetDate: string;
+            note?: string | null;
+            recordedBy: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OncologyAdverseEventPage: {
+            items: components["schemas"]["OncologyAdverseEvent"][];
+            nextCursor?: string | null;
         };
         SpecialtyTypeCount: {
             formType: string;
@@ -46967,6 +47488,539 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPaediatricGrowthReferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricReferenceSetList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importPaediatricGrowthReference: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaediatricGrowthImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Imported */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricReferenceSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculatePaediatricZScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaediatricZScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricZScore"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPaediatricImmunisationSchedules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricReferenceSetList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importPaediatricImmunisationSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaediatricScheduleImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Imported */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricReferenceSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    assessPaediatricImmunisation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaediatricAssessmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaediatricAssessment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyTnmReferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyReferenceSetList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importOncologyTnmReference: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyTnmImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Imported */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyReferenceSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyCtcaeCatalogues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyReferenceSetList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importOncologyCtcaeCatalogue: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyCtcaeImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Imported */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyReferenceSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyCtcaeTerms: {
+        parameters: {
+            query?: {
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyCtcaeTermPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    validateOncologyIcdo: {
+        parameters: {
+            query?: {
+                topography?: string;
+                morphology?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyIcdoValidation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyStagings: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyStagingPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createOncologyStaging: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyStagingRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyStaging"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOncologyStaging: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyStaging"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listOncologyAdverseEvents: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyAdverseEventPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createOncologyAdverseEvent: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OncologyAdverseEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyAdverseEvent"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOncologyAdverseEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OncologyAdverseEvent"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
