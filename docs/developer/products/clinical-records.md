@@ -1,9 +1,15 @@
 # Clinical records
 
-Product slug: `clinical-records`. 181 operations.
+Product slug: `clinical-records`. 215 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/adr-reporting/adr-reports` | listAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports` | createAdrReport |
+| GET | `/api/v1/adr-reporting/adr-reports/{id}` | getAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports/{id}/causality-assessment` | causalityAssessmentAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports/{id}/closure` | closureAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports/{id}/regulator-submission` | regulatorSubmissionAdrReport |
 | GET | `/api/v1/clinical-media/catalogue-entries` | listClinicalMediaCatalogueEntries |
 | POST | `/api/v1/clinical-media/catalogue-entries` | createClinicalMediaCatalogueEntry |
 | GET | `/api/v1/clinical-media/records` | listClinicalMediaRecords |
@@ -157,6 +163,13 @@ Product slug: `clinical-records`. 181 operations.
 | GET | `/api/v1/release-of-information/requests/{id}/redactions` | listRoiRedactions |
 | POST | `/api/v1/release-of-information/requests/{id}/redactions` | addRoiRedaction |
 | POST | `/api/v1/release-of-information/requests/{id}/release` | releaseRoiRequest |
+| GET | `/api/v1/resident-care/resident-plans` | listLtcResidentPlan |
+| POST | `/api/v1/resident-care/resident-plans` | createLtcResidentPlan |
+| GET | `/api/v1/resident-care/resident-plans/review-due` | listLtcResidentPlanReviewDue |
+| GET | `/api/v1/resident-care/resident-plans/{id}` | getLtcResidentPlan |
+| POST | `/api/v1/resident-care/resident-plans/{id}/care-plan` | carePlanLtcResidentPlan |
+| POST | `/api/v1/resident-care/resident-plans/{id}/discharge` | dischargeLtcResidentPlan |
+| POST | `/api/v1/resident-care/resident-plans/{id}/review` | reviewLtcResidentPlan |
 | GET | `/api/v1/school-health/catalogue-entries` | listSchoolHealthCatalogueEntries |
 | POST | `/api/v1/school-health/catalogue-entries` | createSchoolHealthCatalogueEntry |
 | GET | `/api/v1/school-health/records` | listSchoolHealthRecords |
@@ -164,6 +177,27 @@ Product slug: `clinical-records`. 181 operations.
 | GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
 | PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
 | GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
+| GET | `/api/v1/school-screening/screenings` | listSchoolScreening |
+| POST | `/api/v1/school-screening/screenings` | createSchoolScreening |
+| GET | `/api/v1/school-screening/screenings/{id}` | getSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/assessment` | assessmentSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/closure` | closureSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/parent-notification` | parentNotificationSchoolScreening |
+| POST | `/api/v1/school-screening/screenings/{id}/referral` | referralSchoolScreening |
+| GET | `/api/v1/sick-call/sick-call-requests` | listSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests` | createSickCallRequest |
+| GET | `/api/v1/sick-call/sick-call-requests/follow-up-due` | listSickCallRequestFollowUpDue |
+| GET | `/api/v1/sick-call/sick-call-requests/{id}` | getSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests/{id}/closure` | closureSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests/{id}/consultation` | consultationSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests/{id}/triage` | triageSickCallRequest |
+| GET | `/api/v1/social-work/social-work-cases` | listSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases` | createSocialWorkCase |
+| GET | `/api/v1/social-work/social-work-cases/plan-review-due` | listSocialWorkCasePlanReviewDue |
+| GET | `/api/v1/social-work/social-work-cases/{id}` | getSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases/{id}/assessment` | assessmentSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases/{id}/closure` | closureSocialWorkCase |
+| POST | `/api/v1/social-work/social-work-cases/{id}/plan` | planSocialWorkCase |
 | GET | `/api/v1/sports-pain-integrative/catalogue-entries` | listSportsPainIntegrativeCatalogueEntries |
 | POST | `/api/v1/sports-pain-integrative/catalogue-entries` | createSportsPainIntegrativeCatalogueEntry |
 | GET | `/api/v1/sports-pain-integrative/records` | listSportsPainIntegrativeRecords |
@@ -185,6 +219,169 @@ Product slug: `clinical-records`. 181 operations.
 | GET | `/api/v1/vigilance/records/{id}` | getVigilanceRecord |
 | PATCH | `/api/v1/vigilance/records/{id}` | updateVigilanceRecord |
 | GET | `/api/v1/vigilance/reports/counts` | getVigilanceCounts |
+
+### `GET /api/v1/adr-reporting/adr-reports`
+
+Operation: `listAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (reported, assessed, submitted, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AdrReportPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports`
+
+Operation: `createAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. Creates a record in state reported.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AdrReportCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `onsetDate` | string (date) | yes |
+| `patientId` | string | yes |
+| `reactionDescription` | string | yes |
+| `serious` | boolean | yes |
+| `seriousnessCriterion` | string (death, life_threatening, hospitalisation, disability, congenital_anomaly, other_medically_important) | no |
+| `suspectProduct` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/adr-reporting/adr-reports/{id}`
+
+Operation: `getAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports/{id}/causality-assessment`
+
+Operation: `causalityAssessmentAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. reported -> assessed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `AdrReportCausalityAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `causality` | string (certain, probable, possible, unlikely, conditional, unassessable) | yes |
+| `rationale` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports/{id}/closure`
+
+Operation: `closureAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. assessed/submitted -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `AdrReportClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports/{id}/regulator-submission`
+
+Operation: `regulatorSubmissionAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. assessed -> submitted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `AdrReportRegulatorSubmissionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `regulatorRef` | string | yes |
+| `submittedOn` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/clinical-media/catalogue-entries`
 
@@ -3638,6 +3835,186 @@ Request body: `RoiReleaseRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/resident-care/resident-plans`
+
+Operation: `listLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (admitted, care_planned, discharged) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | LtcResidentPlanPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/resident-care/resident-plans`
+
+Operation: `createLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. Creates a record in state admitted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `LtcResidentPlanCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `admissionSummary` | string | yes |
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/resident-care/resident-plans/review-due`
+
+Operation: `listLtcResidentPlanReviewDue`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. Records in care_planned whose nextReviewDate is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlanList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/resident-care/resident-plans/{id}`
+
+Operation: `getLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/resident-care/resident-plans/{id}/care-plan`
+
+Operation: `carePlanLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. admitted -> care_planned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `LtcResidentPlanCarePlanRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `carePlan` | string | yes |
+| `nextReviewDate` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/resident-care/resident-plans/{id}/discharge`
+
+Operation: `dischargeLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. admitted/care_planned -> discharged.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `LtcResidentPlanDischargeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dischargeNote` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/resident-care/resident-plans/{id}/review`
+
+Operation: `reviewLtcResidentPlan`  
+Tag: long_term_care
+
+Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. care_planned -> care_planned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `LtcResidentPlanReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `nextReviewDate` | string (date) | yes |
+| `reviewNote` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LtcResidentPlan |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/school-health/catalogue-entries`
 
 Operation: `listSchoolHealthCatalogueEntries`  
@@ -3788,6 +4165,556 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | SchoolHealthCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/school-screening/screenings`
+
+Operation: `listSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (screened, assessed, notified, referred, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SchoolScreeningPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings`
+
+Operation: `createSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). Creates a record in state screened.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SchoolScreeningCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+| `schoolRef` | string | yes |
+| `screeningReason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/school-screening/screenings/{id}`
+
+Operation: `getSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings/{id}/assessment`
+
+Operation: `assessmentSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). screened -> assessed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `findings` | string | yes |
+| `referralNeeded` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings/{id}/closure`
+
+Operation: `closureSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). assessed/notified/referred -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings/{id}/parent-notification`
+
+Operation: `parentNotificationSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). assessed -> notified.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningParentNotificationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `consentRef` | string | no |
+| `notificationMethod` | string (phone, letter, in_person, sms) | yes |
+| `notifiedOn` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-screening/screenings/{id}/referral`
+
+Operation: `referralSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). notified -> referred.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningReferralRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `referredTo` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sick-call/sick-call-requests`
+
+Operation: `listSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (received, triaged, seen, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SickCallRequestPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests`
+
+Operation: `createSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Creates a record in state received.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SickCallRequestCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `complaint` | string | yes |
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sick-call/sick-call-requests/follow-up-due`
+
+Operation: `listSickCallRequestFollowUpDue`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Records in triaged whose followUpBy is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequestList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sick-call/sick-call-requests/{id}`
+
+Operation: `getSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests/{id}/closure`
+
+Operation: `closureSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). seen -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SickCallRequestClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests/{id}/consultation`
+
+Operation: `consultationSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). triaged -> seen.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SickCallRequestConsultationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `clinicalNote` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests/{id}/triage`
+
+Operation: `triageSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). received -> triaged.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SickCallRequestTriageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `followUpBy` | string (date) | no |
+| `triageNote` | string | yes |
+| `urgency` | string (routine, urgent, emergency) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/social-work/social-work-cases`
+
+Operation: `listSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (referred, assessed, planned, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SocialWorkCasePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases`
+
+Operation: `createSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Creates a record in state referred.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SocialWorkCaseCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+| `referralReason` | string | yes |
+| `urgency` | string (routine, urgent) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/social-work/social-work-cases/plan-review-due`
+
+Operation: `listSocialWorkCasePlanReviewDue`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). Records in planned whose planReviewDate is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCaseList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/social-work/social-work-cases/{id}`
+
+Operation: `getSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases/{id}/assessment`
+
+Operation: `assessmentSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). referred -> assessed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SocialWorkCaseAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assessmentSummary` | string | yes |
+| `needs` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases/{id}/closure`
+
+Operation: `closureSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). assessed/planned -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SocialWorkCaseClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/social-work/social-work-cases/{id}/plan`
+
+Operation: `planSocialWorkCase`  
+Tag: patient_relations
+
+Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). assessed -> planned.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SocialWorkCasePlanRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `goals` | string | yes |
+| `planReviewDate` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SocialWorkCase |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/sports-pain-integrative/catalogue-entries`

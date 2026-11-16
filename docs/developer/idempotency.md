@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (192)
+## Operations that require the header (202)
 
 - `POST /api/v1/adr-reporting/adr-reports`
 - `POST /api/v1/ambulance-fleet/catalogue`
@@ -50,6 +50,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/dietary-food-services/records`
 - `POST /api/v1/document-services/catalogue-entries`
 - `POST /api/v1/document-services/records`
+- `POST /api/v1/document-verification/rendered-documents`
 - `POST /api/v1/facility-preparedness/catalogue`
 - `POST /api/v1/facility-preparedness/records`
 - `POST /api/v1/fertility-ivf/catalogue-entries`
@@ -152,7 +153,10 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/platform/rule-policies/{family}/versions/{id}/reject`
 - `PUT /api/v1/platform/sensitive-categories`
 - `POST /api/v1/platform/webhooks/subscriptions`
+- `POST /api/v1/policy-control/policy-documents`
+- `POST /api/v1/policy-control/policy-documents/{id}/acknowledgements`
 - `POST /api/v1/public-health/public-health-alerts`
+- `POST /api/v1/release-of-information/requests`
 - `POST /api/v1/research-ctms/deid-exports`
 - `POST /api/v1/research-ctms/licensing-agreements`
 - `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/cash-payouts`
@@ -175,6 +179,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/revenue-cycle/tariff-prices`
 - `POST /api/v1/school-health/catalogue-entries`
 - `POST /api/v1/school-health/records`
+- `POST /api/v1/school-screening/screenings`
+- `POST /api/v1/sick-call/sick-call-requests`
 - `POST /api/v1/social-work/social-work-cases`
 - `POST /api/v1/specialties/behavioural-health/records`
 - `POST /api/v1/specialties/cardiology/records`

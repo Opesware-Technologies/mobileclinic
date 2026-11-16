@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 105 operations.
+Product slug: `platform-governance`. 125 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,16 @@ Product slug: `platform-governance`. 105 operations.
 | GET | `/api/v1/charity-donor-grants/records/{id}` | getCharityDonorGrantsRecord |
 | PATCH | `/api/v1/charity-donor-grants/records/{id}` | updateCharityDonorGrantsRecord |
 | GET | `/api/v1/charity-donor-grants/reports/counts` | getCharityDonorGrantsCounts |
+| GET | `/api/v1/chart-tracking/charts` | listHimCharts |
+| POST | `/api/v1/chart-tracking/charts` | registerHimChart |
+| GET | `/api/v1/chart-tracking/charts/destruction-due` | listHimChartsDestructionDue |
+| GET | `/api/v1/chart-tracking/charts/{id}` | getHimChart |
+| POST | `/api/v1/chart-tracking/charts/{id}/check-in` | checkInHimChart |
+| POST | `/api/v1/chart-tracking/charts/{id}/check-out` | checkOutHimChart |
+| POST | `/api/v1/chart-tracking/charts/{id}/destruction` | destroyHimChart |
+| GET | `/api/v1/chart-tracking/charts/{id}/movements` | listHimChartMovements |
+| GET | `/api/v1/chart-tracking/retention-rules` | listHimRetentionRules |
+| PUT | `/api/v1/chart-tracking/retention-rules/{recordClass}` | putHimRetentionRule |
 | GET | `/api/v1/clinical-coding-cdi/catalogue-entries` | listClinicalCodingCdiCatalogueEntries |
 | POST | `/api/v1/clinical-coding-cdi/catalogue-entries` | createClinicalCodingCdiCatalogueEntry |
 | GET | `/api/v1/clinical-coding-cdi/records` | listClinicalCodingCdiRecords |
@@ -46,6 +56,11 @@ Product slug: `platform-governance`. 105 operations.
 | GET | `/api/v1/document-services/records/{id}` | getDocumentServicesRecord |
 | PATCH | `/api/v1/document-services/records/{id}` | updateDocumentServicesRecord |
 | GET | `/api/v1/document-services/reports/counts` | getDocumentServicesCounts |
+| GET | `/api/v1/document-verification/rendered-documents` | listRenderedDocuments |
+| POST | `/api/v1/document-verification/rendered-documents` | issueRenderedDocument |
+| GET | `/api/v1/document-verification/rendered-documents/{id}` | getRenderedDocument |
+| POST | `/api/v1/document-verification/rendered-documents/{id}/revocation` | revokeRenderedDocument |
+| POST | `/api/v1/document-verification/verifications` | verifyRenderedDocument |
 | GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
 | POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
 | GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
@@ -100,6 +115,11 @@ Product slug: `platform-governance`. 105 operations.
 | GET | `/api/v1/health-information-mgmt/records/{id}` | getHealthInformationMgmtRecord |
 | PATCH | `/api/v1/health-information-mgmt/records/{id}` | updateHealthInformationMgmtRecord |
 | GET | `/api/v1/health-information-mgmt/reports/counts` | getHealthInformationMgmtCounts |
+| GET | `/api/v1/master-data-items/items` | listMasterDataItem |
+| POST | `/api/v1/master-data-items/items` | createMasterDataItem |
+| GET | `/api/v1/master-data-items/items/{id}` | getMasterDataItem |
+| POST | `/api/v1/master-data-items/items/{id}/approval` | approvalMasterDataItem |
+| POST | `/api/v1/master-data-items/items/{id}/retirement` | retirementMasterDataItem |
 | GET | `/api/v1/policy-control/policy-documents` | listPolicyDocuments |
 | POST | `/api/v1/policy-control/policy-documents` | createPolicyDocument |
 | GET | `/api/v1/policy-control/policy-documents/review-due` | listPolicyDocumentsReviewDue |
@@ -412,6 +432,258 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | CharityDonorGrantsCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/charts`
+
+Operation: `listHimCharts`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (filed, checked_out, destroyed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HimChartPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/chart-tracking/charts`
+
+Operation: `registerHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Registers a chart; the retention due date is closure + the configured years (refused when the class has no active rule).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HimChartRegisterRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `closedOn` | string (date) | yes |
+| `facilityId` | string | yes |
+| `location` | string | yes |
+| `patientId` | string | yes |
+| `recordClass` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/charts/destruction-due`
+
+Operation: `listHimChartsDestructionDue`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Filed charts past their retention due date (asOf default today, UTC); admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChartList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/charts/{id}`
+
+Operation: `getHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/chart-tracking/charts/{id}/check-in`
+
+Operation: `checkInHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. checked_out -> filed at the stated location.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HimCheckInRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `location` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/chart-tracking/charts/{id}/check-out`
+
+Operation: `checkOutHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. filed -> checked_out.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HimCheckOutRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `borrower` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/chart-tracking/charts/{id}/destruction`
+
+Operation: `destroyHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Only after the retention due date; needs the authorising person and certificate reference.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HimDestroyRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `authorisedBy` | string | yes |
+| `certificateRef` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Destroyed | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/charts/{id}/movements`
+
+Operation: `listHimChartMovements`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Insert-only movement log.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimMovementList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/retention-rules`
+
+Operation: `listHimRetentionRules`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. The clinic's retention schedule (ships empty).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimRetentionRuleList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/chart-tracking/retention-rules/{recordClass}`
+
+Operation: `putHimRetentionRule`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Create (no If-Match) or replace (If-Match = current version) a rule; versioned and audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `recordClass` | path | yes | string |
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `HimRetentionRuleRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `authorityRef` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string | yes |
+| `retentionYears` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | HimRetentionRule |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/clinical-coding-cdi/catalogue-entries`
@@ -1020,6 +1292,132 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | DocumentServicesCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/document-verification/rendered-documents`
+
+Operation: `listRenderedDocuments`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | IssuedDocumentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-verification/rendered-documents`
+
+Operation: `issueRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Renders the clinic's template with the values (a missing value is a 400) and issues a verification code.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `IssuedDocumentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `kind` | string | yes |
+| `templateRef` | string | yes |
+| `templateText` | string | yes |
+| `values` | object | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Issued | IssuedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/document-verification/rendered-documents/{id}`
+
+Operation: `getRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | IssuedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-verification/rendered-documents/{id}/revocation`
+
+Operation: `revokeRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Revokes; never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `IssuedDocumentRevokeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | IssuedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-verification/verifications`
+
+Operation: `verifyRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Checks a code (and optionally the content digest) in the caller's tenant; every attempt is logged; the text is never returned.
+
+Request body: `DocumentVerificationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `contentSha256` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | DocumentVerification |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/governance/audit-log-entries`
@@ -2247,6 +2645,136 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | HealthInformationMgmtCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/master-data-items/items`
+
+Operation: `listMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, approved, retired) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | MasterDataItemPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/master-data-items/items`
+
+Operation: `createMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). Creates a record in state draft.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MasterDataItemCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `domain` | string | yes |
+| `nameEn` | string | yes |
+| `nameFr` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/master-data-items/items/{id}`
+
+Operation: `getMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/master-data-items/items/{id}/approval`
+
+Operation: `approvalMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). draft -> approved.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `MasterDataItemApprovalRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `approvalNote` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/master-data-items/items/{id}/retirement`
+
+Operation: `retirementMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). approved -> retired.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `MasterDataItemRetirementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `retirementReason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/policy-control/policy-documents`

@@ -115,46 +115,64 @@ public class GovernanceConfig {
     com.opeshealth.governance.application.policy.PolicyService policyService(TenantScopedTransactions tx, JdbcTemplate jdbc, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.policy.PolicyService(tx, new JdbcPolicyRepository(jdbc), events, idem, clock).withAudit(auditRecorder);
+    }
+
     /** Module 93 document rendering and verification (flag api.document_services). */
     @Bean
     com.opeshealth.governance.application.docservices.DocServicesService docServicesService(TenantScopedTransactions tx, JdbcTemplate jdbc, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.docservices.DocServicesService(tx, new JdbcDocServicesRepository(jdbc), events, idem, clock).withAudit(auditRecorder);
+    }
+
     /** Module 78 release of information and disclosure accounting (flag api.medico_legal_roi). */
     @Bean
     com.opeshealth.governance.application.roi.RoiService roiService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events,
             IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.roi.RoiService(tx, new JdbcRoiRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
     /** Module 79 chart tracking and retention schedules (flag api.health_information_mgmt). */
     @Bean
     com.opeshealth.governance.application.him.HimService himService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events,
             IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.him.HimService(tx, new JdbcHimRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
     /** Module 80 Social Work Case Flow (flag api.patient_relations). */
     @Bean
     com.opeshealth.governance.application.socialwork.SocialWorkService socialworkService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.socialwork.SocialWorkService(tx, new JdbcSocialWorkRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
     /** Module 96 Long-Term Care Resident Plan (flag api.long_term_care). */
     @Bean
     com.opeshealth.governance.application.longtermcare.LongTermCareService longtermcareService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.longtermcare.LongTermCareService(tx, new JdbcLongTermCareRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
     /** Module 97 School Health Screening and Parent Notification (flag api.school_health). */
     @Bean
     com.opeshealth.governance.application.schoolhealth.SchoolHealthService schoolhealthService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.schoolhealth.SchoolHealthService(tx, new JdbcSchoolHealthRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
     /** Module 98 Correctional Sick-Call Requests (flag api.correctional_health). */
     @Bean
     com.opeshealth.governance.application.correctionalhealth.CorrectionalHealthService correctionalhealthService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.correctionalhealth.CorrectionalHealthService(tx, new JdbcCorrectionalHealthRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
     /** Module 99 Adverse Drug Reaction Reports (flag api.vigilance). */
     @Bean
     com.opeshealth.governance.application.vigilance.VigilanceService vigilanceService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.vigilance.VigilanceService(tx, new JdbcVigilanceRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
+
     /** Module 83 Master Data Items (flag api.data_master). */
     @Bean
     com.opeshealth.governance.application.masterdata.MasterDataService masterdataService(TenantScopedTransactions tx, JdbcTemplate jdbc, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
