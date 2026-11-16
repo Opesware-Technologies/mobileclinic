@@ -32,12 +32,14 @@ public class ClinicalScoresController extends OutpatientApi {
     @PostMapping("/qsofa")
     public Result qsofa(@RequestBody QsofaRequest in) {
         var ctx = gate();
+        service.authorize(ctx);
         return service.qsofa(ctx, req(in.respiratoryRate(), "respiratoryRate"), req(in.systolicBp(), "systolicBp"), in.gcsTotal(), in.alteredMentation());
     }
 
     @PostMapping("/curb-65")
     public Result curb65(@RequestBody Curb65Request in) {
         var ctx = gate();
+        service.authorize(ctx);
         return service.curb65(ctx, req(in.confusion(), "confusion"), req(in.ureaMmolL(), "ureaMmolL"), req(in.respiratoryRate(), "respiratoryRate"),
                 req(in.systolicBp(), "systolicBp"), req(in.diastolicBp(), "diastolicBp"), req(in.ageYears(), "ageYears"));
     }
@@ -51,12 +53,14 @@ public class ClinicalScoresController extends OutpatientApi {
     @PostMapping("/egfr/cockcroft-gault")
     public RenalResult cockcroftGault(@RequestBody CockcroftGaultRequest in) {
         var ctx = gate();
+        service.authorize(ctx);
         return service.cockcroftGault(ctx, req(in.ageYears(), "ageYears"), req(in.weightKg(), "weightKg"), req(in.creatinineMgDl(), "creatinineMgDl"), req(in.female(), "female"));
     }
 
     @PostMapping("/egfr/ckd-epi-2021")
     public RenalResult ckdEpi(@RequestBody CkdEpiRequest in) {
         var ctx = gate();
+        service.authorize(ctx);
         return service.ckdEpi2021(ctx, req(in.ageYears(), "ageYears"), req(in.creatinineMgDl(), "creatinineMgDl"), req(in.female(), "female"));
     }
 }

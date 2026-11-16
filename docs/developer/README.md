@@ -20,7 +20,7 @@ Every operation belongs to one product (`x-opes-product` in the OpenAPI document
 | Product | Operations | Page |
 |---|---|---|
 | Billing and claims | 5 | [billing-claims](products/billing-claims.md) |
-| Clinical records | 170 | [clinical-records](products/clinical-records.md) |
+| Clinical records | 177 | [clinical-records](products/clinical-records.md) |
 | HR and payroll | 58 | [hr-payroll](products/hr-payroll.md) |
 | Inpatient and ward management | 31 | [inpatient-ward-management](products/inpatient-ward-management.md) |
 | Lab and imaging results | 32 | [lab-imaging-results](products/lab-imaging-results.md) |
@@ -35,7 +35,6 @@ Every operation belongs to one product (`x-opes-product` in the OpenAPI document
 | analytics-ai | 11 | [analytics-ai](products/analytics-ai.md) |
 | de-identified-research-data | 19 | [de-identified-research-data](products/de-identified-research-data.md) |
 | e-Prescribing and pharmacy | 25 | [e-prescribing-pharmacy](products/e-prescribing-pharmacy.md) |
-| outpatient-clinical | 7 | [outpatient-clinical](products/outpatient-clinical.md) |
 | Unassigned operations (generic resources) | 29 | [unassigned](products/unassigned.md) |
 
 ## Conventions

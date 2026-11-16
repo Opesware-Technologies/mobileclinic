@@ -64,6 +64,7 @@ public class MedicationSafetyController {
     @PostMapping("/checks")
     public CheckView check(@RequestBody CheckRequest in) {
         var ctx = gate();
+        service.authorizeCheck(ctx);
         var errors = new ArrayList<String>();
         var proposed = lines(in.proposed(), "proposed", errors);
         var current = lines(in.current(), "current", errors);

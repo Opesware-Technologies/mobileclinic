@@ -40794,7 +40794,7 @@
           "outpatient_clinical"
         ],
         "operationId": "calculateGcs",
-        "x-opes-product": "outpatient-clinical",
+        "x-opes-product": "clinical-records",
         "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: Glasgow Coma Scale, Teasdale and Jennett, Lancet 1974. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
         "parameters": [],
         "requestBody": {
@@ -40842,7 +40842,7 @@
           "outpatient_clinical"
         ],
         "operationId": "calculateQsofa",
-        "x-opes-product": "outpatient-clinical",
+        "x-opes-product": "clinical-records",
         "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: qSOFA, Seymour et al., JAMA 2016 (Sepsis-3). Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
         "parameters": [],
         "requestBody": {
@@ -40890,7 +40890,7 @@
           "outpatient_clinical"
         ],
         "operationId": "calculateCurb65",
-        "x-opes-product": "outpatient-clinical",
+        "x-opes-product": "clinical-records",
         "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: CURB-65, Lim et al., Thorax 2003; BTS 2009 grouping. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
         "parameters": [],
         "requestBody": {
@@ -40938,7 +40938,7 @@
           "outpatient_clinical"
         ],
         "operationId": "calculateSofa",
-        "x-opes-product": "outpatient-clinical",
+        "x-opes-product": "clinical-records",
         "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: SOFA, Vincent et al., 1996; Singer et al., JAMA 2016 Table 1. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
         "parameters": [],
         "requestBody": {
@@ -40986,7 +40986,7 @@
           "outpatient_clinical"
         ],
         "operationId": "calculateApacheIi",
-        "x-opes-product": "outpatient-clinical",
+        "x-opes-product": "clinical-records",
         "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: APACHE II, Knaus et al., Crit Care Med 1985. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
         "parameters": [],
         "requestBody": {
@@ -41034,7 +41034,7 @@
           "outpatient_clinical"
         ],
         "operationId": "calculateCockcroftGault",
-        "x-opes-product": "outpatient-clinical",
+        "x-opes-product": "clinical-records",
         "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: Cockcroft and Gault, Nephron 1976. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
         "parameters": [],
         "requestBody": {
@@ -41082,7 +41082,7 @@
           "outpatient_clinical"
         ],
         "operationId": "calculateCkdEpi2021",
-        "x-opes-product": "outpatient-clinical",
+        "x-opes-product": "clinical-records",
         "description": "Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: CKD-EPI 2021 race-free creatinine equation, Inker et al., NEJM 2021. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.",
         "parameters": [],
         "requestBody": {

@@ -139,7 +139,7 @@ public final class ClinicalScores {
      */
     public record ApacheInput(Double temperatureC, Double meanArterialPressure, Double heartRate, Double respiratoryRate, Double fio2, Double paO2, Double aaDO2,
                               Double arterialPh, Double serumHco3, Double sodium, Double potassium, Double creatinineMgDl, Boolean acuteRenalFailure, Double haematocrit,
-                              Double wbcK, Integer gcsTotal, int ageYears, boolean chronicHealthCondition, String admissionType) {}
+                              Double wbcK, Integer gcsTotal, Integer ageYears, Boolean chronicHealthCondition, String admissionType) {}
 
     /** Knaus WA, Draper EA, Wagner DP, Zimmerman JE. APACHE II. Crit Care Med 1985;13:818-829, Tables (physiologic ranges, age points, chronic health points). Total 0-71. */
     public static Result apacheII(ApacheInput in) {
@@ -172,10 +172,10 @@ public final class ClinicalScores {
         int g = need(in.gcsTotal(), "gcsTotal"); if (g < 3 || g > 15) throw bad("gcsTotal must be 3-15");
         c.put("glasgowComaScale", 15 - g);
         int aps = c.values().stream().mapToInt(Integer::intValue).sum();
-        int age = in.ageYears(); if (age < 0 || age > 150) throw bad("ageYears must be 0-150");
+        int age = need(in.ageYears(), "ageYears"); if (age < 0 || age > 150) throw bad("ageYears must be 0-150");
         int agePts = age <= 44 ? 0 : age <= 54 ? 2 : age <= 64 ? 3 : age <= 74 ? 5 : 6;
         int chronic = 0;
-        if (in.chronicHealthCondition()) {
+        if (Boolean.TRUE.equals(in.chronicHealthCondition())) {
             String t = need(in.admissionType(), "admissionType (required with a chronic health condition)");
             chronic = switch (t) { case "elective_postoperative" -> 2; case "nonoperative", "emergency_postoperative" -> 5; default -> throw bad("admissionType must be elective_postoperative, emergency_postoperative or nonoperative"); };
         }

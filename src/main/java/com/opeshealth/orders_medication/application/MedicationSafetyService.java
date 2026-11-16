@@ -58,6 +58,9 @@ public class MedicationSafetyService {
         gates.require(ctx, ClinicalGate.MEDICATION_SAFETY);
     }
 
+    /** Role then gate for the check endpoint; the controller calls it before validating the body. */
+    public void authorizeCheck(TenantContext ctx) { allow(ctx, CHECK_ROLES); }
+
     public ImportResult importDataset(TenantContext ctx, JsonNode body, String idempotencyKey) {
         allow(ctx, IMPORT_ROLES);
         if (idempotencyKey == null || idempotencyKey.isBlank()) throw new StockException(Kind.INVALID, "Idempotency-Key header is required");

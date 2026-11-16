@@ -16,6 +16,9 @@ public class ClinicalScoreService {
 
     public ClinicalScoreService(ClinicalGates gates) { this.gates = Objects.requireNonNull(gates, "gates"); }
 
+    /** Role then gate; controllers call this before reading any body value. */
+    public void authorize(TenantContext ctx) { allow(ctx); }
+
     private void allow(TenantContext ctx) {
         if (ctx.roles().stream().noneMatch(ROLES::contains)) throw new OutpatientException(Kind.FORBIDDEN, "role not permitted");
         gates.require(ctx, ClinicalGate.CLINICAL_SCORES);
