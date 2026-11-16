@@ -7,13 +7,15 @@ import java.time.Instant;
  * Notification delivery engine rules (module 92, D440-D443). NOT in the TypeScript: the offline engine logged every dispatch as 'delivered' without sending anything
  * (D41). The retry policy numbers are CONFIGURABLE PLACEHOLDERS (docs/CLINICAL_REVIEW_TODO.md), not clinical or product decisions.
  *
+ * DELIVERED is set ONLY by a provider delivery receipt ({@code DeliveryReceiptService}); the send path can never produce it ({@link #apply} has no such branch).
+ *
  * Fail closed: the engine can only reach 'sent' through a provider adapter that returned {@link Accepted} with a provider reference, and never reaches 'delivered' by itself
  * (a delivery receipt would have to come from a provider, none exists).
  */
 public final class Delivery {
     private Delivery() {}
 
-    public enum Status { QUEUED, SENT, FAILED;
+    public enum Status { QUEUED, SENT, DELIVERED, FAILED;
         public String db() { return name().toLowerCase(); }
         public static Status fromDb(String s) { return valueOf(s.toUpperCase()); }
     }

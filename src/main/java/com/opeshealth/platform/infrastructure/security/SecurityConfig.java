@@ -27,6 +27,8 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 @EnableConfigurationProperties(SecurityProperties.class)
 public class SecurityConfig {
+    static final String PROVIDER_CALLBACKS = "/api/v1/provider-callbacks/**";
+
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProperties props, org.springframework.core.env.Environment env,
@@ -70,6 +72,7 @@ public class SecurityConfig {
                     .sessionManagement(s -> s.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
                     .authorizeHttpRequests(a -> {
                         a.requestMatchers("/actuator/health/**").permitAll();
+                        a.requestMatchers(PROVIDER_CALLBACKS).permitAll();   // provider webhooks authenticate by signature/token in the receiver, never by a user token
                         // Option B: the exchange route authenticates by the upstream token in its body.
                         if (exchange) a.requestMatchers(org.springframework.http.HttpMethod.POST, com.opeshealth.platform.api.TokenExchangeController.PATH).permitAll();
                         a.anyRequest().authenticated();
@@ -108,6 +111,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health/**").permitAll()
+                        .requestMatchers(PROVIDER_CALLBACKS).permitAll()   // provider webhooks authenticate by signature/token in the receiver, never by a user token
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)))
                 .addFilterAfter(new TenantContextFilter(mapper), BearerTokenAuthenticationFilter.class);

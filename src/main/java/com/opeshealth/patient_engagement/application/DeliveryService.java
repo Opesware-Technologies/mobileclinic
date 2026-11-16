@@ -64,6 +64,7 @@ public class DeliveryService {
                     case SENT -> { sent++; publish(ctx, d, "sent", next); }
                     case FAILED -> { failed++; publish(ctx, d, "failed", next); }
                     case QUEUED -> retry++;
+                    case DELIVERED -> { }   // unreachable from a send: only a provider receipt delivers
                 }
             }
             return new RunResult(enqueued, attempted, sent, retry, failed, skipped);
