@@ -308,12 +308,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
       return;
     }
 
-    const vitalsToRecord: VitalSigns = activePreconsult?.vitals || {
-      systolicBp: 120,
-      diastolicBp: 80,
-      heartRate: 72,
-      temperatureC: 37.0,
-    };
+    const vitalsToRecord: VitalSigns = activePreconsult?.vitals || {}; // not recorded: no demo vitals are stored
 
     const saved = offlineDb.createEncounter({
       patientId: activePatient.id,
