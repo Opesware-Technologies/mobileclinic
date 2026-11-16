@@ -24,7 +24,11 @@ public enum ClinicalGate {
     E_SIGNATURE("e_signature", "W4"),
     CLINICAL_FORMS("clinical_forms", "W4"),
     CLINICAL_TERMINOLOGY("clinical_terminology", "W4"),
-    WORKFLOW_RULES("workflow_rules", "W4");
+    WORKFLOW_RULES("workflow_rules", "W4"),
+    // Published-standards pack (docs/CERTIFICATION_REGISTER.md): rules come from cited publications, certification status pending, so each gate stays OFF until signed
+    CLINICAL_SCORES("clinical_scores", "STD-SCORES"),
+    MEDICATION_SAFETY("medication_safety", "STD-MEDSAFE"),
+    BLOOD_COMPATIBILITY("blood_compatibility", "STD-AABB");
 
     private final String key;
     private final String rule;

@@ -1,6 +1,6 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 60 operations.
+Product slug: `specialty-programs`. 76 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -27,6 +27,10 @@ Product slug: `specialty-programs`. 60 operations.
 | GET | `/api/v1/specialties/hiv-program-records` | listHivProgramRecords |
 | POST | `/api/v1/specialties/hiv-program-records` | createHivProgramRecord |
 | GET | `/api/v1/specialties/hiv-program-records/{id}` | getHivProgramRecord |
+| GET | `/api/v1/specialties/maternity/form-records` | listMaternityFormRecords |
+| POST | `/api/v1/specialties/maternity/form-records` | createMaternityFormRecord |
+| GET | `/api/v1/specialties/maternity/form-records/{id}` | getMaternityFormRecord |
+| PUT | `/api/v1/specialties/maternity/form-records/{id}` | updateMaternityFormRecord |
 | POST | `/api/v1/specialties/migrations` | runSpecialtiesMigration |
 | POST | `/api/v1/specialties/migrations/tb-dots` | runTbDotsMigration |
 | GET | `/api/v1/specialties/nephrology/records` | listNephrologyForms |
@@ -39,6 +43,13 @@ Product slug: `specialty-programs`. 60 operations.
 | GET | `/api/v1/specialties/neurology/records/{id}` | getNeurologyForm |
 | PUT | `/api/v1/specialties/neurology/records/{id}` | updateNeurologyForm |
 | GET | `/api/v1/specialties/neurology/reports/record-counts` | countNeurologyForms |
+| GET | `/api/v1/specialties/oncology/adverse-events` | listOncologyAdverseEvents |
+| POST | `/api/v1/specialties/oncology/adverse-events` | createOncologyAdverseEvent |
+| GET | `/api/v1/specialties/oncology/adverse-events/{id}` | getOncologyAdverseEvent |
+| GET | `/api/v1/specialties/oncology/ctcae-catalogues` | listOncologyCtcaeCatalogues |
+| POST | `/api/v1/specialties/oncology/ctcae-catalogues` | importOncologyCtcaeCatalogue |
+| GET | `/api/v1/specialties/oncology/ctcae-catalogues/{id}/terms` | listOncologyCtcaeTerms |
+| GET | `/api/v1/specialties/oncology/icdo-validation` | validateOncologyIcdo |
 | GET | `/api/v1/specialties/oncology/records` | listOncologyFormRecords |
 | POST | `/api/v1/specialties/oncology/records` | createOncologyFormRecord |
 | GET | `/api/v1/specialties/oncology/records/{id}` | getOncologyFormRecord |
@@ -48,6 +59,11 @@ Product slug: `specialty-programs`. 60 operations.
 | GET | `/api/v1/specialties/oncology/regimens/{id}` | getOncologyRegimen |
 | PUT | `/api/v1/specialties/oncology/regimens/{id}` | updateOncologyRegimen |
 | GET | `/api/v1/specialties/oncology/reports/activity` | getOncologyActivityReport |
+| GET | `/api/v1/specialties/oncology/staging-records` | listOncologyStagings |
+| POST | `/api/v1/specialties/oncology/staging-records` | createOncologyStaging |
+| GET | `/api/v1/specialties/oncology/staging-records/{id}` | getOncologyStaging |
+| GET | `/api/v1/specialties/oncology/tnm-references` | listOncologyTnmReferences |
+| POST | `/api/v1/specialties/oncology/tnm-references` | importOncologyTnmReference |
 | GET | `/api/v1/specialties/ophthalmology/records` | listOphthalmologyFormRecords |
 | POST | `/api/v1/specialties/ophthalmology/records` | createOphthalmologyFormRecord |
 | GET | `/api/v1/specialties/ophthalmology/records/{id}` | getOphthalmologyFormRecord |
@@ -602,6 +618,108 @@ Tag: specialties
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/specialties/maternity/form-records`
+
+Operation: `listMaternityFormRecords`  
+Tag: specialties
+
+Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (anc_card, birth_preparedness_plan, partograph, labour_delivery_record, caesarean_checklist, postnatal_care_mother, pmtct_pair_register, family_planning_log, cervical_screening, maternal_death_notification) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/maternity/form-records`
+
+Operation: `createMaternityFormRecord`  
+Tag: specialties
+
+Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MaternityFormRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (anc_card, birth_preparedness_plan, partograph, labour_delivery_record, caesarean_checklist, postnatal_care_mother, pmtct_pair_register, family_planning_log, cervical_screening, maternal_death_notification) | yes |
+| `linkedPatientId` | string or null | no |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/maternity/form-records/{id}`
+
+Operation: `getMaternityFormRecord`  
+Tag: specialties
+
+Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/specialties/maternity/form-records/{id}`
+
+Operation: `updateMaternityFormRecord`  
+Tag: specialties
+
+Flag api.specialties (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/specialties/migrations`
 
 Operation: `runSpecialtiesMigration`  
@@ -880,6 +998,175 @@ Blueprint specialist report 'sessions completed': records per form type created 
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/specialties/oncology/adverse-events`
+
+Operation: `listOncologyAdverseEvents`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OncologyAdverseEventPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/oncology/adverse-events`
+
+Operation: `createOncologyAdverseEvent`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. clinician. The grade must be one the imported CTCAE term defines. Immutable; emits specialties.oncology.adverse_event_recorded (ids and grade only); audited CREATE_ENCOUNTER.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OncologyAdverseEventRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `catalogueId` | string | yes |
+| `facilityId` | string | yes |
+| `grade` | integer | yes |
+| `note` | string or null | no |
+| `onsetDate` | string (date) | yes |
+| `patientId` | string | yes |
+| `termCode` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OncologyAdverseEvent |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/adverse-events/{id}`
+
+Operation: `getOncologyAdverseEvent`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OncologyAdverseEvent |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/ctcae-catalogues`
+
+Operation: `listOncologyCtcaeCatalogues`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OncologyReferenceSetList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/oncology/ctcae-catalogues`
+
+Operation: `importOncologyCtcaeCatalogue`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin. Imports the CTCAE term catalogue with each term's defined grades and the CTCAE version. Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OncologyCtcaeImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `edition` | string | yes |
+| `source` | string | yes |
+| `terms` | array of OncologyCtcaeTerm | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Imported | OncologyReferenceSet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/ctcae-catalogues/{id}/terms`
+
+Operation: `listOncologyCtcaeTerms`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; ordered by code; q matches code or name.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `q` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OncologyCtcaeTermPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/icdo-validation`
+
+Operation: `validateOncologyIcdo`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician. ICD-O-3 FORMAT check of a topography (C00-C80) and/or morphology (nnnn/b[g]); does not check that the code exists.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `topography` | query | no | string |
+| `morphology` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OncologyIcdoValidation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/specialties/oncology/records`
 
 Operation: `listOncologyFormRecords`  
@@ -1094,6 +1381,135 @@ Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the ra
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/staging-records`
+
+Operation: `listOncologyStagings`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, in the caller's facility scope.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | OncologyStagingPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/oncology/staging-records`
+
+Operation: `createOncologyStaging`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. clinician. Stage group from the imported grouping table; the AJCC/UICC edition is recorded on the record. Immutable; emits specialties.oncology.staging_recorded (ids only); audited CREATE_ENCOUNTER.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OncologyStagingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `basis` | string (clinical, pathological) | yes |
+| `facilityId` | string | yes |
+| `icdoMorphology` | string or null | no |
+| `icdoTopography` | string or null | no |
+| `m` | string | yes |
+| `n` | string | yes |
+| `note` | string or null | no |
+| `patientId` | string | yes |
+| `stagedOn` | string (date) | yes |
+| `t` | string | yes |
+| `tnmReferenceId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | OncologyStaging |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/staging-records/{id}`
+
+Operation: `getOncologyStaging`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OncologyStaging |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/oncology/tnm-references`
+
+Operation: `listOncologyTnmReferences`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OncologyReferenceSetList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/oncology/tnm-references`
+
+Operation: `importOncologyTnmReference`  
+Tag: oncology
+
+Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. admin. Imports one stage-grouping table (site + AJCC/UICC + edition); becomes the active set for that site and system. Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OncologyTnmImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `edition` | string | yes |
+| `rules` | array of OncologyTnmRule | yes |
+| `siteCode` | string | yes |
+| `source` | string | yes |
+| `stagingSystem` | string (AJCC, UICC) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Imported | OncologyReferenceSet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/ophthalmology/records`

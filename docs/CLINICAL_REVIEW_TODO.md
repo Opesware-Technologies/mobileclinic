@@ -367,4 +367,31 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - Refund approval does not limit by age of the payment, number per day or amount: any such limit is clinic configuration to be defined by finance (none invented).
 - Which mobile-money provider names are accepted, and what counts as proof (screenshot, SMS id, receipt number): free text today.
 - The reconciliation step does not import a merchant statement; it records that a person checked it. Statement import is future work.
+## W4 sensitive-read audit (D1105-D1109): open items
+- Which other record kinds count as sensitive (for example mental-health-type, substance use, sexual and reproductive health, forensic) and their category names: owner/clinical lead; none seeded. A kind row needs a matching recording call in that module's read path before it is audited.
+- Who may read HIV data ("explicitly authorised care-team roles") is still the existing role gate (D38); the named care-team role list is an owner decision.
+- Retention period for the sensitive-read log and who may export it: owner/legal.
+- The offline client (browser app) may still hold an HIV entity in its local queue; removing it there is a frontend task (the server now refuses the push and never pulls it).
+## W4/W5 platform billing standing (D1120-D1124): open items for the owner
+- Grace days and the action after grace are NOT set for any tenant (UNCONFIGURED). Each signed contract must state them; the operator then configures them in the control plane.
+- Billing frequency stays on the subscription (`billing_cycle`, required since D1075-D1079); only the grace and consequence are per-contract here.
+- READ_ONLY currently lets care, patient registration, user administration and sync push through and blocks other writes (revenue cycle, workforce, research, analytics, governance, messaging, data master and similar). The owner and clinical lead must confirm that list (for example whether collecting patient payments or ordering stock may continue) and the wording of the banner shown to staff.
+- Whether and how a suspended subscription (`status = suspended`) maps to read-only instead of the identity layer's blocked statuses: the identity default blocks only deprovisioned tenants; confirm that suspended must never lock out existing records.
+- Overdue detection is manual (the operator records the date); linking it to the platform invoice due date is future work.
 
+## G3 module 76 incident, risk and quality (D1420-D1424): placeholders
+- Severity scale, which levels need an RCA, who may report/triage (roles are placeholders: any desk reports, admin manages), RCA method, CAPA deadlines and reminders, accreditation checklists (JCI, ISO), peer review, M&M review: all clinic content, none bundled. Accreditation checklists, peer review and M&M forms are NOT built.
+
+## Module 89 placeholders (platform/clinic-entered; NOT set by engineering)
+- Per-plan quota numbers (seats, API calls, storage): UNSET, to be entered by platform admin.
+- Billing amounts, currency, tax and invoicing cadence per plan: UNSET, to be entered by platform finance.
+- Partner registry, plugin catalogue and white-label settings: no seed data; entered per tenant/platform.
+- Module 87 retention periods: clinic-entered per record class; no defaults invented. Legal minimums need clinical/legal review.
+
+## G1 modules 8, 9, 10 (D1330-D1344): placeholders and open items
+- Order-set contents, CDS rules (interaction pairs, allergy and condition rules, critical-value bounds, preventive reminders) are clinic-authored; the platform ships none. The `severity` label is a display choice, not a clinical grading.
+- Verbal-order co-signature window and refill expiry are UNSET until the clinic sets them.
+- Controlled-substance policy, PDMP checks, 2FA for controlled prescribing, eRx to retail/mail-order pharmacies: not built.
+- Medication reconciliation has no drug-matching or allergy cross-check.
+- **D1362 modules 19/21/23**: roles (read admin|clinician, write clinician) are placeholders. Clinical lead must define the fields of each form and any scoring (Braden, Morse, GCS, pain, VTE, SOFA, APACHE II, RASS, CAM-ICU, partograph alert lines, ANC schedule, PMTCT rules) as versioned configuration before any is computed. A typed eMAR administration record (given/held/refused) is not built yet.
+- **D5300-D5302 modules 24 and 28**: roles are placeholders; the clinic must import the WHO LMS tables, EPI schedule, TNM grouping tables and CTCAE catalogue with their sources, and a verifier must sign every `pending` row of `docs/CERTIFICATION_REGISTER.md` (PAED-001..007, ONC-001..006) before clinical use.

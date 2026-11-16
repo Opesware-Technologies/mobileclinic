@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 170 operations.
+Product slug: `clinical-records`. 199 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -107,6 +107,13 @@ Product slug: `clinical-records`. 170 operations.
 | GET | `/api/v1/occupational-health/records/{id}` | getOccupationalHealthRecord |
 | PATCH | `/api/v1/occupational-health/records/{id}` | updateOccupationalHealthRecord |
 | GET | `/api/v1/occupational-health/reports/counts` | getOccupationalHealthCounts |
+| POST | `/api/v1/outpatient-clinical/clinical-scores/apache-ii` | calculateApacheIi |
+| POST | `/api/v1/outpatient-clinical/clinical-scores/curb-65` | calculateCurb65 |
+| POST | `/api/v1/outpatient-clinical/clinical-scores/egfr/ckd-epi-2021` | calculateCkdEpi2021 |
+| POST | `/api/v1/outpatient-clinical/clinical-scores/egfr/cockcroft-gault` | calculateCockcroftGault |
+| POST | `/api/v1/outpatient-clinical/clinical-scores/gcs` | calculateGcs |
+| POST | `/api/v1/outpatient-clinical/clinical-scores/qsofa` | calculateQsofa |
+| POST | `/api/v1/outpatient-clinical/clinical-scores/sofa` | calculateSofa |
 | GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks` | listClinicianInboxTasks |
 | POST | `/api/v1/outpatient-clinical/clinician-inbox-tasks` | createClinicianInboxTask |
 | GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks/summary` | summarizeClinicianInboxTasks |
@@ -133,8 +140,19 @@ Product slug: `clinical-records`. 170 operations.
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
+| GET | `/api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | listPatientVitalsHistory |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
+| GET | `/api/v1/outpatient-clinical/referral-directory` | listReferralDirectory |
+| POST | `/api/v1/outpatient-clinical/referral-directory` | addReferralDirectoryEntry |
+| PUT | `/api/v1/outpatient-clinical/referral-directory/{id}/active` | setReferralDirectoryEntryActive |
+| GET | `/api/v1/outpatient-clinical/referrals` | listReferrals |
+| POST | `/api/v1/outpatient-clinical/referrals` | createReferral |
+| GET | `/api/v1/outpatient-clinical/referrals/{id}` | getReferral |
+| POST | `/api/v1/outpatient-clinical/referrals/{id}/accept` | acceptReferral |
+| POST | `/api/v1/outpatient-clinical/referrals/{id}/cancel` | cancelReferral |
+| POST | `/api/v1/outpatient-clinical/referrals/{id}/complete` | completeReferral |
+| POST | `/api/v1/outpatient-clinical/referrals/{id}/decline` | declineReferral |
 | GET | `/api/v1/outpatient-clinical/remote-consults` | listRemoteConsults |
 | POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
 | GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
@@ -146,6 +164,17 @@ Product slug: `clinical-records`. 170 operations.
 | GET | `/api/v1/patient-relations/records/{id}` | getPatientRelationsRecord |
 | PATCH | `/api/v1/patient-relations/records/{id}` | updatePatientRelationsRecord |
 | GET | `/api/v1/patient-relations/reports/counts` | getPatientRelationsCounts |
+| GET | `/api/v1/retention-policy/catalogue` | listRetentionPolicyTypes |
+| POST | `/api/v1/retention-policy/catalogue` | createRetentionPolicyType |
+| PUT | `/api/v1/retention-policy/catalogue/{id}` | updateRetentionPolicyType |
+| GET | `/api/v1/retention-policy/records` | listRetentionPolicyRecords |
+| POST | `/api/v1/retention-policy/records` | createRetentionPolicyRecord |
+| GET | `/api/v1/retention-policy/records/{id}` | getRetentionPolicyRecord |
+| PUT | `/api/v1/retention-policy/records/{id}` | updateRetentionPolicyRecord |
+| GET | `/api/v1/retention-policy/records/{id}/history` | getRetentionPolicyRecordHistory |
+| POST | `/api/v1/retention-policy/records/{id}/transitions` | moveRetentionPolicyRecord |
+| GET | `/api/v1/retention-policy/reports/status-times` | listRetentionPolicyStatusTimes |
+| GET | `/api/v1/retention-policy/reports/summary` | getRetentionPolicySummary |
 | GET | `/api/v1/school-health/catalogue-entries` | listSchoolHealthCatalogueEntries |
 | POST | `/api/v1/school-health/catalogue-entries` | createSchoolHealthCatalogueEntry |
 | GET | `/api/v1/school-health/records` | listSchoolHealthRecords |
@@ -2460,6 +2489,132 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | OccupationalHealthCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/outpatient-clinical/clinical-scores/apache-ii`
+
+Operation: `calculateApacheIi`  
+Tag: outpatient_clinical
+
+Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: APACHE II, Knaus et al., Crit Care Med 1985. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | ClinicalScoreResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/clinical-scores/curb-65`
+
+Operation: `calculateCurb65`  
+Tag: outpatient_clinical
+
+Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: CURB-65, Lim et al., Thorax 2003; BTS 2009 grouping. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | ClinicalScoreResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/clinical-scores/egfr/ckd-epi-2021`
+
+Operation: `calculateCkdEpi2021`  
+Tag: outpatient_clinical
+
+Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: CKD-EPI 2021 race-free creatinine equation, Inker et al., NEJM 2021. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | RenalFunctionResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/clinical-scores/egfr/cockcroft-gault`
+
+Operation: `calculateCockcroftGault`  
+Tag: outpatient_clinical
+
+Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: Cockcroft and Gault, Nephron 1976. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | RenalFunctionResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/clinical-scores/gcs`
+
+Operation: `calculateGcs`  
+Tag: outpatient_clinical
+
+Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: Glasgow Coma Scale, Teasdale and Jennett, Lancet 1974. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | ClinicalScoreResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/clinical-scores/qsofa`
+
+Operation: `calculateQsofa`  
+Tag: outpatient_clinical
+
+Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: qSOFA, Seymour et al., JAMA 2016 (Sepsis-3). Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | ClinicalScoreResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/clinical-scores/sofa`
+
+Operation: `calculateSofa`  
+Tag: outpatient_clinical
+
+Gate clinical_scores. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate clinical_scores (default OFF, 403 FEATURE_NOT_ENABLED). Standard: SOFA, Vincent et al., 1996; Singer et al., JAMA 2016 Table 1. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | ClinicalScoreResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/clinician-inbox-tasks`
 
 Operation: `listClinicianInboxTasks`  
@@ -2572,7 +2727,7 @@ Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; 
 Operation: `evaluateClinicalAlerts`  
 Tag: outpatient_clinical
 
-CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
+CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
 
 Request body: `AlertRequest`
 
@@ -3058,6 +3213,26 @@ Request body: `RemoteConsultMigrationRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history`
+
+Operation: `listPatientVitalsHistory`  
+Tag: outpatient_clinical
+
+Read-only (D1570). Triage and encounter vitals of one patient as recorded, newest first (recordedAt desc, id desc), cursor-paged. A value that was not recorded is null; nothing is defaulted or interpolated. Rows with no value at all are not returned. Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Newest first | VitalsHistoryPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/preconsults`
 
 Operation: `listWaitingPreconsults`  
@@ -3081,7 +3256,7 @@ Waiting triage queue, newest first, with each visit's latest vitals.
 Operation: `recordTriage`  
 Tag: outpatient_clinical
 
-CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
+CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -3108,6 +3283,262 @@ Request body: `TriageRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referral-directory`
+
+Operation: `listReferralDirectory`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Clinic-entered directory.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of ReferralDirectoryEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referral-directory`
+
+Operation: `addReferralDirectoryEntry`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ReferralDirectoryRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `address` | string or null | no |
+| `email` | string or null | no |
+| `name` | string | yes |
+| `phone` | string or null | no |
+| `specialty` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ReferralDirectoryEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/referral-directory/{id}/active`
+
+Operation: `setReferralDirectoryEntryActive`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `ReferralActiveRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ReferralDirectoryEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals`
+
+Operation: `listReferrals`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `workflowStatus` | query | no | string (requested, accepted, declined, cancelled, completed) |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals`
+
+Operation: `createReferral`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ReferralRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `directoryId` | string or null | no |
+| `intent` | string (proposal, plan, directive, order, original-order, reflex-order, filler-order, instance-order, option) | no |
+| `patientId` | string | yes |
+| `priority` | string (routine, urgent, asap, stat) | no |
+| `reason` | string | yes |
+| `recipientName` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals/{id}`
+
+Operation: `getReferral`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals/{id}/accept`
+
+Operation: `acceptReferral`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Transition: accept. If-Match is the referral version; 412 on mismatch, 409 when the state does not allow it.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals/{id}/cancel`
+
+Operation: `cancelReferral`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Transition: cancel. If-Match is the referral version; 412 on mismatch, 409 when the state does not allow it.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ReferralTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals/{id}/complete`
+
+Operation: `completeReferral`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Transition: complete. If-Match is the referral version; 412 on mismatch, 409 when the state does not allow it.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ReferralTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals/{id}/decline`
+
+Operation: `declineReferral`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Transition: decline. If-Match is the referral version; 412 on mismatch, 409 when the state does not allow it.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ReferralTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/remote-consults`
@@ -3350,6 +3781,273 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | PatientRelationsCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/retention-policy/catalogue`
+
+Operation: `listRetentionPolicyTypes`  
+Tag: retention_policy
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTypePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/retention-policy/catalogue`
+
+Operation: `createRetentionPolicyType`  
+Tag: retention_policy
+
+Admin only (placeholder). Defines a record type of this module; nothing is seeded.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/retention-policy/catalogue/{id}`
+
+Operation: `updateRetentionPolicyType`  
+Tag: retention_policy
+
+Admin only. The code never changes; the flow cannot change once records of the type exist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/retention-policy/records`
+
+Operation: `listRetentionPolicyRecords`  
+Tag: retention_policy
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string |
+| `status` | query | no | string |
+| `flagged` | query | no | boolean |
+| `subjectRef` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/retention-policy/records`
+
+Operation: `createRetentionPolicyRecord`  
+Tag: retention_policy
+
+Admin or clinician (placeholder). Starts in the first state of the record type's flow.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `kind` | string | yes |
+| `linkedRecordId` | string or null | no |
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/retention-policy/records/{id}`
+
+Operation: `getRetentionPolicyRecord`  
+Tag: retention_policy
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/retention-policy/records/{id}`
+
+Operation: `updateRetentionPolicyRecord`  
+Tag: retention_policy
+
+Replaces the editable content; refused once the last state of the flow is reached.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/retention-policy/records/{id}/history`
+
+Operation: `getRetentionPolicyRecordHistory`  
+Tag: retention_policy
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterHistory |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/retention-policy/records/{id}/transitions`
+
+Operation: `moveRetentionPolicyRecord`  
+Tag: retention_policy
+
+Moves the record to a later state of its flow; the time and actor are kept in the history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `to` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Moved | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/retention-policy/reports/status-times`
+
+Operation: `listRetentionPolicyStatusTimes`  
+Tag: retention_policy
+
+Records of the period with the time of each state they passed through.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTimedRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/retention-policy/reports/summary`
+
+Operation: `getRetentionPolicySummary`  
+Tag: retention_policy
+
+Counts per record type and state (plain sums of recorded quantities per unit); no formula.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterSummary |
+| 400 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/school-health/catalogue-entries`

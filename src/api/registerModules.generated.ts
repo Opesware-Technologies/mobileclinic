@@ -3,6 +3,7 @@ export interface GeneratedRegisterModule { module: string; basePath: string; eng
 export const GENERATED_REGISTER_MODULES: GeneratedRegisterModule[] = [
   { module: 'ambulance_fleet', basePath: '/api/v1/ambulance-fleet', engine: 'register', forms: [], statuses: [] },
   { module: 'analytics_bi', basePath: '/api/v1/analytics-bi', engine: 'generic', forms: ['generic'], statuses: ['recorded'] },
+  { module: 'biomedical_equipment', basePath: '/api/v1/biomedical-equipment', engine: 'generic', forms: ['equipment_registry_record', 'preventive_maintenance_schedule', 'calibration_record', 'breakdown_ticket'], statuses: ['recorded', 'reported', 'triaged', 'repaired', 'back_in_service'] },
   { module: 'budgeting_treasury_assets', basePath: '/api/v1/budgeting-treasury-assets', engine: 'generic', forms: ['generic'], statuses: ['recorded'] },
   { module: 'charity_donor_grants', basePath: '/api/v1/charity-donor-grants', engine: 'generic', forms: ['generic'], statuses: ['recorded'] },
   { module: 'chw_mobile', basePath: '/api/v1/chw-mobile', engine: 'generic', forms: ['chw_field_form', 'household_registration', 'verbal_autopsy'], statuses: ['recorded'] },
@@ -25,6 +26,7 @@ export const GENERATED_REGISTER_MODULES: GeneratedRegisterModule[] = [
   { module: 'housekeeping', basePath: '/api/v1/housekeeping', engine: 'generic', forms: ['cleaning_request', 'terminal_cleaning_signoff'], statuses: ['requested', 'assigned', 'cleaned', 'inspected', 'available', 'recorded'] },
   { module: 'immunisation_cold_chain', basePath: '/api/v1/immunisation-cold-chain', engine: 'generic', forms: ['vaccination_register', 'vaccine_stock_wastage_ledger', 'international_vaccination_certificate', 'fridge_temperature_log'], statuses: ['recorded'] },
   { module: 'infection_control', basePath: '/api/v1/infection-control', engine: 'generic', forms: ['hai_log', 'clabsi_bundle_checklist', 'ssi_surveillance', 'hand_hygiene_ppe_audit', 'needle_stick_exposure_report', 'isolation_precaution_entry_log'], statuses: ['identified', 'confirmed', 'reported', 'recorded'] },
+  { module: 'inventory_procurement', basePath: '/api/v1/inventory-procurement', engine: 'generic', forms: ['supplier_record', 'requisition', 'purchase_order', 'reorder_level'], statuses: ['recorded', 'requested', 'approved', 'quoted', 'ordered', 'goods_received', 'draft', 'sent', 'received', 'closed'] },
   { module: 'linen_laundry', basePath: '/api/v1/linen-laundry', engine: 'generic', forms: ['linen_count_sheet'], statuses: ['collected', 'counted', 'washed', 'returned', 'stock_updated'] },
   { module: 'long_term_care', basePath: '/api/v1/long-term-care', engine: 'generic', forms: ['resident_admission_assessment', 'resident_care_plan_review', 'adl_chart', 'family_visit_log'], statuses: ['recorded'] },
   { module: 'medical_education', basePath: '/api/v1/medical-education', engine: 'register', forms: [], statuses: [] },
@@ -40,4 +42,6 @@ export const GENERATED_REGISTER_MODULES: GeneratedRegisterModule[] = [
   { module: 'transplant_management', basePath: '/api/v1/transplant-management', engine: 'generic', forms: ['transplant_compatibility_checklist', 'post_transplant_followup'], statuses: ['recorded'] },
   { module: 'vigilance', basePath: '/api/v1/vigilance', engine: 'generic', forms: ['adr_report', 'adr_authority_notification', 'device_incident_report', 'product_recall_quarantine'], statuses: ['reported', 'assessed', 'causality_assessed', 'submitted', 'recorded'] },
   { module: 'visitor_security', basePath: '/api/v1/visitor-security', engine: 'register', forms: [], statuses: [] },
+  { module: 'retention_policy', basePath: '/api/v1/retention-policy', engine: 'register', forms: [], statuses: [] },
+  { module: 'partner_ecosystem', basePath: '/api/v1/partner-ecosystem', engine: 'register', forms: [], statuses: [] },
 ];

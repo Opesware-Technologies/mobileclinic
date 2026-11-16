@@ -85,14 +85,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   const [newPreferredLanguage, setNewPreferredLanguage] = useState<'fr' | 'en' | 'pidgin' | 'fulfulde' | 'es'>('fr');
 
   const [vitals, setVitals] = useState<VitalSigns>({
-    systolicBp: 120,
-    diastolicBp: 80,
-    heartRate: 76,
-    temperatureC: 37.0,
-    spO2Percent: 98,
-    respiratoryRate: 16,
-    weightKg: 68,
-    bloodGlucoseMgDl: 98,
+    // Not recorded until the nurse enters a measurement (no invented defaults).
   });
 
   const [assessment, setAssessment] = useState({
