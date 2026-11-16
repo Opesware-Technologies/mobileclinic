@@ -372,4 +372,10 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - Who may read HIV data ("explicitly authorised care-team roles") is still the existing role gate (D38); the named care-team role list is an owner decision.
 - Retention period for the sensitive-read log and who may export it: owner/legal.
 - The offline client (browser app) may still hold an HIV entity in its local queue; removing it there is a frontend task (the server now refuses the push and never pulls it).
+## W4/W5 platform billing standing (D1120-D1124): open items for the owner
+- Grace days and the action after grace are NOT set for any tenant (UNCONFIGURED). Each signed contract must state them; the operator then configures them in the control plane.
+- Billing frequency stays on the subscription (`billing_cycle`, required since D1075-D1079); only the grace and consequence are per-contract here.
+- READ_ONLY currently lets care, patient registration, user administration and sync push through and blocks other writes (revenue cycle, workforce, research, analytics, governance, messaging, data master and similar). The owner and clinical lead must confirm that list (for example whether collecting patient payments or ordering stock may continue) and the wording of the banner shown to staff.
+- Whether and how a suspended subscription (`status = suspended`) maps to read-only instead of the identity layer's blocked statuses: the identity default blocks only deprovisioned tenants; confirm that suspended must never lock out existing records.
+- Overdue detection is manual (the operator records the date); linking it to the platform invoice due date is future work.
 
