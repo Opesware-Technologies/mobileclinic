@@ -22,7 +22,7 @@ public final class ApiModules {
             "rehabilitation", "neurology", "cardiology", "nephrology",
             "behavioural_health", "blood_bank", "emergency", "theatre",
             "neonatal", "patient_transport", "ambulance_fleet", "mortuary",
-            "visitor_security", "ai_services");
+            "visitor_security", "ai_services", "video_consultation", "clinical_photography");
 
     private ApiModules() {}
 

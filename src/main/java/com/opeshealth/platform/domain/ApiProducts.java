@@ -57,6 +57,8 @@ public final class ApiProducts {
         PREFIXES.put(api + "data-master", "platform-governance");
         PREFIXES.put(api + "health-information-mgmt", "platform-governance");
         PREFIXES.put(api + "clinical-media", "clinical-records");
+        PREFIXES.put(api + "telehealth", "clinical-records");   // module 47 video consultation
+        PREFIXES.put(api + "clinical-photography", "clinical-records");   // module 100 media registry
         PREFIXES.put(api + "long-term-care", "clinical-records");
         PREFIXES.put(api + "school-health", "clinical-records");
         PREFIXES.put(api + "correctional-health", "clinical-records");
