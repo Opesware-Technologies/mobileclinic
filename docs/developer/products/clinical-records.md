@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 171 operations.
+Product slug: `clinical-records`. 178 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -154,6 +154,13 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
 | PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
 | GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
+| GET | `/api/v1/school-health/screenings` | listSchoolScreening |
+| POST | `/api/v1/school-health/screenings` | createSchoolScreening |
+| GET | `/api/v1/school-health/screenings/{id}` | getSchoolScreening |
+| POST | `/api/v1/school-health/screenings/{id}/assessment` | assessmentSchoolScreening |
+| POST | `/api/v1/school-health/screenings/{id}/closure` | closureSchoolScreening |
+| POST | `/api/v1/school-health/screenings/{id}/parent-notification` | parentNotificationSchoolScreening |
+| POST | `/api/v1/school-health/screenings/{id}/referral` | referralSchoolScreening |
 | GET | `/api/v1/sports-pain-integrative/catalogue-entries` | listSportsPainIntegrativeCatalogueEntries |
 | POST | `/api/v1/sports-pain-integrative/catalogue-entries` | createSportsPainIntegrativeCatalogueEntry |
 | GET | `/api/v1/sports-pain-integrative/records` | listSportsPainIntegrativeRecords |
@@ -3523,6 +3530,195 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | SchoolHealthCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/school-health/screenings`
+
+Operation: `listSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (screened, assessed, notified, referred, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SchoolScreeningPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-health/screenings`
+
+Operation: `createSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). Creates a record in state screened.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SchoolScreeningCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+| `schoolRef` | string | yes |
+| `screeningReason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/school-health/screenings/{id}`
+
+Operation: `getSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-health/screenings/{id}/assessment`
+
+Operation: `assessmentSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). screened -> assessed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `findings` | string | yes |
+| `referralNeeded` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-health/screenings/{id}/closure`
+
+Operation: `closureSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). assessed/notified/referred -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-health/screenings/{id}/parent-notification`
+
+Operation: `parentNotificationSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). assessed -> notified.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningParentNotificationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `consentRef` | string | no |
+| `notificationMethod` | string (phone, letter, in_person, sms) | yes |
+| `notifiedOn` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/school-health/screenings/{id}/referral`
+
+Operation: `referralSchoolScreening`  
+Tag: school_health
+
+Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). notified -> referred.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SchoolScreeningReferralRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `referredTo` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SchoolScreening |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/sports-pain-integrative/catalogue-entries`

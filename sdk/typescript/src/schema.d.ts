@@ -12164,6 +12164,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/school-health/screenings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSchoolScreening
+         * @description Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). Newest first; facility-scoped.
+         */
+        get: operations["listSchoolScreening"];
+        put?: never;
+        /**
+         * createSchoolScreening
+         * @description Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). Creates a record in state screened.
+         */
+        post: operations["createSchoolScreening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/school-health/screenings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getSchoolScreening
+         * @description Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021).
+         */
+        get: operations["getSchoolScreening"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/school-health/screenings/{id}/assessment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * assessmentSchoolScreening
+         * @description Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). screened -> assessed.
+         */
+        post: operations["assessmentSchoolScreening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/school-health/screenings/{id}/parent-notification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * parentNotificationSchoolScreening
+         * @description Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). assessed -> notified.
+         */
+        post: operations["parentNotificationSchoolScreening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/school-health/screenings/{id}/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * referralSchoolScreening
+         * @description Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). notified -> referred.
+         */
+        post: operations["referralSchoolScreening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/school-health/screenings/{id}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * closureSchoolScreening
+         * @description Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). assessed/notified/referred -> closed.
+         */
+        post: operations["closureSchoolScreening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/ent/records": {
         parameters: {
             query?: never;
@@ -22954,6 +23078,54 @@ export interface components {
         };
         QualityCapaList: {
             items: components["schemas"]["QualityCapa"][];
+        };
+        SchoolScreeningCreateRequest: {
+            facilityId: string;
+            patientId: string;
+            schoolRef: string;
+            screeningReason: string;
+        };
+        SchoolScreening: {
+            id: string;
+            facilityId: string;
+            patientId: string;
+            /** @description Typed values as entered, plus <action>By / <action>At for each completed step */
+            values: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            status: "screened" | "assessed" | "notified" | "referred" | "closed";
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        SchoolScreeningPage: {
+            items: components["schemas"]["SchoolScreening"][];
+            nextCursor?: string | null;
+        };
+        SchoolScreeningList: {
+            items: components["schemas"]["SchoolScreening"][];
+        };
+        SchoolScreeningAssessmentRequest: {
+            findings: string;
+            referralNeeded: boolean;
+        };
+        SchoolScreeningParentNotificationRequest: {
+            /** Format: date */
+            notifiedOn: string;
+            /** @enum {string} */
+            notificationMethod: "phone" | "letter" | "in_person" | "sms";
+            consentRef?: string;
+        };
+        SchoolScreeningReferralRequest: {
+            referredTo: string;
+        };
+        SchoolScreeningClosureRequest: {
+            outcome: string;
         };
         SpecialtyTypeCount: {
             formType: string;
@@ -46960,6 +47132,236 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QualityCapa"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSchoolScreening: {
+        parameters: {
+            query?: {
+                status?: "screened" | "assessed" | "notified" | "referred" | "closed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolScreeningPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createSchoolScreening: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolScreeningCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolScreening"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSchoolScreening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolScreening"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    assessmentSchoolScreening: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolScreeningAssessmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolScreening"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    parentNotificationSchoolScreening: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolScreeningParentNotificationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolScreening"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    referralSchoolScreening: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolScreeningReferralRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolScreening"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    closureSchoolScreening: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolScreeningClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolScreening"];
                 };
             };
             400: components["responses"]["Problem"];
