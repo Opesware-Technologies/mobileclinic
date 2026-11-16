@@ -42,7 +42,7 @@ class SubscriptionPaymentTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE sp_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_cp', 'Control plane home'), ('ten_x', 'Existing X')");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_cp', 'Control plane home'), ('ten_x', 'Existing X'), ('ten_long', 'L' || repeat('n', 199))");
         }
         owner = new JdbcTemplate(pg.getPostgresDatabase());
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("sp_login", "postgres"), "sp_login", "x");
@@ -57,6 +57,12 @@ class SubscriptionPaymentTest {
     private static TenantContext platform() { return new TenantContext("ten_cp", Set.of("*"), "u-platform", Set.of("platform_admin"), true); }
     private static TenantContext other() { return new TenantContext("ten_cp", Set.of("*"), "u-doc", Set.of("doctor"), true); }
     private static PaymentInput pay(String plan, long amount) { return new PaymentInput(plan, amount, "XAF", "mobile_money"); }
+
+    @Test
+    void tenantNameUpTo200CharactersCanBeRecorded() {
+        var r = svc.record(platform(), "ten_long", pay("plan-long", 1), "k-long");
+        assertThat(r.hospitalName()).hasSize(200);
+    }
 
     @Test
     void recordsListsNewestFirstAndIsIdempotent() {

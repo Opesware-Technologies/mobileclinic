@@ -25,6 +25,11 @@ public class JdbcGeneralLedgerRepository implements Repository {
                 t, a.id(), a.code(), a.name(), a.accountType(), a.createdBy(), Timestamp.from(a.createdAt()));
     }
 
+    @Override public java.util.Optional<Account> findAccount(String t, String id) {
+        return jdbc.query("SELECT id, code, name, account_type, created_by, created_at FROM revenue_cycle.gl_account WHERE tenant_id = ? AND id = ?",
+                (rs, i) -> new Account(rs.getString("id"), rs.getString("code"), rs.getString("name"), rs.getString("account_type"), rs.getString("created_by"), rs.getTimestamp("created_at").toInstant()), t, id).stream().findFirst();
+    }
+
     @Override public Page<Account> accounts(String t, String cursor, int limit) {
         String after = cursor == null ? "" : cursor;
         List<Account> rows = jdbc.query("SELECT id, code, name, account_type, created_by, created_at FROM revenue_cycle.gl_account WHERE tenant_id = ? AND code > ? ORDER BY code LIMIT ?",
