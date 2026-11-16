@@ -12164,7 +12164,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/correctional-health/sick-call-requests": {
+    "/api/v1/sick-call/sick-call-requests": {
         parameters: {
             query?: never;
             header?: never;
@@ -12188,7 +12188,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/correctional-health/sick-call-requests/follow-up-due": {
+    "/api/v1/sick-call/sick-call-requests/follow-up-due": {
         parameters: {
             query?: never;
             header?: never;
@@ -12208,7 +12208,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/correctional-health/sick-call-requests/{id}": {
+    "/api/v1/sick-call/sick-call-requests/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12228,7 +12228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/correctional-health/sick-call-requests/{id}/triage": {
+    "/api/v1/sick-call/sick-call-requests/{id}/triage": {
         parameters: {
             query?: never;
             header?: never;
@@ -12248,7 +12248,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/correctional-health/sick-call-requests/{id}/consultation": {
+    "/api/v1/sick-call/sick-call-requests/{id}/consultation": {
         parameters: {
             query?: never;
             header?: never;
@@ -12268,7 +12268,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/correctional-health/sick-call-requests/{id}/closure": {
+    "/api/v1/sick-call/sick-call-requests/{id}/closure": {
         parameters: {
             query?: never;
             header?: never;

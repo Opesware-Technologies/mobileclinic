@@ -41262,7 +41262,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/correctional-health/sick-call-requests": {
+    "/api/v1/sick-call/sick-call-requests": {
       "post": {
         "tags": [
           "correctional_health"
@@ -41378,7 +41378,7 @@
         "summary": "listSickCallRequest"
       }
     },
-    "/api/v1/correctional-health/sick-call-requests/follow-up-due": {
+    "/api/v1/sick-call/sick-call-requests/follow-up-due": {
       "get": {
         "tags": [
           "correctional_health"
@@ -41429,7 +41429,7 @@
         "summary": "listSickCallRequestFollowUpDue"
       }
     },
-    "/api/v1/correctional-health/sick-call-requests/{id}": {
+    "/api/v1/sick-call/sick-call-requests/{id}": {
       "get": {
         "tags": [
           "correctional_health"
@@ -41480,7 +41480,7 @@
         "summary": "getSickCallRequest"
       }
     },
-    "/api/v1/correctional-health/sick-call-requests/{id}/triage": {
+    "/api/v1/sick-call/sick-call-requests/{id}/triage": {
       "post": {
         "tags": [
           "correctional_health"
@@ -41551,7 +41551,7 @@
         "summary": "triageSickCallRequest"
       }
     },
-    "/api/v1/correctional-health/sick-call-requests/{id}/consultation": {
+    "/api/v1/sick-call/sick-call-requests/{id}/consultation": {
       "post": {
         "tags": [
           "correctional_health"
@@ -41622,7 +41622,7 @@
         "summary": "consultationSickCallRequest"
       }
     },
-    "/api/v1/correctional-health/sick-call-requests/{id}/closure": {
+    "/api/v1/sick-call/sick-call-requests/{id}/closure": {
       "post": {
         "tags": [
           "correctional_health"

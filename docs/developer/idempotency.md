@@ -32,7 +32,6 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/contact-centre/records`
 - `POST /api/v1/correctional-health/catalogue-entries`
 - `POST /api/v1/correctional-health/records`
-- `POST /api/v1/correctional-health/sick-call-requests`
 - `POST /api/v1/cssd/catalogue-entries`
 - `POST /api/v1/cssd/records`
 - `POST /api/v1/data-master/catalogue-entries`
@@ -172,6 +171,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/revenue-cycle/tariff-prices`
 - `POST /api/v1/school-health/catalogue-entries`
 - `POST /api/v1/school-health/records`
+- `POST /api/v1/sick-call/sick-call-requests`
 - `POST /api/v1/specialties/behavioural-health/records`
 - `POST /api/v1/specialties/cardiology/records`
 - `POST /api/v1/specialties/dental/records`

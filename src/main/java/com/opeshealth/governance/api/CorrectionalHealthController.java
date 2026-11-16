@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
  * Module 98 Correctional Sick-Call Requests (verification required: UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018)). Flag api.correctional_health (default OFF => 404). The role is checked in the service before any body or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/correctional-health")
+@RequestMapping("/api/v1/sick-call")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class CorrectionalHealthController {
     public static final String FLAG = "api.correctional_health";

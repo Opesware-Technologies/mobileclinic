@@ -32,13 +32,6 @@ Product slug: `clinical-records`. 178 operations.
 | GET | `/api/v1/correctional-health/records/{id}` | getCorrectionalHealthRecord |
 | PATCH | `/api/v1/correctional-health/records/{id}` | updateCorrectionalHealthRecord |
 | GET | `/api/v1/correctional-health/reports/counts` | getCorrectionalHealthCounts |
-| GET | `/api/v1/correctional-health/sick-call-requests` | listSickCallRequest |
-| POST | `/api/v1/correctional-health/sick-call-requests` | createSickCallRequest |
-| GET | `/api/v1/correctional-health/sick-call-requests/follow-up-due` | listSickCallRequestFollowUpDue |
-| GET | `/api/v1/correctional-health/sick-call-requests/{id}` | getSickCallRequest |
-| POST | `/api/v1/correctional-health/sick-call-requests/{id}/closure` | closureSickCallRequest |
-| POST | `/api/v1/correctional-health/sick-call-requests/{id}/consultation` | consultationSickCallRequest |
-| POST | `/api/v1/correctional-health/sick-call-requests/{id}/triage` | triageSickCallRequest |
 | GET | `/api/v1/dermatology-wound-care/catalogue-entries` | listDermatologyWoundCareCatalogueEntries |
 | POST | `/api/v1/dermatology-wound-care/catalogue-entries` | createDermatologyWoundCareCatalogueEntry |
 | GET | `/api/v1/dermatology-wound-care/records` | listDermatologyWoundCareRecords |
@@ -161,6 +154,13 @@ Product slug: `clinical-records`. 178 operations.
 | GET | `/api/v1/school-health/records/{id}` | getSchoolHealthRecord |
 | PATCH | `/api/v1/school-health/records/{id}` | updateSchoolHealthRecord |
 | GET | `/api/v1/school-health/reports/counts` | getSchoolHealthCounts |
+| GET | `/api/v1/sick-call/sick-call-requests` | listSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests` | createSickCallRequest |
+| GET | `/api/v1/sick-call/sick-call-requests/follow-up-due` | listSickCallRequestFollowUpDue |
+| GET | `/api/v1/sick-call/sick-call-requests/{id}` | getSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests/{id}/closure` | closureSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests/{id}/consultation` | consultationSickCallRequest |
+| POST | `/api/v1/sick-call/sick-call-requests/{id}/triage` | triageSickCallRequest |
 | GET | `/api/v1/sports-pain-integrative/catalogue-entries` | listSportsPainIntegrativeCatalogueEntries |
 | POST | `/api/v1/sports-pain-integrative/catalogue-entries` | createSportsPainIntegrativeCatalogueEntry |
 | GET | `/api/v1/sports-pain-integrative/records` | listSportsPainIntegrativeRecords |
@@ -789,186 +789,6 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | CorrectionalHealthCounts |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/correctional-health/sick-call-requests`
-
-Operation: `listSickCallRequest`  
-Tag: correctional_health
-
-Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Newest first; facility-scoped.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `status` | query | no | string (received, triaged, seen, closed) |
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | SickCallRequestPage |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/correctional-health/sick-call-requests`
-
-Operation: `createSickCallRequest`  
-Tag: correctional_health
-
-Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Creates a record in state received.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `Idempotency-Key` | header | yes | string |
-
-Request body: `SickCallRequestCreateRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `complaint` | string | yes |
-| `facilityId` | string | yes |
-| `patientId` | string | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 201 | Created | SickCallRequest |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/correctional-health/sick-call-requests/follow-up-due`
-
-Operation: `listSickCallRequestFollowUpDue`  
-Tag: correctional_health
-
-Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Records in triaged whose followUpBy is on or before asOf (default today, UTC).
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `asOf` | query | no | string (date) |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SickCallRequestList |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/correctional-health/sick-call-requests/{id}`
-
-Operation: `getSickCallRequest`  
-Tag: correctional_health
-
-Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). 
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SickCallRequest |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/correctional-health/sick-call-requests/{id}/closure`
-
-Operation: `closureSickCallRequest`  
-Tag: correctional_health
-
-Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). seen -> closed.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | integer (int64) |
-
-Request body: `SickCallRequestClosureRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `outcome` | string | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SickCallRequest |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/correctional-health/sick-call-requests/{id}/consultation`
-
-Operation: `consultationSickCallRequest`  
-Tag: correctional_health
-
-Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). triaged -> seen.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | integer (int64) |
-
-Request body: `SickCallRequestConsultationRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `clinicalNote` | string | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SickCallRequest |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/correctional-health/sick-call-requests/{id}/triage`
-
-Operation: `triageSickCallRequest`  
-Tag: correctional_health
-
-Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). received -> triaged.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | integer (int64) |
-
-Request body: `SickCallRequestTriageRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `followUpBy` | string (date) | no |
-| `triageNote` | string | yes |
-| `urgency` | string (routine, urgent, emergency) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | SickCallRequest |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/dermatology-wound-care/catalogue-entries`
@@ -3710,6 +3530,186 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | SchoolHealthCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sick-call/sick-call-requests`
+
+Operation: `listSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (received, triaged, seen, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SickCallRequestPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests`
+
+Operation: `createSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Creates a record in state received.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SickCallRequestCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `complaint` | string | yes |
+| `facilityId` | string | yes |
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sick-call/sick-call-requests/follow-up-due`
+
+Operation: `listSickCallRequestFollowUpDue`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). Records in triaged whose followUpBy is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequestList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/sick-call/sick-call-requests/{id}`
+
+Operation: `getSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests/{id}/closure`
+
+Operation: `closureSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). seen -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SickCallRequestClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests/{id}/consultation`
+
+Operation: `consultationSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). triaged -> seen.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SickCallRequestConsultationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `clinicalNote` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/sick-call/sick-call-requests/{id}/triage`
+
+Operation: `triageSickCallRequest`  
+Tag: correctional_health
+
+Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). received -> triaged.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SickCallRequestTriageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `followUpBy` | string (date) | no |
+| `triageNote` | string | yes |
+| `urgency` | string (routine, urgent, emergency) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SickCallRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/sports-pain-integrative/catalogue-entries`
