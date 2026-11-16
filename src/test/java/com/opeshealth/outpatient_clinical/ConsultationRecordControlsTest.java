@@ -84,7 +84,7 @@ class ConsultationRecordControlsTest {
         var idem = new JdbcIdempotencyKeys(app);
         gates = new W3GateService(tx, new JdbcW3GateStore(app), idem, CLOCK);
         controls = new ConsultationControlsService(tx, repo, new JdbcW3OutpatientRepository(app), idem, gates, CLOCK);
-        triage = new TriageService(tx, repo, dir, events, idem, CLOCK);
+        triage = new TriageService(tx, repo, dir, events, idem, CLOCK).withGates(com.opeshealth.platform.TestGates.on(com.opeshealth.platform.domain.ClinicalGate.TRIAGE_SCORING, com.opeshealth.platform.domain.ClinicalGate.DECISION_SUPPORT_ALERTS));   // W1 gates are default OFF; the W3 controls under test need triage to run
         encounters = new EncounterService(tx, repo, dir, events, idem, CLOCK).withControls(controls);
         followUps = new FollowUpService(tx, repo, dir, events, CLOCK).withGates(gates);
     }
