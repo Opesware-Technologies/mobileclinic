@@ -3815,5 +3815,9 @@
  ],
  "POST /api/v1/research-ctms/interop-partners/fhir-dry-run": [
   "admin"
+ ],
+ "POST /api/v1/specialties/nephrology-scores/ckd-classification": [
+  "admin",
+  "clinician"
  ]
 }

@@ -41262,6 +41262,51 @@
         "summary": "updateQualityCapaStatus"
       }
     },
+    "/api/v1/specialties/nephrology-scores/ckd-classification": {
+      "post": {
+        "tags": [
+          "nephrology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "classifyCkd",
+        "description": "Flag api.nephrology (default OFF => 404). KDIGO 2012/2024 GFR (G1-G5) and albuminuria (A1-A3) categories and the heat-map risk. Stateless; clinician review required. Roles admin|clinician (placeholders).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CkdClassificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Classification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CkdClassification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "classifyCkd"
+      }
+    },
     "/api/v1/specialties/ent/records": {
       "get": {
         "tags": [
@@ -81556,6 +81601,94 @@
             "items": {
               "$ref": "#/components/schemas/QualityCapa"
             }
+          }
+        }
+      },
+      "CkdClassificationRequest": {
+        "type": "object",
+        "required": [
+          "egfr"
+        ],
+        "properties": {
+          "egfr": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Supplied eGFR in mL/min/1.73 m2; never computed here"
+          },
+          "acr": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Albumin-creatinine ratio; give this or albuminuriaCategory"
+          },
+          "acrUnit": {
+            "type": "string",
+            "enum": [
+              "mg_per_g",
+              "mg_per_mmol"
+            ],
+            "description": "Default mg_per_g"
+          },
+          "albuminuriaCategory": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "A3"
+            ]
+          }
+        }
+      },
+      "CkdClassification": {
+        "type": "object",
+        "required": [
+          "gfrCategory",
+          "standard",
+          "note"
+        ],
+        "properties": {
+          "gfrCategory": {
+            "type": "string",
+            "enum": [
+              "G1",
+              "G2",
+              "G3a",
+              "G3b",
+              "G4",
+              "G5"
+            ]
+          },
+          "albuminuriaCategory": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A1",
+              "A2",
+              "A3",
+              null
+            ]
+          },
+          "riskLevel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "low",
+              "moderately_increased",
+              "high",
+              "very_high",
+              null
+            ],
+            "description": "KDIGO heat map; null when no albuminuria was given"
+          },
+          "standard": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "Always says clinician review is required"
           }
         }
       },
