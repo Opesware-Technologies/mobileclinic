@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (228)
+## Operations that require the header (241)
 
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
@@ -110,6 +110,19 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/mortuary/records`
 - `POST /api/v1/occupational-health/catalogue-entries`
 - `POST /api/v1/occupational-health/records`
+- `POST /api/v1/operations-pack/ambulance-fleet/assessments`
+- `POST /api/v1/operations-pack/cssd/assessments`
+- `POST /api/v1/operations-pack/dietary-food-services/assessments`
+- `POST /api/v1/operations-pack/facility-preparedness/assessments`
+- `POST /api/v1/operations-pack/housekeeping/assessments`
+- `POST /api/v1/operations-pack/infection-control/assessments`
+- `POST /api/v1/operations-pack/linen-laundry/assessments`
+- `POST /api/v1/operations-pack/medical-education/assessments`
+- `POST /api/v1/operations-pack/medical-waste/assessments`
+- `POST /api/v1/operations-pack/mortuary/assessments`
+- `POST /api/v1/operations-pack/patient-transport/assessments`
+- `POST /api/v1/operations-pack/staff-learning/assessments`
+- `POST /api/v1/operations-pack/visitor-security/assessments`
 - `POST /api/v1/orders-medication/cds-rules`
 - `POST /api/v1/orders-medication/dispensations`
 - `POST /api/v1/orders-medication/emar/administrations/{id}/administer`
