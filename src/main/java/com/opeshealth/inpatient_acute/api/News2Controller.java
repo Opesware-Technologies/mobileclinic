@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class News2Controller extends InpatientApi {
     public record News2Request(Integer ageYears, Double respiratoryRate, Double spo2Pct, String spo2Scale, Boolean onSupplementalO2, Double systolicBp, Double heartRate,
-                               Double temperatureCelsius, String avpu) {}
+                               Double temperatureCelsius, String avpu, String pregnancyStatus) {}
     public record EscalationView(String triggerCode, String responder, String responseTime, String signoffReference, String updatedBy, Instant updatedAt, long version) {}
     public record News2Result(int score, String riskLevel, boolean sepsisScreeningRequired, boolean singleParameterRed, List<String> redParameters, Map<String, Integer> parameterScores,
                               String triggerCode, boolean responseConfigured, EscalationView response, String notice) {}
@@ -34,7 +34,7 @@ public class News2Controller extends InpatientApi {
     @PostMapping("/evaluations")
     public News2Result evaluate(@RequestBody News2Request in) {
         var e = service.evaluate(gate(), new News2Service.Input(in.ageYears(), in.respiratoryRate(), in.spo2Pct(), in.spo2Scale(), in.onSupplementalO2(), in.systolicBp(), in.heartRate(),
-                in.temperatureCelsius(), in.avpu()));
+                in.temperatureCelsius(), in.avpu(), in.pregnancyStatus()));
         var d = e.detail();
         return new News2Result(d.score(), d.riskLevel().db(), d.sepsisScreeningRequired(), d.singleParameterRed(), d.redParameters(), d.parameterScores(), e.triggerCode(), e.responseConfigured(),
                 e.response() == null ? null : view(e.response()), e.notice());
