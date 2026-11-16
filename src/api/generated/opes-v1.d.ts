@@ -3628,6 +3628,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workforce/staff-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listStaffCredentials
+         * @description Admin or clinician. Ordered by id.
+         */
+        get: operations["listStaffCredentials"];
+        put?: never;
+        /**
+         * registerStaffCredential
+         * @description Admin only. Created active. 400 when the same staff/kind/number exists.
+         */
+        post: operations["registerStaffCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-credentials/expiring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listExpiringStaffCredentials
+         * @description Admin or clinician. Active credentials expiring on or before today + withinDays (UTC), soonest first, already expired included. The window is the caller's choice; there is no default.
+         */
+        get: operations["listExpiringStaffCredentials"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-credentials/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getStaffCredential */
+        get: operations["getStaffCredential"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-credentials/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * changeStaffCredentialStatus
+         * @description Admin only. active <-> suspended, or revoked (terminal).
+         */
+        post: operations["changeStaffCredentialStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/staff-credentials/{id}/renewal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * renewStaffCredential
+         * @description Admin only. Sets a new expiry date; revoked credentials cannot be renewed.
+         */
+        post: operations["renewStaffCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/remote-consults": {
         parameters: {
             query?: never;
@@ -5900,6 +6001,184 @@ export interface paths {
          * @description Option B only (opes.security.identity.exchange.enabled=true in firebase mode; 404 otherwise). Swaps a verified upstream ID token for a short-lived backend bearer. The subject must hold an active membership.
          */
         post: operations["exchangeIdentityToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/biomedical-equipment/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBiomedicalEquipmentRecords
+         * @description Blueprint module 59. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listBiomedicalEquipmentRecords"];
+        put?: never;
+        /**
+         * createBiomedicalEquipmentRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createBiomedicalEquipmentRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/biomedical-equipment/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getBiomedicalEquipmentRecord */
+        get: operations["getBiomedicalEquipmentRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateBiomedicalEquipmentRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateBiomedicalEquipmentRecord"];
+        trace?: never;
+    };
+    "/api/v1/biomedical-equipment/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listBiomedicalEquipmentCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listBiomedicalEquipmentCatalogueEntries"];
+        put?: never;
+        /**
+         * createBiomedicalEquipmentCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createBiomedicalEquipmentCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/biomedical-equipment/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBiomedicalEquipmentCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getBiomedicalEquipmentCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-procurement/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listInventoryProcurementRecords
+         * @description Blueprint module 58. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).
+         */
+        get: operations["listInventoryProcurementRecords"];
+        put?: never;
+        /**
+         * createInventoryProcurementRecord
+         * @description Admin or clinician (placeholder). Idempotent.
+         */
+        post: operations["createInventoryProcurementRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-procurement/records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getInventoryProcurementRecord */
+        get: operations["getInventoryProcurementRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateInventoryProcurementRecord
+         * @description Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.
+         */
+        patch: operations["updateInventoryProcurementRecord"];
+        trace?: never;
+    };
+    "/api/v1/inventory-procurement/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listInventoryProcurementCatalogueEntries
+         * @description Clinic-configurable catalogue (nothing is seeded).
+         */
+        get: operations["listInventoryProcurementCatalogueEntries"];
+        put?: never;
+        /**
+         * createInventoryProcurementCatalogueEntry
+         * @description Admin only. A code is unique per catalogue (case-insensitive).
+         */
+        post: operations["createInventoryProcurementCatalogueEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory-procurement/reports/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getInventoryProcurementCounts
+         * @description Record counts per form and status (plain counts, no formulas).
+         */
+        get: operations["getInventoryProcurementCounts"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16150,6 +16429,55 @@ export interface components {
             items: components["schemas"]["StaffShift"][];
             nextCursor?: string | null;
         };
+        StaffCredentialRequest: {
+            facilityId?: string | null;
+            staffId: string;
+            /** @description Free text per clinic; no licence types are bundled */
+            kind: string;
+            number: string;
+            issuer: string;
+            /** Format: date */
+            issuedOn: string;
+            /**
+             * Format: date
+             * @description Not before issuedOn
+             */
+            expiresOn?: string | null;
+            note?: string | null;
+        };
+        StaffCredentialStatusRequest: {
+            /** @enum {string} */
+            status: "active" | "suspended" | "revoked";
+        };
+        StaffCredentialRenewalRequest: {
+            /** Format: date */
+            expiresOn: string;
+        };
+        StaffCredential: {
+            id: string;
+            facilityId?: string | null;
+            staffId: string;
+            kind: string;
+            number: string;
+            issuer: string;
+            /** Format: date */
+            issuedOn: string;
+            /** Format: date */
+            expiresOn?: string | null;
+            /** @enum {string} */
+            status: "active" | "suspended" | "revoked";
+            note?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        StaffCredentialPage: {
+            items: components["schemas"]["StaffCredential"][];
+            nextCursor?: string | null;
+        };
         RemoteConsultRequest: {
             patientId: string;
             /** @description Defaults to the authenticated actor */
@@ -16898,7 +17226,7 @@ export interface components {
             maxActiveStaffUsers?: number | null;
             /** @description null = unlimited */
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal")[];
         };
         CpPlanPriceRequest: {
             /** Format: int64 */
@@ -16951,7 +17279,7 @@ export interface components {
         };
         CpFlagState: {
             /** @enum {string} */
-            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal";
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal";
             enabled: boolean;
             /** @description false = no row (default OFF) */
             explicit: boolean;
@@ -17085,7 +17413,7 @@ export interface components {
             maxBeds?: number | null;
             maxActiveStaffUsers?: number | null;
             maxFacilities?: number | null;
-            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal")[];
+            apiModules?: ("patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal")[];
         };
         CpPricingSettings: {
             /** Format: int64 */
@@ -17965,6 +18293,162 @@ export interface components {
             tokenType: "Bearer";
             /** @description Seconds */
             expiresIn: number;
+        };
+        BiomedicalEquipmentRecordRequest: {
+            /** @enum {string} */
+            formKey: "equipment_registry_record" | "preventive_maintenance_schedule" | "calibration_record" | "breakdown_ticket";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        BiomedicalEquipmentRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "recorded" | "reported" | "triaged" | "repaired" | "back_in_service" | null;
+        };
+        BiomedicalEquipmentRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "equipment_registry_record" | "preventive_maintenance_schedule" | "calibration_record" | "breakdown_ticket";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "recorded" | "reported" | "triaged" | "repaired" | "back_in_service";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        BiomedicalEquipmentRecordPage: {
+            items: components["schemas"]["BiomedicalEquipmentRecord"][];
+            nextCursor?: string | null;
+        };
+        BiomedicalEquipmentCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        BiomedicalEquipmentCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        BiomedicalEquipmentCataloguePage: {
+            items: components["schemas"]["BiomedicalEquipmentCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        BiomedicalEquipmentCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
+        };
+        InventoryProcurementRecordRequest: {
+            /** @enum {string} */
+            formKey: "supplier_record" | "requisition" | "purchase_order" | "reorder_level";
+            facilityId?: string | null;
+            title: string;
+            /** @description Free reference (e.g. a patient or resident number); not validated against another module */
+            subjectRef?: string | null;
+            /** @description The form's content as a JSON object (blueprint lists no fields) */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        InventoryProcurementRecordUpdate: {
+            /** Format: int64 */
+            expectedVersion: number;
+            title?: string | null;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @description Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed
+             * @enum {string|null}
+             */
+            status?: "recorded" | "requested" | "approved" | "quoted" | "ordered" | "goods_received" | "draft" | "sent" | "received" | "closed" | null;
+        };
+        InventoryProcurementRecord: {
+            id: string;
+            /** @enum {string} */
+            formKey: "supplier_record" | "requisition" | "purchase_order" | "reorder_level";
+            facilityId?: string | null;
+            title: string;
+            subjectRef?: string | null;
+            data?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "recorded" | "requested" | "approved" | "quoted" | "ordered" | "goods_received" | "draft" | "sent" | "received" | "closed";
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        InventoryProcurementRecordPage: {
+            items: components["schemas"]["InventoryProcurementRecord"][];
+            nextCursor?: string | null;
+        };
+        InventoryProcurementCatalogueRequest: {
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+        };
+        InventoryProcurementCatalogueEntry: {
+            id: string;
+            catalogueKey: string;
+            code: string;
+            labelEn: string;
+            labelFr?: string | null;
+            active: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        InventoryProcurementCataloguePage: {
+            items: components["schemas"]["InventoryProcurementCatalogueEntry"][];
+            nextCursor?: string | null;
+        };
+        InventoryProcurementCounts: {
+            module: string;
+            items: {
+                formKey: string;
+                status: string;
+                /** Format: int64 */
+                count: number;
+            }[];
         };
         LinenLaundryRecordRequest: {
             /** @enum {string} */
@@ -29424,6 +29908,181 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listStaffCredentials: {
+        parameters: {
+            query?: {
+                staffId?: string;
+                status?: "active" | "suspended" | "revoked";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredentialPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerStaffCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCredentialRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredential"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listExpiringStaffCredentials: {
+        parameters: {
+            query: {
+                withinDays: number;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredentialPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStaffCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredential"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeStaffCredentialStatus: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The credential version being changed; 409 on mismatch */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCredentialStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredential"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    renewStaffCredential: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The credential version being changed; 409 on mismatch */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffCredentialRenewalRequest"];
+            };
+        };
+        responses: {
+            /** @description Renewed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCredential"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listRemoteConsults: {
         parameters: {
             query?: {
@@ -31190,7 +31849,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal";
             };
             cookie?: never;
         };
@@ -31224,7 +31883,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal";
             };
             cookie?: never;
         };
@@ -32958,6 +33617,384 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBiomedicalEquipmentRecords: {
+        parameters: {
+            query?: {
+                formKey?: "equipment_registry_record" | "preventive_maintenance_schedule" | "calibration_record" | "breakdown_ticket";
+                status?: "recorded" | "reported" | "triaged" | "repaired" | "back_in_service";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BiomedicalEquipmentRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createBiomedicalEquipmentRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BiomedicalEquipmentRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BiomedicalEquipmentRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBiomedicalEquipmentRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BiomedicalEquipmentRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateBiomedicalEquipmentRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BiomedicalEquipmentRecordUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BiomedicalEquipmentRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBiomedicalEquipmentCatalogueEntries: {
+        parameters: {
+            query?: {
+                catalogueKey?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BiomedicalEquipmentCataloguePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createBiomedicalEquipmentCatalogueEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BiomedicalEquipmentCatalogueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BiomedicalEquipmentCatalogueEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBiomedicalEquipmentCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BiomedicalEquipmentCounts"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInventoryProcurementRecords: {
+        parameters: {
+            query?: {
+                formKey?: "supplier_record" | "requisition" | "purchase_order" | "reorder_level";
+                status?: "recorded" | "requested" | "approved" | "quoted" | "ordered" | "goods_received" | "draft" | "sent" | "received" | "closed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryProcurementRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createInventoryProcurementRecord: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryProcurementRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryProcurementRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInventoryProcurementRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryProcurementRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateInventoryProcurementRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryProcurementRecordUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryProcurementRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInventoryProcurementCatalogueEntries: {
+        parameters: {
+            query?: {
+                catalogueKey?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryProcurementCataloguePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createInventoryProcurementCatalogueEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryProcurementCatalogueRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryProcurementCatalogueEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInventoryProcurementCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryProcurementCounts"];
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };

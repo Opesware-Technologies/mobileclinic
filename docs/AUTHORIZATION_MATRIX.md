@@ -42,6 +42,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/analytics-bi/records/{id}` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
 | `PATCH /api/v1/analytics-bi/records/{id}` | analytics-ai | api.analytics_bi | admin, clinician | scope analytics-ai:write |  |
 | `GET /api/v1/analytics-bi/reports/counts` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
+| `GET /api/v1/biomedical-equipment/catalogue-entries` | resource-scheduling | api.biomedical_equipment | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/biomedical-equipment/catalogue-entries` | resource-scheduling | api.biomedical_equipment | admin | scope resource-scheduling:write |  |
+| `GET /api/v1/biomedical-equipment/records` | resource-scheduling | api.biomedical_equipment | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/biomedical-equipment/records` | resource-scheduling | api.biomedical_equipment | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/biomedical-equipment/records/{id}` | resource-scheduling | api.biomedical_equipment | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `PATCH /api/v1/biomedical-equipment/records/{id}` | resource-scheduling | api.biomedical_equipment | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/biomedical-equipment/reports/counts` | resource-scheduling | api.biomedical_equipment | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `GET /api/v1/budgeting-treasury-assets/catalogue-entries` | platform-governance | api.budgeting_treasury_assets | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/budgeting-treasury-assets/catalogue-entries` | platform-governance | api.budgeting_treasury_assets | admin | scope platform-governance:write |  |
 | `GET /api/v1/budgeting-treasury-assets/records` | platform-governance | api.budgeting_treasury_assets | saas_admin, admin, clinician | scope platform-governance:read |  |
@@ -325,6 +332,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/inpatient-acute/wards` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/wards` | inpatient-ward-management | api.inpatient_acute | admin | scope inpatient-ward-management:write |  |
 | `POST /api/v1/inpatient-acute/wards/{id}/beds` | inpatient-ward-management | api.inpatient_acute | admin | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inventory-procurement/catalogue-entries` | resource-scheduling | api.inventory_procurement | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/inventory-procurement/catalogue-entries` | resource-scheduling | api.inventory_procurement | admin | scope resource-scheduling:write |  |
+| `GET /api/v1/inventory-procurement/records` | resource-scheduling | api.inventory_procurement | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `POST /api/v1/inventory-procurement/records` | resource-scheduling | api.inventory_procurement | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/inventory-procurement/records/{id}` | resource-scheduling | api.inventory_procurement | saas_admin, admin, clinician | scope resource-scheduling:read |  |
+| `PATCH /api/v1/inventory-procurement/records/{id}` | resource-scheduling | api.inventory_procurement | admin, clinician | scope resource-scheduling:write |  |
+| `GET /api/v1/inventory-procurement/reports/counts` | resource-scheduling | api.inventory_procurement | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `GET /api/v1/linen-laundry/catalogue-entries` | resource-scheduling | api.linen_laundry | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/linen-laundry/catalogue-entries` | resource-scheduling | api.linen_laundry | admin | scope resource-scheduling:write |  |
 | `GET /api/v1/linen-laundry/records` | resource-scheduling | api.linen_laundry | saas_admin, admin, clinician | scope resource-scheduling:read |  |
@@ -881,6 +895,12 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/workforce/payslips/{id}/dipe-declaration` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/payslips/{id}/pay-source` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips/{id}/payment` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-credentials/expiring` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/staff-credentials/{id}` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/staff-credentials/{id}/renewal` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/staff-credentials/{id}/status` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-employees` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/staff-employees` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/staff-employees/{id}` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
@@ -895,16 +915,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 306 of 877
-- research_officer: 17 of 877
-- admin: 762 of 877
-- clinician: 572 of 877
-- patient: 6 of 877
-- fhir_partner: 4 of 877
-- platform_admin: 58 of 877
-- triage_nurse: 9 of 877
-- pharmacist: 30 of 877
-- cashier: 18 of 877
-- lab_technician: 12 of 877
-- radiographer: 11 of 877
-- hr_payroll: 20 of 877
+- saas_admin: 314 of 897
+- research_officer: 17 of 897
+- admin: 782 of 897
+- clinician: 587 of 897
+- patient: 6 of 897
+- fhir_partner: 4 of 897
+- platform_admin: 58 of 897
+- triage_nurse: 9 of 897
+- pharmacist: 30 of 897
+- cashier: 18 of 897
+- lab_technician: 12 of 897
+- radiographer: 11 of 897
+- hr_payroll: 20 of 897

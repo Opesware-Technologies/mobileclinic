@@ -67,6 +67,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/biomedical-equipment/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/biomedical-equipment/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/biomedical-equipment/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/biomedical-equipment/reports/counts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/budgeting-treasury-assets/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -780,6 +800,26 @@
   "clinician"
  ],
  "GET /api/v1/inpatient-acute/wards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inventory-procurement/catalogue-entries": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inventory-procurement/records": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inventory-procurement/records/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inventory-procurement/reports/counts": [
   "saas_admin",
   "admin",
   "clinician"
@@ -2075,6 +2115,18 @@
  "GET /api/v1/workforce/payslips/{id}/pay-source": [
   "admin"
  ],
+ "GET /api/v1/workforce/staff-credentials": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/workforce/staff-credentials/expiring": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/workforce/staff-credentials/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/workforce/staff-employees": [
   "admin"
  ],
@@ -2090,6 +2142,10 @@
   "clinician"
  ],
  "PATCH /api/v1/analytics-bi/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/biomedical-equipment/records/{id}": [
   "admin",
   "clinician"
  ],
@@ -2177,6 +2233,10 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/inventory-procurement/records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/linen-laundry/records/{id}": [
   "admin",
   "clinician"
@@ -2239,6 +2299,13 @@
   "admin"
  ],
  "POST /api/v1/analytics-bi/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/biomedical-equipment/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/biomedical-equipment/records": [
   "admin",
   "clinician"
  ],
@@ -2606,6 +2673,13 @@
  ],
  "POST /api/v1/inpatient-acute/wards/{id}/beds": [
   "admin"
+ ],
+ "POST /api/v1/inventory-procurement/catalogue-entries": [
+  "admin"
+ ],
+ "POST /api/v1/inventory-procurement/records": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/linen-laundry/catalogue-entries": [
   "admin"
@@ -3297,6 +3371,15 @@
   "admin"
  ],
  "POST /api/v1/workforce/payslips/{id}/payment": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/staff-credentials": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/staff-credentials/{id}/renewal": [
+  "admin"
+ ],
+ "POST /api/v1/workforce/staff-credentials/{id}/status": [
   "admin"
  ],
  "POST /api/v1/workforce/staff-employees": [
