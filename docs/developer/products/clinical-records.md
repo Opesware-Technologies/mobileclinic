@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 170 operations.
+Product slug: `clinical-records`. 176 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -39,6 +39,12 @@ Product slug: `clinical-records`. 170 operations.
 | GET | `/api/v1/dermatology-wound-care/records/{id}` | getDermatologyWoundCareRecord |
 | PATCH | `/api/v1/dermatology-wound-care/records/{id}` | updateDermatologyWoundCareRecord |
 | GET | `/api/v1/dermatology-wound-care/reports/counts` | getDermatologyWoundCareCounts |
+| GET | `/api/v1/device-interop/remote-monitoring/devices` | listMonitoringDevices |
+| POST | `/api/v1/device-interop/remote-monitoring/devices` | registerMonitoringDevice |
+| GET | `/api/v1/device-interop/remote-monitoring/devices/{id}` | getMonitoringDevice |
+| PUT | `/api/v1/device-interop/remote-monitoring/devices/{id}` | updateMonitoringDevice |
+| POST | `/api/v1/device-interop/remote-monitoring/observations` | ingestMonitoringObservations |
+| GET | `/api/v1/device-interop/remote-monitoring/patients/{patientId}/observations` | listPatientMonitoringObservations |
 | GET | `/api/v1/fertility-ivf/catalogue-entries` | listFertilityIvfCatalogueEntries |
 | POST | `/api/v1/fertility-ivf/catalogue-entries` | createFertilityIvfCatalogueEntry |
 | GET | `/api/v1/fertility-ivf/records` | listFertilityIvfRecords |
@@ -933,6 +939,146 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | DermatologyWoundCareCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/remote-monitoring/devices`
+
+Operation: `listMonitoringDevices`  
+Tag: device_interop
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | MonitoringDevicePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/device-interop/remote-monitoring/devices`
+
+Operation: `registerMonitoringDevice`  
+Tag: device_interop
+
+admin or clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MonitoringDeviceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `deviceIdentifier` | string | yes |
+| `deviceType` | string (blood_pressure_monitor, pulse_oximeter, thermometer, scale, heart_rate_monitor, respiratory_monitor, multi_parameter) | yes |
+| `manufacturer` | string or null | no |
+| `model` | string or null | no |
+| `patientId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Registered | MonitoringDevice |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/remote-monitoring/devices/{id}`
+
+Operation: `getMonitoringDevice`  
+Tag: device_interop
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MonitoringDevice |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/device-interop/remote-monitoring/devices/{id}`
+
+Operation: `updateMonitoringDevice`  
+Tag: device_interop
+
+Retire a device with status=retired; a retired device's observations are refused.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `MonitoringDeviceUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `manufacturer` | string or null | no |
+| `model` | string or null | no |
+| `status` | string (active, retired) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | MonitoringDevice |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/device-interop/remote-monitoring/observations`
+
+Operation: `ingestMonitoringObservations`  
+Tag: device_interop
+
+admin, clinician or fhir_partner. Body: a FHIR R4 (4.0.1) Observation conforming to the Vital Signs profile (http://hl7.org/fhir/R4/vitalsigns.html) or a Bundle of type batch/collection (at most 100 entries). Accepted LOINC codes: 8867-4 heart rate, 9279-1 respiratory rate, 8310-5 body temperature, 59408-5 and 2708-6 oxygen saturation, 29463-7 body weight, 85354-9 blood pressure panel (8480-6 / 8462-4). Units are UCUM. The device must be registered, active and assigned to the subject patient; Observation.identifier makes ingest idempotent per device.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `FhirResource`
+
+| Field | Type | Required |
+|---|---|---|
+| `resourceType` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Per-entry outcomes | MonitoringIngestResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/remote-monitoring/patients/{patientId}/observations`
+
+Operation: `listPatientMonitoringObservations`  
+Tag: device_interop
+
+Patient-scoped retrieval: a FHIR R4 searchset Bundle of this patient's vital-signs Observations, newest first; the next page is the link relation next (an opaque cursor query value).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `code` | query | no | string (8867-4, 9279-1, 8310-5, 59408-5, 2708-6, 29463-7, 85354-9) |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Bundle | FhirResource |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/fertility-ivf/catalogue-entries`

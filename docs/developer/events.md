@@ -131,6 +131,16 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `dermatology_wound_care.record.status_changed` | modc_record | 1 |
 | `dermatology_wound_care.record.updated` | modc_record | 1 |
 
+## device_interop
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `device_interop.imaging_study.registered` | imaging_study_ref | 1 |
+| `device_interop.lab_message.ingested` | lab_interface_message | 1 |
+| `device_interop.lab_result.resolved` | lab_interface_order_result | 1 |
+| `device_interop.rpm_device.registered` | rpm_device | 1 |
+| `device_interop.rpm_observation.ingested` | rpm_observation | 1 |
+
 ## diagnostics
 
 | Event type | Aggregate | Schema version |

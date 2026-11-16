@@ -1512,6 +1512,33 @@
         "schemaVersion": 1
       }
     ],
+    "device_interop": [
+      {
+        "eventType": "device_interop.lab_message.ingested",
+        "aggregateType": "lab_interface_message",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "device_interop.lab_result.resolved",
+        "aggregateType": "lab_interface_order_result",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "device_interop.imaging_study.registered",
+        "aggregateType": "imaging_study_ref",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "device_interop.rpm_device.registered",
+        "aggregateType": "rpm_device",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "device_interop.rpm_observation.ingested",
+        "aggregateType": "rpm_observation",
+        "schemaVersion": 1
+      }
+    ],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

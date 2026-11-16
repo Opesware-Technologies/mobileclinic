@@ -206,6 +206,9 @@
       "name": "behavioural_health"
     },
     {
+      "name": "device_interop"
+    },
+    {
       "name": "platform"
     }
   ],
@@ -15363,7 +15366,8 @@
                 "blood_bank",
                 "emergency",
                 "theatre",
-                "neonatal"
+                "neonatal",
+                "device_interop"
               ]
             }
           },
@@ -15502,7 +15506,8 @@
                 "blood_bank",
                 "emergency",
                 "theatre",
-                "neonatal"
+                "neonatal",
+                "device_interop"
               ]
             }
           },
@@ -40787,6 +40792,935 @@
         "summary": "applyStockCount"
       }
     },
+    "/api/v1/device-interop/lab-interface/messages": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "listLabInterfaceMessages",
+        "x-opes-product": "lab-imaging-results",
+        "description": "admin, lab_technician, clinician.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabInterfaceMessagePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLabInterfaceMessages"
+      },
+      "post": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "ingestLabInterfaceMessage",
+        "x-opes-product": "lab-imaging-results",
+        "description": "CLINICAL-RISK. admin or lab_technician. HL7 v2.5.1 ORU^R01 or ASTM E1394 / LIS2-A2 result message; results are matched to lab orders by accession number, unmatched results are parked for review.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabInterfaceMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ingested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabInterfaceIngestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "ingestLabInterfaceMessage"
+      }
+    },
+    "/api/v1/device-interop/lab-interface/order-results": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "listLabInterfaceOrderResults",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "applied",
+                "parked",
+                "resolved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabInterfaceOrderResultPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLabInterfaceOrderResults"
+      }
+    },
+    "/api/v1/device-interop/lab-interface/order-results/{id}": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "getLabInterfaceOrderResult",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabInterfaceOrderResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getLabInterfaceOrderResult"
+      }
+    },
+    "/api/v1/device-interop/lab-interface/order-results/{id}/assign": {
+      "post": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "assignLabInterfaceOrderResult",
+        "x-opes-product": "lab-imaging-results",
+        "description": "CLINICAL-RISK. Parked results only; the same safety rules re-run against the accession given.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabInterfaceAssignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Assigned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabInterfaceOrderResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "assignLabInterfaceOrderResult"
+      }
+    },
+    "/api/v1/device-interop/lab-interface/order-results/{id}/reject": {
+      "post": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "rejectLabInterfaceOrderResult",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Parked results only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabInterfaceRejectRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabInterfaceOrderResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectLabInterfaceOrderResult"
+      }
+    },
+    "/api/v1/device-interop/imaging/study-references": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "listImagingStudyReferences",
+        "x-opes-product": "lab-imaging-results",
+        "description": "admin, clinician, radiographer, saas_admin.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "registered",
+                "available",
+                "cancelled",
+                "entered-in-error"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImagingStudyReferencePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listImagingStudyReferences"
+      },
+      "post": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "createImagingStudyReference",
+        "x-opes-product": "lab-imaging-results",
+        "description": "admin or clinician. Registers a DICOM study by Study Instance UID and DICOMweb service root.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagingStudyReferenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImagingStudyReference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createImagingStudyReference"
+      }
+    },
+    "/api/v1/device-interop/imaging/study-references/{id}": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "getImagingStudyReference",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImagingStudyReference"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getImagingStudyReference"
+      },
+      "put": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "updateImagingStudyReference",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagingStudyReferenceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImagingStudyReference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateImagingStudyReference"
+      }
+    },
+    "/api/v1/device-interop/imaging/study-references/{id}/fhir": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "getImagingStudyReferenceFhir",
+        "x-opes-product": "lab-imaging-results",
+        "description": "FHIR R4 ImagingStudy (identifier urn:dicom:uid / urn:oid:, modality from the DICOM DCM system, contained Endpoint dicom-wado-rs).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ImagingStudy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getImagingStudyReferenceFhir"
+      }
+    },
+    "/api/v1/device-interop/imaging/study-references/{id}/dicomweb": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "getImagingStudyReferenceDicomWebLinks",
+        "x-opes-product": "lab-imaging-results",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DicomWebLinks"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getImagingStudyReferenceDicomWebLinks"
+      }
+    },
+    "/api/v1/device-interop/remote-monitoring/devices": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "listMonitoringDevices",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringDevicePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMonitoringDevices"
+      },
+      "post": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "registerMonitoringDevice",
+        "x-opes-product": "clinical-records",
+        "description": "admin or clinician.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringDeviceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "registerMonitoringDevice"
+      }
+    },
+    "/api/v1/device-interop/remote-monitoring/devices/{id}": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "getMonitoringDevice",
+        "x-opes-product": "clinical-records",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringDevice"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMonitoringDevice"
+      },
+      "put": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "updateMonitoringDevice",
+        "x-opes-product": "clinical-records",
+        "description": "Retire a device with status=retired; a retired device's observations are refused.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringDeviceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMonitoringDevice"
+      }
+    },
+    "/api/v1/device-interop/remote-monitoring/observations": {
+      "post": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "ingestMonitoringObservations",
+        "x-opes-product": "clinical-records",
+        "description": "admin, clinician or fhir_partner. Body: a FHIR R4 (4.0.1) Observation conforming to the Vital Signs profile (http://hl7.org/fhir/R4/vitalsigns.html) or a Bundle of type batch/collection (at most 100 entries). Accepted LOINC codes: 8867-4 heart rate, 9279-1 respiratory rate, 8310-5 body temperature, 59408-5 and 2708-6 oxygen saturation, 29463-7 body weight, 85354-9 blood pressure panel (8480-6 / 8462-4). Units are UCUM. The device must be registered, active and assigned to the subject patient; Observation.identifier makes ingest idempotent per device.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FhirResource"
+              }
+            },
+            "application/fhir+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FhirResource"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-entry outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringIngestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "ingestMonitoringObservations"
+      }
+    },
+    "/api/v1/device-interop/remote-monitoring/patients/{patientId}/observations": {
+      "get": {
+        "tags": [
+          "device_interop"
+        ],
+        "operationId": "listPatientMonitoringObservations",
+        "x-opes-product": "clinical-records",
+        "description": "Patient-scoped retrieval: a FHIR R4 searchset Bundle of this patient's vital-signs Observations, newest first; the next page is the link relation next (an opaque cursor query value).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "8867-4",
+                "9279-1",
+                "8310-5",
+                "59408-5",
+                "2708-6",
+                "29463-7",
+                "85354-9"
+              ]
+            },
+            "description": "LOINC"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bundle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientMonitoringObservations"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -55553,7 +56487,8 @@
                 "blood_bank",
                 "emergency",
                 "theatre",
-                "neonatal"
+                "neonatal",
+                "device_interop"
               ]
             }
           }
@@ -55807,7 +56742,8 @@
               "blood_bank",
               "emergency",
               "theatre",
-              "neonatal"
+              "neonatal",
+              "device_interop"
             ]
           },
           "enabled": {
@@ -56326,7 +57262,8 @@
                 "blood_bank",
                 "emergency",
                 "theatre",
-                "neonatal"
+                "neonatal",
+                "device_interop"
               ]
             }
           }
@@ -73852,6 +74789,833 @@
               null
             ],
             "description": "Optional: derived from the caller (pharmacist role signs as pharmacist, admin role as clinic_lead). A value that does not match the caller is refused with 400"
+          }
+        }
+      },
+      "LabInterfaceMessageRequest": {
+        "type": "object",
+        "required": [
+          "format",
+          "message"
+        ],
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "hl7v2",
+              "astm"
+            ],
+            "description": "hl7v2 = HL7 v2.5.1 ORU^R01 (segments separated by CR); astm = ASTM E1394-97 / CLSI LIS02-A2 records H P O R L (optionally E1381 framed, checksum verified)"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 262144,
+            "description": "The raw message. It is parsed and discarded: only its SHA-256 is kept"
+          }
+        }
+      },
+      "LabInterfaceMessage": {
+        "type": "object",
+        "required": [
+          "id",
+          "standard",
+          "orderCount",
+          "appliedCount",
+          "parkedCount",
+          "receivedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "standard": {
+            "type": "string",
+            "enum": [
+              "hl7v2",
+              "astm"
+            ]
+          },
+          "controlId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "MSH-10 (HL7 only)"
+          },
+          "sender": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orderCount": {
+            "type": "integer"
+          },
+          "appliedCount": {
+            "type": "integer"
+          },
+          "parkedCount": {
+            "type": "integer"
+          },
+          "receivedBy": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LabInterfaceOrderResult": {
+        "type": "object",
+        "required": [
+          "id",
+          "messageId",
+          "state",
+          "results",
+          "version",
+          "receivedAt"
+        ],
+        "description": "One order group of a message. CLINICAL-RISK: applied only when every result is final (HL7 table 0085 / ASTM R.9 = F), exactly one accessible open order has the accession and any patient identifier matches; otherwise parked with a reason.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accessionNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accessionSource": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Which field carried the accession: SPM-30, OBR-3, OBR-2 (HL7) or O.3, O.4 (ASTM)"
+          },
+          "patientRefs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "parked",
+              "resolved",
+              "rejected"
+            ]
+          },
+          "parkReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "NO_ACCESSION",
+              "NO_MATCHING_ORDER",
+              "AMBIGUOUS_ORDER",
+              "ORDER_CLOSED",
+              "NOT_FINAL",
+              "UNSUPPORTED_VALUE",
+              "PATIENT_MISMATCH",
+              "FACILITY_NOT_ALLOWED",
+              null
+            ]
+          },
+          "labOrderId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rejectReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LabInterfaceIngestResult": {
+        "type": "object",
+        "required": [
+          "message",
+          "orders",
+          "replayed"
+        ],
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/LabInterfaceMessage"
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabInterfaceOrderResult"
+            }
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "true = the same message was already received; nothing was applied again"
+          }
+        }
+      },
+      "LabInterfaceMessagePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabInterfaceMessage"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LabInterfaceOrderResultPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabInterfaceOrderResult"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LabInterfaceAssignRequest": {
+        "type": "object",
+        "required": [
+          "accessionNumber"
+        ],
+        "properties": {
+          "accessionNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "LabInterfaceRejectRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "ImagingStudyReferenceRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "studyInstanceUid",
+          "modalities",
+          "dicomWebBaseUrl"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "radiologyStudyId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional link to a diagnostics radiology study of the same patient"
+          },
+          "studyInstanceUid": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))+$",
+            "description": "DICOM Study Instance UID (PS3.5 section 9.1)"
+          },
+          "accessionNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modalities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9_ ]{1,16}$"
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "description": "DICOM code strings (PS3.5 VR CS), e.g. CT, MR, US"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "numberOfSeries": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "numberOfInstances": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "dicomWebBaseUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "https DICOMweb service root (PS3.18); no credentials, query or fragment"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "registered",
+              "available",
+              "cancelled",
+              "entered-in-error"
+            ],
+            "default": "registered"
+          }
+        }
+      },
+      "ImagingStudyReferenceUpdate": {
+        "type": "object",
+        "description": "Only the supplied fields change; patientId and studyInstanceUid are immutable.",
+        "properties": {
+          "accessionNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modalities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9_ ]{1,16}$"
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "description": "DICOM code strings (PS3.5 VR CS), e.g. CT, MR, US"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "numberOfSeries": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "numberOfInstances": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "dicomWebBaseUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "https DICOMweb service root (PS3.18); no credentials, query or fragment"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "registered",
+              "available",
+              "cancelled",
+              "entered-in-error"
+            ],
+            "default": "registered"
+          }
+        }
+      },
+      "ImagingStudyReference": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "studyInstanceUid",
+          "modalities",
+          "dicomWebBaseUrl",
+          "status",
+          "version"
+        ],
+        "description": "A reference only: no image bytes are stored or proxied.",
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "radiologyStudyId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional link to a diagnostics radiology study of the same patient"
+          },
+          "studyInstanceUid": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))+$",
+            "description": "DICOM Study Instance UID (PS3.5 section 9.1)"
+          },
+          "accessionNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modalities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9_ ]{1,16}$"
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "description": "DICOM code strings (PS3.5 VR CS), e.g. CT, MR, US"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "numberOfSeries": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "numberOfInstances": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "dicomWebBaseUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "https DICOMweb service root (PS3.18); no credentials, query or fragment"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "registered",
+              "available",
+              "cancelled",
+              "entered-in-error"
+            ],
+            "default": "registered"
+          },
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ImagingStudyReferencePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImagingStudyReference"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DicomWebLinks": {
+        "type": "object",
+        "required": [
+          "studyInstanceUid",
+          "qidoSearchStudy",
+          "qidoSearchSeries",
+          "wadoRetrieveStudy",
+          "wadoRetrieveMetadata"
+        ],
+        "description": "DICOM PS3.18: QIDO-RS section 10.6, WADO-RS section 10.4.",
+        "properties": {
+          "studyInstanceUid": {
+            "type": "string"
+          },
+          "qidoSearchStudy": {
+            "type": "string",
+            "format": "uri"
+          },
+          "qidoSearchSeries": {
+            "type": "string",
+            "format": "uri"
+          },
+          "wadoRetrieveStudy": {
+            "type": "string",
+            "format": "uri"
+          },
+          "wadoRetrieveMetadata": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "FhirResource": {
+        "type": "object",
+        "required": [
+          "resourceType"
+        ],
+        "additionalProperties": true,
+        "description": "A HL7 FHIR R4 (4.0.1) resource, JSON",
+        "properties": {
+          "resourceType": {
+            "type": "string"
+          }
+        }
+      },
+      "MonitoringDeviceRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "deviceIdentifier",
+          "deviceType"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "deviceIdentifier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Serial number or UDI; unique per tenant"
+          },
+          "deviceType": {
+            "type": "string",
+            "enum": [
+              "blood_pressure_monitor",
+              "pulse_oximeter",
+              "thermometer",
+              "scale",
+              "heart_rate_monitor",
+              "respiratory_monitor",
+              "multi_parameter"
+            ]
+          },
+          "manufacturer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          }
+        }
+      },
+      "MonitoringDeviceUpdate": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "retired"
+            ]
+          },
+          "manufacturer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          }
+        }
+      },
+      "MonitoringDevice": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "deviceIdentifier",
+          "deviceType",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "deviceIdentifier": {
+            "type": "string"
+          },
+          "deviceType": {
+            "type": "string",
+            "enum": [
+              "blood_pressure_monitor",
+              "pulse_oximeter",
+              "thermometer",
+              "scale",
+              "heart_rate_monitor",
+              "respiratory_monitor",
+              "multi_parameter"
+            ]
+          },
+          "manufacturer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "retired"
+            ]
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MonitoringDevicePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitoringDevice"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MonitoringIngestEntry": {
+        "type": "object",
+        "required": [
+          "index",
+          "status"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "duplicate",
+              "rejected"
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MonitoringIngestResult": {
+        "type": "object",
+        "required": [
+          "entries",
+          "created",
+          "duplicates",
+          "rejected",
+          "pruned"
+        ],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitoringIngestEntry"
+            }
+          },
+          "created": {
+            "type": "integer"
+          },
+          "duplicates": {
+            "type": "integer"
+          },
+          "rejected": {
+            "type": "integer"
+          },
+          "pruned": {
+            "type": "integer",
+            "description": "Oldest observations removed to keep the per-patient window (default 10000)"
           }
         }
       },

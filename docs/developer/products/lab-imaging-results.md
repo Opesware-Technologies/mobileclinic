@@ -1,9 +1,21 @@
 # Lab and imaging results
 
-Product slug: `lab-imaging-results`. 31 operations.
+Product slug: `lab-imaging-results`. 43 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/device-interop/imaging/study-references` | listImagingStudyReferences |
+| POST | `/api/v1/device-interop/imaging/study-references` | createImagingStudyReference |
+| GET | `/api/v1/device-interop/imaging/study-references/{id}` | getImagingStudyReference |
+| PUT | `/api/v1/device-interop/imaging/study-references/{id}` | updateImagingStudyReference |
+| GET | `/api/v1/device-interop/imaging/study-references/{id}/dicomweb` | getImagingStudyReferenceDicomWebLinks |
+| GET | `/api/v1/device-interop/imaging/study-references/{id}/fhir` | getImagingStudyReferenceFhir |
+| GET | `/api/v1/device-interop/lab-interface/messages` | listLabInterfaceMessages |
+| POST | `/api/v1/device-interop/lab-interface/messages` | ingestLabInterfaceMessage |
+| GET | `/api/v1/device-interop/lab-interface/order-results` | listLabInterfaceOrderResults |
+| GET | `/api/v1/device-interop/lab-interface/order-results/{id}` | getLabInterfaceOrderResult |
+| POST | `/api/v1/device-interop/lab-interface/order-results/{id}/assign` | assignLabInterfaceOrderResult |
+| POST | `/api/v1/device-interop/lab-interface/order-results/{id}/reject` | rejectLabInterfaceOrderResult |
 | GET | `/api/v1/diagnostics/blood-bank/form-records` | listBloodBankFormRecords |
 | POST | `/api/v1/diagnostics/blood-bank/form-records` | createBloodBankFormRecord |
 | GET | `/api/v1/diagnostics/blood-bank/form-records/{id}` | getBloodBankFormRecord |
@@ -35,6 +47,271 @@ Product slug: `lab-imaging-results`. 31 operations.
 | POST | `/api/v1/diagnostics/radiology-studies` | orderRadiologyStudy |
 | GET | `/api/v1/diagnostics/radiology-studies/{id}` | getRadiologyStudy |
 | POST | `/api/v1/diagnostics/radiology-studies/{id}/complete` | completeRadiologyStudy |
+
+### `GET /api/v1/device-interop/imaging/study-references`
+
+Operation: `listImagingStudyReferences`  
+Tag: device_interop
+
+admin, clinician, radiographer, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `status` | query | no | string (registered, available, cancelled, entered-in-error) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ImagingStudyReferencePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/device-interop/imaging/study-references`
+
+Operation: `createImagingStudyReference`  
+Tag: device_interop
+
+admin or clinician. Registers a DICOM study by Study Instance UID and DICOMweb service root.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ImagingStudyReferenceRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `accessionNumber` | string or null | no |
+| `description` | string or null | no |
+| `dicomWebBaseUrl` | string (uri) | yes |
+| `modalities` | array of string | yes |
+| `numberOfInstances` | integer or null | no |
+| `numberOfSeries` | integer or null | no |
+| `patientId` | string | yes |
+| `radiologyStudyId` | string or null | no |
+| `startedAt` | string or null (date-time) | no |
+| `status` | string (registered, available, cancelled, entered-in-error) | no |
+| `studyInstanceUid` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Registered | ImagingStudyReference |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/imaging/study-references/{id}`
+
+Operation: `getImagingStudyReference`  
+Tag: device_interop
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ImagingStudyReference |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/device-interop/imaging/study-references/{id}`
+
+Operation: `updateImagingStudyReference`  
+Tag: device_interop
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ImagingStudyReferenceUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `accessionNumber` | string or null | no |
+| `description` | string or null | no |
+| `dicomWebBaseUrl` | string (uri) | no |
+| `modalities` | array of string | no |
+| `numberOfInstances` | integer or null | no |
+| `numberOfSeries` | integer or null | no |
+| `startedAt` | string or null (date-time) | no |
+| `status` | string (registered, available, cancelled, entered-in-error) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ImagingStudyReference |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/imaging/study-references/{id}/dicomweb`
+
+Operation: `getImagingStudyReferenceDicomWebLinks`  
+Tag: device_interop
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Links | DicomWebLinks |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/imaging/study-references/{id}/fhir`
+
+Operation: `getImagingStudyReferenceFhir`  
+Tag: device_interop
+
+FHIR R4 ImagingStudy (identifier urn:dicom:uid / urn:oid:, modality from the DICOM DCM system, contained Endpoint dicom-wado-rs).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | ImagingStudy | FhirResource |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/lab-interface/messages`
+
+Operation: `listLabInterfaceMessages`  
+Tag: device_interop
+
+admin, lab_technician, clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | LabInterfaceMessagePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/device-interop/lab-interface/messages`
+
+Operation: `ingestLabInterfaceMessage`  
+Tag: device_interop
+
+CLINICAL-RISK. admin or lab_technician. HL7 v2.5.1 ORU^R01 or ASTM E1394 / LIS2-A2 result message; results are matched to lab orders by accession number, unmatched results are parked for review.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `LabInterfaceMessageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `format` | string (hl7v2, astm) | yes |
+| `message` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Ingested | LabInterfaceIngestResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/lab-interface/order-results`
+
+Operation: `listLabInterfaceOrderResults`  
+Tag: device_interop
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `state` | query | no | string (applied, parked, resolved, rejected) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | LabInterfaceOrderResultPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/lab-interface/order-results/{id}`
+
+Operation: `getLabInterfaceOrderResult`  
+Tag: device_interop
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | LabInterfaceOrderResult |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/device-interop/lab-interface/order-results/{id}/assign`
+
+Operation: `assignLabInterfaceOrderResult`  
+Tag: device_interop
+
+CLINICAL-RISK. Parked results only; the same safety rules re-run against the accession given.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `LabInterfaceAssignRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `accessionNumber` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Assigned | LabInterfaceOrderResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/device-interop/lab-interface/order-results/{id}/reject`
+
+Operation: `rejectLabInterfaceOrderResult`  
+Tag: device_interop
+
+Parked results only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `LabInterfaceRejectRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | LabInterfaceOrderResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/diagnostics/blood-bank/form-records`
 

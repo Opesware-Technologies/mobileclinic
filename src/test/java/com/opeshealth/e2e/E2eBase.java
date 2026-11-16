@@ -62,7 +62,7 @@ abstract class E2eBase {
             "api.oncology", "api.dental", "api.ophthalmology", "api.rehabilitation",
             "api.neurology", "api.cardiology", "api.nephrology", "api.behavioural_health",
             "api.blood_bank", "api.neonatal", "api.theatre", "api.emergency",
-            "api.patient_transport", "api.ambulance_fleet", "api.mortuary", "api.visitor_security");
+            "api.patient_transport", "api.ambulance_fleet", "api.mortuary", "api.visitor_security", "api.device_interop");
 
     static {
         try {

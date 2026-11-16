@@ -2603,7 +2603,7 @@ def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal']
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal', 'device_interop']
     schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
         "explicit": s_("boolean", description="false = no row (default OFF)")}}
     schemas["CpTenantFlags"] = {"type": "object", "required": ["tenantId", "flags"], "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
@@ -2695,7 +2695,7 @@ def typed_pricing(paths, schemas):
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal']
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal', 'device_interop']
     cycles = ["monthly", "quarterly", "annual"]
     # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
     schemas["CpTenant"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
@@ -3368,6 +3368,109 @@ def typed_w1_gates(paths, schemas):
         "responses": {**jok("200", "Level", ref("News2EscalationLevel")), **bad, **forb, "409": P, **err}}
 
 
+def typed_device_interop(paths, schemas):
+    """Device interoperability (flag api.device_interop, default OFF): lab analyser interface (HL7 v2.5.1 ORU^R01, ASTM E1394 / CLSI LIS2-A2), imaging study
+    references (DICOM PS3.18 DICOMweb QIDO-RS/WADO-RS, FHIR R4 ImagingStudy) and remote patient monitoring (FHIR R4 Observation, vital-signs profile, LOINC, UCUM).
+    Flag, then role (403), then body (400); Idempotency-Key on creates, If-Match on updates. See docs/CERTIFICATION_REGISTER.md."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    free = {"type": "object", "additionalProperties": True}
+    problems = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency)"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    tag = ["device_interop"]
+    lab, img, rpm = "lab-imaging-results", "lab-imaging-results", "clinical-records"
+    base = "/api/v1/device-interop"
+    # --- lab analyser interface ---
+    schemas["LabInterfaceMessageRequest"] = {"type": "object", "required": ["format", "message"], "properties": {
+        "format": s_("string", enum=["hl7v2", "astm"], description="hl7v2 = HL7 v2.5.1 ORU^R01 (segments separated by CR); astm = ASTM E1394-97 / CLSI LIS02-A2 records H P O R L (optionally E1381 framed, checksum verified)"),
+        "message": s_("string", minLength=1, maxLength=262144, description="The raw message. It is parsed and discarded: only its SHA-256 is kept")}}
+    schemas["LabInterfaceMessage"] = {"type": "object", "required": ["id", "standard", "orderCount", "appliedCount", "parkedCount", "receivedAt"], "properties": {
+        "id": s_("string"), "standard": s_("string", enum=["hl7v2", "astm"]), "controlId": nul("string", description="MSH-10 (HL7 only)"), "sender": nul("string"), "orderCount": s_("integer"),
+        "appliedCount": s_("integer"), "parkedCount": s_("integer"), "receivedBy": s_("string"), "receivedAt": s_("string", format="date-time")}}
+    park = ["NO_ACCESSION", "NO_MATCHING_ORDER", "AMBIGUOUS_ORDER", "ORDER_CLOSED", "NOT_FINAL", "UNSUPPORTED_VALUE", "PATIENT_MISMATCH", "FACILITY_NOT_ALLOWED"]
+    schemas["LabInterfaceOrderResult"] = {"type": "object", "required": ["id", "messageId", "state", "results", "version", "receivedAt"], "description": "One order group of a message. CLINICAL-RISK: applied only when every result is final (HL7 table 0085 / ASTM R.9 = F), exactly one accessible open order has the accession and any patient identifier matches; otherwise parked with a reason.", "properties": {
+        "id": s_("string"), "messageId": s_("string"), "facilityId": nul("string"), "accessionNumber": nul("string"), "accessionSource": nul("string", description="Which field carried the accession: SPM-30, OBR-3, OBR-2 (HL7) or O.3, O.4 (ASTM)"),
+        "patientRefs": arr(s_("string")), "results": arr(free), "state": s_("string", enum=["applied", "parked", "resolved", "rejected"]), "parkReason": nul("string", enum=park + [None]),
+        "labOrderId": nul("string"), "resolvedBy": nul("string"), "resolvedAt": nul("string", format="date-time"), "rejectReason": nul("string"), "receivedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["LabInterfaceIngestResult"] = {"type": "object", "required": ["message", "orders", "replayed"], "properties": {"message": ref("LabInterfaceMessage"), "orders": arr(ref("LabInterfaceOrderResult")), "replayed": s_("boolean", description="true = the same message was already received; nothing was applied again")}}
+    schemas["LabInterfaceMessagePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("LabInterfaceMessage")), "nextCursor": nul("string")}}
+    schemas["LabInterfaceOrderResultPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("LabInterfaceOrderResult")), "nextCursor": nul("string")}}
+    schemas["LabInterfaceAssignRequest"] = {"type": "object", "required": ["accessionNumber"], "properties": {"accessionNumber": s_("string", minLength=1, maxLength=120)}}
+    schemas["LabInterfaceRejectRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500)}}
+    paths[base + "/lab-interface/messages"] = {
+        "get": {"tags": tag, "operationId": "listLabInterfaceMessages", "x-opes-product": lab, "description": "admin, lab_technician, clinician.", "parameters": cl, "responses": {**jok("200", "Page", ref("LabInterfaceMessagePage")), **bad, **problems}},
+        "post": {"tags": tag, "operationId": "ingestLabInterfaceMessage", "x-opes-product": lab, "description": "CLINICAL-RISK. admin or lab_technician. HL7 v2.5.1 ORU^R01 or ASTM E1394 / LIS2-A2 result message; results are matched to lab orders by accession number, unmatched results are parked for review.",
+                 "parameters": [idp], "requestBody": jbody("LabInterfaceMessageRequest"), "responses": {**jok("201", "Ingested", ref("LabInterfaceIngestResult")), **bad, **forb, **problems}}}
+    paths[base + "/lab-interface/order-results"] = {"get": {"tags": tag, "operationId": "listLabInterfaceOrderResults", "x-opes-product": lab, "parameters": [{"name": "state", "in": "query", "schema": s_("string", enum=["applied", "parked", "resolved", "rejected"])}] + cl,
+                                                              "responses": {**jok("200", "Page", ref("LabInterfaceOrderResultPage")), **bad, **problems}}}
+    paths[base + "/lab-interface/order-results/{id}"] = {"get": {"tags": tag, "operationId": "getLabInterfaceOrderResult", "x-opes-product": lab, "parameters": [pid], "responses": {**jok("200", "OK", ref("LabInterfaceOrderResult")), **nf, **problems}}}
+    paths[base + "/lab-interface/order-results/{id}/assign"] = {"post": {"tags": tag, "operationId": "assignLabInterfaceOrderResult", "x-opes-product": lab, "description": "CLINICAL-RISK. Parked results only; the same safety rules re-run against the accession given.",
+        "parameters": [pid, ifm], "requestBody": jbody("LabInterfaceAssignRequest"), "responses": {**jok("200", "Assigned", ref("LabInterfaceOrderResult")), **bad, **forb, **nf, **problems}}}
+    paths[base + "/lab-interface/order-results/{id}/reject"] = {"post": {"tags": tag, "operationId": "rejectLabInterfaceOrderResult", "x-opes-product": lab, "description": "Parked results only.",
+        "parameters": [pid, ifm], "requestBody": jbody("LabInterfaceRejectRequest"), "responses": {**jok("200", "Rejected", ref("LabInterfaceOrderResult")), **bad, **forb, **nf, **problems}}}
+    # --- imaging ---
+    ist = ["registered", "available", "cancelled", "entered-in-error"]
+    img_props = {"patientId": s_("string"), "radiologyStudyId": nul("string", description="Optional link to a diagnostics radiology study of the same patient"),
+                 "studyInstanceUid": s_("string", maxLength=64, pattern="^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))+$", description="DICOM Study Instance UID (PS3.5 section 9.1)"),
+                 "accessionNumber": nul("string"), "modalities": arr(s_("string", pattern="^[A-Z0-9_ ]{1,16}$"), minItems=1, maxItems=8, description="DICOM code strings (PS3.5 VR CS), e.g. CT, MR, US"),
+                 "startedAt": nul("string", format="date-time"), "description": nul("string", maxLength=500), "numberOfSeries": nul("integer", minimum=0), "numberOfInstances": nul("integer", minimum=0),
+                 "dicomWebBaseUrl": s_("string", format="uri", description="https DICOMweb service root (PS3.18); no credentials, query or fragment"), "status": s_("string", enum=ist, default="registered")}
+    schemas["ImagingStudyReferenceRequest"] = {"type": "object", "required": ["patientId", "studyInstanceUid", "modalities", "dicomWebBaseUrl"], "properties": img_props}
+    schemas["ImagingStudyReferenceUpdate"] = {"type": "object", "description": "Only the supplied fields change; patientId and studyInstanceUid are immutable.", "properties": {k: v for k, v in img_props.items() if k not in ("patientId", "studyInstanceUid", "radiologyStudyId")}}
+    schemas["ImagingStudyReference"] = {"type": "object", "required": ["id", "patientId", "studyInstanceUid", "modalities", "dicomWebBaseUrl", "status", "version"], "description": "A reference only: no image bytes are stored or proxied.", "properties": {
+        **img_props, "id": s_("string"), "facilityId": nul("string"), "recordedAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ImagingStudyReferencePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ImagingStudyReference")), "nextCursor": nul("string")}}
+    schemas["DicomWebLinks"] = {"type": "object", "required": ["studyInstanceUid", "qidoSearchStudy", "qidoSearchSeries", "wadoRetrieveStudy", "wadoRetrieveMetadata"], "description": "DICOM PS3.18: QIDO-RS section 10.6, WADO-RS section 10.4.", "properties": {
+        "studyInstanceUid": s_("string"), "qidoSearchStudy": s_("string", format="uri"), "qidoSearchSeries": s_("string", format="uri"), "wadoRetrieveStudy": s_("string", format="uri"), "wadoRetrieveMetadata": s_("string", format="uri")}}
+    schemas["FhirResource"] = {"type": "object", "required": ["resourceType"], "additionalProperties": True, "description": "A HL7 FHIR R4 (4.0.1) resource, JSON", "properties": {"resourceType": s_("string")}}
+    ib = base + "/imaging/study-references"
+    paths[ib] = {
+        "get": {"tags": tag, "operationId": "listImagingStudyReferences", "x-opes-product": img, "description": "admin, clinician, radiographer, saas_admin.", "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=ist)}] + cl,
+                "responses": {**jok("200", "Page", ref("ImagingStudyReferencePage")), **bad, **problems}},
+        "post": {"tags": tag, "operationId": "createImagingStudyReference", "x-opes-product": img, "description": "admin or clinician. Registers a DICOM study by Study Instance UID and DICOMweb service root.", "parameters": [idp],
+                 "requestBody": jbody("ImagingStudyReferenceRequest"), "responses": {**jok("201", "Registered", ref("ImagingStudyReference")), **bad, **forb, **nf, **problems}}}
+    paths[ib + "/{id}"] = {
+        "get": {"tags": tag, "operationId": "getImagingStudyReference", "x-opes-product": img, "parameters": [pid], "responses": {**jok("200", "OK", ref("ImagingStudyReference")), **nf, **problems}},
+        "put": {"tags": tag, "operationId": "updateImagingStudyReference", "x-opes-product": img, "parameters": [pid, ifm], "requestBody": jbody("ImagingStudyReferenceUpdate"), "responses": {**jok("200", "Updated", ref("ImagingStudyReference")), **bad, **forb, **nf, **problems}}}
+    paths[ib + "/{id}/fhir"] = {"get": {"tags": tag, "operationId": "getImagingStudyReferenceFhir", "x-opes-product": img, "description": "FHIR R4 ImagingStudy (identifier urn:dicom:uid / urn:oid:, modality from the DICOM DCM system, contained Endpoint dicom-wado-rs).",
+        "parameters": [pid], "responses": {**jok("200", "ImagingStudy", ref("FhirResource")), **nf, **problems}}}
+    paths[ib + "/{id}/dicomweb"] = {"get": {"tags": tag, "operationId": "getImagingStudyReferenceDicomWebLinks", "x-opes-product": img, "parameters": [pid], "responses": {**jok("200", "Links", ref("DicomWebLinks")), **nf, **problems}}}
+    # --- remote patient monitoring ---
+    dtypes = ["blood_pressure_monitor", "pulse_oximeter", "thermometer", "scale", "heart_rate_monitor", "respiratory_monitor", "multi_parameter"]
+    schemas["MonitoringDeviceRequest"] = {"type": "object", "required": ["patientId", "deviceIdentifier", "deviceType"], "properties": {"patientId": s_("string"), "deviceIdentifier": s_("string", minLength=1, maxLength=120, description="Serial number or UDI; unique per tenant"),
+                                          "deviceType": s_("string", enum=dtypes), "manufacturer": nul("string", maxLength=120), "model": nul("string", maxLength=120)}}
+    schemas["MonitoringDeviceUpdate"] = {"type": "object", "properties": {"status": s_("string", enum=["active", "retired"]), "manufacturer": nul("string", maxLength=120), "model": nul("string", maxLength=120)}}
+    schemas["MonitoringDevice"] = {"type": "object", "required": ["id", "patientId", "deviceIdentifier", "deviceType", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "deviceIdentifier": s_("string"),
+                                   "deviceType": s_("string", enum=dtypes), "manufacturer": nul("string"), "model": nul("string"), "status": s_("string", enum=["active", "retired"]), "registeredAt": s_("string", format="date-time"),
+                                   "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["MonitoringDevicePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MonitoringDevice")), "nextCursor": nul("string")}}
+    schemas["MonitoringIngestEntry"] = {"type": "object", "required": ["index", "status"], "properties": {"index": s_("integer"), "status": s_("string", enum=["created", "duplicate", "rejected"]), "id": nul("string"), "issue": nul("string")}}
+    schemas["MonitoringIngestResult"] = {"type": "object", "required": ["entries", "created", "duplicates", "rejected", "pruned"], "properties": {"entries": arr(ref("MonitoringIngestEntry")), "created": s_("integer"), "duplicates": s_("integer"),
+                                         "rejected": s_("integer"), "pruned": s_("integer", description="Oldest observations removed to keep the per-patient window (default 10000)")}}
+    rb = base + "/remote-monitoring"
+    paths[rb + "/devices"] = {
+        "get": {"tags": tag, "operationId": "listMonitoringDevices", "x-opes-product": rpm, "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("MonitoringDevicePage")), **bad, **problems}},
+        "post": {"tags": tag, "operationId": "registerMonitoringDevice", "x-opes-product": rpm, "description": "admin or clinician.", "parameters": [idp], "requestBody": jbody("MonitoringDeviceRequest"), "responses": {**jok("201", "Registered", ref("MonitoringDevice")), **bad, **forb, **nf, **problems}}}
+    paths[rb + "/devices/{id}"] = {
+        "get": {"tags": tag, "operationId": "getMonitoringDevice", "x-opes-product": rpm, "parameters": [pid], "responses": {**jok("200", "OK", ref("MonitoringDevice")), **nf, **problems}},
+        "put": {"tags": tag, "operationId": "updateMonitoringDevice", "x-opes-product": rpm, "description": "Retire a device with status=retired; a retired device's observations are refused.", "parameters": [pid, ifm], "requestBody": jbody("MonitoringDeviceUpdate"),
+                "responses": {**jok("200", "Updated", ref("MonitoringDevice")), **bad, **forb, **nf, **problems}}}
+    paths[rb + "/observations"] = {"post": {"tags": tag, "operationId": "ingestMonitoringObservations", "x-opes-product": rpm, "description": "admin, clinician or fhir_partner. Body: a FHIR R4 (4.0.1) Observation conforming to the Vital Signs profile (http://hl7.org/fhir/R4/vitalsigns.html) or a Bundle of type batch/collection (at most 100 entries). Accepted LOINC codes: 8867-4 heart rate, 9279-1 respiratory rate, 8310-5 body temperature, 59408-5 and 2708-6 oxygen saturation, 29463-7 body weight, 85354-9 blood pressure panel (8480-6 / 8462-4). Units are UCUM. The device must be registered, active and assigned to the subject patient; Observation.identifier makes ingest idempotent per device.",
+        "parameters": [idp], "requestBody": {"required": True, "content": {"application/json": {"schema": ref("FhirResource")}, "application/fhir+json": {"schema": ref("FhirResource")}}},
+        "responses": {**jok("200", "Per-entry outcomes", ref("MonitoringIngestResult")), **bad, **forb, **nf, **problems}}}
+    paths[rb + "/patients/{patientId}/observations"] = {"get": {"tags": tag, "operationId": "listPatientMonitoringObservations", "x-opes-product": rpm, "description": "Patient-scoped retrieval: a FHIR R4 searchset Bundle of this patient's vital-signs Observations, newest first; the next page is the link relation next (an opaque cursor query value).",
+        "parameters": [{"name": "patientId", "in": "path", "required": True, "schema": s_("string")}, {"name": "code", "in": "query", "schema": s_("string", enum=["8867-4", "9279-1", "8310-5", "59408-5", "2708-6", "29463-7", "85354-9"]), "description": "LOINC"},
+                       {"name": "from", "in": "query", "schema": s_("string", format="date-time")}, {"name": "to", "in": "query", "schema": s_("string", format="date-time")}] + cl,
+        "responses": {**jok("200", "Bundle", ref("FhirResource")), **bad, **nf, **problems}}}
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -3502,6 +3605,8 @@ def build():
     typed_11a_b(paths, schemas)
     typed_stock_fefo(paths, schemas)
     typed_stock_control(paths, schemas)
+    typed_device_interop(paths, schemas)
+    tags.append({"name": "device_interop"})
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -3642,6 +3747,8 @@ def build():
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
     for _m in MODULES_C:
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
+    events["modules"]["device_interop"] = [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("device_interop.lab_message.ingested", "lab_interface_message"), ("device_interop.lab_result.resolved", "lab_interface_order_result"),
+                                                                                                         ("device_interop.imaging_study.registered", "imaging_study_ref"), ("device_interop.rpm_device.registered", "rpm_device"), ("device_interop.rpm_observation.ingested", "rpm_observation")]]
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
