@@ -23,11 +23,11 @@ import java.util.UUID;
  * Typed eMAR (module 19). Five rights (patient, drug, dose, route, time) are verified by the SERVER against the order: the caller presents what was scanned/read at the bedside,
  * and a mismatch refuses the administration (422) naming the failed rights. Time uses the server clock against the clinic's configured window (defaults per CMS 42 CFR 482.23(c) /
  * ISMP timing guidelines); outside the window the administration needs a late reason and is flagged. High-alert drugs (clinic data seeded from the ISMP 2024 list) need an independent
- * second checker who is a different person from the administering user. Roles: administer/not-given/read = nurse|clinician|admin; orders = clinician|admin; config and high-alert data = admin.
+ * second checker who is a different person from the administering user. Roles: administer/not-given/read = triage_nurse|clinician|admin; orders = clinician|admin; config and high-alert data = admin.
  * Administration records are never deleted and a decided task is final.
  */
 public class EmarService {
-    public static final Set<String> GIVE_ROLES = Set.of("admin", "clinician", "nurse");
+    public static final Set<String> GIVE_ROLES = Set.of("admin", "clinician", "triage_nurse");
     public static final Set<String> ORDER_ROLES = Set.of("admin", "clinician");
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
     public record PatientRef(String id, String facilityId) {}

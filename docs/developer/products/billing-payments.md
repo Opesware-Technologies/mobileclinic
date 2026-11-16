@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 52 operations.
+Product slug: `billing-payments`. 65 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -13,6 +13,19 @@ Product slug: `billing-payments`. 52 operations.
 | POST | `/api/v1/revenue-cycle/catalogue-items/import` | importCatalogueItems |
 | GET | `/api/v1/revenue-cycle/catalogue-items/{id}` | getCatalogueItem |
 | PUT | `/api/v1/revenue-cycle/catalogue-items/{id}` | updateCatalogueItem |
+| GET | `/api/v1/revenue-cycle/claims` | listClaims |
+| POST | `/api/v1/revenue-cycle/claims` | createClaim |
+| GET | `/api/v1/revenue-cycle/claims/{id}` | getClaim |
+| POST | `/api/v1/revenue-cycle/claims/{id}/closure` | closeClaim |
+| GET | `/api/v1/revenue-cycle/claims/{id}/fhir` | exportClaimFhir |
+| GET | `/api/v1/revenue-cycle/claims/{id}/response/fhir` | exportClaimResponseFhir |
+| GET | `/api/v1/revenue-cycle/claims/{id}/responses` | listClaimResponses |
+| POST | `/api/v1/revenue-cycle/claims/{id}/submissions` | submitClaim |
+| GET | `/api/v1/revenue-cycle/credit-notes` | listCreditNotes |
+| POST | `/api/v1/revenue-cycle/credit-notes` | proposeCreditNote |
+| GET | `/api/v1/revenue-cycle/credit-notes/{id}` | getCreditNote |
+| POST | `/api/v1/revenue-cycle/credit-notes/{id}/approve` | approveCreditNote |
+| POST | `/api/v1/revenue-cycle/credit-notes/{id}/reject` | rejectCreditNote |
 | GET | `/api/v1/revenue-cycle/gateway-logs` | listGatewayLogs |
 | POST | `/api/v1/revenue-cycle/gateway-logs` | recordGatewayLog |
 | GET | `/api/v1/revenue-cycle/invoices` | listInvoices |
@@ -258,6 +271,318 @@ Request body: `CatalogueItemUpdateRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Updated | CatalogueItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/claims`
+
+Operation: `listClaims`  
+Tag: claims_register
+
+Modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse (status, type, use, priority, diagnosis, item, total Money in XAF; outcome, disposition, payment). Payer connectors are interfaces; only a deterministic mock adapter exists. Create: admin; submit and close: admin or cashier; read: admin, cashier or saas_admin. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of Claim |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/claims`
+
+Operation: `createClaim`  
+Tag: claims_register
+
+Modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse (status, type, use, priority, diagnosis, item, total Money in XAF; outcome, disposition, payment). Payer connectors are interfaces; only a deterministic mock adapter exists. Create: admin; submit and close: admin or cashier; read: admin, cashier or saas_admin. Creates a draft claim.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClaimRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `diagnoses` | array of object | yes |
+| `insurerName` | string | yes |
+| `invoiceId` | string or null | no |
+| `items` | array of object | yes |
+| `patientId` | string | yes |
+| `policyId` | string or null | no |
+| `priority` | string (stat, normal, deferred) | no |
+| `type` | string (institutional, oral, pharmacy, professional, vision) | yes |
+| `use` | string (claim, preauthorization, predetermination) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | Claim |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/claims/{id}`
+
+Operation: `getClaim`  
+Tag: claims_register
+
+Modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse (status, type, use, priority, diagnosis, item, total Money in XAF; outcome, disposition, payment). Payer connectors are interfaces; only a deterministic mock adapter exists. Create: admin; submit and close: admin or cashier; read: admin, cashier or saas_admin. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Claim |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/claims/{id}/closure`
+
+Operation: `closeClaim`  
+Tag: claims_register
+
+Modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse (status, type, use, priority, diagnosis, item, total Money in XAF; outcome, disposition, payment). Payer connectors are interfaces; only a deterministic mock adapter exists. Create: admin; submit and close: admin or cashier; read: admin, cashier or saas_admin. Cancel or mark entered-in-error; final.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ClaimCloseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `status` | string (cancelled, entered-in-error) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Closed | Claim |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/claims/{id}/fhir`
+
+Operation: `exportClaimFhir`  
+Tag: claims_register
+
+Modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse (status, type, use, priority, diagnosis, item, total Money in XAF; outcome, disposition, payment). Payer connectors are interfaces; only a deterministic mock adapter exists. Create: admin; submit and close: admin or cashier; read: admin, cashier or saas_admin. Exports the claim as a FHIR R4 Claim resource.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | FHIR R4 Claim | object |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/claims/{id}/response/fhir`
+
+Operation: `exportClaimResponseFhir`  
+Tag: claims_register
+
+Modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse (status, type, use, priority, diagnosis, item, total Money in XAF; outcome, disposition, payment). Payer connectors are interfaces; only a deterministic mock adapter exists. Create: admin; submit and close: admin or cashier; read: admin, cashier or saas_admin. Exports the latest response as a FHIR R4 ClaimResponse resource; 404 when none yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | FHIR R4 ClaimResponse | object |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/claims/{id}/responses`
+
+Operation: `listClaimResponses`  
+Tag: claims_register
+
+Modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse (status, type, use, priority, diagnosis, item, total Money in XAF; outcome, disposition, payment). Payer connectors are interfaces; only a deterministic mock adapter exists. Create: admin; submit and close: admin or cashier; read: admin, cashier or saas_admin. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of ClaimResponseRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/claims/{id}/submissions`
+
+Operation: `submitClaim`  
+Tag: claims_register
+
+Modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse (status, type, use, priority, diagnosis, item, total Money in XAF; outcome, disposition, payment). Payer connectors are interfaces; only a deterministic mock adapter exists. Create: admin; submit and close: admin or cashier; read: admin, cashier or saas_admin. draft -> active through the payer connector (mock adapter); records the ClaimResponse. Submitted content is frozen. If-Match = claim version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Submitted | ClaimResponseRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/credit-notes`
+
+Operation: `listCreditNotes`  
+Tag: credit_notes
+
+Standard accounting practice (an issued invoice is never edited or deleted; a linked credit note with a reason reverses it; OHADA SYSCOHADA revised 2017). Maker-checker via the database approval guard: the proposer cannot approve. Approval posts the reversing journal entry through the journal API. Admin, cashier or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `invoiceId` | query | no | string |
+| `status` | query | no | string (draft, approved, rejected) |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of CreditNote |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/credit-notes`
+
+Operation: `proposeCreditNote`  
+Tag: credit_notes
+
+Standard accounting practice (an issued invoice is never edited or deleted; a linked credit note with a reason reverses it; OHADA SYSCOHADA revised 2017). Maker-checker via the database approval guard: the proposer cannot approve. Approval posts the reversing journal entry through the journal API. Admin or cashier (maker).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CreditNoteRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `amountXaf` | integer or null (int64) | no |
+| `creditCode` | string | yes |
+| `creditName` | string | yes |
+| `debitCode` | string | yes |
+| `debitName` | string | yes |
+| `invoiceId` | string | yes |
+| `kind` | string (credit, void) | yes |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Proposed | CreditNote |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/credit-notes/{id}`
+
+Operation: `getCreditNote`  
+Tag: credit_notes
+
+Standard accounting practice (an issued invoice is never edited or deleted; a linked credit note with a reason reverses it; OHADA SYSCOHADA revised 2017). Maker-checker via the database approval guard: the proposer cannot approve. Approval posts the reversing journal entry through the journal API. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CreditNote |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/credit-notes/{id}/approve`
+
+Operation: `approveCreditNote`  
+Tag: credit_notes
+
+Standard accounting practice (an issued invoice is never edited or deleted; a linked credit note with a reason reverses it; OHADA SYSCOHADA revised 2017). Maker-checker via the database approval guard: the proposer cannot approve. Approval posts the reversing journal entry through the journal API. Admin (checker) other than the maker.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CreditNoteDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved | CreditNote |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/credit-notes/{id}/reject`
+
+Operation: `rejectCreditNote`  
+Tag: credit_notes
+
+Standard accounting practice (an issued invoice is never edited or deleted; a linked credit note with a reason reverses it; OHADA SYSCOHADA revised 2017). Maker-checker via the database approval guard: the proposer cannot approve. Approval posts the reversing journal entry through the journal API. Admin (checker) other than the maker; a reason is required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CreditNoteDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | CreditNote |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

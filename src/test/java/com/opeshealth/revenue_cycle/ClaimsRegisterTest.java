@@ -62,7 +62,7 @@ class ClaimsRegisterTest {
 
     @Test
     void draftSubmitFreezeAndFhirExport() throws Exception {
-        var c = ctx("ten_l1", "cashier");
+        var c = ctx("ten_l1", "admin");
         var cl = svc.create(c, claim("Synthetic Insurer"), "k1");
         assertThat(cl.status()).isEqualTo("draft");
         assertThat(cl.totalXaf()).isEqualTo(13000);

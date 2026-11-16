@@ -45,7 +45,7 @@ abstract class E2eBase {
     static final JsonMapper JSON = JsonMapper.builder().build();
     static final String A = "ten_a";
     static final String B = "ten_b";
-    static final List<String> MODULE_FLAGS = List.of("api.patient_access", "api.outpatient_clinical", "api.diagnostics", "api.revenue_cycle",
+    static final List<String> MODULE_FLAGS = List.of("api.e_signature", "api.access_review", "api.emar", "api.referrals", "api.credit_notes", "api.claims_register", "api.patient_access", "api.outpatient_clinical", "api.diagnostics", "api.revenue_cycle",
             "api.orders_medication", "api.inpatient_acute", "api.governance", "api.hospital_operations",
             "api.workforce", "api.patient_engagement", "api.public_health", "api.research_ctms",
             "api.specialties", "api.analytics_ai", "api.keys", "api.webhooks",

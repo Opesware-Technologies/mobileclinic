@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 82 operations.
+Product slug: `platform-governance`. 90 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -46,6 +46,9 @@ Product slug: `platform-governance`. 82 operations.
 | GET | `/api/v1/document-services/records/{id}` | getDocumentServicesRecord |
 | PATCH | `/api/v1/document-services/records/{id}` | updateDocumentServicesRecord |
 | GET | `/api/v1/document-services/reports/counts` | getDocumentServicesCounts |
+| GET | `/api/v1/governance/access-reviews/attestations` | listAccessReviewAttestations |
+| POST | `/api/v1/governance/access-reviews/attestations` | attestAccessReview |
+| GET | `/api/v1/governance/access-reviews/report` | getAccessReviewReport |
 | GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
 | POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
 | GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
@@ -53,6 +56,11 @@ Product slug: `platform-governance`. 82 operations.
 | POST | `/api/v1/governance/change-requests` | logChangeRequest |
 | GET | `/api/v1/governance/change-requests/{id}` | getChangeRequest |
 | POST | `/api/v1/governance/change-requests/{id}/transitions` | transitionChangeRequest |
+| GET | `/api/v1/governance/e-signatures` | listESignatures |
+| POST | `/api/v1/governance/e-signatures` | signDocument |
+| GET | `/api/v1/governance/e-signatures/chain-verification` | verifyESignatureChain |
+| GET | `/api/v1/governance/e-signatures/{id}` | getESignature |
+| GET | `/api/v1/governance/e-signatures/{id}/verification` | verifyESignature |
 | GET | `/api/v1/governance/form-submissions/{id}` | getFormSubmission |
 | GET | `/api/v1/governance/forms` | listForms |
 | POST | `/api/v1/governance/forms` | createForm |
@@ -999,6 +1007,75 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | DocumentServicesCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/governance/access-reviews/attestations`
+
+Operation: `listAccessReviewAttestations`  
+Tag: access_review
+
+Standard: ISO/IEC 27001:2022 Annex A control 5.18 (access rights) and ISO/IEC 27002:2022 5.18. Admin only. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AccessReviewAttestationPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/access-reviews/attestations`
+
+Operation: `attestAccessReview`  
+Tag: access_review
+
+Standard: ISO/IEC 27001:2022 Annex A control 5.18 (access rights) and ISO/IEC 27002:2022 5.18. Admin only. Reviewer attestation freezing the SHA-256 of the report seen; 409 when assignments changed since. Append-only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AccessReviewAttestationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `comment` | string or null | no |
+| `decision` | string (approved, changes_required) | yes |
+| `reportHash` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Attested | AccessReviewAttestation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/access-reviews/report`
+
+Operation: `getAccessReviewReport`  
+Tag: access_review
+
+Standard: ISO/IEC 27001:2022 Annex A control 5.18 (access rights) and ISO/IEC 27002:2022 5.18. Admin only. Read-only: who holds which role and which permissions it grants (current state of the append-only assignment history). format=csv exports RFC 4180 CSV (formula-injection safe) as text/csv.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/governance/audit-log-entries`
 
 Operation: `listAuditLogEntries`  
@@ -1138,6 +1215,115 @@ Request body: `ChangeRequestTransition`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Moved | ChangeRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/e-signatures`
+
+Operation: `listESignatures`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. Append-only; newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `documentRef` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ESignaturePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/e-signatures`
+
+Operation: `signDocument`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. Appends a signature record to the tenant hash chain. There is no update or delete.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ESignatureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `consentElectronic` | boolean | yes |
+| `documentHash` | string | yes |
+| `documentRef` | string | yes |
+| `documentType` | string | yes |
+| `intentText` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Signed | ESignature |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/e-signatures/chain-verification`
+
+Operation: `verifyESignatureChain`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. Recomputes the whole hash chain.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | ESignatureChainVerification |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/e-signatures/{id}`
+
+Operation: `getESignature`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ESignature |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/e-signatures/{id}/verification`
+
+Operation: `verifyESignature`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. Recomputes the record hash, checks the chain link and optionally that a presented document hash equals the signed one.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `documentHash` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | ESignatureVerification |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

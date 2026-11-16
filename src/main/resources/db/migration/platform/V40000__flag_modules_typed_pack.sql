@@ -1,4 +1,4 @@
--- Typed modules pack: adds api.e_signature (module 4) and api.access_review (module 87), default OFF per tenant. Re-declares the FULL union (= ApiModules.ALL); highest version wins.
+-- Typed modules pack: adds api.e_signature (4), api.access_review (87), api.emar (19), api.referrals (7), api.credit_notes (51) and api.claims_register (52), default OFF per tenant. Re-declares the FULL union (= ApiModules.ALL); highest version wins.
 CREATE OR REPLACE FUNCTION platform.cp_flag_modules() RETURNS text[] LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
     SELECT ARRAY['patient_access', 'outpatient_clinical', 'orders_medication', 'diagnostics', 'inpatient_acute', 'specialties', 'public_health', 'patient_engagement',
                  'revenue_cycle', 'hospital_operations', 'workforce', 'governance', 'research_ctms', 'analytics_ai', 'platform_admin', 'keys',
@@ -9,5 +9,5 @@ CREATE OR REPLACE FUNCTION platform.cp_flag_modules() RETURNS text[] LANGUAGE sq
                  'transplant_management', 'clinical_nutrition', 'home_health_palliative', 'dietary_food_services', 'anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox',
                  'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology',
                  'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal', 'patient_transport', 'ambulance_fleet', 'mortuary',
-                 'visitor_security', 'e_signature', 'access_review']
+                 'visitor_security', 'e_signature', 'access_review', 'emar', 'referrals', 'credit_notes', 'claims_register']
 $$;

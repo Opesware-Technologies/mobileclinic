@@ -19,10 +19,12 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Claims register (module 52), modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse, with export to FHIR JSON. Lifecycle: draft -> active (submitted through a PayerConnector; only the deterministic
- * mock adapter exists) -> cancelled | entered-in-error. Submitted content is frozen (database trigger); responses are insert-only. Roles: create/submit/cancel = admin|cashier; read/export = admin|cashier|saas_admin.
+ * mock adapter exists) -> cancelled | entered-in-error. Submitted content is frozen (database trigger); responses are insert-only. Roles: create = admin; submit/cancel = admin|cashier; read/export = admin|cashier|saas_admin.
  */
 public class ClaimService {
     public static final Set<String> WRITE_ROLES = Set.of("admin", "cashier");
+    /** Creating a claim reads the patient (patient_access allows that to admin and clinician only), so creation is admin; submit and close also allow the cashier. */
+    public static final Set<String> CREATE_ROLES = Set.of("admin");
     public static final Set<String> READ_ROLES = Set.of("admin", "cashier", "saas_admin");
     public static final Set<String> TYPES = Set.of("institutional", "oral", "pharmacy", "professional", "vision");
     public static final Set<String> USES = Set.of("claim", "preauthorization", "predetermination");
@@ -58,7 +60,7 @@ public class ClaimService {
     private static final String RCOLS = "id, claim_id, fhir_status, outcome, disposition, payment_xaf, adjudication::text adj, source, recorded_by, created_at";
 
     public Claim create(TenantContext ctx, ClaimIn in, String key) {
-        requireRole(ctx, WRITE_ROLES);
+        requireRole(ctx, CREATE_ROLES);
         if (in == null || blank(in.patientId()) || blank(in.insurerName())) throw new RevenueException(Kind.INVALID, "patientId and insurerName are required");
         if (!TYPES.contains(in.type())) throw new RevenueException(Kind.INVALID, "type must be a FHIR R4 claim-type (institutional, oral, pharmacy, professional, vision)");
         String use = in.use() == null ? "claim" : in.use();

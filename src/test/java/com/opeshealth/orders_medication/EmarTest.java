@@ -66,7 +66,7 @@ class EmarTest {
     @Test
     void fiveRightsAreCheckedByTheServer() {
         var doc = ctx("ten_m1", "clinician", "doc");
-        var nurse = ctx("ten_m1", "nurse", "nurse1");
+        var nurse = ctx("ten_m1", "triage_nurse", "nurse1");
         var r = svc.createOrder(doc, order("amox500", null, Instant.now(), false), "o1");
         var task = r.tasks().get(0);
         assertThat(fail(() -> svc.administer(nurse, task.id(), new Presented("other", "amox500", new BigDecimal("500"), "mg", "oral", null, null), "a")).getMessage()).contains("patient");
@@ -75,7 +75,7 @@ class EmarTest {
         var done = svc.administer(nurse, task.id(), ok("AMOX500"), "a1");
         assertThat(done.status()).isEqualTo("given");
         assertThat(done.withinWindow()).isTrue();
-        assertThat(fail(() -> svc.administer(ctx("ten_m1", "nurse", "nurse2"), task.id(), ok("amox500"), "a2")).kind()).isEqualTo(Kind.CONFLICT);
+        assertThat(fail(() -> svc.administer(ctx("ten_m1", "triage_nurse", "nurse2"), task.id(), ok("amox500"), "a2")).kind()).isEqualTo(Kind.CONFLICT);
         assertThatThrownBy(() -> tx.execute(nurse, () -> app.update("update orders_medication.emar_administration set status = 'scheduled'"))).isInstanceOf(Exception.class);
         assertThatThrownBy(() -> tx.execute(nurse, () -> app.update("delete from orders_medication.emar_administration"))).isInstanceOf(Exception.class);
     }
@@ -100,7 +100,7 @@ class EmarTest {
     @Test
     void notGivenNeedsReasonAndHighAlertNeedsDifferentSecondChecker() {
         var admin = ctx("ten_m3", "admin", "adm");
-        var nurse = ctx("ten_m3", "nurse", "n1");
+        var nurse = ctx("ten_m3", "triage_nurse", "n1");
         var t = svc.createOrder(admin, order("ins1", "insulin, subcutaneous and IV", Instant.now(), true), "o").tasks().get(0);
         assertThat(fail(() -> svc.notGiven(nurse, t.id(), "held", null, null)).kind()).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.notGiven(nurse, t.id(), "given", "other", "x")).kind()).isEqualTo(Kind.INVALID);
