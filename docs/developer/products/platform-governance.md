@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 96 operations.
+Product slug: `platform-governance`. 106 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -95,11 +95,21 @@ Product slug: `platform-governance`. 96 operations.
 | POST | `/api/v1/governance/workflow-rules/{id}/toggle` | toggleWorkflowRule |
 | GET | `/api/v1/health-information-mgmt/catalogue-entries` | listHealthInformationMgmtCatalogueEntries |
 | POST | `/api/v1/health-information-mgmt/catalogue-entries` | createHealthInformationMgmtCatalogueEntry |
+| GET | `/api/v1/health-information-mgmt/charts` | listHimCharts |
+| POST | `/api/v1/health-information-mgmt/charts` | registerHimChart |
+| GET | `/api/v1/health-information-mgmt/charts/destruction-due` | listHimChartsDestructionDue |
+| GET | `/api/v1/health-information-mgmt/charts/{id}` | getHimChart |
+| POST | `/api/v1/health-information-mgmt/charts/{id}/check-in` | checkInHimChart |
+| POST | `/api/v1/health-information-mgmt/charts/{id}/check-out` | checkOutHimChart |
+| POST | `/api/v1/health-information-mgmt/charts/{id}/destruction` | destroyHimChart |
+| GET | `/api/v1/health-information-mgmt/charts/{id}/movements` | listHimChartMovements |
 | GET | `/api/v1/health-information-mgmt/records` | listHealthInformationMgmtRecords |
 | POST | `/api/v1/health-information-mgmt/records` | createHealthInformationMgmtRecord |
 | GET | `/api/v1/health-information-mgmt/records/{id}` | getHealthInformationMgmtRecord |
 | PATCH | `/api/v1/health-information-mgmt/records/{id}` | updateHealthInformationMgmtRecord |
 | GET | `/api/v1/health-information-mgmt/reports/counts` | getHealthInformationMgmtCounts |
+| GET | `/api/v1/health-information-mgmt/retention-rules` | listHimRetentionRules |
+| PUT | `/api/v1/health-information-mgmt/retention-rules/{recordClass}` | putHimRetentionRule |
 
 ### `GET /api/v1/budgeting-treasury-assets/catalogue-entries`
 
@@ -2135,6 +2145,209 @@ Request body: `HealthInformationMgmtCatalogueRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/health-information-mgmt/charts`
+
+Operation: `listHimCharts`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (filed, checked_out, destroyed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HimChartPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/health-information-mgmt/charts`
+
+Operation: `registerHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Registers a chart; the retention due date is closure + the configured years (refused when the class has no active rule).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HimChartRegisterRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `closedOn` | string (date) | yes |
+| `facilityId` | string | yes |
+| `location` | string | yes |
+| `patientId` | string | yes |
+| `recordClass` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/health-information-mgmt/charts/destruction-due`
+
+Operation: `listHimChartsDestructionDue`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Filed charts past their retention due date (asOf default today, UTC); admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChartList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/health-information-mgmt/charts/{id}`
+
+Operation: `getHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/health-information-mgmt/charts/{id}/check-in`
+
+Operation: `checkInHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. checked_out -> filed at the stated location.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HimCheckInRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `location` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/health-information-mgmt/charts/{id}/check-out`
+
+Operation: `checkOutHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. filed -> checked_out.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HimCheckOutRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `borrower` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/health-information-mgmt/charts/{id}/destruction`
+
+Operation: `destroyHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Only after the retention due date; needs the authorising person and certificate reference.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HimDestroyRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `authorisedBy` | string | yes |
+| `certificateRef` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Destroyed | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/health-information-mgmt/charts/{id}/movements`
+
+Operation: `listHimChartMovements`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Insert-only movement log.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimMovementList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/health-information-mgmt/records`
 
 Operation: `listHealthInformationMgmtRecords`  
@@ -2238,4 +2451,53 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | HealthInformationMgmtCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/health-information-mgmt/retention-rules`
+
+Operation: `listHimRetentionRules`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. The clinic's retention schedule (ships empty).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimRetentionRuleList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/health-information-mgmt/retention-rules/{recordClass}`
+
+Operation: `putHimRetentionRule`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Create (no If-Match) or replace (If-Match = current version) a rule; versioned and audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `recordClass` | path | yes | string |
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `HimRetentionRuleRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `authorityRef` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string | yes |
+| `retentionYears` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | HimRetentionRule |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
