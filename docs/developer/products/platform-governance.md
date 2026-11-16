@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 90 operations.
+Product slug: `platform-governance`. 119 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -56,6 +56,11 @@ Product slug: `platform-governance`. 90 operations.
 | POST | `/api/v1/governance/change-requests` | logChangeRequest |
 | GET | `/api/v1/governance/change-requests/{id}` | getChangeRequest |
 | POST | `/api/v1/governance/change-requests/{id}/transitions` | transitionChangeRequest |
+| GET | `/api/v1/governance/document-templates` | listDocumentTemplates |
+| POST | `/api/v1/governance/document-templates` | createDocumentTemplate |
+| GET | `/api/v1/governance/document-templates/{id}` | getDocumentTemplate |
+| PUT | `/api/v1/governance/document-templates/{id}` | updateDocumentTemplate |
+| GET | `/api/v1/governance/document-templates/{id}/versions` | listDocumentTemplateVersions |
 | GET | `/api/v1/governance/e-signatures` | listESignatures |
 | POST | `/api/v1/governance/e-signatures` | signDocument |
 | GET | `/api/v1/governance/e-signatures/chain-verification` | verifyESignatureChain |
@@ -79,10 +84,34 @@ Product slug: `platform-governance`. 90 operations.
 | GET | `/api/v1/governance/platform-audit-entries` | listPlatformAuditEntries |
 | POST | `/api/v1/governance/platform-audit-entries/verifications` | verifyPlatformAuditChain |
 | GET | `/api/v1/governance/platform-audit-entries/{id}` | getPlatformAuditEntry |
+| POST | `/api/v1/governance/quality-capas/{capaId}/status` | updateQualityCapaStatus |
+| GET | `/api/v1/governance/quality-incidents` | listQualityIncidents |
+| POST | `/api/v1/governance/quality-incidents` | reportQualityIncident |
+| GET | `/api/v1/governance/quality-incidents/{id}` | getQualityIncident |
+| GET | `/api/v1/governance/quality-incidents/{id}/capas` | listQualityCapas |
+| POST | `/api/v1/governance/quality-incidents/{id}/capas` | addQualityCapa |
+| POST | `/api/v1/governance/quality-incidents/{id}/closure` | closeQualityIncident |
+| POST | `/api/v1/governance/quality-incidents/{id}/investigation` | startQualityInvestigation |
+| POST | `/api/v1/governance/quality-incidents/{id}/lessons` | shareQualityLessons |
+| GET | `/api/v1/governance/quality-incidents/{id}/rca` | getQualityRca |
+| PUT | `/api/v1/governance/quality-incidents/{id}/rca` | saveQualityRca |
+| POST | `/api/v1/governance/quality-incidents/{id}/triage` | triageQualityIncident |
+| GET | `/api/v1/governance/quality-severity-levels` | listQualitySeverityLevels |
+| PUT | `/api/v1/governance/quality-severity-levels/{code}` | putQualitySeverityLevel |
 | GET | `/api/v1/governance/terminology-concepts` | listTerminologyConcepts |
 | POST | `/api/v1/governance/terminology-concepts` | addTerminologyConcept |
 | GET | `/api/v1/governance/terminology-concepts/{id}` | getTerminologyConcept |
 | POST | `/api/v1/governance/terminology-imports` | importTerminologyCodes |
+| GET | `/api/v1/governance/terminology/code-systems` | listCodeSystems |
+| POST | `/api/v1/governance/terminology/code-systems` | createCodeSystem |
+| POST | `/api/v1/governance/terminology/code-systems/{id}/concepts` | addCatalogConcept |
+| POST | `/api/v1/governance/terminology/code-systems/{id}/status` | setCodeSystemStatus |
+| GET | `/api/v1/governance/terminology/concept-maps` | listConceptMaps |
+| POST | `/api/v1/governance/terminology/concept-maps` | createConceptMap |
+| GET | `/api/v1/governance/terminology/concept-maps/{id}/elements` | listConceptMapElements |
+| POST | `/api/v1/governance/terminology/concept-maps/{id}/elements` | proposeConceptMapElement |
+| POST | `/api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision` | decideConceptMapElement |
+| GET | `/api/v1/governance/terminology/concepts/search` | searchCatalogConcepts |
 | GET | `/api/v1/governance/workflow-rules` | listWorkflowRules |
 | POST | `/api/v1/governance/workflow-rules` | registerWorkflowRule |
 | GET | `/api/v1/governance/workflow-rules/{id}` | getWorkflowRule |
@@ -1221,6 +1250,111 @@ Request body: `ChangeRequestTransition`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/governance/document-templates`
+
+Operation: `listDocumentTemplates`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DocumentTemplatePage |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/document-templates`
+
+Operation: `createDocumentTemplate`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | no | string |
+
+Request body: `DocumentTemplate`
+
+| Field | Type | Required |
+|---|---|---|
+| `createdAt` | string (date-time) | no |
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `id` | string | yes |
+| `tenantId` | string | yes |
+| `updatedAt` | string (date-time) | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DocumentTemplate |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/document-templates/{id}`
+
+Operation: `getDocumentTemplate`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DocumentTemplate |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/governance/document-templates/{id}`
+
+Operation: `updateDocumentTemplate`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `DocumentTemplate`
+
+| Field | Type | Required |
+|---|---|---|
+| `createdAt` | string (date-time) | no |
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `id` | string | yes |
+| `tenantId` | string | yes |
+| `updatedAt` | string (date-time) | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DocumentTemplate |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/document-templates/{id}/versions`
+
+Operation: `listDocumentTemplateVersions`  
+Tag: governance
+
+Immutable version history of a document template, newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | object |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/governance/e-signatures`
 
 Operation: `listESignatures`  
@@ -1717,6 +1851,370 @@ Tag: governance
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/governance/quality-capas/{capaId}/status`
+
+Operation: `updateQualityCapaStatus`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). open -> in_progress -> done; cancel allowed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `capaId` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `QualityCapaStatusRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `completionNote` | string or null | no |
+| `status` | string (open, in_progress, done, cancelled) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityCapa |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-incidents`
+
+Operation: `listQualityIncidents`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (reported, triaged, investigating, actions, closed) |
+| `type` | query | no | string (adverse_event, near_miss, medication_error, other) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | QualityIncidentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents`
+
+Operation: `reportQualityIncident`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Anonymous reports store no reporter.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `QualityReportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `anonymous` | boolean | no |
+| `description` | string | yes |
+| `facilityId` | string | yes |
+| `location` | string or null | no |
+| `occurredAt` | string (date-time) | yes |
+| `patientId` | string or null | no |
+| `type` | string (adverse_event, near_miss, medication_error, other) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-incidents/{id}`
+
+Operation: `getQualityIncident`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-incidents/{id}/capas`
+
+Operation: `listQualityCapas`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityCapaList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/capas`
+
+Operation: `addQualityCapa`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Moves investigating -> actions.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `QualityCapaRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `description` | string | yes |
+| `dueDate` | string (date) | yes |
+| `kind` | string (corrective, preventive) | yes |
+| `ownerId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | QualityCapa |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/closure`
+
+Operation: `closeQualityIncident`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Needs every action finished, and an RCA when the level requires it.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `QualityCloseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `closureSummary` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Closed | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/investigation`
+
+Operation: `startQualityInvestigation`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). triaged -> investigating.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/lessons`
+
+Operation: `shareQualityLessons`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). After closure, once.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `QualityLessonsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `lessons` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Shared | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-incidents/{id}/rca`
+
+Operation: `getQualityRca`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityRca |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/governance/quality-incidents/{id}/rca`
+
+Operation: `saveQualityRca`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). While investigating or in actions.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `QualityRcaRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `findings` | string | yes |
+| `method` | string or null | no |
+| `rootCauses` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | QualityRca |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/triage`
+
+Operation: `triageQualityIncident`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Needs a configured, active severity level.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `QualityTriageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `severityCode` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Triaged | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-severity-levels`
+
+Operation: `listQualitySeverityLevels`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). The clinic's configured severity scale (ships empty).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualitySeverityLevelList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/governance/quality-severity-levels/{code}`
+
+Operation: `putQualitySeverityLevel`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Create (no If-Match) or replace (If-Match = current version) a level; versioned and audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | path | yes | string |
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `QualitySeverityLevelRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `labelEn` | string | yes |
+| `labelFr` | string | yes |
+| `rank` | integer | yes |
+| `requiresRca` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | QualitySeverityLevel |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/governance/terminology-concepts`
 
 Operation: `listTerminologyConcepts`  
@@ -1807,6 +2305,235 @@ Request body: `TerminologyImportRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Import result | TerminologyImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/code-systems`
+
+Operation: `listCodeSystems`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CodeSystemList |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/code-systems`
+
+Operation: `createCodeSystem`  
+Tag: governance
+
+Admin only. Registers a code system (name, uri, version) as draft; no licensed content is shipped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CodeSystemRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+| `uri` | string | yes |
+| `version` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CodeSystem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/code-systems/{id}/concepts`
+
+Operation: `addCatalogConcept`  
+Tag: governance
+
+Admin only. Adds a tenant-supplied concept.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CatalogConceptRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `display` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | CatalogConcept |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/code-systems/{id}/status`
+
+Operation: `setCodeSystemStatus`  
+Tag: governance
+
+Admin only. draft to active to retired; If-Match carries rowVersion.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CodeSystemStatusRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `status` | string (active, retired) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CodeSystem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/concept-maps`
+
+Operation: `listConceptMaps`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | ConceptMapList |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/concept-maps`
+
+Operation: `createConceptMap`  
+Tag: governance
+
+Admin only. Creates the next version of a named map.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ConceptMapRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+| `sourceSystemId` | string | yes |
+| `targetSystemId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ConceptMap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/concept-maps/{id}/elements`
+
+Operation: `listConceptMapElements`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | ConceptMapElementList |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/concept-maps/{id}/elements`
+
+Operation: `proposeConceptMapElement`  
+Tag: governance
+
+Maker: proposes source to target as a draft.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ConceptMapElementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `sourceCode` | string | yes |
+| `targetCode` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Proposed | ConceptMapElement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision`
+
+Operation: `decideConceptMapElement`  
+Tag: governance
+
+Checker (not the maker): approve or reject; a rejection needs a note. Decided rows are final.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `elementId` | path | yes | string |
+
+Request body: `ConceptMapDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `approve` | boolean | yes |
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Decided | ConceptMapElement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/concepts/search`
+
+Operation: `searchCatalogConcepts`  
+Tag: governance
+
+Case-insensitive prefix search on code or display, tenant-scoped; at most 50 results.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `q` | query | yes | string |
+| `systemId` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CatalogConceptList |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
