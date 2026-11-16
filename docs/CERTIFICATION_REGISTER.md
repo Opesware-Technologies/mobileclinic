@@ -89,7 +89,6 @@ Policy (owner decision, final): rules follow published industry standards, cite 
 | 99 | Causality is a category chosen by the assessor from the WHO-UMC system (certain, probable, possible, unlikely, conditional, unassessable), never computed | WHO-UMC causality assessment system | `VigilanceService` | pending |
 | 99 | Seriousness recorded against the ICH criteria (death, life-threatening, hospitalisation, disability, congenital anomaly, other medically important) | ICH E2A (1994) | `VigilanceService` create fields | pending |
 | 99 | Submission to the regulator is recorded with its reference and date (case report content per E2B(R3) is not generated here) | ICH E2B(R3) | `VigilanceService.regulatorSubmission` | pending |
-## Standards packs: operations pack (D5400) and specialty pack (D5500)
 ## Standards packs: Slice B standards pack (modules 32-41, 44, 49, 54, 56, 57), operations pack (D5400) and specialty pack (D5500)
 
 > **VERIFICATION REQUIRED BEFORE CERTIFICATION.** Rules below were written by the build agent from the cited published standards WITHOUT access to the licensed or printed text and have NOT been checked against it.
