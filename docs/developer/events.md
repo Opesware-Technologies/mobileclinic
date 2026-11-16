@@ -207,6 +207,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.change_request.logged` | change_request | 1 |
 | `governance.change_request.pending_approval` | change_request | 1 |
 | `governance.change_request.rolled_back` | change_request | 1 |
+| `governance.document-template.created` | document-template | 1 |
+| `governance.document-template.updated` | document-template | 1 |
 | `governance.form.published` | form | 1 |
 | `governance.form.submitted` | form_submission | 1 |
 | `governance.migration.completed` | migration_run | 1 |
@@ -389,6 +391,16 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `outpatient_clinical.remote_consult.status_changed` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult_migration.completed` | migration_run | 1 |
 
+## partner_ecosystem
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `partner_ecosystem.catalogue_item.saved` | register_record_type | 1 |
+| `partner_ecosystem.record.created` | register_record | 1 |
+| `partner_ecosystem.record.out_of_range` | register_record | 1 |
+| `partner_ecosystem.record.status_changed` | register_record | 1 |
+| `partner_ecosystem.record.updated` | register_record | 1 |
+
 ## patient_access
 
 | Event type | Aggregate | Schema version |
@@ -465,6 +477,16 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `research_ctms.pipeline.retired` | deid_pipeline | 1 |
 | `research_ctms.pipeline.saved` | deid_pipeline | 1 |
 | `research_ctms.scrubbing_log.recorded` | scrubbing_log | 1 |
+
+## retention_policy
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `retention_policy.catalogue_item.saved` | register_record_type | 1 |
+| `retention_policy.record.created` | register_record | 1 |
+| `retention_policy.record.out_of_range` | register_record | 1 |
+| `retention_policy.record.status_changed` | register_record | 1 |
+| `retention_policy.record.updated` | register_record | 1 |
 
 ## revenue_cycle
 

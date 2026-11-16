@@ -24,6 +24,13 @@ public class ResearchConfig {
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys researchIdempotencyKeys(JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) { return new JdbcIdempotencyKeys(jdbc, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)); }
     @Bean ResearchRepository researchRepository(JdbcTemplate jdbc) { return new JdbcResearchRepository(jdbc); }
     @Bean ResearchEvents researchEvents(JdbcTemplate jdbc) { return new OutboxResearchEvents(jdbc); }
+    @Bean com.opeshealth.research_ctms.application.InteropPartnerRepository interopPartnerRepository(JdbcTemplate jdbc) { return new JdbcInteropPartnerRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.research_ctms.application.InteropPartnerService interopPartnerService(TenantScopedTransactions tx, com.opeshealth.research_ctms.application.InteropPartnerRepository repo, ResearchEvents events, IdempotencyKeys idem) {
+        return new com.opeshealth.research_ctms.application.InteropPartnerService(tx, repo, events, idem);
+    }
+
     @Bean InKindCatalog inKindCatalog() { return InKindCatalog.fromClasspath(); }
 
     @Bean
@@ -44,4 +51,12 @@ public class ResearchConfig {
 
     @Bean
     ExportService exportService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idem, ExportService.ExportSource source, Clock clock) { return new ExportService(tx, repo, events, idem, source, clock); }
+
+    /** Master key and unit price come from configuration only; unset => rotation refuses and costs stay null (no invented values). */
+    @Bean
+    com.opeshealth.research_ctms.application.PharmacyIngestService pharmacyIngestService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idem, Clock clock,
+            @org.springframework.beans.factory.annotation.Value("${opes.research.study-salt-master-key:}") String masterKey,
+            @org.springframework.beans.factory.annotation.Value("${opes.research.pharmacy-unit-price:}") String unitPrice) {
+        return new com.opeshealth.research_ctms.application.PharmacyIngestService(tx, repo, events, idem, clock, masterKey, unitPrice == null || unitPrice.isBlank() ? null : new java.math.BigDecimal(unitPrice));
+    }
 }
