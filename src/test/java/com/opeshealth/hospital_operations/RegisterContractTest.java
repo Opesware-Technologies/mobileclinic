@@ -25,8 +25,8 @@ import tools.jackson.databind.json.JsonMapper;
 class RegisterContractTest {
     private static final Class<?>[] CONTROLLERS = {MedicalWasteController.class, FacilityPreparednessController.class, StaffLearningController.class, MedicalEducationController.class,
             com.opeshealth.hospital_operations.api.PatientTransportController.class, com.opeshealth.hospital_operations.api.AmbulanceFleetController.class, com.opeshealth.hospital_operations.api.MortuaryController.class,
-            com.opeshealth.hospital_operations.api.VisitorSecurityController.class};
-    private static final Set<String> KEYS = Set.of("medical_waste", "facility_preparedness", "staff_learning", "medical_education", "patient_transport", "ambulance_fleet", "mortuary", "visitor_security");
+            com.opeshealth.hospital_operations.api.VisitorSecurityController.class, com.opeshealth.hospital_operations.api.RetentionPolicyController.class, com.opeshealth.hospital_operations.api.PartnerEcosystemController.class};
+    private static final Set<String> KEYS = Set.of("medical_waste", "facility_preparedness", "staff_learning", "medical_education", "patient_transport", "ambulance_fleet", "mortuary", "visitor_security", "retention_policy", "partner_ecosystem");
 
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
@@ -65,7 +65,7 @@ class RegisterContractTest {
 
     @Test
     void theFlagWhitelistInSqlAndJavaAgree() throws Exception {
-        String sql = Files.readString(Path.of("src/main/resources/db/migration/platform/V1811__flags_operational_registers_2.sql"));
+        String sql = Files.readString(Path.of("src/main/resources/db/migration/platform/V38500__flag_modules_87_89.sql"));
         for (String k : KEYS) {
             assertThat(sql).contains("'" + k + "'");
             assertThat(ApiModules.ALL).contains(k);

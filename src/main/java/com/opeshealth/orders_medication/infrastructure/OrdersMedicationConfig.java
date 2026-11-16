@@ -36,6 +36,16 @@ public class OrdersMedicationConfig {
         return new com.opeshealth.orders_medication.application.StockMigrationService(tx, repo, events, runs, clock);
     }
 
+    @Bean com.opeshealth.orders_medication.application.EmarRepository emarRepository(JdbcTemplate jdbc) { return new JdbcEmarRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.orders_medication.application.EmarService emarService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.EmarRepository repo, com.opeshealth.patient_access.application.PatientService patients, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.orders_medication.application.EmarService(tx, repo, (ctx, id) -> {
+            try { return patients.summary(ctx, id).map(p -> new com.opeshealth.orders_medication.application.EmarService.PatientRef(p.id(), p.facilityId())); }
+            catch (com.opeshealth.patient_access.application.PatientAccessException e) { throw new com.opeshealth.orders_medication.application.StockException(e.kind() == com.opeshealth.patient_access.application.PatientAccessException.Kind.FACILITY_FORBIDDEN ? com.opeshealth.orders_medication.application.StockException.Kind.FACILITY_FORBIDDEN : com.opeshealth.orders_medication.application.StockException.Kind.FORBIDDEN, e.getMessage()); }
+        }, idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean com.opeshealth.orders_medication.application.RxRepository rxRepository(JdbcTemplate jdbc) { return new JdbcRxRepository(jdbc); }
 
     @Bean
@@ -77,6 +87,11 @@ public class OrdersMedicationConfig {
     @Bean
     com.opeshealth.orders_medication.application.CdsRuleService cdsRuleService(TenantScopedTransactions tx, com.opeshealth.orders_medication.application.OrderingRepository repo, StockEvents events, IdempotencyKeys idem, Clock clock) {
         return new com.opeshealth.orders_medication.application.CdsRuleService(tx, repo, events, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.orders_medication.application.MedicationSafetyService medicationSafetyService(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, com.opeshealth.platform.application.ClinicalGates gates) {
+        return new com.opeshealth.orders_medication.application.MedicationSafetyService(tx, new JdbcSafetyDatasetRepository(jdbc), clock).withGates(gates).withAudit(auditRecorder);
     }
 
     @Bean StockRepository stockRepository(JdbcTemplate jdbc) { return new JdbcStockRepository(jdbc); }

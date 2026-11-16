@@ -8,12 +8,12 @@ import java.util.Optional;
 public interface InteropPartnerRepository {
     record Partner(long id, String name, String protocol, String baseUrl, boolean active, int version, String createdBy, Instant createdAt, Instant updatedAt) {}
 
-    Partner insert(String tenantId, String name, String protocol, String baseUrl, String actor);
+    Partner insert(String tenantId, String name, String protocol, String baseUrl, boolean active, String actor);
 
     List<Partner> list(String tenantId, long afterId, int limit);
 
     Optional<Partner> find(String tenantId, long id);
 
-    /** Optimistic update; empty when the expected version no longer matches. */
-    Optional<Partner> update(String tenantId, long id, int expectedVersion, String name, String baseUrl, boolean active);
+    /** Optimistic update; a null protocol keeps the stored one; empty when the expected version no longer matches. */
+    Optional<Partner> update(String tenantId, long id, int expectedVersion, String name, String protocol, String baseUrl, boolean active);
 }

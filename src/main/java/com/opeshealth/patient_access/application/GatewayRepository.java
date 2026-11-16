@@ -29,5 +29,5 @@ public interface GatewayRepository {
     record Match(String patientId, String facilityId, String clinicNumber, String fullName, String nationalHealthId, String phone) {}
 
     /** Unarchived local patients matching by the existing duplicate rule (national health id or phone). */
-    List<Match> findMatches(String tenantId, String nationalHealthId, String phone, int limit);
+    List<Match> findMatches(String tenantId, java.util.Set<String> facilityScope, String nationalHealthId, String phone, int limit);
 }

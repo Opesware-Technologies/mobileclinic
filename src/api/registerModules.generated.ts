@@ -42,4 +42,6 @@ export const GENERATED_REGISTER_MODULES: GeneratedRegisterModule[] = [
   { module: 'transplant_management', basePath: '/api/v1/transplant-management', engine: 'generic', forms: ['transplant_compatibility_checklist', 'post_transplant_followup'], statuses: ['recorded'] },
   { module: 'vigilance', basePath: '/api/v1/vigilance', engine: 'generic', forms: ['adr_report', 'adr_authority_notification', 'device_incident_report', 'product_recall_quarantine'], statuses: ['reported', 'assessed', 'causality_assessed', 'submitted', 'recorded'] },
   { module: 'visitor_security', basePath: '/api/v1/visitor-security', engine: 'register', forms: [], statuses: [] },
+  { module: 'retention_policy', basePath: '/api/v1/retention-policy', engine: 'register', forms: [], statuses: [] },
+  { module: 'partner_ecosystem', basePath: '/api/v1/partner-ecosystem', engine: 'register', forms: [], statuses: [] },
 ];

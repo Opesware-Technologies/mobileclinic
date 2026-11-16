@@ -64,10 +64,19 @@ public class JdbcGatewayRepository implements GatewayRepository {
     }
 
     @Override
-    public List<Match> findMatches(String t, String nhid, String phone, int limit) {
+    public List<Match> findMatches(String t, java.util.Set<String> scope, String nhid, String phone, int limit) {
+        List<Object> args = new java.util.ArrayList<>(List.of(t, nhid, phone));
+        String facility;
+        if (scope.contains(com.opeshealth.platform.domain.TenantContext.ALL_FACILITIES)) facility = "true";
+        else if (scope.isEmpty()) facility = "facility_id is null";
+        else {
+            args.addAll(scope);
+            facility = "(facility_id is null or facility_id in (" + String.join(",", java.util.Collections.nCopies(scope.size(), "?")) + "))";
+        }
+        args.add(limit);
         return jdbc.query("select id, facility_id, clinic_number, full_name, national_health_id, phone from patient_access.patient where tenant_id = ? and archived_at is null "
-                + "and ((coalesce(national_health_id,'') <> '' and national_health_id = ?) or (btrim(phone) <> '' and phone = ?)) order by id limit ?",
+                + "and ((coalesce(national_health_id,'') <> '' and national_health_id = ?) or (btrim(phone) <> '' and phone = ?)) and " + facility + " order by id limit ?",
                 (rs, i) -> new Match(rs.getString("id"), rs.getString("facility_id"), rs.getString("clinic_number"), rs.getString("full_name"), rs.getString("national_health_id"), rs.getString("phone")),
-                t, nhid, phone, limit);
+                args.toArray());
     }
 }
