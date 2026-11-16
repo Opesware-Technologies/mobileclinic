@@ -41262,7 +41262,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/data-master/items": {
+    "/api/v1/master-data-items/items": {
       "post": {
         "tags": [
           "data_master"
@@ -41377,7 +41377,7 @@
         "summary": "listMasterDataItem"
       }
     },
-    "/api/v1/data-master/items/{id}": {
+    "/api/v1/master-data-items/items/{id}": {
       "get": {
         "tags": [
           "data_master"
@@ -41428,7 +41428,7 @@
         "summary": "getMasterDataItem"
       }
     },
-    "/api/v1/data-master/items/{id}/approval": {
+    "/api/v1/master-data-items/items/{id}/approval": {
       "post": {
         "tags": [
           "data_master"
@@ -41499,7 +41499,7 @@
         "summary": "approvalMasterDataItem"
       }
     },
-    "/api/v1/data-master/items/{id}/retirement": {
+    "/api/v1/master-data-items/items/{id}/retirement": {
       "post": {
         "tags": [
           "data_master"

@@ -12164,7 +12164,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-master/items": {
+    "/api/v1/master-data-items/items": {
         parameters: {
             query?: never;
             header?: never;
@@ -12188,7 +12188,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-master/items/{id}": {
+    "/api/v1/master-data-items/items/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12208,7 +12208,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-master/items/{id}/approval": {
+    "/api/v1/master-data-items/items/{id}/approval": {
         parameters: {
             query?: never;
             header?: never;
@@ -12228,7 +12228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-master/items/{id}/retirement": {
+    "/api/v1/master-data-items/items/{id}/retirement": {
         parameters: {
             query?: never;
             header?: never;

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
  * Module 83 Master Data Items (verification required: ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship)). Flag api.data_master (default OFF => 404). The role is checked in the service before any body or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/data-master")
+@RequestMapping("/api/v1/master-data-items")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class MasterDataController {
     public static final String FLAG = "api.data_master";
