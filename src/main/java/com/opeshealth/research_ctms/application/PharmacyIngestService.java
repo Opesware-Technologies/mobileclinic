@@ -41,31 +41,69 @@ public class PharmacyIngestService {
         this.tx = tx; this.repo = repo; this.events = events; this.idempotency = idempotency; this.clock = clock; this.masterKey = masterKey; this.unitPrice = unitPrice;
     }
 
-    public IngestOutcome ingest(TenantContext ctx, JsonNode bundle, String facilityId, String key) {
+    /**
+     * The facility every record of this call is written to, authorised BEFORE any write. An explicit facilityId must be accessible to the actor. When omitted: a facility-scoped actor
+     * with exactly one facility gets that one; with several (or none) the call is rejected (400 / 403), never defaulted to a hard-coded facility. Only a tenant-wide actor ("*") falls
+     * back to the gateway default facility (null here = parser default).
+     */
+    static String effectiveFacility(TenantContext ctx, String requested) {
+        if (requested != null && !requested.isBlank()) {
+            String f = requested.trim();
+            if (!ctx.canAccessFacility(f)) throw new ResearchException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            return f;
+        }
+        var allowed = ctx.allowedFacilityIds();
+        if (allowed.contains(TenantContext.ALL_FACILITIES)) return null;
+        if (allowed.isEmpty()) throw new ResearchException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        if (allowed.size() == 1) return allowed.iterator().next();
+        throw new ResearchException(Kind.INVALID, "facilityId is required for an actor with access to several facilities");
+    }
+
+    public IngestOutcome ingest(TenantContext ctx, JsonNode bundle, String requestedFacilityId, String key) {
         role(ctx, INGEST);
-        if (facilityId != null && !ctx.canAccessFacility(facilityId)) throw new ResearchException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        final String facilityId = effectiveFacility(ctx, requestedFacilityId);
         return tx.execute(ctx, () -> {
             String material = "ingest|" + facilityId + "|" + bundle;
             var prior = replay(ctx, key, material);
-            if (prior != null) return new IngestOutcome(0, 0, false, List.of("replayed"));
+            if (prior != null) return decode(prior);
             PharmacyIngest.Facility fac = facilityId == null ? null : new PharmacyIngest.Facility(facilityId, facilityId, facilityId, "unspecified");
             var parsed = PharmacyIngest.parse(bundle, fac, unitPrice, () -> "fhir-pt-" + UUID.randomUUID());
             Set<String> keys = parsed.records().stream().map(PharmacyIngest.Record::fhirExternalKey).filter(k -> k != null).collect(Collectors.toSet());
             var result = PharmacyIngest.ingest(parsed, repo.knownIngestKeys(ctx.tenantId(), keys));
+            int ingested = result.ingestedCount(), skipped = result.skippedDuplicatesCount();
             if (result.deadLettered()) {
                 String id = UUID.randomUUID().toString();
                 repo.insertIngestDeadLetter(ctx.tenantId(), id, facilityId, new tools.jackson.databind.json.JsonMapper().writeValueAsString(result.errors()), com.opeshealth.platform.application.IdempotencyKeys.sha256(String.valueOf(bundle)));
                 events.publish(ctx, facilityId, id, "pharmacy_ingest", "research_ctms.pharmacy_ingest.dead_lettered", "{\"id\":\"" + id + "\"}");
             } else {
+                Instant now = Instant.now(clock);
                 for (var r : result.accepted()) {
                     String id = UUID.randomUUID().toString();
-                    if (r.fhirExternalKey() != null) repo.insertIngestKey(ctx.tenantId(), r.fhirExternalKey(), r.facilityId(), id);
+                    // a concurrent transaction may have claimed the key since knownIngestKeys: then this record is a duplicate, not an ingest
+                    if (r.fhirExternalKey() != null && !repo.insertIngestKey(ctx.tenantId(), r.fhirExternalKey(), r.facilityId(), id)) { ingested--; skipped++; continue; }
+                    repo.insertDispensation(ctx.tenantId(), id, r, now, ctx.actorId());
                 }
-                events.publish(ctx, facilityId, UUID.randomUUID().toString(), "pharmacy_ingest", "research_ctms.pharmacy_ingest.ingested", "{\"ingested\":" + result.ingestedCount() + ",\"skipped\":" + result.skippedDuplicatesCount() + "}");
+                events.publish(ctx, facilityId, UUID.randomUUID().toString(), "pharmacy_ingest", "research_ctms.pharmacy_ingest.ingested", "{\"ingested\":" + ingested + ",\"skipped\":" + skipped + "}");
             }
-            remember(ctx, key, material, "done");
-            return new IngestOutcome(result.ingestedCount(), result.skippedDuplicatesCount(), result.deadLettered(), result.errors());
+            var outcome = new IngestOutcome(ingested, skipped, result.deadLettered(), result.errors());
+            remember(ctx, key, material, encode(outcome));
+            return outcome;
         });
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper MAPPER = new tools.jackson.databind.json.JsonMapper();
+
+    /** The original outcome is kept in the idempotency record (base64url of its JSON: the record's body is {"id": ...}, a plain string). */
+    private static String encode(IngestOutcome o) {
+        return "o1:" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(MAPPER.writeValueAsString(o).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private static IngestOutcome decode(String stored) {
+        if (!stored.startsWith("o1:")) return new IngestOutcome(0, 0, false, List.of("replayed")); // record written before outcomes were kept
+        JsonNode n = MAPPER.readTree(new String(java.util.Base64.getUrlDecoder().decode(stored.substring(3)), java.nio.charset.StandardCharsets.UTF_8));
+        List<String> errs = new java.util.ArrayList<>();
+        n.path("errors").forEach(e -> errs.add(e.asString("")));
+        return new IngestOutcome(n.path("ingestedCount").asInt(), n.path("skippedDuplicatesCount").asInt(), n.path("deadLettered").asBoolean(), errs);
     }
 
     /** Rotation: version n+1, the retired salt is overwritten (D1616) but the rotation (version, actor, time) is kept insert-only. */

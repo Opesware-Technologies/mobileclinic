@@ -36,6 +36,7 @@ public interface ResearchRepository {
     /** Module 81 ingest (V38210) and salt rotation (V38211). */
     Set<String> knownIngestKeys(String tenantId, Set<String> candidateKeys);
     boolean insertIngestKey(String tenantId, String externalKey, String facilityId, String dispensationId);
+    void insertDispensation(String tenantId, String id, com.opeshealth.research_ctms.domain.PharmacyIngest.Record r, java.time.Instant dispensedAt, String actor);
     void insertIngestDeadLetter(String tenantId, String id, String facilityId, String errorsJson, String payloadDigest);
     Optional<com.opeshealth.research_ctms.domain.StudySalts.Salt> findSalt(String tenantId, String protocolId, boolean forUpdate);
     void upsertSalt(String tenantId, com.opeshealth.research_ctms.domain.StudySalts.Salt s, String actor);
