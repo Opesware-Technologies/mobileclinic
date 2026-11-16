@@ -106,6 +106,10 @@ public final class StdControllers {
             return Map.of("value", e.value(), "version", e.version());
         }
 
+        static int intParam(String v, String what) {
+            try { return Integer.parseInt(v == null ? "" : v.trim()); } catch (NumberFormatException e) { throw new StdException(Kind.INVALID, what + " is required and must be a whole number"); }
+        }
+
         static String str(Map<String, Object> m, String k) { Object o = m.get(k); return o == null ? null : String.valueOf(o); }
 
         static Map<String, Object> thr(IdsrStandard.Threshold t) {
@@ -156,14 +160,18 @@ public final class StdControllers {
         public Map<String, Object> update(@PathVariable String id, @RequestHeader(value = "If-Match", required = false) String ifm, @RequestBody(required = false) String body) { return patch(StdService.CASE_REPORT, id, ifm, body); }
 
         @GetMapping("/reports/weekly")
-        public Map<String, Object> weekly(@RequestParam int isoYear, @RequestParam int isoWeek) {
-            var rows = svc.weekly(gate(), isoYear, isoWeek);
-            return Map.of("standard", IdsrStandard.STANDARD, "version", IdsrStandard.CATALOGUE_VERSION, "isoYear", isoYear, "isoWeek", isoWeek, "rows", rows);
+        public Map<String, Object> weekly(@RequestParam(required = false) String isoYear, @RequestParam(required = false) String isoWeek) {
+            var ctx = gate(); svc.requireRead(ctx);
+            int y = intParam(isoYear, "isoYear"), w = intParam(isoWeek, "isoWeek");
+            var rows = svc.weekly(ctx, y, w);
+            return Map.of("standard", IdsrStandard.STANDARD, "version", IdsrStandard.CATALOGUE_VERSION, "isoYear", y, "isoWeek", w, "rows", rows);
         }
 
         @GetMapping("/alerts")
-        public Map<String, Object> alerts(@RequestParam int isoYear, @RequestParam int isoWeek) {
-            return Map.of("standard", IdsrStandard.STANDARD, "version", IdsrStandard.CATALOGUE_VERSION, "isoYear", isoYear, "isoWeek", isoWeek, "items", svc.alerts(gate(), isoYear, isoWeek));
+        public Map<String, Object> alerts(@RequestParam(required = false) String isoYear, @RequestParam(required = false) String isoWeek) {
+            var ctx = gate(); svc.requireRead(ctx);
+            int y = intParam(isoYear, "isoYear"), w = intParam(isoWeek, "isoWeek");
+            return Map.of("standard", IdsrStandard.STANDARD, "version", IdsrStandard.CATALOGUE_VERSION, "isoYear", y, "isoWeek", w, "items", svc.alerts(ctx, y, w));
         }
     }
 
@@ -198,10 +206,11 @@ public final class StdControllers {
         public Map<String, Object> update(@PathVariable String id, @RequestHeader(value = "If-Match", required = false) String ifm, @RequestBody(required = false) String body) { return patch(StdService.MALARIA_CASE, id, ifm, body); }
 
         @GetMapping("/reports/monthly")
-        public Map<String, Object> monthly(@RequestParam String month) {
+        public Map<String, Object> monthly(@RequestParam(required = false) String month) {
+            var ctx = gate(); svc.requireRead(ctx);
             YearMonth ym;
             try { ym = YearMonth.parse(month); } catch (RuntimeException e) { throw new StdException(Kind.INVALID, "month must be yyyy-MM"); }
-            return Map.of("standard", MalariaStandard.STANDARD, "version", MalariaStandard.CATALOGUE_VERSION, "summary", svc.monthly(gate(), ym));
+            return Map.of("standard", MalariaStandard.STANDARD, "version", MalariaStandard.CATALOGUE_VERSION, "summary", svc.monthly(ctx, ym));
         }
     }
 
@@ -244,6 +253,7 @@ public final class StdControllers {
 
         @GetMapping("/enrolments/{id}/visits")
         public Map<String, Object> visits(@PathVariable String id, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+            svc.get(gate(), module, StdService.NCD_ENROLMENT, id);   // 404 when the enrolment is not this tenant's / facility's
             return list(StdService.NCD_VISIT, new Filter(null, null, null, id, null, null, null, null, null), cursor, limit);
         }
 

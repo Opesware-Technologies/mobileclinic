@@ -382,6 +382,31 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/disease-surveillance/alerts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/disease-surveillance/case-reports": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/disease-surveillance/case-reports/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/disease-surveillance/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/disease-surveillance/reports/weekly": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/document-services/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -692,6 +717,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/immunisation-cold-chain/schedule": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/stock-balance": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/stock-log": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/vaccinations": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/infection-control/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -815,6 +860,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/malaria-register/cases": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/malaria-register/cases/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/malaria-register/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/malaria-register/reports/monthly": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/medical-education/catalogue": [
   "saas_admin",
   "admin",
@@ -925,6 +990,31 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/ncd-register/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ncd-register/enrolments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ncd-register/enrolments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ncd-register/enrolments/{id}/visits": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ncd-register/reports/control-status": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/occupational-health/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -997,6 +1087,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/orders-medication/stock-counts": [
+  "admin",
+  "pharmacist"
+ ],
+ "GET /api/v1/orders-medication/stock-counts/{id}": [
+  "admin",
+  "pharmacist"
+ ],
  "GET /api/v1/orders-medication/stock-lots": [
   "saas_admin",
   "admin",
@@ -1027,14 +1125,6 @@
   "saas_admin",
   "admin",
   "clinician",
-  "pharmacist"
- ],
- "GET /api/v1/orders-medication/stock-counts": [
-  "admin",
-  "pharmacist"
- ],
- "GET /api/v1/orders-medication/stock-counts/{id}": [
-  "admin",
   "pharmacist"
  ],
  "GET /api/v1/orders-medication/stock-summaries/{id}": [
@@ -1296,25 +1386,16 @@
   "admin",
   "platform_admin"
  ],
- "GET /api/v1/platform/control-plane/metrics": [
-  "platform_admin"
- ],
  "GET /api/v1/platform/control-plane/changes": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/changes/{id}": [
   "platform_admin"
  ],
- "GET /api/v1/platform/control-plane/tenants/{id}/contract-terms": [
-  "platform_admin"
- ],
- "GET /api/v1/platform/control-plane/trial-campaigns": [
+ "GET /api/v1/platform/control-plane/metrics": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/plans": [
-  "platform_admin"
- ],
- "GET /api/v1/platform/control-plane/pricing-settings": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/price-catalogue": [
@@ -1329,10 +1410,7 @@
  "GET /api/v1/platform/control-plane/price-readiness": [
   "platform_admin"
  ],
- "GET /api/v1/platform/control-plane/tenants/{id}/items": [
-  "platform_admin"
- ],
- "GET /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
+ "GET /api/v1/platform/control-plane/pricing-settings": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/statutory-parameters": [
@@ -1347,13 +1425,25 @@
  "GET /api/v1/platform/control-plane/tenants/{id}/api-flags": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/contract-terms": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/tenants/{id}/health": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/invoice-preview": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/items": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/tenants/{id}/usage": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/trial-campaigns": [
   "platform_admin"
  ],
  "GET /api/v1/platform/identity/me": [
@@ -2014,6 +2104,10 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/disease-surveillance/case-reports/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/document-services/records/{id}": [
   "admin",
   "clinician"
@@ -2054,7 +2148,19 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/malaria-register/cases/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/medico-legal-roi/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/ncd-register/enrolments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/ncd-register/visits/{id}": [
   "admin",
   "clinician"
  ],
@@ -2242,6 +2348,10 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/disease-surveillance/case-reports": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/document-services/catalogue-entries": [
   "admin"
  ],
@@ -2413,7 +2523,20 @@
  "POST /api/v1/immunisation-cold-chain/catalogue-entries": [
   "admin"
  ],
+ "POST /api/v1/immunisation-cold-chain/due-calculation": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/immunisation-cold-chain/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/immunisation-cold-chain/stock-log": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/immunisation-cold-chain/vaccinations": [
   "admin",
   "clinician"
  ],
@@ -2483,6 +2606,10 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/malaria-register/cases": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/medical-education/catalogue": [
   "admin"
  ],
@@ -2520,6 +2647,14 @@
   "clinician"
  ],
  "POST /api/v1/mortuary/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/ncd-register/enrolments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/ncd-register/enrolments/{id}/visits": [
   "admin",
   "clinician"
  ],
@@ -2574,6 +2709,22 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/orders-medication/stock-counts": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-counts/{id}/applications": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-counts/{id}/signatures": [
+  "admin",
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-dispenses": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/stock-item-thresholds": [
+  "pharmacist"
+ ],
  "POST /api/v1/orders-medication/stock-lots": [
   "admin",
   "clinician"
@@ -2585,23 +2736,7 @@
  "POST /api/v1/orders-medication/stock-lots/{id}/status-transitions": [
   "pharmacist"
  ],
- "POST /api/v1/orders-medication/stock-dispenses": [
-  "pharmacist"
- ],
  "POST /api/v1/orders-medication/stock-shortfalls/{id}/resolutions": [
-  "pharmacist"
- ],
- "POST /api/v1/orders-medication/stock-item-thresholds": [
-  "pharmacist"
- ],
- "POST /api/v1/orders-medication/stock-counts": [
-  "pharmacist"
- ],
- "POST /api/v1/orders-medication/stock-counts/{id}/signatures": [
-  "admin",
-  "pharmacist"
- ],
- "POST /api/v1/orders-medication/stock-counts/{id}/applications": [
   "pharmacist"
  ],
  "POST /api/v1/orders-medication/stock-shortfalls/{id}/resolve": [
@@ -2767,31 +2902,19 @@
  "POST /api/v1/platform/api-keys/{id}/rotate": [
   "admin"
  ],
- "POST /api/v1/platform/control-plane/impersonations/{id}/end": [
-  "platform_admin"
- ],
- "POST /api/v1/platform/control-plane/price-catalogue/import": [
-  "platform_admin"
- ],
  "POST /api/v1/platform/control-plane/changes/{id}/approve": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/changes/{id}/reject": [
   "platform_admin"
  ],
- "POST /api/v1/platform/control-plane/tenants/{id}/contract-terms": [
+ "POST /api/v1/platform/control-plane/impersonations/{id}/end": [
   "platform_admin"
  ],
- "POST /api/v1/platform/control-plane/trial-campaigns": [
+ "POST /api/v1/platform/control-plane/price-catalogue/import": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/price-catalogue/items": [
-  "platform_admin"
- ],
- "POST /api/v1/platform/control-plane/tenants/{id}/items": [
-  "platform_admin"
- ],
- "POST /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/statutory-parameters": [
@@ -2800,10 +2923,22 @@
  "POST /api/v1/platform/control-plane/tenants": [
   "platform_admin"
  ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/contract-terms": [
+  "platform_admin"
+ ],
  "POST /api/v1/platform/control-plane/tenants/{id}/first-admin": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/tenants/{id}/impersonations": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/items": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/trial-campaigns": [
   "platform_admin"
  ],
  "POST /api/v1/platform/identity/token-exchange": [
@@ -2948,19 +3083,19 @@
  "POST /api/v1/revenue-cycle/pricing/starter-template": [
   "admin"
  ],
- "POST /api/v1/revenue-cycle/tariff-migrations": [
-  "admin"
- ],
  "POST /api/v1/revenue-cycle/tariff-changes/{id}/approve": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/tariff-changes/{id}/reject": [
   "admin"
  ],
- "POST /api/v1/revenue-cycle/tariff-prices/{id}/retire": [
+ "POST /api/v1/revenue-cycle/tariff-migrations": [
   "admin"
  ],
  "POST /api/v1/revenue-cycle/tariff-prices": [
+  "admin"
+ ],
+ "POST /api/v1/revenue-cycle/tariff-prices/{id}/retire": [
   "admin"
  ],
  "POST /api/v1/school-health/catalogue-entries": [
@@ -3134,6 +3269,9 @@
  "PUT /api/v1/diagnostics/procedure-records/{id}": [
   "clinician"
  ],
+ "PUT /api/v1/disease-surveillance/thresholds/{diseaseCode}": [
+  "admin"
+ ],
  "PUT /api/v1/facility-preparedness/catalogue/{id}": [
   "admin"
  ],
@@ -3151,8 +3289,14 @@
  "PUT /api/v1/hospital-operations/resources/{id}": [
   "admin"
  ],
+ "PUT /api/v1/immunisation-cold-chain/schedule": [
+  "admin"
+ ],
  "PUT /api/v1/inpatient-acute/neonatal/form-records/{id}": [
   "clinician"
+ ],
+ "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
+  "admin"
  ],
  "PUT /api/v1/inpatient-acute/theatre/cases/{id}": [
   "clinician"
@@ -3180,6 +3324,9 @@
  "PUT /api/v1/mortuary/records/{id}": [
   "admin",
   "clinician"
+ ],
+ "PUT /api/v1/ncd-register/settings": [
+  "admin"
  ],
  "PUT /api/v1/orders-medication/dispensations/{id}": [
   "admin",
@@ -3229,6 +3376,10 @@
  "PUT /api/v1/patient-transport/records/{id}": [
   "admin",
   "clinician"
+ ],
+ "PUT /api/v1/platform/clinical-gates": [
+  "admin",
+  "platform_admin"
  ],
  "PUT /api/v1/platform/control-plane/plans/{id}/entitlements": [
   "platform_admin"
@@ -3337,13 +3488,6 @@
   "hr_payroll"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
-  "admin"
- ],
- "PUT /api/v1/platform/clinical-gates": [
-  "admin",
-  "platform_admin"
- ],
- "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
  ]
 }
