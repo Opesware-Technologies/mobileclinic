@@ -1,4 +1,7 @@
 {
+ "DELETE /api/v1/patient-access/gateway/nodes/{id}": [
+  "admin"
+ ],
  "DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
   "platform_admin"
  ],
@@ -514,6 +517,21 @@
  "GET /api/v1/governance/change-requests/{id}": [
   "saas_admin",
   "admin"
+ ],
+ "GET /api/v1/governance/document-templates": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/document-templates/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/document-templates/{id}/versions": [
+  "saas_admin",
+  "admin",
+  "clinician"
  ],
  "GET /api/v1/governance/form-submissions/{id}": [
   "saas_admin",
@@ -1296,33 +1314,15 @@
   "admin",
   "clinician"
  ],
- "DELETE /api/v1/patient-access/gateway/nodes/{id}": [
-  "admin"
+ "GET /api/v1/patient-access/duplicate-candidates": [
+  "admin",
+  "clinician"
  ],
  "GET /api/v1/patient-access/gateway/nodes": [
   "admin"
  ],
  "GET /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
   "admin"
- ],
- "POST /api/v1/patient-access/gateway/mpi/import-check": [
-  "admin"
- ],
- "POST /api/v1/patient-access/gateway/mpi/search": [
-  "admin"
- ],
- "POST /api/v1/patient-access/gateway/nodes": [
-  "admin"
- ],
- "POST /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
-  "admin"
- ],
- "PUT /api/v1/patient-access/gateway/nodes/{id}": [
-  "admin"
- ],
- "GET /api/v1/patient-access/duplicate-candidates": [
-  "admin",
-  "clinician"
  ],
  "GET /api/v1/patient-access/insurance-policies": [
   "saas_admin",
@@ -1701,6 +1701,12 @@
   "research_officer",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/research-ctms/interop-partners": [
+  "admin"
+ ],
+ "GET /api/v1/research-ctms/interop-partners/{id}": [
+  "admin"
  ],
  "GET /api/v1/research-ctms/licensing-agreements": [
   "saas_admin",
@@ -2595,6 +2601,10 @@
  "POST /api/v1/governance/change-requests/{id}/transitions": [
   "admin"
  ],
+ "POST /api/v1/governance/document-templates": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/governance/forms": [
   "admin"
  ],
@@ -3094,6 +3104,18 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-access/gateway/mpi/import-check": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/mpi/search": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/nodes": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
+  "admin"
+ ],
  "POST /api/v1/patient-access/insurance-policies": [
   "admin",
   "clinician"
@@ -3317,6 +3339,12 @@
   "research_officer",
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/research-ctms/interop-partners": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/interop-partners/fhir-dry-run": [
+  "admin"
  ],
  "POST /api/v1/research-ctms/licensing-agreements": [
   "admin"
@@ -3618,6 +3646,10 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/governance/document-templates/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PUT /api/v1/governance/quality-incidents/{id}/rca": [
   "admin"
  ],
@@ -3717,6 +3749,9 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/patient-access/gateway/nodes/{id}": [
+  "admin"
+ ],
  "PUT /api/v1/patient-access/numbering/{id}": [
   "admin"
  ],
@@ -3773,6 +3808,9 @@
   "admin"
  ],
  "PUT /api/v1/platform/webhooks/subscriptions/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/research-ctms/interop-partners/{id}": [
   "admin"
  ],
  "PUT /api/v1/research-ctms/licensing-agreements/{facilityId}": [
@@ -3861,21 +3899,6 @@
   "hr_payroll"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
-  "admin"
- ],
- "GET /api/v1/research-ctms/interop-partners": [
-  "admin"
- ],
- "POST /api/v1/research-ctms/interop-partners": [
-  "admin"
- ],
- "GET /api/v1/research-ctms/interop-partners/{id}": [
-  "admin"
- ],
- "PUT /api/v1/research-ctms/interop-partners/{id}": [
-  "admin"
- ],
- "POST /api/v1/research-ctms/interop-partners/fhir-dry-run": [
   "admin"
  ]
 }

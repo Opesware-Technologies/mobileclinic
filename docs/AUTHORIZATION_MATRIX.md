@@ -210,6 +210,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/change-requests` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/change-requests/{id}` | platform-governance | api.governance | saas_admin, admin | scope platform-governance:read |  |
 | `POST /api/v1/governance/change-requests/{id}/transitions` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/document-templates` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `PUT /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates/{id}/versions` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/form-submissions/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/forms` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/forms` | platform-governance | api.governance | admin | scope platform-governance:write |  |
@@ -977,16 +982,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 318 of 959
-- research_officer: 17 of 959
-- admin: 838 of 959
-- clinician: 615 of 959
-- patient: 6 of 959
-- fhir_partner: 4 of 959
-- platform_admin: 58 of 959
-- triage_nurse: 10 of 959
-- pharmacist: 31 of 959
-- cashier: 19 of 959
-- lab_technician: 13 of 959
-- radiographer: 12 of 959
-- hr_payroll: 20 of 959
+- saas_admin: 321 of 964
+- research_officer: 17 of 964
+- admin: 843 of 964
+- clinician: 620 of 964
+- patient: 6 of 964
+- fhir_partner: 4 of 964
+- platform_admin: 58 of 964
+- triage_nurse: 10 of 964
+- pharmacist: 31 of 964
+- cashier: 19 of 964
+- lab_technician: 13 of 964
+- radiographer: 12 of 964
+- hr_payroll: 20 of 964

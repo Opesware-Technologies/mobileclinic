@@ -76,6 +76,30 @@ public class JdbcInsuranceRepository implements InsuranceRepository {
     }
 
     @Override
+    public com.opeshealth.patient_access.application.Paged<InsurancePolicy> policiesOfFacility(String tenantId, String facilityId, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + COLS + ", created_at from patient_access.insurance_policy where tenant_id = ?");
+        java.util.List<Object> args = new java.util.ArrayList<>(List.of(tenantId));
+        if (facilityId != null && !facilityId.isBlank()) { sql.append(" and facility_id = ?"); args.add(facilityId); }
+        if (cursor != null && !cursor.isBlank()) {
+            String[] c = new String(java.util.Base64.getUrlDecoder().decode(cursor)).split("\\|", 2);
+            sql.append(" and (created_at, id) < (?, ?)");
+            args.add(Timestamp.from(Instant.parse(c[0])));
+            args.add(c[1]);
+        }
+        sql.append(" order by created_at desc, id desc limit ?");
+        args.add(limit + 1);
+        List<java.util.Map.Entry<InsurancePolicy, Instant>> rows = new java.util.ArrayList<>(jdbc.query(sql.toString(),
+                (rs, i) -> java.util.Map.entry(map(rs), rs.getTimestamp("created_at").toInstant()), args.toArray()));
+        String next = null;
+        if (rows.size() > limit) {
+            rows = new java.util.ArrayList<>(rows.subList(0, limit));
+            var last = rows.get(rows.size() - 1);
+            next = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString((last.getValue() + "|" + last.getKey().id()).getBytes());
+        }
+        return new com.opeshealth.patient_access.application.Paged<>(rows.stream().map(java.util.Map.Entry::getKey).toList(), next);
+    }
+
+    @Override
     public com.opeshealth.patient_access.application.Paged<InsuranceVerification> verificationsOfPolicy(String tenantId, String policyId, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select id, policy_id, verified_at, status, message, verified_by, is_offline_override from patient_access.insurance_verification "
                 + "where tenant_id = ? and policy_id = ?");

@@ -60,7 +60,6 @@ class TenantListIndexTest {
             "outpatient_clinical.preconsults:time",
             "patient_access.appointments:time",
             "patient_access.insurance_policies:time",
-            "patient_access.insurance_policy:time",
             "patient_access.patient:time",
             "patient_access.patients:time",
             "patient_engagement.messages:time",
