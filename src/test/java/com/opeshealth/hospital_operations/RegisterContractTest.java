@@ -30,8 +30,9 @@ class RegisterContractTest {
             com.opeshealth.operations_pack.api.OperationsPackControllers.MedicalWaste.class, com.opeshealth.operations_pack.api.OperationsPackControllers.FacilityPreparedness.class,
             com.opeshealth.operations_pack.api.OperationsPackControllers.StaffLearning.class, com.opeshealth.operations_pack.api.OperationsPackControllers.MedicalEducation.class,
             com.opeshealth.operations_pack.api.OperationsPackControllers.PatientTransport.class, com.opeshealth.operations_pack.api.OperationsPackControllers.AmbulanceFleet.class,
-            com.opeshealth.operations_pack.api.OperationsPackControllers.Mortuary.class, com.opeshealth.operations_pack.api.OperationsPackControllers.VisitorSecurity.class};
-    private static final Set<String> KEYS = Set.of("medical_waste", "facility_preparedness", "staff_learning", "medical_education", "patient_transport", "ambulance_fleet", "mortuary", "visitor_security");
+            com.opeshealth.operations_pack.api.OperationsPackControllers.Mortuary.class, com.opeshealth.operations_pack.api.OperationsPackControllers.VisitorSecurity.class,
+            com.opeshealth.hospital_operations.api.RetentionPolicyController.class, com.opeshealth.hospital_operations.api.PartnerEcosystemController.class};
+    private static final Set<String> KEYS = Set.of("medical_waste", "facility_preparedness", "staff_learning", "medical_education", "patient_transport", "ambulance_fleet", "mortuary", "visitor_security", "retention_policy", "partner_ecosystem");
 
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
@@ -64,13 +65,13 @@ class RegisterContractTest {
                 }
             }
         }
-        assertThat(declared).hasSize(KEYS.size() * (11 + 6));   // eleven register operations + six operations-pack operations (D5400) per module
+        assertThat(declared).hasSize(8 * (11 + 6) + 2 * 11);   // eleven register operations per module (10) + six operations-pack operations (D5400) for the first eight
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
     }
 
     @Test
     void theFlagWhitelistInSqlAndJavaAgree() throws Exception {
-        String sql = Files.readString(Path.of("src/main/resources/db/migration/platform/V1811__flags_operational_registers_2.sql"));
+        String sql = Files.readString(Path.of("src/main/resources/db/migration/platform/V38500__flag_modules_87_89.sql"));
         for (String k : KEYS) {
             assertThat(sql).contains("'" + k + "'");
             assertThat(ApiModules.ALL).contains(k);

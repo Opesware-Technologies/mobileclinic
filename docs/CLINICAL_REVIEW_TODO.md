@@ -382,10 +382,17 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 ## G3 module 76 incident, risk and quality (D1420-D1424): placeholders
 - Severity scale, which levels need an RCA, who may report/triage (roles are placeholders: any desk reports, admin manages), RCA method, CAPA deadlines and reminders, accreditation checklists (JCI, ISO), peer review, M&M review: all clinic content, none bundled. Accreditation checklists, peer review and M&M forms are NOT built.
 
+## Module 89 placeholders (platform/clinic-entered; NOT set by engineering)
+- Per-plan quota numbers (seats, API calls, storage): UNSET, to be entered by platform admin.
+- Billing amounts, currency, tax and invoicing cadence per plan: UNSET, to be entered by platform finance.
+- Partner registry, plugin catalogue and white-label settings: no seed data; entered per tenant/platform.
+- Module 87 retention periods: clinic-entered per record class; no defaults invented. Legal minimums need clinical/legal review.
+
 ## G1 modules 8, 9, 10 (D1330-D1344): placeholders and open items
 - Order-set contents, CDS rules (interaction pairs, allergy and condition rules, critical-value bounds, preventive reminders) are clinic-authored; the platform ships none. The `severity` label is a display choice, not a clinical grading.
 - Verbal-order co-signature window and refill expiry are UNSET until the clinic sets them.
 - Controlled-substance policy, PDMP checks, 2FA for controlled prescribing, eRx to retail/mail-order pharmacies: not built.
 - Medication reconciliation has no drug-matching or allergy cross-check.
 - **D1362 modules 19/21/23**: roles (read admin|clinician, write clinician) are placeholders. Clinical lead must define the fields of each form and any scoring (Braden, Morse, GCS, pain, VTE, SOFA, APACHE II, RASS, CAM-ICU, partograph alert lines, ANC schedule, PMTCT rules) as versioned configuration before any is computed. A typed eMAR administration record (given/held/refused) is not built yet.
+- **D5300-D5302 modules 24 and 28**: roles are placeholders; the clinic must import the WHO LMS tables, EPI schedule, TNM grouping tables and CTCAE catalogue with their sources, and a verifier must sign every `pending` row of `docs/CERTIFICATION_REGISTER.md` (PAED-001..007, ONC-001..006) before clinical use.
 - **D5400/D5401 operations pack (modules 60-69, 72, 73, 75)**: every rule in docs/CERTIFICATION_REGISTER.md (operations pack rows) is `pending`; a named authority (CSSD lead, infection-prevention lead, waste officer, mortuary supervisor, facilities and education leads) must verify each rule against the licensed text and set the clinic parameters (hold temperatures, culture thresholds, escort numbers, colour scheme, visiting hours, validity months, duty-hour limits) before the module flag is switched on. Roles (read admin|clinician|saas_admin, write/review admin|clinician, parameters admin) are placeholders.

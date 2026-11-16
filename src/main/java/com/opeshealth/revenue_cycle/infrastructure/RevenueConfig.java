@@ -84,7 +84,25 @@ public class RevenueConfig {
         return ip == null ? svc : svc.withWards(new InpatientWardCategories(ip));
     }
 
+    @Bean
+    com.opeshealth.revenue_cycle.application.GeneralLedgerService generalLedgerService(TenantScopedTransactions tx, JdbcTemplate jdbc, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.GeneralLedgerService(tx, new JdbcGeneralLedgerRepository(jdbc), idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean com.opeshealth.revenue_cycle.application.TariffRepository tariffRepository(JdbcTemplate jdbc) { return new JdbcTariffRepository(jdbc); }
+
+    @Bean
+    com.opeshealth.revenue_cycle.application.CreditNoteService creditNoteService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.revenue_cycle.application.TariffLedgerService ledger, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.CreditNoteService(tx, jdbc, ledger, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean com.opeshealth.revenue_cycle.application.PayerConnector payerConnector() { return new com.opeshealth.revenue_cycle.application.MockPayerConnector(); }
+
+    @Bean
+    com.opeshealth.revenue_cycle.application.ClaimService claimService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.revenue_cycle.application.PayerConnector payer,
+            com.opeshealth.revenue_cycle.application.PatientDirectory patients, IdempotencyKeys idem, tools.jackson.databind.json.JsonMapper mapper, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.ClaimService(tx, jdbc, payer, patients, idem, mapper, clock).withAudit(auditRecorder);
+    }
 
     @Bean
     com.opeshealth.revenue_cycle.application.TariffLedgerService tariffLedgerService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.TariffRepository repo, RevenueEvents events, IdempotencyKeys idem, Clock clock) {

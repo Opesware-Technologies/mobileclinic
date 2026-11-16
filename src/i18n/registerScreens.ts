@@ -20,6 +20,8 @@ export const REGISTER_MODULE_NAMES: Record<string, { en: string; fr: string }> =
   infection_control: { en: 'Infection Prevention & Control', fr: 'Prévention et contrôle des infections' },
   medico_legal_roi: { en: 'Medical-Legal & Release of Information', fr: 'Médico-légal et communication d’informations' },
   document_services: { en: 'Document, Print & Verification Service', fr: 'Service de documents, d’impression et de vérification' },
+  retention_policy: { en: 'Records Retention Policy', fr: 'Politique de conservation des dossiers' },
+  partner_ecosystem: { en: 'Partner & Developer Ecosystem', fr: 'Écosystème de partenaires et de développeurs' },
   vigilance: { en: 'Pharmacovigilance & Medical Device Vigilance', fr: 'Pharmacovigilance et matériovigilance' },
   analytics_bi: { en: 'Analytics, BI & Population Health', fr: 'Analytique, BI et santé des populations' },
   biomedical_equipment: { en: 'Biomedical Asset & Equipment Maintenance', fr: 'Équipements biomédicaux et maintenance' },
