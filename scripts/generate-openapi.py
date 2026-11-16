@@ -2987,6 +2987,8 @@ def typed_g3_quality(paths, schemas):
 
 def typed_g5_policy(paths, schemas):
     """Module 77 policy document control: review dates and read-receipts (ISO 9001:2015 7.5, ISO 15189:2022 8.3; verification required). Flag api.committees_policies (default OFF => 404)."""
+def typed_g5_docservices(paths, schemas):
+    """Module 93 document rendering and verification (NIST FIPS 180-4, ISO/IEC 18004:2015; verification required). Flag api.document_services (default OFF => 404)."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
@@ -3011,6 +3013,19 @@ def typed_g5_policy(paths, schemas):
     c = {"tags": ["committees_policies"], "x-opes-product": "platform-governance"}
     fl = "Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. "
     base = "/api/v1/policy-control/policy-documents"
+    schemas["IssuedDocumentRequest"] = {"type": "object", "required": ["facilityId", "kind", "templateRef", "templateText"], "properties": {"facilityId": s_("string"), "kind": s_("string", pattern="^[a-z][a-z0-9_]{0,59}$"),
+        "templateRef": s_("string", maxLength=120), "templateText": s_("string", maxLength=50000, description="Clinic-supplied text with {{name}} placeholders"), "values": {"type": "object", "additionalProperties": s_("string")}}}
+    schemas["IssuedDocument"] = {"type": "object", "required": ["id", "facilityId", "kind", "templateRef", "renderedText", "contentSha256", "verificationCode", "status", "issuedBy", "issuedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "kind": s_("string"), "templateRef": s_("string"), "renderedText": s_("string"), "contentSha256": s_("string", description="SHA-256 (FIPS 180-4) of the rendered text"),
+        "verificationCode": s_("string", description="128-bit random code; the client draws it as a QR Code (ISO/IEC 18004:2015)"), "status": s_("string", enum=["issued", "revoked"]), "issuedBy": s_("string"), "issuedAt": dt(),
+        "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time"), "revocationReason": nul("string"), "version": s_("integer", format="int64")}}
+    schemas["IssuedDocumentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/IssuedDocument"}), "nextCursor": nul("string")}}
+    schemas["IssuedDocumentRevokeRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", maxLength=500)}}
+    schemas["DocumentVerificationRequest"] = {"type": "object", "required": ["code"], "properties": {"code": s_("string"), "contentSha256": nul("string", description="Optional SHA-256 of the printed text to compare")}}
+    schemas["DocumentVerification"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": s_("string", enum=["valid", "revoked", "not_found", "mismatch"]), "documentId": nul("string"), "kind": nul("string"), "issuedAt": nul("string", format="date-time")}}
+    c = {"tags": ["document_services"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. "
+    base = "/api/v1/document-verification/rendered-documents"
     def op(oid, desc, params, body, okc, okd, okschema):
         d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
         if body: d["requestBody"] = jbody(body)
@@ -3024,6 +3039,11 @@ def typed_g5_policy(paths, schemas):
     paths[base + "/{id}/retirement"] = {"post": op("retirePolicyDocument", "Retires a document; never deleted.", [pid, ifm], None, "200", "Retired", "PolicyDocument")}
     paths[base + "/{id}/acknowledgements"] = {"post": op("acknowledgePolicyDocument", "The caller acknowledges the current published version; repeating is harmless.", [pid, idp], None, "201", "Acknowledged", "PolicyReadReceipt"),
         "get": op("listPolicyAcknowledgements", "Receipts for a version (default the current one); admin only.", [pid, {"name": "docVersion", "in": "query", "schema": s_("integer")}], None, "200", "OK", "PolicyAcknowledgementList")}
+    paths[base] = {"post": op("issueRenderedDocument", "Renders the clinic's template with the values (a missing value is a 400) and issues a verification code.", [idp], "IssuedDocumentRequest", "201", "Issued", "IssuedDocument"),
+        "get": op("listRenderedDocuments", "Newest first; facility-scoped.", cl, None, "200", "Page", "IssuedDocumentPage")}
+    paths[base + "/{id}"] = {"get": op("getRenderedDocument", "", [pid], None, "200", "OK", "IssuedDocument")}
+    paths[base + "/{id}/revocation"] = {"post": op("revokeRenderedDocument", "Revokes; never deleted.", [pid, ifm], "IssuedDocumentRevokeRequest", "200", "Revoked", "IssuedDocument")}
+    paths["/api/v1/document-verification/verifications"] = {"post": op("verifyRenderedDocument", "Checks a code (and optionally the content digest) in the caller's tenant; every attempt is logged; the text is never returned.", [], "DocumentVerificationRequest", "200", "Result", "DocumentVerification")}
 
 
 def typed_tenant_flag_admin(paths, schemas):
@@ -4176,6 +4196,7 @@ def build():
     typed_11a_a(paths, schemas)
     typed_g3_quality(paths, schemas)
     typed_g5_policy(paths, schemas)
+    typed_g5_docservices(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})

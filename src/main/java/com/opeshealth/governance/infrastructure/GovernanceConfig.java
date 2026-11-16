@@ -115,5 +115,10 @@ public class GovernanceConfig {
     com.opeshealth.governance.application.policy.PolicyService policyService(TenantScopedTransactions tx, JdbcTemplate jdbc, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
             com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.policy.PolicyService(tx, new JdbcPolicyRepository(jdbc), events, idem, clock).withAudit(auditRecorder);
+    /** Module 93 document rendering and verification (flag api.document_services). */
+    @Bean
+    com.opeshealth.governance.application.docservices.DocServicesService docServicesService(TenantScopedTransactions tx, JdbcTemplate jdbc, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.docservices.DocServicesService(tx, new JdbcDocServicesRepository(jdbc), events, idem, clock).withAudit(auditRecorder);
     }
 }
