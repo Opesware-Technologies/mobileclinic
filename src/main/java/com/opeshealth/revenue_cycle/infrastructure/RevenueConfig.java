@@ -20,6 +20,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Configuration
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class RevenueConfig {
+    @Value("${opes.revenue.money-rules-default-enforced:true}") private boolean moneyDefaultEnforced;
+
     /** Tenant audit trail every service built here writes to (D250). */
     @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
 
@@ -94,17 +96,26 @@ public class RevenueConfig {
         return new com.opeshealth.revenue_cycle.application.TariffLedgerService(tx, repo, events, idem, clock).withAudit(auditRecorder);
     }
 
+    /** W4 money rules (D1110-D1119). The platform default is ENFORCED; a tenant row (PUT /revenue-cycle/money-rules) overrides it. */
+    @Bean
+    com.opeshealth.revenue_cycle.application.MoneyControls moneyControls(TenantScopedTransactions tx, JdbcTemplate jdbc, RevenueRepository repo, com.opeshealth.revenue_cycle.application.TariffRepository tariffs,
+            IdempotencyKeys idem, Clock clock, @Value("${opes.revenue.money-rules-default-enforced:true}") boolean defaultEnforced) {
+        return new com.opeshealth.revenue_cycle.application.MoneyControls(tx, jdbc, repo, tariffs, idem, clock, defaultEnforced).withAudit(auditRecorder);
+    }
+
     @Bean
     BillingService billingService(TenantScopedTransactions tx, RevenueRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir, RevenueEvents events, IdempotencyKeys idem, Clock clock,
-                                  @Value("${opes.revenue.invoice-start:81}") long invoiceStart, @Value("${opes.revenue.payment-start:101}") long paymentStart, com.opeshealth.revenue_cycle.application.CashRepository cash) {
-        return new BillingService(tx, repo, dir, events, idem, clock, invoiceStart, paymentStart, cash).withAudit(auditRecorder);
+                                  @Value("${opes.revenue.invoice-start:81}") long invoiceStart, @Value("${opes.revenue.payment-start:101}") long paymentStart, com.opeshealth.revenue_cycle.application.CashRepository cash,
+                                  com.opeshealth.revenue_cycle.application.MoneyControls money) {
+        return new BillingService(tx, repo, dir, events, idem, clock, invoiceStart, paymentStart, cash).withAudit(auditRecorder).withMoneyControls(money);
     }
 
     /** Invoice + payment sync handlers (D123-D125): the billing service joined to the sync batch's transaction (CallerTransaction); gated by api.revenue_cycle. */
     private java.util.List<com.opeshealth.platform.application.EntitySyncHandler> revenueSync(RevenueRepository repo, PatientDirectory dir, RevenueEvents events, IdempotencyKeys idem, Clock clock,
             long invoiceStart, long paymentStart, com.opeshealth.revenue_cycle.application.CashRepository cash, tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.revenue_cycle.infrastructure.sync.RevenueSyncHandlers.of(new BillingService(joined, repo, dir, events, idem, clock, invoiceStart, paymentStart, cash).withAudit(auditRecorder), mapper,
+        var money = new com.opeshealth.revenue_cycle.application.MoneyControls(joined, jdbc, repo, new JdbcTariffRepository(jdbc), idem, clock, moneyDefaultEnforced).withAudit(auditRecorder);   // offline-synced invoices and payments obey the same money rules
+        return com.opeshealth.revenue_cycle.infrastructure.sync.RevenueSyncHandlers.of(new BillingService(joined, repo, dir, events, idem, clock, invoiceStart, paymentStart, cash).withAudit(auditRecorder).withMoneyControls(money), mapper,
                 new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
     }
 
@@ -124,8 +135,10 @@ public class RevenueConfig {
 
     @Bean
     com.opeshealth.revenue_cycle.application.CashService cashService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.CashRepository repo, @Qualifier("revenuePatientDirectory") PatientDirectory dir,
-                                                                      RevenueEvents events, IdempotencyKeys idem, Clock clock) {
-        return new com.opeshealth.revenue_cycle.application.CashService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
+                                                                      RevenueEvents events, IdempotencyKeys idem, Clock clock,
+                                                                      org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RulePolicies> policies) {
+        return new com.opeshealth.revenue_cycle.application.CashService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder)
+                .withRulePolicies(policies.getIfAvailable(() -> com.opeshealth.platform.application.RulePolicies.LEGACY));
     }
 
     @Bean
