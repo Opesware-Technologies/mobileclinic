@@ -3765,5 +3765,15 @@
  ],
  "POST /api/v1/research-ctms/interop-partners/fhir-dry-run": [
   "admin"
+ ],
+ "GET /api/v1/outpatient-clinical/clinician-inbox-rules": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}": [
+  "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger": [
+  "admin",
+  "clinician"
  ]
 }

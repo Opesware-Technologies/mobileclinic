@@ -39736,6 +39736,175 @@
         "summary": "signClinicianInboxTask"
       }
     },
+    "/api/v1/outpatient-clinical/clinician-inbox-rules": {
+      "get": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "listClinicianInboxRules",
+        "description": "Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only (placeholder role).",
+        "responses": {
+          "200": {
+            "description": "Rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxRuleList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listClinicianInboxRules"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}": {
+      "put": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "putClinicianInboxRule",
+        "description": "Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only. Create without If-Match; change with If-Match = current version (412 otherwise).",
+        "parameters": [
+          {
+            "name": "eventType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.]{0,79}$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicianInboxRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putClinicianInboxRule"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger": {
+      "post": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "triggerClinicianInboxRule",
+        "description": "Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). admin|clinician. Creates a pending task once per (eventType, sourceId); 200 with the existing task on repeat; 404 when no active rule exists.",
+        "parameters": [
+          {
+            "name": "eventType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.]{0,79}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicianInboxTriggerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxTask"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "triggerClinicianInboxRule"
+      }
+    },
     "/api/v1/governance/quality-severity-levels": {
       "get": {
         "tags": [
@@ -79860,6 +80029,170 @@
                 }
               }
             }
+          }
+        }
+      },
+      "ClinicianInboxRuleRequest": {
+        "type": "object",
+        "required": [
+          "taskType",
+          "priority",
+          "assigneeMode",
+          "summaryEn",
+          "summaryFr"
+        ],
+        "properties": {
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "result_sign_off",
+              "resident_cosign",
+              "verbal_order",
+              "shift_handoff"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "routine"
+            ]
+          },
+          "assigneeMode": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "supplied"
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required for fixed, empty for supplied"
+          },
+          "summaryEn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "summaryFr": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClinicianInboxRule": {
+        "type": "object",
+        "required": [
+          "eventType",
+          "taskType",
+          "priority",
+          "assigneeMode",
+          "summaryEn",
+          "summaryFr",
+          "active",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "eventType": {
+            "type": "string"
+          },
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "result_sign_off",
+              "resident_cosign",
+              "verbal_order",
+              "shift_handoff"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "routine"
+            ]
+          },
+          "assigneeMode": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "supplied"
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summaryEn": {
+            "type": "string"
+          },
+          "summaryFr": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ClinicianInboxRuleList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicianInboxRule"
+            }
+          }
+        }
+      },
+      "ClinicianInboxTriggerRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "sourceId"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Id of the source record or event; one task per (eventType, sourceId)"
+          },
+          "assignedClinician": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required when the rule's assigneeMode is supplied"
           }
         }
       },

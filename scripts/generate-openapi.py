@@ -2864,6 +2864,26 @@ def typed_11a_a(paths, schemas):
     paths[ib + "/{id}/sign"] = {"post": {**ic, "operationId": "signClinicianInboxTask", "description": fl + "Pending or escalated -> signed; signedBy = the verified actor, signedAt = now. 409 when already signed.",
         "parameters": [pid, ifm], "responses": {**jok("200", "Signed", ref("ClinicianInboxTask")), "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
 
+    rb = "/api/v1/outpatient-clinical/clinician-inbox-rules"
+    ev = {"name": "eventType", "in": "path", "required": True, "schema": s_("string", pattern="^[a-z][a-z0-9_.]{0,79}$")}
+    ttl, prl = ["result_sign_off", "resident_cosign", "verbal_order", "shift_handoff"], ["critical", "high", "routine"]
+    schemas["ClinicianInboxRuleRequest"] = {"type": "object", "required": ["taskType", "priority", "assigneeMode", "summaryEn", "summaryFr"], "properties": {"taskType": s_("string", enum=ttl), "priority": s_("string", enum=prl),
+        "assigneeMode": s_("string", enum=["fixed", "supplied"]), "assignee": nul("string", description="Required for fixed, empty for supplied"), "summaryEn": s_("string", minLength=1, maxLength=1000),
+        "summaryFr": s_("string", minLength=1, maxLength=1000), "active": s_("boolean")}}
+    schemas["ClinicianInboxRule"] = {"type": "object", "required": ["eventType", "taskType", "priority", "assigneeMode", "summaryEn", "summaryFr", "active", "updatedBy", "updatedAt", "version"], "properties": {
+        "eventType": s_("string"), "taskType": s_("string", enum=ttl), "priority": s_("string", enum=prl), "assigneeMode": s_("string", enum=["fixed", "supplied"]), "assignee": nul("string"),
+        "summaryEn": s_("string"), "summaryFr": s_("string"), "active": s_("boolean"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ClinicianInboxRuleList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ClinicianInboxRule"))}}
+    schemas["ClinicianInboxTriggerRequest"] = {"type": "object", "required": ["patientId", "sourceId"], "properties": {"patientId": s_("string"), "sourceId": s_("string", maxLength=120, description="Id of the source record or event; one task per (eventType, sourceId)"),
+        "assignedClinician": nul("string", description="Required when the rule's assigneeMode is supplied")}}
+    rfl = "Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). "
+    paths[rb] = {"get": {**ic, "operationId": "listClinicianInboxRules", "description": rfl + "Admin only (placeholder role).", "responses": {**jok("200", "Rules", ref("ClinicianInboxRuleList")), "403": pr, "404": pr, "default": pr}}}
+    paths[rb + "/{eventType}"] = {"put": {**ic, "operationId": "putClinicianInboxRule", "description": rfl + "Admin only. Create without If-Match; change with If-Match = current version (412 otherwise).",
+        "parameters": [ev, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "requestBody": jbody("ClinicianInboxRuleRequest"),
+        "responses": {**jok("200", "Saved", ref("ClinicianInboxRule")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+    paths[rb + "/{eventType}/trigger"] = {"post": {**ic, "operationId": "triggerClinicianInboxRule", "description": rfl + "admin|clinician. Creates a pending task once per (eventType, sourceId); 200 with the existing task on repeat; 404 when no active rule exists.",
+        "parameters": [ev], "requestBody": jbody("ClinicianInboxTriggerRequest"), "responses": {**jok("201", "Created", ref("ClinicianInboxTask")), **jok("200", "Already created", ref("ClinicianInboxTask")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+
     # the fixed api.<module> flag list grows with these modules (ApiModules.ALL, platform.cp_flag_modules())
     def extend(node):
         if isinstance(node, dict):
