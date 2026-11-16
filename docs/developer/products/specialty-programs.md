@@ -1,6 +1,6 @@
 # Specialty programmes
 
-Product slug: `specialty-programs`. 64 operations.
+Product slug: `specialty-programs`. 69 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -60,11 +60,16 @@ Product slug: `specialty-programs`. 64 operations.
 | GET | `/api/v1/specialties/pregnancy-records` | listPregnancyRecords |
 | POST | `/api/v1/specialties/pregnancy-records` | createPregnancyRecord |
 | GET | `/api/v1/specialties/pregnancy-records/{id}` | getPregnancyRecord |
+| GET | `/api/v1/specialties/rehabilitation/assessments` | listRehabilitationAssessments |
+| POST | `/api/v1/specialties/rehabilitation/assessments` | recordRehabilitationAssessment |
+| GET | `/api/v1/specialties/rehabilitation/assessments/{id}` | getRehabilitationAssessment |
+| POST | `/api/v1/specialties/rehabilitation/assessments/{id}/review` | reviewRehabilitationAssessment |
 | GET | `/api/v1/specialties/rehabilitation/records` | listRehabilitationForms |
 | POST | `/api/v1/specialties/rehabilitation/records` | createRehabilitationForm |
 | GET | `/api/v1/specialties/rehabilitation/records/{id}` | getRehabilitationForm |
 | PUT | `/api/v1/specialties/rehabilitation/records/{id}` | updateRehabilitationForm |
 | GET | `/api/v1/specialties/rehabilitation/reports/record-counts` | countRehabilitationForms |
+| GET | `/api/v1/specialties/rehabilitation/standards` | listRehabilitationStandards |
 | GET | `/api/v1/specialties/tb-dots-records` | listTbDotsRecords |
 | POST | `/api/v1/specialties/tb-dots-records` | createTbDotsRecord |
 | GET | `/api/v1/specialties/tb-dots-records/{id}` | getTbDotsRecord |
@@ -1384,6 +1389,110 @@ Tag: specialties
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/specialties/rehabilitation/assessments`
+
+Operation: `listRehabilitationAssessments`  
+Tag: rehabilitation
+
+Flag api.rehabilitation (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RehabilitationAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/rehabilitation/assessments`
+
+Operation: `recordRehabilitationAssessment`  
+Tag: rehabilitation
+
+Flag api.rehabilitation (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RehabilitationAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RehabilitationAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/rehabilitation/assessments/{id}`
+
+Operation: `getRehabilitationAssessment`  
+Tag: rehabilitation
+
+Flag api.rehabilitation (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RehabilitationAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/specialties/rehabilitation/assessments/{id}/review`
+
+Operation: `reviewRehabilitationAssessment`  
+Tag: rehabilitation
+
+Flag api.rehabilitation (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `RehabilitationReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | RehabilitationAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/specialties/rehabilitation/records`
 
 Operation: `listRehabilitationForms`  
@@ -1500,6 +1609,23 @@ Blueprint specialist report 'sessions completed': records per form type created 
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/specialties/rehabilitation/standards`
+
+Operation: `listRehabilitationStandards`  
+Tag: rehabilitation
+
+Flag api.rehabilitation (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RehabilitationStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/specialties/tb-dots-records`
