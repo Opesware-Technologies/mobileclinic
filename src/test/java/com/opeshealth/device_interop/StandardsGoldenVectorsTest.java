@@ -172,7 +172,7 @@ class StandardsGoldenVectorsTest {
         assertThat(s.get("endpoint").get(0).get("reference").asString()).isEqualTo("#dicomweb");
     }
 
-    static String obs(String loinc, String display, String unit, String value) {
+    public static String obs(String loinc, String display, String unit, String value) {
         return "{\"resourceType\":\"Observation\",\"identifier\":[{\"system\":\"urn:dev:1\",\"value\":\"o-" + loinc + "\"}],\"status\":\"final\","
                 + "\"category\":[{\"coding\":[{\"system\":\"http://terminology.hl7.org/CodeSystem/observation-category\",\"code\":\"vital-signs\"}]}],"
                 + "\"code\":{\"coding\":[{\"system\":\"http://loinc.org\",\"code\":\"" + loinc + "\",\"display\":\"" + display + "\"}]},\"subject\":{\"reference\":\"Patient/p1\"},"

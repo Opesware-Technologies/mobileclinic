@@ -21,7 +21,7 @@ import tools.jackson.databind.node.ObjectNode;
  * a reference is the Study Instance UID plus the https DICOMweb service root where an authorised viewer retrieves it.
  */
 public class ImagingRegistryService {
-    public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician", "radiographer");
+    public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "radiographer", "saas_admin");
     public static final Set<String> STATUSES = Set.of("registered", "available", "cancelled", "entered-in-error");
 
