@@ -433,13 +433,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/orders-medication/stock-shortfalls/{id}/resolutions` | e-prescribing-pharmacy | api.orders_medication | pharmacist | scope e-prescribing-pharmacy:write |  |
 | `POST /api/v1/orders-medication/stock-shortfalls/{id}/resolve` | e-prescribing-pharmacy | api.orders_medication | admin, clinician | scope e-prescribing-pharmacy:write |  |
 | `GET /api/v1/orders-medication/stock-summaries/{id}` | e-prescribing-pharmacy | api.orders_medication | saas_admin, admin, clinician | scope e-prescribing-pharmacy:read |  |
-| `POST /api/v1/outpatient-clinical/clinical-scores/apache-ii` | outpatient-clinical | api.outpatient_clinical | admin, clinician | scope outpatient-clinical:write |  |
-| `POST /api/v1/outpatient-clinical/clinical-scores/curb-65` | outpatient-clinical | api.outpatient_clinical | admin, clinician | scope outpatient-clinical:write |  |
-| `POST /api/v1/outpatient-clinical/clinical-scores/egfr/ckd-epi-2021` | outpatient-clinical | api.outpatient_clinical | admin, clinician | scope outpatient-clinical:write |  |
-| `POST /api/v1/outpatient-clinical/clinical-scores/egfr/cockcroft-gault` | outpatient-clinical | api.outpatient_clinical | admin, clinician | scope outpatient-clinical:write |  |
-| `POST /api/v1/outpatient-clinical/clinical-scores/gcs` | outpatient-clinical | api.outpatient_clinical | admin, clinician | scope outpatient-clinical:write |  |
-| `POST /api/v1/outpatient-clinical/clinical-scores/qsofa` | outpatient-clinical | api.outpatient_clinical | admin, clinician | scope outpatient-clinical:write |  |
-| `POST /api/v1/outpatient-clinical/clinical-scores/sofa` | outpatient-clinical | api.outpatient_clinical | admin, clinician | scope outpatient-clinical:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/apache-ii` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/curb-65` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/egfr/ckd-epi-2021` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/egfr/cockcroft-gault` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/gcs` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/qsofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinical-scores/sofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks/summary` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
