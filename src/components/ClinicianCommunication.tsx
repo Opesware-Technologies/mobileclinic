@@ -30,6 +30,7 @@ import {
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
 import { RemoteConsult } from './RemoteConsult.tsx';
 import { useModuleApi, useApiRead, problemMessage } from '../api/moduleSource';
+import { SecureCommsPanel } from './SecureCommsPanel.tsx';
 import { createEngagementApi } from '../api/engagementApi';
 import { collectAll } from '../api/apiCommon';
 
@@ -137,6 +138,8 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 min-h-[calc(100vh-140px)] flex flex-col gap-6">
+      {/* api.secure_comms ON only (renders nothing when OFF) */}
+      <SecureCommsPanel />
       {/* Navigation Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
         <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto">

@@ -43,6 +43,7 @@ import {
   Patient,
   ClinicalEncounter,
 } from '../types/index.ts';
+import { InteropPartnersPanel } from './InteropPartnersPanel.tsx';
 import {
   offlineDb,
   MOCK_MPI_PATIENTS,
@@ -185,6 +186,9 @@ export const IntegrationGateway: React.FC<IntegrationGatewayProps> = ({
           <span>{toastMessage}</span>
         </div>
       )}
+
+      {/* api.interop_partners ON only (renders nothing when OFF) */}
+      <InteropPartnersPanel />
 
       {/* Header Banner */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
