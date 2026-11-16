@@ -212,3 +212,14 @@ Each panel is an adapter (`src/api/clinicalWiringApi.ts`, `src/api/financeGovern
 | TerminologyPanel / ServerTemplatesPanel | api.governance | SystemAdminHub |
 
 Not wired (not on main): clinician inbox "rules" (only `clinician-inbox-tasks`, already reachable through the generic clinical-module screens), policy / ROI / chart-tracking (`committees-policies`, `medico-legal-roi`, `retention-policy` are generic register modules served by the register screens). Paediatrics and oncology reference-data imports (growth LMS, EPI schedule, TNM, CTCAE) stay admin/API-only: the panels read what is imported.
+
+## Switched (standards packs): generic standards-assessment screen
+| Screen | File | Client / flags |
+|---|---|---|
+| Rules (rule, standard, edition, citation), assessments from the rule's input names, score / band / flags / rule edition, review with `If-Match` (note required when flagged), admin rule parameters (`PUT rule-config`, `If-Match`) for every module exposing the standards-pack shape (sidebar "More modules" > "Standards assessments"; the module picker lists only modules whose `api.<module>` flag is ON; none ON = nothing rendered, no request) | `StandardsAssessmentScreen.tsx` | `standardsApi` + `useStandardsModules`; registry `src/api/standardsModules.generated.ts` derived from `openapi/opes-v1.json`. No offline path exists. |
+
+The registry covers whatever packs are in the spec on the branch (none on main until PRs #286, #288, #289, #293, #295 merge). **After merging any pack PR (or any spec change), regenerate with ONE command and commit the result:**
+
+    python3 scripts/generate-standards-modules.py
+
+`src/api/__tests__/standardsModules.test.ts` re-derives the registry from the spec and fails the build on drift. The OpenAPI spec lists a rule's inputs by name only (no types), so the form offers number / yes-no / text per input (number first, restricted to the kinds the request schema allows) and the server stays the judge of unknown or out-of-range values. Pack families differ in field names (`ruleCode`|`instrument`, `subjectRef`|`patientId`) and in having rule-config; the generator reads these from the request schemas.
