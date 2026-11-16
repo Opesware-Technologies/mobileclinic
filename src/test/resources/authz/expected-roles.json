@@ -1745,6 +1745,12 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/research-ctms/scrubbing-logs/export": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/revenue-cycle/cashier-shifts": [
   "saas_admin",
   "admin",
@@ -3370,6 +3376,10 @@
  "POST /api/v1/research-ctms/migrations": [
   "admin"
  ],
+ "POST /api/v1/research-ctms/pharmacy-dispensations/ingest": [
+  "research_officer",
+  "admin"
+ ],
  "POST /api/v1/research-ctms/pipelines": [
   "research_officer",
   "admin"
@@ -3383,6 +3393,9 @@
   "research_officer",
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/research-ctms/study-salts/{protocolId}/rotation": [
+  "admin"
  ],
  "POST /api/v1/revenue-cycle/cashier-shifts": [
   "admin"
