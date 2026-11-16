@@ -228,6 +228,20 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/governance/platform-audit-entries` | platform-governance | api.governance | saas_admin | scope platform-governance:read |  |
 | `POST /api/v1/governance/platform-audit-entries/verifications` | platform-governance | api.governance | saas_admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/platform-audit-entries/{id}` | platform-governance | api.governance | saas_admin | scope platform-governance:read |  |
+| `POST /api/v1/governance/quality-capas/{capaId}/status` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/quality-incidents` | platform-governance | api.governance | admin | scope platform-governance:read |  |
+| `POST /api/v1/governance/quality-incidents` | platform-governance | api.governance | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:write |  |
+| `GET /api/v1/governance/quality-incidents/{id}` | platform-governance | api.governance | admin | scope platform-governance:read |  |
+| `GET /api/v1/governance/quality-incidents/{id}/capas` | platform-governance | api.governance | admin | scope platform-governance:read |  |
+| `POST /api/v1/governance/quality-incidents/{id}/capas` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/quality-incidents/{id}/closure` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/quality-incidents/{id}/investigation` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/quality-incidents/{id}/lessons` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/quality-incidents/{id}/rca` | platform-governance | api.governance | admin | scope platform-governance:read |  |
+| `PUT /api/v1/governance/quality-incidents/{id}/rca` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/quality-incidents/{id}/triage` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/quality-severity-levels` | platform-governance | api.governance | admin | scope platform-governance:read |  |
+| `PUT /api/v1/governance/quality-severity-levels/{code}` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/terminology-concepts` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/terminology-concepts` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/terminology-concepts/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
@@ -932,16 +946,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 314 of 914
-- research_officer: 17 of 914
-- admin: 793 of 914
-- clinician: 599 of 914
-- patient: 6 of 914
-- fhir_partner: 4 of 914
-- platform_admin: 58 of 914
-- triage_nurse: 9 of 914
-- pharmacist: 30 of 914
-- cashier: 18 of 914
-- lab_technician: 12 of 914
-- radiographer: 11 of 914
-- hr_payroll: 20 of 914
+- saas_admin: 314 of 928
+- research_officer: 17 of 928
+- admin: 807 of 928
+- clinician: 600 of 928
+- patient: 6 of 928
+- fhir_partner: 4 of 928
+- platform_admin: 58 of 928
+- triage_nurse: 10 of 928
+- pharmacist: 31 of 928
+- cashier: 19 of 928
+- lab_technician: 13 of 928
+- radiographer: 12 of 928
+- hr_payroll: 20 of 928

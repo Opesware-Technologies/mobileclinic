@@ -556,6 +556,21 @@
  "GET /api/v1/governance/platform-audit-entries/{id}": [
   "saas_admin"
  ],
+ "GET /api/v1/governance/quality-incidents": [
+  "admin"
+ ],
+ "GET /api/v1/governance/quality-incidents/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/governance/quality-incidents/{id}/capas": [
+  "admin"
+ ],
+ "GET /api/v1/governance/quality-incidents/{id}/rca": [
+  "admin"
+ ],
+ "GET /api/v1/governance/quality-severity-levels": [
+  "admin"
+ ],
  "GET /api/v1/governance/terminology-concepts": [
   "saas_admin",
   "admin",
@@ -2542,6 +2557,33 @@
  "POST /api/v1/governance/platform-audit-entries/verifications": [
   "saas_admin"
  ],
+ "POST /api/v1/governance/quality-capas/{capaId}/status": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/capas": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/closure": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/investigation": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/lessons": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/triage": [
+  "admin"
+ ],
  "POST /api/v1/governance/terminology-concepts": [
   "admin"
  ],
@@ -3463,6 +3505,12 @@
  "PUT /api/v1/facility-preparedness/records/{id}": [
   "admin",
   "clinician"
+ ],
+ "PUT /api/v1/governance/quality-incidents/{id}/rca": [
+  "admin"
+ ],
+ "PUT /api/v1/governance/quality-severity-levels/{code}": [
+  "admin"
  ],
  "PUT /api/v1/hospital-operations/facility-account": [
   "admin"
