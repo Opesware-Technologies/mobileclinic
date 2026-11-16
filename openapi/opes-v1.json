@@ -13456,6 +13456,159 @@
         "summary": "retireDeidPipeline"
       }
     },
+    "/api/v1/research-ctms/pharmacy-dispensations/ingest": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "ingestPharmacyDispensations",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PharmacyIngestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ingested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyIngestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "ingestPharmacyDispensations"
+      }
+    },
+    "/api/v1/research-ctms/study-salts/{protocolId}/rotation": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "rotateStudySalt",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Admin only. Starts a new salt version: new pseudonyms are unlinkable to earlier versions by design; issued pseudonyms stay tied to their version. The salt value is never returned.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          },
+          {
+            "name": "protocolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rotated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySaltRotation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rotateStudySalt"
+      }
+    },
+    "/api/v1/research-ctms/scrubbing-logs/export": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "exportScrubbingLogs",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of the RESEARCH_DEID_EXPORT permission. Non-sensitive ledger metadata only (CSV or JSON).",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "json"
+              ],
+              "default": "csv"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Export",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "exportScrubbingLogs"
+      }
+    },
     "/api/v1/research-ctms/deid-exports": {
       "get": {
         "tags": [
@@ -20715,6 +20868,184 @@
           }
         },
         "summary": "proposeCpContractTerms"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/subscription-payments": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpTenantSubscriptionPayments",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. One clinic's subscription payment records, newest first (D1450).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpSubscriptionPayment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpTenantSubscriptionPayments"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "recordCpSubscriptionPayment",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Records what a clinic paid (insert-only; the amount is payer data, never a price). Same Idempotency-Key returns the original; the same key with a different body is 409. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpSubscriptionPaymentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpSubscriptionPayment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordCpSubscriptionPayment"
+      }
+    },
+    "/api/v1/platform/control-plane/subscription-payments": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpSubscriptionPayments",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Every clinic's subscription payment records, newest first, bounded (D1450).",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpSubscriptionPayment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpSubscriptionPayments"
       }
     },
     "/api/v1/platform/user-memberships": {
@@ -62668,6 +62999,76 @@
           }
         }
       },
+      "PharmacyIngestRequest": {
+        "type": "object",
+        "required": [
+          "bundle"
+        ],
+        "properties": {
+          "bundle": {
+            "type": "object",
+            "description": "HL7 FHIR R4 Bundle containing MedicationDispense resources",
+            "additionalProperties": true
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PharmacyIngestResult": {
+        "type": "object",
+        "required": [
+          "ingestedCount",
+          "skippedDuplicatesCount",
+          "deadLettered",
+          "errors"
+        ],
+        "properties": {
+          "ingestedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skippedDuplicatesCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deadLettered": {
+            "type": "boolean",
+            "description": "A rejected bundle is dead-lettered (digest only) and ingests nothing"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "StudySaltRotation": {
+        "type": "object",
+        "required": [
+          "protocolId",
+          "keyVersion",
+          "rotatedAt"
+        ],
+        "properties": {
+          "protocolId": {
+            "type": "string"
+          },
+          "keyVersion": {
+            "type": "integer",
+            "minimum": 2,
+            "description": "Never returns the salt value"
+          },
+          "rotatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "DeidExportRequest": {
         "type": "object",
         "required": [
@@ -69588,6 +69989,86 @@
           },
           "complete": {
             "type": "boolean"
+          }
+        }
+      },
+      "CpSubscriptionPayment": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "hospitalName",
+          "planName",
+          "amount",
+          "currency",
+          "provider",
+          "idempotencyKey",
+          "recordedAt",
+          "recordedBy"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "hospitalName": {
+            "type": "string"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Payer-entered amount in minor-unit-free currency units; data, not a price"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recordedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpSubscriptionPaymentRequest": {
+        "type": "object",
+        "required": [
+          "planName",
+          "amount",
+          "currency",
+          "provider"
+        ],
+        "properties": {
+          "planName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 60
           }
         }
       },

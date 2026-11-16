@@ -1543,6 +1543,9 @@
  "GET /api/v1/platform/control-plane/statutory-parameters": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/subscription-payments": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/tenants": [
   "platform_admin"
  ],
@@ -1568,6 +1571,9 @@
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/subscription-payments": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/usage": [
@@ -1734,6 +1740,12 @@
   "admin"
  ],
  "GET /api/v1/research-ctms/scrubbing-logs": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/scrubbing-logs/export": [
   "saas_admin",
   "research_officer",
   "admin",
@@ -3268,6 +3280,9 @@
  "POST /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
   "platform_admin"
  ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/subscription-payments": [
+  "platform_admin"
+ ],
  "POST /api/v1/platform/control-plane/trial-campaigns": [
   "platform_admin"
  ],
@@ -3361,6 +3376,10 @@
  "POST /api/v1/research-ctms/migrations": [
   "admin"
  ],
+ "POST /api/v1/research-ctms/pharmacy-dispensations/ingest": [
+  "research_officer",
+  "admin"
+ ],
  "POST /api/v1/research-ctms/pipelines": [
   "research_officer",
   "admin"
@@ -3374,6 +3393,9 @@
   "research_officer",
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/research-ctms/study-salts/{protocolId}/rotation": [
+  "admin"
  ],
  "POST /api/v1/revenue-cycle/cashier-shifts": [
   "admin"
