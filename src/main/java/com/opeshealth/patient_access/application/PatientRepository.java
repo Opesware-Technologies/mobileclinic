@@ -47,6 +47,12 @@ public interface PatientRepository {
     /** Newest registered first; {@code cursor} is the opaque value returned by the previous page. */
     Page list(String tenantId, Query q, String cursor, int limit);
 
+    /** Counts per age bracket over the same scope as {@link #list} (archived excluded unless asked), exactly as offlineSqlEngine.getAgeBracketStats (E:1379). */
+    AgeBracketStats ageBracketStats(String tenantId, java.util.Set<String> facilityScope, boolean includeArchived);
+
+    /** {@code total = pediatric + adult + geriatric}; brackets are <15, 15-64, >=65. */
+    record AgeBracketStats(long total, long pediatric, long adult, long geriatric) {}
+
     record Query(String text, AgeBracket bracket, boolean includeArchived, java.util.Set<String> facilityScope) {}
 
     record Page(List<Patient> items, String nextCursor) {}

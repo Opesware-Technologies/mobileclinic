@@ -89,6 +89,11 @@ public class OrdersMedicationConfig {
         return new com.opeshealth.orders_medication.application.CdsRuleService(tx, repo, events, idem, clock).withAudit(auditRecorder);
     }
 
+    @Bean
+    com.opeshealth.orders_medication.application.MedicationSafetyService medicationSafetyService(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, com.opeshealth.platform.application.ClinicalGates gates) {
+        return new com.opeshealth.orders_medication.application.MedicationSafetyService(tx, new JdbcSafetyDatasetRepository(jdbc), clock).withGates(gates).withAudit(auditRecorder);
+    }
+
     @Bean StockRepository stockRepository(JdbcTemplate jdbc) { return new JdbcStockRepository(jdbc); }
     @Bean StockEvents stockEvents(JdbcTemplate jdbc) { return new OutboxStockEvents(jdbc); }
     @Bean DispenseFeed dispenseFeed(OutboxReader outbox, JsonMapper mapper) { return new OutboxDispenseFeed(outbox, mapper); }

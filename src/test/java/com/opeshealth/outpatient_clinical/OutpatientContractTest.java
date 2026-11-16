@@ -42,6 +42,7 @@ class OutpatientContractTest {
         Set<String> declared = new TreeSet<>();
         for (var e : spec.get("paths").properties()) {
             if (!e.getKey().startsWith("/api/v1/outpatient-clinical")) continue;
+            if (e.getKey().startsWith("/api/v1/outpatient-clinical/clinical-scores/")) continue;   // stateless score calculators: ClinicalScoresGoldenTest
             if (e.getKey().startsWith("/api/v1/outpatient-clinical/emergency/")) continue;   // Pass 11a generic records: ClinicalRecords11aBContractTest
             for (var op : e.getValue().properties()) {
                 declared.add(op.getKey().toUpperCase() + " " + e.getKey());
