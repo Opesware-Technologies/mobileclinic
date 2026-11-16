@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 141 operations.
+Product slug: `platform`. 144 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -80,6 +80,7 @@ Product slug: `platform`. 141 operations.
 | PUT | `/api/v1/platform/control-plane/pricing-settings` | setCpPricingSettings |
 | GET | `/api/v1/platform/control-plane/statutory-parameters` | listCpStatutoryParameters |
 | POST | `/api/v1/platform/control-plane/statutory-parameters` | addCpStatutoryParameterSet |
+| GET | `/api/v1/platform/control-plane/subscription-payments` | listCpSubscriptionPayments |
 | GET | `/api/v1/platform/control-plane/tenants` | listCpTenants |
 | POST | `/api/v1/platform/control-plane/tenants` | provisionCpTenant |
 | GET | `/api/v1/platform/control-plane/tenants/{id}` | getCpTenant |
@@ -100,6 +101,8 @@ Product slug: `platform`. 141 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/price-overrides` | listCpTenantPriceOverrides |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/price-overrides` | addCpTenantPriceOverride |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/subscription-payments` | listCpTenantSubscriptionPayments |
+| POST | `/api/v1/platform/control-plane/tenants/{id}/subscription-payments` | recordCpSubscriptionPayment |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
 | GET | `/api/v1/platform/control-plane/trial-campaigns` | listCpTrialCampaigns |
 | POST | `/api/v1/platform/control-plane/trial-campaigns` | proposeCpTrialCampaign |
@@ -1611,7 +1614,7 @@ Request body: `CpPlanEntitlementRequest`
 
 | Field | Type | Required |
 |---|---|---|
-| `apiModules` | array of string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal) | no |
+| `apiModules` | array of string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal, quality_incidents, clinical_comms, ctms_studies, ai_services) | no |
 | `maxActiveStaffUsers` | integer or null | no |
 | `maxBeds` | integer or null | no |
 | `maxFacilities` | integer or null | no |
@@ -1842,6 +1845,24 @@ Request body: `CpStatutorySetRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/control-plane/subscription-payments`
+
+Operation: `listCpSubscriptionPayments`  
+Tag: platform
+
+platform_admin only; role checked before the body. Every clinic's subscription payment records, newest first, bounded (D1450).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Payments | array of CpSubscriptionPayment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/control-plane/tenants`
 
 Operation: `listCpTenants`  
@@ -1952,7 +1973,7 @@ platform_admin only. Sets api.<module> on or off for the tenant. Only the fixed 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
-| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal) |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal, quality_incidents, clinical_comms, ctms_studies, ai_services) |
 | `Idempotency-Key` | header | yes | string |
 
 Request body: `CpFlagRequest`
@@ -1980,7 +2001,7 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
-| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal) |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal, quality_incidents, clinical_comms, ctms_studies, ai_services) |
 | `Idempotency-Key` | header | yes | string |
 
 | Response | Meaning | Schema |
@@ -2338,6 +2359,55 @@ Request body: `CpSubscriptionRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/subscription-payments`
+
+Operation: `listCpTenantSubscriptionPayments`  
+Tag: platform
+
+platform_admin only; role checked before the body. One clinic's subscription payment records, newest first (D1450).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Payments | array of CpSubscriptionPayment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants/{id}/subscription-payments`
+
+Operation: `recordCpSubscriptionPayment`  
+Tag: platform
+
+platform_admin only; role checked before the body. Records what a clinic paid (insert-only; the amount is payer data, never a price). Same Idempotency-Key returns the original; the same key with a different body is 409. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CpSubscriptionPaymentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `amount` | integer (int64) | yes |
+| `currency` | string | yes |
+| `planName` | string | yes |
+| `provider` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | CpSubscriptionPayment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/control-plane/tenants/{id}/usage`
