@@ -210,6 +210,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/change-requests` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/change-requests/{id}` | platform-governance | api.governance | saas_admin, admin | scope platform-governance:read |  |
 | `POST /api/v1/governance/change-requests/{id}/transitions` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/document-templates` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `PUT /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates/{id}/versions` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/form-submissions/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/forms` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/forms` | platform-governance | api.governance | admin | scope platform-governance:write |  |
@@ -246,6 +251,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/terminology-concepts` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/terminology-concepts/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/terminology-imports` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/code-systems` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/terminology/code-systems` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/terminology/code-systems/{id}/concepts` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/terminology/code-systems/{id}/status` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/concept-maps` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/terminology/concept-maps` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/concept-maps/{id}/elements` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/terminology/concept-maps/{id}/elements` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/concepts/search` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/workflow-rules` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/workflow-rules` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/workflow-rules/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
@@ -544,6 +559,14 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-access/consent-records/{id}/advance` | (none) | api.consent | admin, clinician | never |  |
 | `POST /api/v1/patient-access/consent-records/{id}/withdraw` | (none) | api.consent | admin, clinician | never |  |
 | `GET /api/v1/patient-access/duplicate-candidates` | patient-health-id | api.patient_access | admin, clinician | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/gateway/mpi/import-check` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `POST /api/v1/patient-access/gateway/mpi/search` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/gateway/nodes` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/gateway/nodes` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `DELETE /api/v1/patient-access/gateway/nodes/{id}` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `PUT /api/v1/patient-access/gateway/nodes/{id}` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/gateway/nodes/{id}/test-runs` | patient-health-id | api.integration_gateway | admin | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
 | `POST /api/v1/patient-access/insurance-policies` | billing-claims | api.patient_access | admin, clinician | scope billing-claims:write |  |
 | `GET /api/v1/patient-access/insurance-policies/{id}` | billing-claims | api.patient_access | saas_admin, admin, clinician | scope billing-claims:read |  |
@@ -962,16 +985,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 315 of 944
-- research_officer: 19 of 944
-- admin: 823 of 944
-- clinician: 612 of 944
-- patient: 6 of 944
-- fhir_partner: 4 of 944
-- platform_admin: 58 of 944
-- triage_nurse: 10 of 944
-- pharmacist: 31 of 944
-- cashier: 19 of 944
-- lab_technician: 13 of 944
-- radiographer: 12 of 944
-- hr_payroll: 20 of 944
+- saas_admin: 322 of 967
+- research_officer: 19 of 967
+- admin: 846 of 967
+- clinician: 621 of 967
+- patient: 6 of 967
+- fhir_partner: 4 of 967
+- platform_admin: 58 of 967
+- triage_nurse: 10 of 967
+- pharmacist: 31 of 967
+- cashier: 19 of 967
+- lab_technician: 13 of 967
+- radiographer: 12 of 967
+- hr_payroll: 20 of 967
