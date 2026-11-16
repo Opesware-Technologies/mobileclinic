@@ -66,9 +66,12 @@ public final class SpecialtyRules {
 
     static int integer(Map<String, Object> in, String k, int min, int max) {
         Object v = in.get(k);
-        if (!(v instanceof Number n) || n.doubleValue() != Math.rint(n.doubleValue())) throw new IllegalArgumentException(k + " must be a whole number");
-        if (n.intValue() < min || n.intValue() > max) throw new IllegalArgumentException(k + " must be between " + min + " and " + max);
-        return n.intValue();
+        if (!(v instanceof Number n)) throw new IllegalArgumentException(k + " must be a whole number");
+        BigDecimal b;                                                                              // the value as sent: never narrowed before the checks (4294967296 would wrap to 0 as an int)
+        try { b = new BigDecimal(n.toString()); } catch (NumberFormatException ex) { throw new IllegalArgumentException(k + " must be a whole number"); }   // NaN, Infinity
+        if (b.signum() != 0 && b.stripTrailingZeros().scale() > 0) throw new IllegalArgumentException(k + " must be a whole number");
+        if (b.compareTo(BigDecimal.valueOf(min)) < 0 || b.compareTo(BigDecimal.valueOf(max)) > 0) throw new IllegalArgumentException(k + " must be between " + min + " and " + max);
+        return b.intValueExact();
     }
 
     static boolean bool(Map<String, Object> in, String k) {
@@ -172,7 +175,7 @@ public final class SpecialtyRules {
                     if (!f.isEmpty()) return ev(ratio, "quality_not_acceptable", f, det("repeatabilityToleranceL", tol, "fev1FvcRatio", ratio));
                     BigDecimal cutoff = lln != null ? lln : p.num("fixedRatioCutoff");
                     String band; Map<String, Object> d = det("repeatabilityToleranceL", tol, "fev1FvcRatio", ratio, "ratioLimit", cutoff, "limitSource", lln != null ? "lower_limit_of_normal" : "clinic_fixed_ratio");
-                    if (ratio.compareTo(cutoff) < 0) {
+                    if (fev1.compareTo(fvc.multiply(cutoff)) < 0) {                                  // exact FEV1/FVC < limit; the 3-decimal ratio is only the reported value
                         band = "obstructive_pattern";
                         if (z != null) d.put("fev1Severity", z.doubleValue() > -2.5 ? "mild" : z.doubleValue() >= -4.0 ? "moderate" : "severe");
                     } else if (fvcLln != null && fvc.compareTo(fvcLln) < 0) {

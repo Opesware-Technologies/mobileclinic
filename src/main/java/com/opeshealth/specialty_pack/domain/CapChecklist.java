@@ -111,7 +111,8 @@ public final class CapChecklist {
                 Object w = answers.get(q.whenId());
                 needed = w instanceof String s ? s.equals(q.whenEquals()) : w instanceof List<?> l && l.contains(q.whenEquals());
             }
-            boolean has = answers.get(q.id()) != null;
+            Object given = answers.get(q.id());
+            boolean has = given != null && !(given instanceof String s && s.isBlank());             // a blank or whitespace-only answer is a missing answer
             if (has) answered++;
             if (needed) {
                 required++;

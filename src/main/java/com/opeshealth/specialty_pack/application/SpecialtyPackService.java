@@ -116,7 +116,7 @@ public class SpecialtyPackService {
         RuleDef def = ruleOf(module, code);
         String subject = in.subjectRef() == null || in.subjectRef().isBlank() ? null : text(in.subjectRef(), 200, "subjectRef");
         return tx.execute(ctx, () -> {
-            String hash = IdempotencyKeys.sha256("specialty_pack|" + module + "|" + in);
+            String hash = IdempotencyKeys.sha256("specialty_pack|" + module + "|" + canonical(in));
             var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new Failure(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
@@ -205,6 +205,46 @@ public class SpecialtyPackService {
         if (v == null || v.isBlank()) throw invalid(what + " is required");
         if (v.length() > max) throw invalid(what + " too long (max " + max + ")");
         return v;
+    }
+
+    /** The request in a canonical form for the idempotency hash: object keys sorted at every depth and numbers by value, so the same JSON sent with another key order (a retry) hashes the same. */
+    static String canonical(AssessmentInput in) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("facilityId", in.facilityId()); m.put("ruleCode", in.ruleCode()); m.put("subjectRef", in.subjectRef()); m.put("inputs", in.inputs());
+        StringBuilder sb = new StringBuilder();
+        canonical(m, sb);
+        return sb.toString();
+    }
+
+    private static void canonical(Object o, StringBuilder sb) {
+        if (o instanceof Map<?, ?> map) {
+            java.util.TreeMap<String, Object> sorted = new java.util.TreeMap<>();
+            for (var e : map.entrySet()) sorted.put(String.valueOf(e.getKey()), e.getValue());
+            sb.append('{');
+            boolean first = true;
+            for (var e : sorted.entrySet()) {
+                if (!first) sb.append(',');
+                first = false;
+                quote(e.getKey(), sb);
+                sb.append(':');
+                canonical(e.getValue(), sb);
+            }
+            sb.append('}');
+        } else if (o instanceof Iterable<?> l) {                                                    // list order is part of the request
+            sb.append('[');
+            boolean first = true;
+            for (Object x : l) { if (!first) sb.append(','); first = false; canonical(x, sb); }
+            sb.append(']');
+        } else if (o instanceof Number n) {
+            String s;
+            try { BigDecimal b = new BigDecimal(n.toString()); s = b.signum() == 0 ? "0" : b.stripTrailingZeros().toPlainString(); } catch (NumberFormatException ex) { s = n.toString(); }
+            sb.append(s);
+        } else if (o instanceof String s) quote(s, sb);
+        else sb.append(o);                                                                          // true, false, null
+    }
+
+    private static void quote(String s, StringBuilder sb) {
+        sb.append('"').append(s.replace("\\", "\\\\").replace("\"", "\\\"")).append('"');
     }
 
     private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }

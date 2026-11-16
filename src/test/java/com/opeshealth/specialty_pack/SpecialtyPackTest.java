@@ -372,6 +372,41 @@ class SpecialtyPackTest {
         assertThat(SpecialtyPack.VERIFICATION_BANNER).startsWith("verification required");
     }
 
+    // ---- review regressions ----------------------------------------------------------------------------------------------------
+    @Test
+    void spirometryComparesTheUnroundedRatioWithTheLimit() {
+        var p = Map.of("fixedRatioCutoff", "0.7");
+        var below = m("acceptableManoeuvres", 3, "fvcLargestL", 4.0, "fvcSecondLargestL", 3.95, "fev1LargestL", 2.799, "fev1SecondLargestL", 2.75);   // 0.69975: below 0.7 although it reports as 0.700
+        var o = e("spirometry_ats_ers_2019", below, p);
+        assertThat(o.band()).isEqualTo("obstructive_pattern");
+        assertThat(o.score()).isEqualByComparingTo("0.700");                                       // only the reported value is rounded
+        var withLln = new HashMap<>(below); withLln.put("fev1FvcLln", 0.7);
+        assertThat(e("spirometry_ats_ers_2019", withLln, Map.of()).band()).isEqualTo("obstructive_pattern");
+        var at = new HashMap<>(below); at.put("fev1LargestL", 2.8);                                // exactly at the limit: not below it
+        assertThat(e("spirometry_ats_ers_2019", at, p).band()).isEqualTo("normal_pattern");
+    }
+
+    @Test
+    void wholeNumberInputsAreCheckedBeforeAnyNarrowing() {
+        for (Object bad : List.of(4294967296L, 4294967299L, -4294967293L, 4.294967296E9, new java.math.BigInteger("18446744073709551619"), 3.5, new java.math.BigDecimal("3.0000000000000000001"), Double.NaN, Double.POSITIVE_INFINITY)) {
+            Assertions.assertThrows(IllegalArgumentException.class, () -> e("glasgow_coma_scale", m("eye", bad, "verbal", 2, "motor", 4), Map.of()), String.valueOf(bad));   // 4294967299 would wrap to 3
+        }
+        assertThat(e("glasgow_coma_scale", m("eye", 3.0, "verbal", new java.math.BigDecimal("2.00"), "motor", 4L), Map.of()).score().intValue()).isEqualTo(9);   // whole values in any numeric type are accepted
+    }
+
+    @Test
+    void aBlankAnswerToARequiredTextQuestionIsMissing() {
+        var def = m("protocol", "P", "version", "1", "sections", List.of(m("questions", List.of(m("id", "comment", "text", "Comment", "type", "text", "required", true)))));
+        var rule = SpecialtyRules.ALL.get("cap_synoptic");
+        for (String blank : List.of("", "   ", "\t\n")) {
+            var r = rule.evaluate(m("checklistCode", "t", "answers", m("comment", blank)), new Params(Map.of(), def));
+            assertThat(r.band()).isEqualTo("incomplete");
+            assertThat(r.flags()).containsExactly("missing_required:comment");                    // flagged, so the review needs a note
+            assertThat(r.score().intValue()).isZero();
+        }
+        assertThat(rule.evaluate(m("checklistCode", "t", "answers", m("comment", "seen")), new Params(Map.of(), def)).band()).isEqualTo("complete");
+    }
+
     // ---- service on PostgreSQL -----------------------------------------------------------------------------------------------------
     @Test
     void parametersConfigIdempotencyRolesFacilityReviewAndRls() {
@@ -398,6 +433,9 @@ class SpecialtyPackTest {
         assertThat(a.paramsUsed()).containsEntry("prMaxMs", "210").containsEntry("qtcFormula", "bazett");               // the parameters in force are stored with the result
         assertThat(a.ruleEdition()).isNotBlank();
         assertThat(svc.record(clin, mod, in, "k-1").id()).isEqualTo(a.id());                                           // idempotent replay
+        var reordered = new java.util.LinkedHashMap<String, Object>();                                             // the same JSON with the keys in another order is the same request
+        for (String k : List.of("sex", "qtMs", "qrsMs", "prMs", "heartRateBpm")) reordered.put(k, good.get(k));
+        assertThat(svc.record(clin, mod, new SpecialtyPackService.AssessmentInput("f1", "ecg_intervals", "patient-7", reordered), "k-1").id()).isEqualTo(a.id());
         var changed = new HashMap<>(good); changed.put("qtMs", 410);
         assertThat(fail(() -> svc.record(clin, mod, new SpecialtyPackService.AssessmentInput("f1", "ecg_intervals", "patient-7", changed), "k-1"))).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
         assertThat(fail(() -> svc.record(clin, mod, in, null))).isEqualTo(Kind.INVALID);                               // Idempotency-Key required
@@ -462,6 +500,14 @@ class SpecialtyPackTest {
         assertThat(rep.ruleEdition()).isEqualTo("CAP checklist Test Protocol 1.0.0.0");
         assertThat(rep.paramsUsed()).containsEntry("checklistCode", "breast_test").containsEntry("checklistVersion", "1.0.0.0");
         assertThat(fail(() -> svc.review(clin, mod, rep.id(), rep.version(), null))).isEqualTo(Kind.INVALID);          // flagged: a note is required
+
+        var answersA = new java.util.LinkedHashMap<String, Object>(); answersA.put("size", 20); answersA.put("procedure", "Mastectomy");   // nested answers in another key order: still a replay, not a 409
+        var inputsA = new java.util.LinkedHashMap<String, Object>(); inputsA.put("answers", answersA); inputsA.put("checklistCode", "breast_test");
+        var answersB = new java.util.LinkedHashMap<String, Object>(); answersB.put("procedure", "Mastectomy"); answersB.put("size", 20);
+        var inputsB = new java.util.LinkedHashMap<String, Object>(); inputsB.put("checklistCode", "breast_test"); inputsB.put("answers", answersB);
+        assertThat(svc.record(clin, mod, new SpecialtyPackService.AssessmentInput("f1", "cap_synoptic", "case-1", inputsA), "c-1").id()).isEqualTo(rep.id());
+        assertThat(svc.record(clin, mod, new SpecialtyPackService.AssessmentInput("f1", "cap_synoptic", "case-1", inputsB), "c-1").id()).isEqualTo(rep.id());
+        assertThat(fail(() -> svc.review(clin, mod, rep.id(), rep.version(), "   "))).isEqualTo(Kind.INVALID);         // a blank note is no note
 
         // a re-import keeps the earlier report on the version it was validated against
         var v2def = checklist(); v2def.put("version", "2.0.0.0");
