@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class DosingController {
     public record SuggestionRequest(String drugId, Double weightKg, Integer ageYears, String form, String unit, String freqTds, String contraindicatedChild) {}
     public record SuggestionView(boolean suitable, String dosage, String frequency, int durationDays, int quantityDispensed, String instructions, String formulaReason, String warningNote,
-                                 boolean pediatricRegimen, String regimen, boolean pediatric, String guard, String notice) {}
+                                 boolean pediatricRegimen, String regimen, boolean pediatric, String guard, String notice, int policyVersion, String policyLabel) {}
     public record PaediatricDoseRequest(Double weightKg, Double mgPerKg, Double concentrationMgPerMl) {}
     public record PaediatricDoseView(double mg, Double ml, String guard, String notice) {}
     public record RegimenMapRequest(String regimen, String signoffReference) {}
@@ -45,7 +45,7 @@ public class DosingController {
         var r = service.suggest(gate(), new DosingService.SuggestInput(in.drugId(), in.weightKg(), in.ageYears(), in.form(), in.unit(), in.freqTds(), in.contraindicatedChild()));
         var s = r.suggestion();
         return new SuggestionView(s.suitable(), s.dosage(), s.frequency(), s.durationDays(), s.quantityDispensed(), s.instructions(), s.formulaReason(), s.warningNote(), s.pediatricRegimen(),
-                r.regimen().name(), r.pediatric(), r.guard(), r.notice());
+                r.regimen().name(), r.pediatric(), r.guard(), r.notice(), r.policyVersion(), r.policyLabel());
     }
 
     @PostMapping("/paediatric-doses")

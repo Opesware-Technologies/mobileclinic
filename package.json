@@ -7,6 +7,7 @@
     "dev": "tsx server.ts",
     "start": "node server.ts",
     "build": "vite build",
+    "build:prod": "VITE_DEMO_SEED=false vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js target",
     "lint": "tsc --noEmit",
