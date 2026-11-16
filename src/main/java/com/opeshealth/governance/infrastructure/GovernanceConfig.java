@@ -53,6 +53,11 @@ public class GovernanceConfig {
         return new com.opeshealth.governance.application.GeneratedDocumentService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
     }
 
+    @Bean
+    com.opeshealth.governance.application.TerminologyCatalogService terminologyCatalogService(TenantScopedTransactions tx, JdbcTemplate jdbc, IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.TerminologyCatalogService(tx, new JdbcTerminologyCatalogStore(jdbc), idem, clock).withAudit(auditRecorder);
+    }
+
     @Bean AuditRepository auditRepository(JdbcTemplate jdbc) { return new JdbcAuditRepository(jdbc); }
 
     /** The reusable audit port other modules inject ({@code AuditTrail}). */

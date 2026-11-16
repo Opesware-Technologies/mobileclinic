@@ -246,6 +246,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/terminology-concepts` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/terminology-concepts/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/terminology-imports` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/code-systems` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/terminology/code-systems` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/terminology/code-systems/{id}/concepts` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/terminology/code-systems/{id}/status` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/concept-maps` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/terminology/concept-maps` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/concept-maps/{id}/elements` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
+| `POST /api/v1/governance/terminology/concept-maps/{id}/elements` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `POST /api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/terminology/concepts/search` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/workflow-rules` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/workflow-rules` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/workflow-rules/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
@@ -967,16 +977,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 314 of 949
-- research_officer: 17 of 949
-- admin: 828 of 949
-- clinician: 611 of 949
-- patient: 6 of 949
-- fhir_partner: 4 of 949
-- platform_admin: 58 of 949
-- triage_nurse: 10 of 949
-- pharmacist: 31 of 949
-- cashier: 19 of 949
-- lab_technician: 13 of 949
-- radiographer: 12 of 949
-- hr_payroll: 20 of 949
+- saas_admin: 318 of 959
+- research_officer: 17 of 959
+- admin: 838 of 959
+- clinician: 615 of 959
+- patient: 6 of 959
+- fhir_partner: 4 of 959
+- platform_admin: 58 of 959
+- triage_nurse: 10 of 959
+- pharmacist: 31 of 959
+- cashier: 19 of 959
+- lab_technician: 13 of 959
+- radiographer: 12 of 959
+- hr_payroll: 20 of 959

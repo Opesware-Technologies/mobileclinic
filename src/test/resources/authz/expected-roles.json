@@ -581,6 +581,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/governance/terminology/code-systems": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/terminology/concept-maps": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/terminology/concept-maps/{id}/elements": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/terminology/concepts/search": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/governance/workflow-rules": [
   "saas_admin",
   "admin",
@@ -2636,6 +2656,24 @@
   "admin"
  ],
  "POST /api/v1/governance/terminology-imports": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/code-systems": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/code-systems/{id}/concepts": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/code-systems/{id}/status": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/concept-maps": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/concept-maps/{id}/elements": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision": [
   "admin"
  ],
  "POST /api/v1/governance/workflow-rules": [
