@@ -2310,7 +2310,9 @@ def typed_interop_partners(paths, schemas):
     s_ = lambda t, **k: {"type": t, **k}
     prob = {"$ref": "#/components/responses/Problem"}
     proto = s_("string", enum=["HL7-FHIR-R4", "DHIS2-REST", "MINSANTE-MPI-SOAP/REST"])
-    schemas["InteropPartnerRequest"] = {"type": "object", "required": ["name", "baseUrl"], "properties": {"name": s_("string", maxLength=120), "protocol": proto, "baseUrl": s_("string", description="https:// URL, max 500"), "active": s_("boolean")}}
+    pprops = {"name": s_("string", maxLength=120), "baseUrl": s_("string", description="https:// URL, max 500"), "active": s_("boolean", description="Create: defaults to true. Update: defaults to true when omitted.")}
+    schemas["InteropPartnerCreateRequest"] = {"type": "object", "required": ["name", "protocol", "baseUrl"], "properties": {**pprops, "protocol": proto}}
+    schemas["InteropPartnerUpdateRequest"] = {"type": "object", "required": ["name", "baseUrl"], "properties": {**pprops, "protocol": {**proto, "description": "Optional; omitted keeps the current protocol, otherwise it is validated and persisted."}}}
     schemas["InteropPartnerView"] = {"type": "object", "required": ["id", "name", "protocol", "baseUrl", "active", "version"], "properties": {"id": s_("string"), "name": s_("string"), "protocol": proto, "baseUrl": s_("string"), "active": s_("boolean"),
         "version": s_("integer"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time")}}
     schemas["InteropPartnerPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("InteropPartnerView")}, "nextCursor": {"type": ["string", "null"]}}}
@@ -2325,11 +2327,11 @@ def typed_interop_partners(paths, schemas):
     paths[base] = {
         "get": {**common, "operationId": "listInteropPartners", "description": "Admin only; flag api.interop_partners.", "parameters": [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
                 "responses": {"200": ok("Page", "InteropPartnerPage"), "403": prob, "default": prob}},
-        "post": {**common, "operationId": "createInteropPartner", "description": "Admin only. Records a partner endpoint; nothing is called.", "parameters": [idem], "requestBody": body("InteropPartnerRequest"),
+        "post": {**common, "operationId": "createInteropPartner", "description": "Admin only. Records a partner endpoint; nothing is called.", "parameters": [idem], "requestBody": body("InteropPartnerCreateRequest"),
                  "responses": {"201": ok("Created", "InteropPartnerView"), "403": prob, "default": prob}}}
     paths[base + "/{id}"] = {
         "get": {**common, "operationId": "getInteropPartner", "description": "Admin only. ETag carries the version.", "parameters": [pid], "responses": {"200": ok("Partner", "InteropPartnerView"), "403": prob, "default": prob}},
-        "put": {**common, "operationId": "updateInteropPartner", "description": "Admin only; If-Match required (409 on mismatch).", "parameters": [pid, ifm], "requestBody": body("InteropPartnerRequest"),
+        "put": {**common, "operationId": "updateInteropPartner", "description": "Admin only; If-Match required (409 on mismatch).", "parameters": [pid, ifm], "requestBody": body("InteropPartnerUpdateRequest"),
                 "responses": {"200": ok("Updated", "InteropPartnerView"), "403": prob, "default": prob}}}
     paths[base + "/fhir-dry-run"] = {"post": {**common, "operationId": "dryRunFhirBundle", "description": "Admin only. DRY RUN: validates the structure of a FHIR R4 Bundle; stores nothing, calls nothing.",
         "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": True}}}}, "responses": {"200": ok("Validation result", "FhirDryRunResult"), "403": prob, "default": prob}}}

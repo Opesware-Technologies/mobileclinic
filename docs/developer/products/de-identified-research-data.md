@@ -125,14 +125,14 @@ Admin only. Records a partner endpoint; nothing is called.
 |---|---|---|---|
 | `Idempotency-Key` | header | yes | string |
 
-Request body: `InteropPartnerRequest`
+Request body: `InteropPartnerCreateRequest`
 
 | Field | Type | Required |
 |---|---|---|
 | `active` | boolean | no |
 | `baseUrl` | string | yes |
 | `name` | string | yes |
-| `protocol` | string (HL7-FHIR-R4, DHIS2-REST, MINSANTE-MPI-SOAP/REST) | no |
+| `protocol` | string (HL7-FHIR-R4, DHIS2-REST, MINSANTE-MPI-SOAP/REST) | yes |
 
 | Response | Meaning | Schema |
 |---|---|---|
@@ -185,7 +185,7 @@ Admin only; If-Match required (409 on mismatch).
 | `id` | path | yes | string |
 | `If-Match` | header | yes | string |
 
-Request body: `InteropPartnerRequest`
+Request body: `InteropPartnerUpdateRequest`
 
 | Field | Type | Required |
 |---|---|---|

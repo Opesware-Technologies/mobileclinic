@@ -6,9 +6,9 @@
  */
 import React, { useState } from 'react';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
-import { createInteropPartnersApi, type InteropPartnerRequest } from '../api/interopPartnersApi';
+import { createInteropPartnersApi, type InteropPartnerCreateRequest } from '../api/interopPartnersApi';
 
-const PROTOCOLS: NonNullable<InteropPartnerRequest['protocol']>[] = ['HL7-FHIR-R4', 'DHIS2-REST', 'MINSANTE-MPI-SOAP/REST'];
+const PROTOCOLS: InteropPartnerCreateRequest['protocol'][] = ['HL7-FHIR-R4', 'DHIS2-REST', 'MINSANTE-MPI-SOAP/REST'];
 
 export const InteropPartnersPanel: React.FC = () => {
   const api = useModuleApi('interop_partners', createInteropPartnersApi);
@@ -16,13 +16,13 @@ export const InteropPartnersPanel: React.FC = () => {
   const write = useIdempotentWrite();
   const [name, setName] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
-  const [protocol, setProtocol] = useState<NonNullable<InteropPartnerRequest['protocol']>>('HL7-FHIR-R4');
+  const [protocol, setProtocol] = useState<InteropPartnerCreateRequest['protocol']>('HL7-FHIR-R4');
   const [error, setError] = useState<string | null>(null);
   if (!api) return null;
 
   const add = () => {
     if (!name.trim() || !baseUrl.trim()) { setError('Name and https:// base URL are required.'); return; }
-    const input: InteropPartnerRequest = { name: name.trim(), baseUrl: baseUrl.trim(), protocol, active: true };
+    const input: InteropPartnerCreateRequest = { name: name.trim(), baseUrl: baseUrl.trim(), protocol, active: true };
     setError(null);
     write(input, (key) => api.createPartner(input, key)).then(
       () => { setName(''); setBaseUrl(''); partners.reload(); },

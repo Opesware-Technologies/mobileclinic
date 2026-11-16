@@ -15442,7 +15442,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InteropPartnerRequest"
+                "$ref": "#/components/schemas/InteropPartnerCreateRequest"
               }
             }
           }
@@ -15537,7 +15537,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InteropPartnerRequest"
+                "$ref": "#/components/schemas/InteropPartnerUpdateRequest"
               }
             }
           }
@@ -65428,7 +65428,37 @@
           }
         }
       },
-      "InteropPartnerRequest": {
+      "InteropPartnerCreateRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "protocol",
+          "baseUrl"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "baseUrl": {
+            "type": "string",
+            "description": "https:// URL, max 500"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Create: defaults to true. Update: defaults to true when omitted."
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "HL7-FHIR-R4",
+              "DHIS2-REST",
+              "MINSANTE-MPI-SOAP/REST"
+            ]
+          }
+        }
+      },
+      "InteropPartnerUpdateRequest": {
         "type": "object",
         "required": [
           "name",
@@ -65439,20 +65469,22 @@
             "type": "string",
             "maxLength": 120
           },
+          "baseUrl": {
+            "type": "string",
+            "description": "https:// URL, max 500"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Create: defaults to true. Update: defaults to true when omitted."
+          },
           "protocol": {
             "type": "string",
             "enum": [
               "HL7-FHIR-R4",
               "DHIS2-REST",
               "MINSANTE-MPI-SOAP/REST"
-            ]
-          },
-          "baseUrl": {
-            "type": "string",
-            "description": "https:// URL, max 500"
-          },
-          "active": {
-            "type": "boolean"
+            ],
+            "description": "Optional; omitted keeps the current protocol, otherwise it is validated and persisted."
           }
         }
       },
