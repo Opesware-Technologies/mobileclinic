@@ -3005,6 +3005,8 @@ def typed_g5_vig(paths, schemas):
     """Module 99 Adverse Drug Reaction Reports (WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report; verification required). Flag api.vigilance (default OFF => 404)."""
 def typed_g5_mdm(paths, schemas):
     """Module 83 Master Data Items (ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship); verification required). Flag api.data_master (default OFF => 404)."""
+def typed_g5_population(paths, schemas):
+    """Module 82 population health read model (CMS cell size suppression policy, HIPAA 45 CFR 164.514(b); verification required). Flag api.analytics_bi (default OFF => 404). Read-only."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
@@ -3240,6 +3242,16 @@ def typed_g5_mdm(paths, schemas):
     paths[base + "/{id}"] = {"get": op("getMasterDataItem", "", [pid], None, "200", "OK", "MasterDataItem")}
     paths[base + "/{id}/approval"] = {"post": op("approvalMasterDataItem", "draft -> approved.", [pid, ifm], "MasterDataItemApprovalRequest", "200", "OK", "MasterDataItem")}
     paths[base + "/{id}/retirement"] = {"post": op("retirementMasterDataItem", "approved -> retired.", [pid, ifm], "MasterDataItemRetirementRequest", "200", "OK", "MasterDataItem")}
+    schemas["PopulationCell"] = {"type": "object", "required": ["facilityId", "gender", "bandStartYears", "bandWidthYears", "suppressed"], "properties": {"facilityId": s_("string"), "gender": s_("string"),
+        "bandStartYears": s_("integer"), "bandWidthYears": s_("integer"), "count": nul("integer", description="null when suppressed"), "suppressed": s_("boolean")}}
+    schemas["PopulationRegistrations"] = {"type": "object", "required": ["bandWidthYears", "minCellSize", "cells"], "properties": {"bandWidthYears": s_("integer"), "minCellSize": s_("integer"),
+        "cells": arr({"$ref": "#/components/schemas/PopulationCell"})}}
+    params = [{"name": "bandWidthYears", "in": "query", "required": True, "schema": s_("integer", minimum=1, maximum=150), "description": "Age band width; no default"},
+              {"name": "minCellSize", "in": "query", "required": True, "schema": s_("integer", minimum=1), "description": "Cells below this are suppressed; no default"},
+              {"name": "from", "in": "query", "schema": s_("string", format="date-time")}, {"name": "to", "in": "query", "schema": s_("string", format="date-time")}]
+    paths["/api/v1/population-health/registrations"] = {"get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "getPopulationRegistrations",
+        "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). Registration counts per facility, gender and age band with small-cell suppression; aggregates only, no complementary suppression. Verification required against the CMS cell size suppression policy and 45 CFR 164.514(b).",
+        "parameters": params, "responses": {**jok("200", "OK", ref("PopulationRegistrations")), "400": pr, "403": pr, "404": pr, "default": pr}}}
 
 
 def typed_tenant_flag_admin(paths, schemas):
@@ -4401,6 +4413,7 @@ def build():
     typed_g5_corr(paths, schemas)
     typed_g5_vig(paths, schemas)
     typed_g5_mdm(paths, schemas)
+    typed_g5_population(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})

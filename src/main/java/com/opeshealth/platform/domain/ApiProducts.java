@@ -79,6 +79,7 @@ public final class ApiProducts {
         PREFIXES.put(api + "sick-call", "clinical-records");
         PREFIXES.put(api + "adr-reporting", "clinical-records");
         PREFIXES.put(api + "master-data-items", "platform-governance");
+        PREFIXES.put(api + "population-health", "analytics-ai");
         /*MODC*/
         PREFIXES.put(api + "biomedical-equipment", "resource-scheduling");
         PREFIXES.put(api + "inventory-procurement", "resource-scheduling");
