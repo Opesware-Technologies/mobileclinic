@@ -85,6 +85,11 @@ public class RevenueConfig {
     @Bean com.opeshealth.revenue_cycle.application.TariffRepository tariffRepository(JdbcTemplate jdbc) { return new JdbcTariffRepository(jdbc); }
 
     @Bean
+    com.opeshealth.revenue_cycle.application.CreditNoteService creditNoteService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.revenue_cycle.application.TariffLedgerService ledger, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.revenue_cycle.application.CreditNoteService(tx, jdbc, ledger, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
     com.opeshealth.revenue_cycle.application.TariffLedgerService tariffLedgerService(TenantScopedTransactions tx, com.opeshealth.revenue_cycle.application.TariffRepository repo, RevenueEvents events, IdempotencyKeys idem, Clock clock) {
         return new com.opeshealth.revenue_cycle.application.TariffLedgerService(tx, repo, events, idem, clock).withAudit(auditRecorder);
     }
