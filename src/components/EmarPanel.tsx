@@ -33,13 +33,13 @@ export const EmarPanel: React.FC<PanelProps & { patientId?: string }> = ({ langu
     const ord = orderOf(task.orderId);
     if (!ord) { a.setNotice(null); a.setError(t('The order for this dose is not loaded; reload and try again.', 'La prescription de cette dose n’est pas chargée ; actualisez et réessayez.')); return; }
     const body = { patientId: task.patientId, drugCode: ord.drugCode, doseValue: ord.doseValue, doseUnit: ord.doseUnit, route: ord.route, secondCheckerId: nonEmpty(second) ?? null, lateReason: nonEmpty(late) ?? null };
-    const out = await a.run(t('Dose not recorded', 'Dose non enregistrée'), { id: task.id, body }, () => api.administer(task.id, body), t('Dose recorded as given.', 'Dose enregistrée comme administrée.'));
+    const out = await a.run(t('Dose not recorded', 'Dose non enregistrée'), { id: task.id, body }, (key) => api.administer(task.id, body, key), t('Dose recorded as given.', 'Dose enregistrée comme administrée.'));
     if (out) tasks.reload();
   };
   const hold = (task: EmarTask, status: EmarNotGivenRequest['status']) => async () => {
     if (!reasonCode) { a.setNotice(null); a.setError(t('Choose a reason first.', 'Choisissez d’abord un motif.')); return; }
     const body: EmarNotGivenRequest = { status, reasonCode: reasonCode as EmarNotGivenRequest['reasonCode'], note: nonEmpty(note) ?? null };
-    const out = await a.run(t('Not-given not recorded', 'Non-administration non enregistrée'), { id: task.id, body }, () => api.notGiven(task.id, body), t('Recorded as not given.', 'Enregistré comme non administré.'));
+    const out = await a.run(t('Not-given not recorded', 'Non-administration non enregistrée'), { id: task.id, body }, (key) => api.notGiven(task.id, body, key), t('Recorded as not given.', 'Enregistré comme non administré.'));
     if (out) tasks.reload();
   };
   const place = async () => {
