@@ -130,5 +130,10 @@ public class GovernanceConfig {
     com.opeshealth.governance.application.him.HimService himService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events,
             IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.him.HimService(tx, new JdbcHimRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    /** Module 80 Social Work Case Flow (flag api.patient_relations). */
+    @Bean
+    com.opeshealth.governance.application.socialwork.SocialWorkService socialworkService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.socialwork.SocialWorkService(tx, new JdbcSocialWorkRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
     }
 }
