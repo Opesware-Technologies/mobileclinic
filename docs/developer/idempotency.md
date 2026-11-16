@@ -8,6 +8,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 
 ## Operations that require the header (192)
 
+- `POST /api/v1/adr-reporting/adr-reports`
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
 - `POST /api/v1/analytics-bi/catalogue-entries`
@@ -191,7 +192,6 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/staff-learning/records`
 - `POST /api/v1/transplant-management/catalogue-entries`
 - `POST /api/v1/transplant-management/records`
-- `POST /api/v1/vigilance/adr-reports`
 - `POST /api/v1/vigilance/catalogue-entries`
 - `POST /api/v1/vigilance/records`
 - `POST /api/v1/visitor-security/catalogue`

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
  * Module 99 Adverse Drug Reaction Reports (verification required: WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report). Flag api.vigilance (default OFF => 404). The role is checked in the service before any body or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/vigilance")
+@RequestMapping("/api/v1/adr-reporting")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class VigilanceController {
     public static final String FLAG = "api.vigilance";

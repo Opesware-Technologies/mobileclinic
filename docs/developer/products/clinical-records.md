@@ -4,6 +4,12 @@ Product slug: `clinical-records`. 177 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/adr-reporting/adr-reports` | listAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports` | createAdrReport |
+| GET | `/api/v1/adr-reporting/adr-reports/{id}` | getAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports/{id}/causality-assessment` | causalityAssessmentAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports/{id}/closure` | closureAdrReport |
+| POST | `/api/v1/adr-reporting/adr-reports/{id}/regulator-submission` | regulatorSubmissionAdrReport |
 | GET | `/api/v1/clinical-media/catalogue-entries` | listClinicalMediaCatalogueEntries |
 | POST | `/api/v1/clinical-media/catalogue-entries` | createClinicalMediaCatalogueEntry |
 | GET | `/api/v1/clinical-media/records` | listClinicalMediaRecords |
@@ -168,12 +174,6 @@ Product slug: `clinical-records`. 177 operations.
 | GET | `/api/v1/transplant-management/records/{id}` | getTransplantManagementRecord |
 | PATCH | `/api/v1/transplant-management/records/{id}` | updateTransplantManagementRecord |
 | GET | `/api/v1/transplant-management/reports/counts` | getTransplantManagementCounts |
-| GET | `/api/v1/vigilance/adr-reports` | listAdrReport |
-| POST | `/api/v1/vigilance/adr-reports` | createAdrReport |
-| GET | `/api/v1/vigilance/adr-reports/{id}` | getAdrReport |
-| POST | `/api/v1/vigilance/adr-reports/{id}/causality-assessment` | causalityAssessmentAdrReport |
-| POST | `/api/v1/vigilance/adr-reports/{id}/closure` | closureAdrReport |
-| POST | `/api/v1/vigilance/adr-reports/{id}/regulator-submission` | regulatorSubmissionAdrReport |
 | GET | `/api/v1/vigilance/catalogue-entries` | listVigilanceCatalogueEntries |
 | POST | `/api/v1/vigilance/catalogue-entries` | createVigilanceCatalogueEntry |
 | GET | `/api/v1/vigilance/records` | listVigilanceRecords |
@@ -181,6 +181,169 @@ Product slug: `clinical-records`. 177 operations.
 | GET | `/api/v1/vigilance/records/{id}` | getVigilanceRecord |
 | PATCH | `/api/v1/vigilance/records/{id}` | updateVigilanceRecord |
 | GET | `/api/v1/vigilance/reports/counts` | getVigilanceCounts |
+
+### `GET /api/v1/adr-reporting/adr-reports`
+
+Operation: `listAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (reported, assessed, submitted, closed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AdrReportPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports`
+
+Operation: `createAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. Creates a record in state reported.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AdrReportCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `onsetDate` | string (date) | yes |
+| `patientId` | string | yes |
+| `reactionDescription` | string | yes |
+| `serious` | boolean | yes |
+| `seriousnessCriterion` | string (death, life_threatening, hospitalisation, disability, congenital_anomaly, other_medically_important) | no |
+| `suspectProduct` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/adr-reporting/adr-reports/{id}`
+
+Operation: `getAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports/{id}/causality-assessment`
+
+Operation: `causalityAssessmentAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. reported -> assessed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `AdrReportCausalityAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `causality` | string (certain, probable, possible, unlikely, conditional, unassessable) | yes |
+| `rationale` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports/{id}/closure`
+
+Operation: `closureAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. assessed/submitted -> closed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `AdrReportClosureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/adr-reporting/adr-reports/{id}/regulator-submission`
+
+Operation: `regulatorSubmissionAdrReport`  
+Tag: vigilance
+
+Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. assessed -> submitted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `AdrReportRegulatorSubmissionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `regulatorRef` | string | yes |
+| `submittedOn` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdrReport |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/clinical-media/catalogue-entries`
 
@@ -3833,169 +3996,6 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | TransplantManagementCounts |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/vigilance/adr-reports`
-
-Operation: `listAdrReport`  
-Tag: vigilance
-
-Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. Newest first; facility-scoped.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `status` | query | no | string (reported, assessed, submitted, closed) |
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | AdrReportPage |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/vigilance/adr-reports`
-
-Operation: `createAdrReport`  
-Tag: vigilance
-
-Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. Creates a record in state reported.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `Idempotency-Key` | header | yes | string |
-
-Request body: `AdrReportCreateRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `facilityId` | string | yes |
-| `onsetDate` | string (date) | yes |
-| `patientId` | string | yes |
-| `reactionDescription` | string | yes |
-| `serious` | boolean | yes |
-| `seriousnessCriterion` | string (death, life_threatening, hospitalisation, disability, congenital_anomaly, other_medically_important) | no |
-| `suspectProduct` | string | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 201 | Created | AdrReport |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/vigilance/adr-reports/{id}`
-
-Operation: `getAdrReport`  
-Tag: vigilance
-
-Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. 
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | AdrReport |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/vigilance/adr-reports/{id}/causality-assessment`
-
-Operation: `causalityAssessmentAdrReport`  
-Tag: vigilance
-
-Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. reported -> assessed.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | integer (int64) |
-
-Request body: `AdrReportCausalityAssessmentRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `causality` | string (certain, probable, possible, unlikely, conditional, unassessable) | yes |
-| `rationale` | string | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | AdrReport |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/vigilance/adr-reports/{id}/closure`
-
-Operation: `closureAdrReport`  
-Tag: vigilance
-
-Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. assessed/submitted -> closed.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | integer (int64) |
-
-Request body: `AdrReportClosureRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `outcome` | string | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | AdrReport |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `POST /api/v1/vigilance/adr-reports/{id}/regulator-submission`
-
-Operation: `regulatorSubmissionAdrReport`  
-Tag: vigilance
-
-Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. assessed -> submitted.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `id` | path | yes | string |
-| `If-Match` | header | yes | integer (int64) |
-
-Request body: `AdrReportRegulatorSubmissionRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `regulatorRef` | string | yes |
-| `submittedOn` | string (date) | yes |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | AdrReport |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/vigilance/catalogue-entries`

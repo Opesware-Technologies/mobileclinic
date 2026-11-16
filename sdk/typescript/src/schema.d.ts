@@ -12164,7 +12164,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/vigilance/adr-reports": {
+    "/api/v1/adr-reporting/adr-reports": {
         parameters: {
             query?: never;
             header?: never;
@@ -12188,7 +12188,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/vigilance/adr-reports/{id}": {
+    "/api/v1/adr-reporting/adr-reports/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12208,7 +12208,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/vigilance/adr-reports/{id}/causality-assessment": {
+    "/api/v1/adr-reporting/adr-reports/{id}/causality-assessment": {
         parameters: {
             query?: never;
             header?: never;
@@ -12228,7 +12228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/vigilance/adr-reports/{id}/regulator-submission": {
+    "/api/v1/adr-reporting/adr-reports/{id}/regulator-submission": {
         parameters: {
             query?: never;
             header?: never;
@@ -12248,7 +12248,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/vigilance/adr-reports/{id}/closure": {
+    "/api/v1/adr-reporting/adr-reports/{id}/closure": {
         parameters: {
             query?: never;
             header?: never;

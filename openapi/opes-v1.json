@@ -41262,7 +41262,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/vigilance/adr-reports": {
+    "/api/v1/adr-reporting/adr-reports": {
       "post": {
         "tags": [
           "vigilance"
@@ -41378,7 +41378,7 @@
         "summary": "listAdrReport"
       }
     },
-    "/api/v1/vigilance/adr-reports/{id}": {
+    "/api/v1/adr-reporting/adr-reports/{id}": {
       "get": {
         "tags": [
           "vigilance"
@@ -41429,7 +41429,7 @@
         "summary": "getAdrReport"
       }
     },
-    "/api/v1/vigilance/adr-reports/{id}/causality-assessment": {
+    "/api/v1/adr-reporting/adr-reports/{id}/causality-assessment": {
       "post": {
         "tags": [
           "vigilance"
@@ -41500,7 +41500,7 @@
         "summary": "causalityAssessmentAdrReport"
       }
     },
-    "/api/v1/vigilance/adr-reports/{id}/regulator-submission": {
+    "/api/v1/adr-reporting/adr-reports/{id}/regulator-submission": {
       "post": {
         "tags": [
           "vigilance"
@@ -41571,7 +41571,7 @@
         "summary": "regulatorSubmissionAdrReport"
       }
     },
-    "/api/v1/vigilance/adr-reports/{id}/closure": {
+    "/api/v1/adr-reporting/adr-reports/{id}/closure": {
       "post": {
         "tags": [
           "vigilance"
