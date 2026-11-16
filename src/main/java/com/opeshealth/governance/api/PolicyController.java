@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
  * api.committees_policies (default OFF => 404). The role is checked in the service before any body or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/committees-policies/policy-documents")
+@RequestMapping("/api/v1/policy-control/policy-documents")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class PolicyController {
     public static final String FLAG = "api.committees_policies";

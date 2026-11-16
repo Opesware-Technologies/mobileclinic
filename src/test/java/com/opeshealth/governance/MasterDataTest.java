@@ -68,7 +68,8 @@ class MasterDataTest {
         assertThat(fail(() -> svc.create(desk, Map.of("domain", "different", "code", "synthetic", "nameEn", "synthetic", "nameFr", "synthetic"), "k-1"))).isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
         assertThat(fail(() -> svc.create(ctx("ten_p1", "patient", "x"), Map.of("domain", "synthetic", "code", "synthetic", "nameEn", "synthetic", "nameFr", "synthetic"), "k-2"))).isEqualTo(Kind.FORBIDDEN);
         assertThat(fail(() -> svc.create(ctx("ten_p1", "admin", "d1"), Map.of("code", "synthetic", "nameEn", "synthetic", "nameFr", "synthetic"), "k-bad"))).isEqualTo(Kind.INVALID);
-        Rec fresh = svc.create(ctx("ten_p1", "admin", "d1"), Map.of("domain", "synthetic", "code", "synthetic", "nameEn", "synthetic", "nameFr", "synthetic"), "k-fresh");
+        assertThat(fail(() -> svc.create(ctx("ten_p1", "admin", "d1"), Map.of("domain", "synthetic", "code", "synthetic", "nameEn", "synthetic", "nameFr", "synthetic"), "k-dup"))).isEqualTo(Kind.STATE_CONFLICT);   // (domain, code) is unique per tenant
+        Rec fresh = svc.create(ctx("ten_p1", "admin", "d1"), Map.of("domain", "synthetic", "code", "synthetic-fresh", "nameEn", "synthetic", "nameFr", "synthetic"), "k-fresh");
         assertThat(fail(() -> svc.retirement(ctx("ten_p1", "admin", "u"), fresh.id(), fresh.version(), Map.of("retirementReason", "synthetic")))).isEqualTo(Kind.STATE_CONFLICT);   // out of order
         assertThat(fail(() -> svc.approval(ctx("ten_p1", "patient", "x"), r.id(), r.version(), Map.of("approvalNote", "synthetic")))).isEqualTo(Kind.FORBIDDEN);
         Rec s0 = svc.approval(ctx("ten_p1", "admin", "u-0"), r.id(), r.version(), Map.of("approvalNote", "synthetic"));
@@ -84,7 +85,7 @@ class MasterDataTest {
 
     @Test
     void rowLevelSecurityIsolatesTenants() {
-        Rec r = svc.create(ctx("ten_p1", "admin", "d1"), Map.of("domain", "synthetic", "code", "synthetic", "nameEn", "synthetic", "nameFr", "synthetic"), "k-rls");
+        Rec r = svc.create(ctx("ten_p1", "admin", "d1"), Map.of("domain", "synthetic", "code", "synthetic-rls", "nameEn", "synthetic", "nameFr", "synthetic"), "k-rls");
         var other = ctx("ten_p2", "admin", "o1");
         assertThat(fail(() -> svc.get(other, r.id()))).isEqualTo(Kind.NOT_FOUND);
         assertThat(svc.list(other, null, null, 50).items()).isEmpty();

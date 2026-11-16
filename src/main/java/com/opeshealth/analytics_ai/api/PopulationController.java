@@ -42,12 +42,17 @@ public class PopulationController {
         try { return Instant.parse(v); } catch (DateTimeParseException e) { throw new Failure(Kind.INVALID, "invalid " + what); }
     }
 
+    private static Integer integer(String v, String what) {
+        if (v == null) return null;
+        try { return Integer.valueOf(v.trim()); } catch (NumberFormatException e) { throw new Failure(Kind.INVALID, "invalid " + what); }
+    }
+
     @GetMapping("/registrations")
-    public RegistrationsView registrations(@RequestParam(required = false) String from, @RequestParam(required = false) String to, @RequestParam(required = false) Integer bandWidthYears,
-                                           @RequestParam(required = false) Integer minCellSize) {
+    public RegistrationsView registrations(@RequestParam(required = false) String from, @RequestParam(required = false) String to, @RequestParam(required = false) String bandWidthYears,
+                                           @RequestParam(required = false) String minCellSize) {
         TenantContext ctx = gate();
-        service.authorize(ctx);
-        Registrations r = service.registrations(ctx, instant(from, "from"), instant(to, "to"), bandWidthYears, minCellSize);
+        service.authorize(ctx);   // the role is refused before any query value is parsed (a refused role never sees 400)
+        Registrations r = service.registrations(ctx, instant(from, "from"), instant(to, "to"), integer(bandWidthYears, "bandWidthYears"), integer(minCellSize, "minCellSize"));
         return new RegistrationsView(r.bandWidthYears(), r.minCellSize(), r.cells().stream().map(c -> new CellView(c.facilityId(), c.gender(), c.bandStartYears(), c.bandWidthYears(), c.count(), c.suppressed())).toList());
     }
 }
