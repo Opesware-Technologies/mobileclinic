@@ -2,6 +2,7 @@ package com.opeshealth.platform.api;
 
 import com.opeshealth.platform.application.ClinicalGateService.GateException;
 import com.opeshealth.platform.application.FeatureNotEnabledException;
+import com.opeshealth.platform.application.RulePolicyException;
 import java.net.URI;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -30,6 +31,22 @@ public class ClinicalGateProblemAdvice {
         HttpStatus s = switch (e.kind()) {
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
             case INVALID -> HttpStatus.BAD_REQUEST;
+            case VERSION_CONFLICT -> HttpStatus.PRECONDITION_FAILED;
+            case IDEMPOTENCY_CONFLICT -> HttpStatus.CONFLICT;
+        };
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
+        p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));
+        p.setTitle(e.kind().name());
+        return p;
+    }
+
+    @ExceptionHandler(RulePolicyException.class)
+    ProblemDetail rulePolicy(RulePolicyException e) {
+        HttpStatus s = switch (e.kind()) {
+            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case SEPARATION_OF_DUTIES -> HttpStatus.CONFLICT;
+            case INVALID -> HttpStatus.BAD_REQUEST;
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case VERSION_CONFLICT -> HttpStatus.PRECONDITION_FAILED;
             case IDEMPOTENCY_CONFLICT -> HttpStatus.CONFLICT;
         };

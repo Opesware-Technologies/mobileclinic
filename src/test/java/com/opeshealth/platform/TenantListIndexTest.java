@@ -58,7 +58,6 @@ class TenantListIndexTest {
             "outpatient_clinical.encounters:time",
             "outpatient_clinical.follow_ups:time",
             "outpatient_clinical.preconsults:time",
-            "outpatient_clinical.triage_vitals:patient",
             "patient_access.appointments:time",
             "patient_access.insurance_policies:time",
             "patient_access.patient:time",

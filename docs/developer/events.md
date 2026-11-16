@@ -23,6 +23,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `analytics_bi.record.status_changed` | register_record | 1 |
 | `analytics_bi.record.updated` | register_record | 1 |
 
+## biomedical_equipment
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `biomedical_equipment.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `biomedical_equipment.record.created` | modc_record | 1 |
+| `biomedical_equipment.record.status_changed` | modc_record | 1 |
+| `biomedical_equipment.record.updated` | modc_record | 1 |
+
 ## budgeting_treasury_assets
 
 | Event type | Aggregate | Schema version |
@@ -198,6 +207,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.change_request.logged` | change_request | 1 |
 | `governance.change_request.pending_approval` | change_request | 1 |
 | `governance.change_request.rolled_back` | change_request | 1 |
+| `governance.document-template.created` | document-template | 1 |
+| `governance.document-template.updated` | document-template | 1 |
 | `governance.form.published` | form | 1 |
 | `governance.form.submitted` | form_submission | 1 |
 | `governance.migration.completed` | migration_run | 1 |
@@ -276,6 +287,15 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `inpatient_acute.admission.discharged` | admission | 1 |
 | `inpatient_acute.icu_flowsheet.recorded` | icu_flowsheet | 1 |
 | `inpatient_acute.migration.completed` | migration_run | 1 |
+
+## inventory_procurement
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `inventory_procurement.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `inventory_procurement.record.created` | modc_record | 1 |
+| `inventory_procurement.record.status_changed` | modc_record | 1 |
+| `inventory_procurement.record.updated` | modc_record | 1 |
 
 ## linen_laundry
 

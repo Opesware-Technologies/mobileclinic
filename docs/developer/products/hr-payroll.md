@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 58 operations.
+Product slug: `hr-payroll`. 64 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -51,6 +51,12 @@ Product slug: `hr-payroll`. 58 operations.
 | POST | `/api/v1/workforce/payslips/{id}/dipe-declaration` | declarePayslipDipe |
 | GET | `/api/v1/workforce/payslips/{id}/pay-source` | getPayslipPaySource |
 | POST | `/api/v1/workforce/payslips/{id}/payment` | markPayslipPaid |
+| GET | `/api/v1/workforce/staff-credentials` | listStaffCredentials |
+| POST | `/api/v1/workforce/staff-credentials` | registerStaffCredential |
+| GET | `/api/v1/workforce/staff-credentials/expiring` | listExpiringStaffCredentials |
+| GET | `/api/v1/workforce/staff-credentials/{id}` | getStaffCredential |
+| POST | `/api/v1/workforce/staff-credentials/{id}/renewal` | renewStaffCredential |
+| POST | `/api/v1/workforce/staff-credentials/{id}/status` | changeStaffCredentialStatus |
 | GET | `/api/v1/workforce/staff-employees` | listStaffEmployees |
 | POST | `/api/v1/workforce/staff-employees` | onboardStaffEmployee |
 | GET | `/api/v1/workforce/staff-employees/{id}` | getStaffEmployee |
@@ -1125,6 +1131,146 @@ Admin only. approved -> paid.
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Updated | Payslip |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-credentials`
+
+Operation: `listStaffCredentials`  
+Tag: workforce
+
+Admin or clinician. Ordered by id.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `staffId` | query | no | string |
+| `status` | query | no | string (active, suspended, revoked) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | StaffCredentialPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/staff-credentials`
+
+Operation: `registerStaffCredential`  
+Tag: workforce
+
+Admin only. Created active. 400 when the same staff/kind/number exists.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `StaffCredentialRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `expiresOn` | string or null (date) | no |
+| `facilityId` | string or null | no |
+| `issuedOn` | string (date) | yes |
+| `issuer` | string | yes |
+| `kind` | string | yes |
+| `note` | string or null | no |
+| `number` | string | yes |
+| `staffId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Registered | StaffCredential |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-credentials/expiring`
+
+Operation: `listExpiringStaffCredentials`  
+Tag: workforce
+
+Admin or clinician. Active credentials expiring on or before today + withinDays (UTC), soonest first, already expired included. The window is the caller's choice; there is no default.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `withinDays` | query | yes | integer |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | StaffCredentialPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/staff-credentials/{id}`
+
+Operation: `getStaffCredential`  
+Tag: workforce
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | StaffCredential |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/staff-credentials/{id}/renewal`
+
+Operation: `renewStaffCredential`  
+Tag: workforce
+
+Admin only. Sets a new expiry date; revoked credentials cannot be renewed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `StaffCredentialRenewalRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `expiresOn` | string (date) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Renewed | StaffCredential |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/workforce/staff-credentials/{id}/status`
+
+Operation: `changeStaffCredentialStatus`  
+Tag: workforce
+
+Admin only. active <-> suspended, or revoked (terminal).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `StaffCredentialStatusRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `status` | string (active, suspended, revoked) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | StaffCredential |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
