@@ -207,6 +207,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.change_request.logged` | change_request | 1 |
 | `governance.change_request.pending_approval` | change_request | 1 |
 | `governance.change_request.rolled_back` | change_request | 1 |
+| `governance.document-template.created` | document-template | 1 |
+| `governance.document-template.updated` | document-template | 1 |
 | `governance.form.published` | form | 1 |
 | `governance.form.submitted` | form_submission | 1 |
 | `governance.migration.completed` | migration_run | 1 |

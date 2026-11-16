@@ -1,4 +1,7 @@
 {
+ "DELETE /api/v1/patient-access/gateway/nodes/{id}": [
+  "admin"
+ ],
  "DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
   "platform_admin"
  ],
@@ -515,6 +518,21 @@
   "saas_admin",
   "admin"
  ],
+ "GET /api/v1/governance/document-templates": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/document-templates/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/document-templates/{id}/versions": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/governance/form-submissions/{id}": [
   "saas_admin",
   "admin",
@@ -556,12 +574,47 @@
  "GET /api/v1/governance/platform-audit-entries/{id}": [
   "saas_admin"
  ],
+ "GET /api/v1/governance/quality-incidents": [
+  "admin"
+ ],
+ "GET /api/v1/governance/quality-incidents/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/governance/quality-incidents/{id}/capas": [
+  "admin"
+ ],
+ "GET /api/v1/governance/quality-incidents/{id}/rca": [
+  "admin"
+ ],
+ "GET /api/v1/governance/quality-severity-levels": [
+  "admin"
+ ],
  "GET /api/v1/governance/terminology-concepts": [
   "saas_admin",
   "admin",
   "clinician"
  ],
  "GET /api/v1/governance/terminology-concepts/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/terminology/code-systems": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/terminology/concept-maps": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/terminology/concept-maps/{id}/elements": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/governance/terminology/concepts/search": [
   "saas_admin",
   "admin",
   "clinician"
@@ -761,6 +814,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/critical-care/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/critical-care/form-records/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/inpatient-acute/icu-flowsheets": [
   "saas_admin",
   "admin",
@@ -780,6 +841,14 @@
   "clinician"
  ],
  "GET /api/v1/inpatient-acute/news2/escalation-levels": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/nursing/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/nursing/form-records/{id}": [
   "admin",
   "clinician"
  ],
@@ -1249,6 +1318,12 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-access/gateway/nodes": [
+  "admin"
+ ],
+ "GET /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
+  "admin"
+ ],
  "GET /api/v1/patient-access/insurance-policies": [
   "saas_admin",
   "admin",
@@ -1324,6 +1399,30 @@
  ],
  "GET /api/v1/patient-engagement/notifications/{id}/delivery": [
   "admin"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/escalations": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/escalations/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/on-call": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/threads": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/threads/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages": [
+  "admin",
+  "clinician"
  ],
  "GET /api/v1/patient-relations/catalogue-entries": [
   "saas_admin",
@@ -1444,6 +1543,9 @@
  "GET /api/v1/platform/control-plane/statutory-parameters": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/subscription-payments": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/tenants": [
   "platform_admin"
  ],
@@ -1469,6 +1571,9 @@
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/control-plane/tenants/{id}/subscription-payments": [
   "platform_admin"
  ],
  "GET /api/v1/platform/control-plane/tenants/{id}/usage": [
@@ -1602,6 +1707,12 @@
   "research_officer",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/research-ctms/interop-partners": [
+  "admin"
+ ],
+ "GET /api/v1/research-ctms/interop-partners/{id}": [
+  "admin"
  ],
  "GET /api/v1/research-ctms/licensing-agreements": [
   "saas_admin",
@@ -1851,6 +1962,14 @@
   "clinician"
  ],
  "GET /api/v1/specialties/hiv-program-records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/maternity/form-records": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/maternity/form-records/{id}": [
   "admin",
   "clinician"
  ],
@@ -2488,6 +2607,10 @@
  "POST /api/v1/governance/change-requests/{id}/transitions": [
   "admin"
  ],
+ "POST /api/v1/governance/document-templates": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/governance/forms": [
   "admin"
  ],
@@ -2518,10 +2641,55 @@
  "POST /api/v1/governance/platform-audit-entries/verifications": [
   "saas_admin"
  ],
+ "POST /api/v1/governance/quality-capas/{capaId}/status": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/capas": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/closure": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/investigation": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/lessons": [
+  "admin"
+ ],
+ "POST /api/v1/governance/quality-incidents/{id}/triage": [
+  "admin"
+ ],
  "POST /api/v1/governance/terminology-concepts": [
   "admin"
  ],
  "POST /api/v1/governance/terminology-imports": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/code-systems": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/code-systems/{id}/concepts": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/code-systems/{id}/status": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/concept-maps": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/concept-maps/{id}/elements": [
+  "admin"
+ ],
+ "POST /api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision": [
   "admin"
  ],
  "POST /api/v1/governance/workflow-rules": [
@@ -2645,6 +2813,9 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/inpatient-acute/critical-care/form-records": [
+  "clinician"
+ ],
  "POST /api/v1/inpatient-acute/icu-flowsheets": [
   "admin",
   "clinician"
@@ -2657,6 +2828,9 @@
  ],
  "POST /api/v1/inpatient-acute/news2/evaluations": [
   "admin",
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/nursing/form-records": [
   "clinician"
  ],
  "POST /api/v1/inpatient-acute/theatre/cases": [
@@ -2936,6 +3110,18 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-access/gateway/mpi/import-check": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/mpi/search": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/nodes": [
+  "admin"
+ ],
+ "POST /api/v1/patient-access/gateway/nodes/{id}/test-runs": [
+  "admin"
+ ],
  "POST /api/v1/patient-access/insurance-policies": [
   "admin",
   "clinician"
@@ -2990,6 +3176,32 @@
   "admin"
  ],
  "POST /api/v1/patient-engagement/notifications": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/escalations": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/escalations/{id}/acknowledgements": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/on-call": [
+  "admin"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/on-call/{id}/retirements": [
+  "admin"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/threads": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages": [
   "admin",
   "clinician"
  ],
@@ -3060,6 +3272,9 @@
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/tenants/{id}/price-overrides": [
+  "platform_admin"
+ ],
+ "POST /api/v1/platform/control-plane/tenants/{id}/subscription-payments": [
   "platform_admin"
  ],
  "POST /api/v1/platform/control-plane/trial-campaigns": [
@@ -3133,6 +3348,12 @@
   "research_officer",
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/research-ctms/interop-partners": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/interop-partners/fhir-dry-run": [
+  "admin"
  ],
  "POST /api/v1/research-ctms/licensing-agreements": [
   "admin"
@@ -3264,6 +3485,9 @@
   "clinician"
  ],
  "POST /api/v1/specialties/hiv-program-records": [
+  "clinician"
+ ],
+ "POST /api/v1/specialties/maternity/form-records": [
   "clinician"
  ],
  "POST /api/v1/specialties/migrations": [
@@ -3431,6 +3655,16 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/governance/document-templates/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/governance/quality-incidents/{id}/rca": [
+  "admin"
+ ],
+ "PUT /api/v1/governance/quality-severity-levels/{code}": [
+  "admin"
+ ],
  "PUT /api/v1/hospital-operations/facility-account": [
   "admin"
  ],
@@ -3441,11 +3675,17 @@
  "PUT /api/v1/hospital-operations/resources/{id}": [
   "admin"
  ],
+ "PUT /api/v1/inpatient-acute/critical-care/form-records/{id}": [
+  "clinician"
+ ],
  "PUT /api/v1/inpatient-acute/neonatal/form-records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/inpatient-acute/news2/escalation-levels": [
   "admin"
+ ],
+ "PUT /api/v1/inpatient-acute/nursing/form-records/{id}": [
+  "clinician"
  ],
  "PUT /api/v1/inpatient-acute/theatre/cases/{id}": [
   "clinician"
@@ -3518,6 +3758,9 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/patient-access/gateway/nodes/{id}": [
+  "admin"
+ ],
  "PUT /api/v1/patient-access/numbering/{id}": [
   "admin"
  ],
@@ -3576,6 +3819,9 @@
  "PUT /api/v1/platform/webhooks/subscriptions/{id}": [
   "admin"
  ],
+ "PUT /api/v1/research-ctms/interop-partners/{id}": [
+  "admin"
+ ],
  "PUT /api/v1/research-ctms/licensing-agreements/{facilityId}": [
   "admin"
  ],
@@ -3608,6 +3854,9 @@
   "clinician"
  ],
  "PUT /api/v1/specialties/ent/records/{id}": [
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/maternity/form-records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/specialties/nephrology/records/{id}": [
