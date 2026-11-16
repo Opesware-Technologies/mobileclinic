@@ -1,6 +1,6 @@
 # Scheduling and resources
 
-Product slug: `resource-scheduling`. 115 operations.
+Product slug: `resource-scheduling`. 126 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -97,6 +97,17 @@ Product slug: `resource-scheduling`. 115 operations.
 | POST | `/api/v1/medical-waste/records/{id}/transitions` | moveMedicalWasteRecord |
 | GET | `/api/v1/medical-waste/reports/status-times` | listMedicalWasteStatusTimes |
 | GET | `/api/v1/medical-waste/reports/summary` | getMedicalWasteSummary |
+| GET | `/api/v1/partner-ecosystem/catalogue` | listPartnerEcosystemTypes |
+| POST | `/api/v1/partner-ecosystem/catalogue` | createPartnerEcosystemType |
+| PUT | `/api/v1/partner-ecosystem/catalogue/{id}` | updatePartnerEcosystemType |
+| GET | `/api/v1/partner-ecosystem/records` | listPartnerEcosystemRecords |
+| POST | `/api/v1/partner-ecosystem/records` | createPartnerEcosystemRecord |
+| GET | `/api/v1/partner-ecosystem/records/{id}` | getPartnerEcosystemRecord |
+| PUT | `/api/v1/partner-ecosystem/records/{id}` | updatePartnerEcosystemRecord |
+| GET | `/api/v1/partner-ecosystem/records/{id}/history` | getPartnerEcosystemRecordHistory |
+| POST | `/api/v1/partner-ecosystem/records/{id}/transitions` | movePartnerEcosystemRecord |
+| GET | `/api/v1/partner-ecosystem/reports/status-times` | listPartnerEcosystemStatusTimes |
+| GET | `/api/v1/partner-ecosystem/reports/summary` | getPartnerEcosystemSummary |
 | GET | `/api/v1/patient-transport/catalogue` | listPatientTransportTypes |
 | POST | `/api/v1/patient-transport/catalogue` | createPatientTransportType |
 | PUT | `/api/v1/patient-transport/catalogue/{id}` | updatePatientTransportType |
@@ -2253,6 +2264,273 @@ Records of the period with the time of each state they passed through.
 
 Operation: `getMedicalWasteSummary`  
 Tag: medical_waste
+
+Counts per record type and state (plain sums of recorded quantities per unit); no formula.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterSummary |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/partner-ecosystem/catalogue`
+
+Operation: `listPartnerEcosystemTypes`  
+Tag: partner_ecosystem
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTypePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/partner-ecosystem/catalogue`
+
+Operation: `createPartnerEcosystemType`  
+Tag: partner_ecosystem
+
+Admin only (placeholder). Defines a record type of this module; nothing is seeded.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/partner-ecosystem/catalogue/{id}`
+
+Operation: `updatePartnerEcosystemType`  
+Tag: partner_ecosystem
+
+Admin only. The code never changes; the flow cannot change once records of the type exist.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTypeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `fields` | array of RegisterField | no |
+| `flow` | array of string | no |
+| `maxValue` | number or null | no |
+| `minValue` | number or null | no |
+| `name` | string | yes |
+| `requiresReleaseCheck` | boolean | no |
+| `version` | integer or null (int64) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterType |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/partner-ecosystem/records`
+
+Operation: `listPartnerEcosystemRecords`  
+Tag: partner_ecosystem
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string |
+| `status` | query | no | string |
+| `flagged` | query | no | boolean |
+| `subjectRef` | query | no | string |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/partner-ecosystem/records`
+
+Operation: `createPartnerEcosystemRecord`  
+Tag: partner_ecosystem
+
+Admin or clinician (placeholder). Starts in the first state of the record type's flow.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `RegisterRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `kind` | string | yes |
+| `linkedRecordId` | string or null | no |
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/partner-ecosystem/records/{id}`
+
+Operation: `getPartnerEcosystemRecord`  
+Tag: partner_ecosystem
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterRecord |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/partner-ecosystem/records/{id}`
+
+Operation: `updatePartnerEcosystemRecord`  
+Tag: partner_ecosystem
+
+Replaces the editable content; refused once the last state of the flow is reached.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterRecordUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `occurredAt` | string or null (date-time) | no |
+| `payload` | object | no |
+| `quantity` | number or null | no |
+| `subjectRef` | string or null | no |
+| `title` | string | yes |
+| `unit` | string or null | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/partner-ecosystem/records/{id}/history`
+
+Operation: `getPartnerEcosystemRecordHistory`  
+Tag: partner_ecosystem
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | RegisterHistory |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/partner-ecosystem/records/{id}/transitions`
+
+Operation: `movePartnerEcosystemRecord`  
+Tag: partner_ecosystem
+
+Moves the record to a later state of its flow; the time and actor are kept in the history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `RegisterTransitionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `to` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Moved | RegisterRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/partner-ecosystem/reports/status-times`
+
+Operation: `listPartnerEcosystemStatusTimes`  
+Tag: partner_ecosystem
+
+Records of the period with the time of each state they passed through.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegisterTimedRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/partner-ecosystem/reports/summary`
+
+Operation: `getPartnerEcosystemSummary`  
+Tag: partner_ecosystem
 
 Counts per record type and state (plain sums of recorded quantities per unit); no formula.
 

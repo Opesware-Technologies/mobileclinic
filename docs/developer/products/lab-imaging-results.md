@@ -1,9 +1,10 @@
 # Lab and imaging results
 
-Product slug: `lab-imaging-results`. 44 operations.
+Product slug: `lab-imaging-results`. 45 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| POST | `/api/v1/diagnostics/blood-bank/compatibility-evaluations` | evaluateBloodCompatibility |
 | GET | `/api/v1/diagnostics/blood-bank/form-records` | listBloodBankFormRecords |
 | POST | `/api/v1/diagnostics/blood-bank/form-records` | createBloodBankFormRecord |
 | GET | `/api/v1/diagnostics/blood-bank/form-records/{id}` | getBloodBankFormRecord |
@@ -49,6 +50,24 @@ Product slug: `lab-imaging-results`. 44 operations.
 | PUT | `/api/v1/diagnostics/standards/procedure-diagnostics/rule-config/{ruleCode}` | setSpecialtyPackProcedureDiagnosticsRuleConfig |
 | GET | `/api/v1/diagnostics/standards/procedure-diagnostics/standards` | listSpecialtyPackProcedureDiagnosticsStandards |
 
+### `POST /api/v1/diagnostics/blood-bank/compatibility-evaluations`
+
+Operation: `evaluateBloodCompatibility`  
+Tag: diagnostics
+
+Flag api.blood_bank. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate blood_compatibility (default OFF, 403 FEATURE_NOT_ENABLED). Standard: AABB Technical Manual 21st ed. 2023; AABB Standards for Blood Banks and Transfusion Services 33rd ed. 2022. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required. The decision is recorded by staff as a form record of kind crossmatch_decision.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | BloodCompatibilityEvaluation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/diagnostics/blood-bank/form-records`
 
 Operation: `listBloodBankFormRecords`  
@@ -58,7 +77,7 @@ Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinicia
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
-| `kind` | query | no | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log) |
+| `kind` | query | no | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log, crossmatch_decision) |
 | `patientId` | query | no | string |
 | `cursor` | query | no | string |
 | `limit` | query | no | integer |
@@ -88,7 +107,7 @@ Request body: `BloodBankFormRecordRequest`
 |---|---|---|
 | `answers` | object | no |
 | `facilityId` | string or null | no |
-| `kind` | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log) | yes |
+| `kind` | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log, crossmatch_decision) | yes |
 | `notes` | string or null | no |
 | `patientId` | string or null | no |
 | `reference` | string or null | no |
