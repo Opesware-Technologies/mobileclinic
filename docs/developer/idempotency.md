@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (216)
+## Operations that require the header (222)
 
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
@@ -90,6 +90,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/inpatient-acute/icu-flowsheets`
 - `POST /api/v1/inpatient-acute/neonatal/form-records`
 - `POST /api/v1/inpatient-acute/nursing/form-records`
+- `POST /api/v1/inpatient-acute/paediatrics/growth-references`
+- `POST /api/v1/inpatient-acute/paediatrics/immunisation-schedules`
 - `POST /api/v1/inpatient-acute/theatre/cases`
 - `POST /api/v1/inpatient-acute/theatre/form-records`
 - `POST /api/v1/inventory-procurement/catalogue-entries`
@@ -204,8 +206,12 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/specialties/maternity/form-records`
 - `POST /api/v1/specialties/nephrology/records`
 - `POST /api/v1/specialties/neurology/records`
+- `POST /api/v1/specialties/oncology/adverse-events`
+- `POST /api/v1/specialties/oncology/ctcae-catalogues`
 - `POST /api/v1/specialties/oncology/records`
 - `POST /api/v1/specialties/oncology/regimens`
+- `POST /api/v1/specialties/oncology/staging-records`
+- `POST /api/v1/specialties/oncology/tnm-references`
 - `POST /api/v1/specialties/ophthalmology/records`
 - `POST /api/v1/specialties/pregnancy-records`
 - `POST /api/v1/specialties/rehabilitation/records`

@@ -366,6 +366,12 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/inpatient-acute/nursing/form-records` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/nursing/form-records/{id}` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
 | `PUT /api/v1/inpatient-acute/nursing/form-records/{id}` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/paediatrics/growth-references` | inpatient-ward-management | api.neonatal | admin, clinician | scope inpatient-ward-management:read |  |
+| `POST /api/v1/inpatient-acute/paediatrics/growth-references` | inpatient-ward-management | api.neonatal | admin | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/paediatrics/growth-zscores` | inpatient-ward-management | api.neonatal | admin, clinician, triage_nurse | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/paediatrics/immunisation-assessments` | inpatient-ward-management | api.neonatal | admin, clinician, triage_nurse | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/paediatrics/immunisation-schedules` | inpatient-ward-management | api.neonatal | admin, clinician | scope inpatient-ward-management:read |  |
+| `POST /api/v1/inpatient-acute/paediatrics/immunisation-schedules` | inpatient-ward-management | api.neonatal | admin | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/theatre/cases` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/theatre/cases` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/theatre/cases/{id}` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
@@ -958,6 +964,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/specialties/neurology/records/{id}` | specialty-programs | api.neurology | admin, clinician | scope specialty-programs:read |  |
 | `PUT /api/v1/specialties/neurology/records/{id}` | specialty-programs | api.neurology | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/neurology/reports/record-counts` | specialty-programs | api.neurology | admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/specialties/oncology/adverse-events` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/oncology/adverse-events` | specialty-programs | api.oncology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/oncology/adverse-events/{id}` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/specialties/oncology/ctcae-catalogues` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/oncology/ctcae-catalogues` | specialty-programs | api.oncology | admin | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/oncology/ctcae-catalogues/{id}/terms` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/specialties/oncology/icdo-validation` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
 | `GET /api/v1/specialties/oncology/records` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/oncology/records` | specialty-programs | api.oncology | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/oncology/records/{id}` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
@@ -967,6 +980,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/specialties/oncology/regimens/{id}` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
 | `PUT /api/v1/specialties/oncology/regimens/{id}` | specialty-programs | api.oncology | admin | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/oncology/reports/activity` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/specialties/oncology/staging-records` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/oncology/staging-records` | specialty-programs | api.oncology | clinician | scope specialty-programs:write |  |
+| `GET /api/v1/specialties/oncology/staging-records/{id}` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `GET /api/v1/specialties/oncology/tnm-references` | specialty-programs | api.oncology | admin, clinician | scope specialty-programs:read |  |
+| `POST /api/v1/specialties/oncology/tnm-references` | specialty-programs | api.oncology | admin | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/ophthalmology/records` | specialty-programs | api.ophthalmology | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/ophthalmology/records` | specialty-programs | api.ophthalmology | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/ophthalmology/records/{id}` | specialty-programs | api.ophthalmology | admin, clinician | scope specialty-programs:read |  |
@@ -1073,16 +1091,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 345 of 1055
-- research_officer: 19 of 1055
-- admin: 931 of 1055
-- clinician: 672 of 1055
-- patient: 6 of 1055
-- fhir_partner: 4 of 1055
-- platform_admin: 61 of 1055
-- triage_nurse: 17 of 1055
-- pharmacist: 35 of 1055
-- cashier: 29 of 1055
-- lab_technician: 13 of 1055
-- radiographer: 12 of 1055
-- hr_payroll: 20 of 1055
+- saas_admin: 345 of 1073
+- research_officer: 19 of 1073
+- admin: 947 of 1073
+- clinician: 686 of 1073
+- patient: 6 of 1073
+- fhir_partner: 4 of 1073
+- platform_admin: 61 of 1073
+- triage_nurse: 19 of 1073
+- pharmacist: 35 of 1073
+- cashier: 29 of 1073
+- lab_technician: 13 of 1073
+- radiographer: 12 of 1073
+- hr_payroll: 20 of 1073
