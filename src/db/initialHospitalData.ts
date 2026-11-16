@@ -533,7 +533,7 @@ export const INITIAL_LAB_ORDERS: LabOrderRequest[] = [
     ],
     interpretation: 'Mild microcytic anemia consistent with pregnancy nutritional demand. Oral iron + folic acid supplementation advised.',
     performedBy: 'Lab Tech. Roger Ndam',
-    verifiedBy: 'Dr. Kwame Mensah, MD'
+    verifiedBy: ''
   },
   {
     id: 'lab-102',
@@ -561,7 +561,7 @@ export const INITIAL_LAB_ORDERS: LabOrderRequest[] = [
     ],
     interpretation: 'CRITICAL: Severe decompensated hyperglycemia with ketonemia. IV normal saline rehydration and soluble insulin protocol initiated.',
     performedBy: 'Lab Tech. Roger Ndam',
-    verifiedBy: 'Dr. Kwame Mensah, MD'
+    verifiedBy: ''
   },
   {
     id: 'lab-103',

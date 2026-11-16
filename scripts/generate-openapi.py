@@ -3270,9 +3270,38 @@ def typed_desk_roles(paths, schemas):
         note(path, method, "Also the radiographer (D760); a radiographer cannot order.")
 
 
+def typed_w4_billing_standing(paths, schemas):
+    """W4/W5 (D1120-D1129): platform billing terms per signed contract (grace days and what follows; UNCONFIGURED restricts nothing) and the tenant's own standing. Read-only never blocks care, reads or user administration."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    P = {"$ref": "#/components/responses/Problem"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version of the billing terms (0 = never set)"}
+    schemas["BillingTerms"] = {"type": "object", "required": ["tenantId", "version", "state", "unconfigured"], "properties": {
+        "tenantId": s_("string"), "contractReference": nul("string"), "graceDays": nul("integer", minimum=0, description="null = UNCONFIGURED"), "afterGraceAction": nul("string", enum=["notify_only", "read_only"], description="null = UNCONFIGURED"),
+        "overdueSince": nul("string", format="date-time"), "version": s_("integer", format="int64"), "updatedAt": nul("string", format="date-time"), "updatedBy": nul("string"),
+        "state": s_("string", enum=["UNCONFIGURED", "CURRENT", "GRACE", "READ_ONLY", "OVERDUE_NO_RESTRICTION"]), "graceEndsAt": nul("string", format="date-time"), "unconfigured": s_("boolean")}}
+    schemas["BillingTermsRequest"] = {"type": "object", "required": ["reason"], "properties": {"contractReference": nul("string", maxLength=120), "graceDays": nul("integer", minimum=0, maximum=3650),
+        "afterGraceAction": nul("string", enum=["notify_only", "read_only"]), "reason": s_("string", minLength=1, maxLength=500, description="Set graceDays and afterGraceAction together, or neither (UNCONFIGURED)")}}
+    schemas["BillingOverdueRequest"] = {"type": "object", "required": ["reason"], "properties": {"overdueSince": nul("string", format="date-time", description="null clears it"), "reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["BillingStanding"] = {"type": "object", "required": ["state", "restrictsWrites"], "properties": {
+        "state": s_("string", enum=["UNCONFIGURED", "CURRENT", "GRACE", "READ_ONLY", "OVERDUE_NO_RESTRICTION"]), "graceEndsAt": nul("string", format="date-time"), "overdueSince": nul("string", format="date-time"),
+        "restrictsWrites": s_("boolean", description="true only in READ_ONLY. Even then reads, care modules (including emergency), user administration and the sync push are never refused; other writes get 403 BILLING_READ_ONLY")}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    tid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    b = "/api/v1/platform/control-plane/tenants/{id}"
+    paths[b + "/billing-terms"] = {
+        "get": {"tags": tag, "operationId": "getTenantBillingTerms", "x-opes-product": prod, "security": sec, "description": "Role: platform_admin. The tenant's contract billing terms and its computed standing.", "parameters": [tid], "responses": {**jok("200", "Terms", ref("BillingTerms")), "403": P, "404": P, "default": P}},
+        "put": {"tags": tag, "operationId": "setTenantBillingTerms", "x-opes-product": prod, "security": sec, "description": "Role: platform_admin (checked before the body). Sets grace days and the action after grace for ONE signed contract; audited with a written reason and kept in an append-only history.",
+                "parameters": [tid, ifm], "requestBody": jbody("BillingTermsRequest"), "responses": {**jok("200", "Saved", ref("BillingTerms")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[b + "/billing-overdue"] = {"put": {"tags": tag, "operationId": "setTenantBillingOverdue", "x-opes-product": prod, "security": sec, "description": "Role: platform_admin. Marks (or clears with null) the date from which the tenant's platform invoice is overdue; audited.",
+        "parameters": [tid], "requestBody": jbody("BillingOverdueRequest"), "responses": {**jok("200", "Saved", ref("BillingTerms")), "400": P, "403": P, "404": P, "default": P}}}
+    paths["/api/v1/platform/billing-standing"] = {"get": {"tags": tag, "operationId": "getBillingStanding", "x-opes-product": prod, "description": "Roles: admin, saas_admin, clinician. The caller's own organisation's platform billing standing (for a banner).",
+        "responses": {**jok("200", "Standing", ref("BillingStanding")), "403": P, "default": P}}}
 def typed_w1_gates(paths, schemas):
     """W1 (D1000-D1013): per-tenant clinical logic gates (default OFF, FEATURE_NOT_ENABLED), gated dosing suggestions (BR-008/BR-009) with the clinic's drug-identifier mapping, and gated NEWS2 (BR-003)
     with clinic-configurable escalation levels (empty = UNSET). Also records the additive changes to the triage and decision-support contract."""
+def typed_w4_sensitive_reads(paths, schemas):
+    """W4 (D1105-D1109): sensitive-read audit (who viewed which HIV / pregnancy / configured record) and its per-tenant category data."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
@@ -3366,6 +3395,158 @@ def typed_w1_gates(paths, schemas):
     paths[base + "/escalation-levels"]["put"] = {"tags": tag, "operationId": "setNews2EscalationLevel", "x-opes-product": prod, "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
         "parameters": [ifm], "requestBody": jbody("News2EscalationRequest"),
         "responses": {**jok("200", "Level", ref("News2EscalationLevel")), **bad, **forb, "409": P, **err}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    schemas["SensitiveReadEntry"] = {"type": "object", "required": ["id", "category", "recordKind", "recordId", "actorId", "actorRoles", "access", "viewedAt"], "properties": {
+        "id": s_("string"), "category": s_("string"), "recordKind": s_("string"), "recordId": s_("string"), "patientId": nul("string"), "actorId": s_("string"), "actorRoles": s_("string"),
+        "facilityId": nul("string"), "access": s_("string", enum=["view", "list"]), "viewedAt": s_("string", format="date-time")}}
+    schemas["SensitiveReadPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SensitiveReadEntry"}), "nextCursor": nul("string")}}
+    schemas["SensitiveCategory"] = {"type": "object", "required": ["recordKind", "category", "enabled", "changedBy", "changedAt"], "properties": {
+        "recordKind": s_("string"), "category": s_("string"), "enabled": s_("boolean"), "changedBy": s_("string"), "changedAt": s_("string", format="date-time")}}
+    schemas["SensitiveCategoryList"] = {"type": "object", "required": ["categories"], "properties": {"categories": arr({"$ref": "#/components/schemas/SensitiveCategory"})}}
+    schemas["SensitiveCategoryRequest"] = {"type": "object", "required": ["recordKind", "category", "enabled"], "properties": {
+        "recordKind": s_("string", pattern="^[a-z0-9_]{2,60}$"), "category": s_("string", pattern="^[a-z0-9_]{2,40}$"), "enabled": s_("boolean", description="HIV and pregnancy record kinds are always audited and cannot be switched off")}}
+    tag, prod = ["platform"], "platform"
+    who = "Roles: admin, platform_admin. "
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    paths["/api/v1/platform/sensitive-reads"] = {"get": {"tags": tag, "operationId": "listSensitiveReads", "x-opes-product": prod, "description": who + "Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.",
+        "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "category", "in": "query", "schema": s_("string")}, {"name": "actorId", "in": "query", "schema": s_("string")}] + cl,
+        "responses": {**jok("200", "Page", ref("SensitiveReadPage")), "400": P, "403": P, "default": P}}}
+    paths["/api/v1/platform/sensitive-categories"] = {
+        "get": {"tags": tag, "operationId": "listSensitiveCategories", "x-opes-product": prod, "description": who + "Record kinds this tenant marks sensitive, beyond the built-in HIV and pregnancy kinds (data; none seeded).",
+                "responses": {**jok("200", "Categories", ref("SensitiveCategoryList")), "403": P, "default": P}},
+        "put": {"tags": tag, "operationId": "setSensitiveCategory", "x-opes-product": prod, "description": who + "Adds, changes or switches off one record kind. Audited. Idempotent on the key.",
+                "parameters": [idp], "requestBody": jbody("SensitiveCategoryRequest"), "responses": {**jok("200", "Saved", ref("SensitiveCategory")), "400": P, "403": P, "409": P, "default": P}}}
+
+
+def typed_w4_money_rules(paths, schemas):
+    """W4 (D1110-D1119): money rules. Off-list price refusal with a supervisor override, manual mobile-money proof and finance reconciliation, refunds with dual control, per-tenant switch. No value is defined here."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre, unp = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}, {"422": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version (0 = never set); 412 or 409 on mismatch"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    # additive changes to the outpatient contract
+    schemas["ClinicalAlert"]["required"].append("notice")
+    schemas["ClinicalAlert"]["properties"]["notice"] = s_("string", description="Always says clinician review is required; an alert is decision support, never an automatic treatment order")
+    schemas["TriageOutcome"]["required"].append("alertsEnabled")
+    schemas["TriageOutcome"]["properties"]["alertsEnabled"] = s_("boolean", description="false: the gate decision_support_alerts is OFF, alerts is empty because the rule did not run")
+    schemas["AlertRequest"]["required"] = ["vitals", "age"]
+    schemas["AlertRequest"]["properties"]["age"] = s_("integer", minimum=0, maximum=150, description="Required: the age is never assumed")
+    ob = paths["/api/v1/outpatient-clinical/preconsults"]["post"]
+    ob["description"] += " Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON."
+    ob["responses"]["403"] = P
+    oa = paths["/api/v1/outpatient-clinical/decision-support/alerts"]["post"]
+    oa["description"] += " Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default)."
+    oa["responses"]["403"] = P
+    # 1. gates
+    schemas["ClinicalGate"] = {"type": "object", "required": ["gate", "rule", "enabled", "version"], "properties": {
+        "gate": s_("string", enum=["triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose"]), "rule": s_("string", description="Business rule id, e.g. BR-001"),
+        "enabled": s_("boolean", description="Default false (OFF) for every tenant"), "signoffReference": nul("string"), "policyVersion": nul("string"), "changedBy": nul("string"),
+        "changedAt": nul("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set")}}
+    schemas["ClinicalGateList"] = {"type": "object", "required": ["gates"], "properties": {"gates": arr(ref("ClinicalGate"))}}
+    schemas["ClinicalGateChangeRequest"] = {"type": "object", "required": ["gate", "enabled"], "properties": {"gate": s_("string", enum=["triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose"]), "enabled": s_("boolean"),
+        "signoffReference": nul("string", maxLength=300, description="Required (free text) when enabled=true"), "policyVersion": nul("string", maxLength=80, description="Required (free text) when enabled=true")}}
+    schemas["ClinicalGateChange"] = {"type": "object", "required": ["id", "gate", "fromEnabled", "toEnabled", "changedBy", "changedAt"], "properties": {"id": s_("string"), "gate": s_("string"), "fromEnabled": s_("boolean"),
+        "toEnabled": s_("boolean"), "signoffReference": nul("string"), "policyVersion": nul("string"), "changedBy": s_("string"), "changedAt": s_("string", format="date-time")}}
+    schemas["ClinicalGateChangePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ClinicalGateChange")), "nextCursor": nul("string")}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    base = "/api/v1/platform/clinical-gates"
+    paths[base] = {"get": {"tags": tag, "operationId": "listClinicalGates", "x-opes-product": prod, "security": sec,
+        "description": "The five per-tenant clinical logic gates (BR-001, BR-002, BR-003, BR-008, BR-009); every gate is OFF until signed. For the UI. Admin, platform_admin, saas_admin or clinician.", "responses": {**jok("200", "All five gates", ref("ClinicalGateList")), **forb, **err}}}
+    paths[base] = {**paths[base], "put": {"tags": tag, "operationId": "setClinicalGate", "x-opes-product": prod, "security": sec,
+        "description": "Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited (who, when, from/to, reference) and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.",
+        "parameters": [ifm, idp],
+        "requestBody": jbody("ClinicalGateChangeRequest"), "responses": {**jok("200", "Gate state", ref("ClinicalGate")), **bad, **forb, **pre, "409": P, **err}}}
+    paths[base + "/history"] = {"get": {"tags": tag, "operationId": "listClinicalGateHistory", "x-opes-product": prod, "security": sec, "description": "Append-only history of gate changes, newest first. Admin or platform_admin.",
+        "parameters": cl, "responses": {**jok("200", "Page", ref("ClinicalGateChangePage")), **forb, **err}}}
+    # 2. dosing
+    regimens = ["ARTEMETHER_LUMEFANTRINE", "PARACETAMOL", "AMOXICILLIN", "ORS", "METFORMIN", "AMLODIPINE", "SALBUTAMOL", "GENERIC"]
+    schemas["DosingSuggestionRequest"] = {"type": "object", "required": ["drugId", "weightKg", "ageYears", "form", "unit", "freqTds", "contraindicatedChild"], "properties": {
+        "drugId": s_("string", description="Drug identifier (stock item id). Mapped to a regimen by the clinic; never matched by name"), "weightKg": s_("number", exclusiveMinimum=0, description="The MEASURED weight; never estimated from age or sex"),
+        "ageYears": s_("integer", minimum=0, maximum=150), "form": s_("string"), "unit": s_("string"), "freqTds": s_("string", description="Translated label supplied by the UI"), "contraindicatedChild": s_("string", description="Translated label supplied by the UI")}}
+    schemas["DosingSuggestion"] = {"type": "object", "required": ["suitable", "dosage", "frequency", "durationDays", "quantityDispensed", "instructions", "formulaReason", "pediatricRegimen", "regimen", "pediatric", "guard", "notice"], "properties": {
+        "suitable": s_("boolean"), "dosage": s_("string"), "frequency": s_("string"), "durationDays": s_("integer"), "quantityDispensed": s_("integer"), "instructions": s_("string"), "formulaReason": s_("string"), "warningNote": nul("string"),
+        "pediatricRegimen": s_("boolean"), "regimen": s_("string", enum=regimens), "pediatric": s_("boolean"), "guard": s_("string", enum=["NOT_CONFIGURED"], description="No prescribing safety guard is active; this is never a safety check"),
+        "notice": s_("string", description="Clinician review required")}}
+    schemas["PaediatricDoseRequest"] = {"type": "object", "required": ["weightKg", "mgPerKg"], "properties": {"weightKg": s_("number", exclusiveMinimum=0), "mgPerKg": s_("number", exclusiveMinimum=0, description="Chosen by the prescriber; no default"),
+        "concentrationMgPerMl": nul("number", exclusiveMinimum=0)}}
+    schemas["PaediatricDose"] = {"type": "object", "required": ["mg", "guard", "notice"], "properties": {"mg": s_("number"), "ml": nul("number"), "guard": s_("string", enum=["NOT_CONFIGURED"]), "notice": s_("string")}}
+    schemas["RegimenMapRequest"] = {"type": "object", "required": ["regimen", "signoffReference"], "properties": {"regimen": s_("string", enum=regimens), "signoffReference": s_("string", maxLength=300)}}
+    schemas["RegimenMapEntry"] = {"type": "object", "required": ["drugId", "regimen", "signoffReference", "updatedBy", "updatedAt", "version"], "properties": {"drugId": s_("string"), "regimen": s_("string", enum=regimens),
+        "signoffReference": s_("string"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["RegimenMapPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegimenMapEntry")), "nextCursor": nul("string")}}
+    tag, prod = ["orders_medication"], "platform"
+    base = "/api/v1/orders-medication/dosing"
+    paths[base + "/suggestions"] = {"post": {"tags": tag, "operationId": "suggestDosing", "x-opes-product": prod,
+        "description": "CLINICAL-RISK (BR-008). Refused with FEATURE_NOT_ENABLED while dosing_suggestions is OFF (also paediatric_auto_dose for patients under 12 years or under 40 kg). 422 NOT_CONFIGURED when the clinic has not mapped this drug identifier (empty by default). Admin or clinician. Decision support only; guard is NOT_CONFIGURED.",
+        "requestBody": jbody("DosingSuggestionRequest"), "responses": {**jok("200", "Suggestion", ref("DosingSuggestion")), **bad, **forb, **unp, **err}}}
+    paths[base + "/paediatric-doses"] = {"post": {"tags": tag, "operationId": "calculatePaediatricDose", "x-opes-product": prod,
+        "description": "CLINICAL-RISK (BR-009). Weight x mg/kg arithmetic only, no limits. Refused with FEATURE_NOT_ENABLED while paediatric_auto_dose is OFF. Admin or clinician.",
+        "requestBody": jbody("PaediatricDoseRequest"), "responses": {**jok("200", "Dose", ref("PaediatricDose")), **bad, **forb, **err}}}
+    paths[base + "/regimen-map"] = {"get": {"tags": tag, "operationId": "listRegimenMap", "x-opes-product": prod, "description": "The clinic's drug identifier to regimen mapping; empty by default (UNSET). Admin or clinician.",
+        "parameters": cl, "responses": {**jok("200", "Page", ref("RegimenMapPage")), **forb, **err}}}
+    paths[base + "/regimen-map/{drugId}"] = {"put": {"tags": tag, "operationId": "setRegimenMapEntry", "x-opes-product": prod, "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
+        "parameters": [{"name": "drugId", "in": "path", "required": True, "schema": s_("string")}, ifm], "requestBody": jbody("RegimenMapRequest"), "responses": {**jok("200", "Mapping", ref("RegimenMapEntry")), **bad, **forb, **pre, **err}}}
+    # 3. NEWS2
+    schemas["News2Request"] = {"type": "object", "required": ["ageYears", "respiratoryRate", "spo2Pct", "spo2Scale", "onSupplementalO2", "systolicBp", "heartRate", "temperatureCelsius", "avpu"], "properties": {
+        "ageYears": s_("integer", minimum=18, maximum=150, description="Adults only (18 and over); no paediatric reuse"), "respiratoryRate": s_("number", minimum=0), "spo2Pct": s_("number", minimum=0),
+        "spo2Scale": s_("string", enum=["SCALE_1", "SCALE_2"], description="Chosen explicitly by the clinician; SCALE_2 returns 422 until the clinical lead supplies its thresholds"),
+        "onSupplementalO2": s_("boolean"), "systolicBp": s_("number", minimum=0), "heartRate": s_("number", minimum=0), "temperatureCelsius": s_("number", minimum=0), "avpu": s_("string", enum=["A", "V", "P", "U"])}}
+    schemas["News2EscalationLevel"] = {"type": "object", "required": ["triggerCode", "responder", "responseTime", "signoffReference", "updatedBy", "updatedAt", "version"], "properties": {"triggerCode": s_("string", enum=["LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH"]),
+        "responder": s_("string"), "responseTime": s_("string"), "signoffReference": s_("string"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["News2Result"] = {"type": "object", "required": ["score", "riskLevel", "sepsisScreeningRequired", "singleParameterRed", "redParameters", "parameterScores", "triggerCode", "responseConfigured", "notice"], "properties": {
+        "score": s_("integer"), "riskLevel": s_("string", enum=["low", "medium", "high"]), "sepsisScreeningRequired": s_("boolean"), "singleParameterRed": s_("boolean", description="Any single parameter scored 3 (published red-score trigger)"),
+        "redParameters": arr(s_("string")), "parameterScores": {"type": "object", "additionalProperties": s_("integer")}, "triggerCode": s_("string", enum=["LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH"]),
+        "responseConfigured": s_("boolean", description="false = the clinic has not set the responder for this trigger (UNSET)"), "response": {"oneOf": [ref("News2EscalationLevel"), {"type": "null"}]}, "notice": s_("string")}}
+    schemas["News2EscalationLevelList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("News2EscalationLevel"))}}
+    schemas["News2EscalationRequest"] = {"type": "object", "required": ["triggerCode", "responder", "responseTime", "signoffReference"], "properties": {"triggerCode": s_("string", enum=["LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH"]), "responder": s_("string", maxLength=200), "responseTime": s_("string", maxLength=200), "signoffReference": s_("string", maxLength=300)}}
+    tag, prod = ["inpatient_acute"], "inpatient-ward-management"
+    base = "/api/v1/inpatient-acute/news2"
+    paths[base + "/evaluations"] = {"post": {"tags": tag, "operationId": "evaluateNews2", "x-opes-product": prod,
+        "description": "CLINICAL-RISK (BR-003). Stateless, adults only. Refused with FEATURE_NOT_ENABLED while news2_scoring is OFF. Reports the published single-parameter red score; the responder per trigger comes from the clinic's configured levels (UNSET by default). Admin or clinician.",
+        "requestBody": jbody("News2Request"), "responses": {**jok("200", "Score", ref("News2Result")), **bad, **forb, **unp, **err}}}
+    paths[base + "/escalation-levels"] = {"get": {"tags": tag, "operationId": "listNews2EscalationLevels", "x-opes-product": prod, "description": "At most four rows (one per trigger); empty by default (UNSET).",
+        "responses": {**jok("200", "Configured levels", ref("News2EscalationLevelList")), **forb, **err}}}
+    paths[base + "/escalation-levels"]["put"] = {"tags": tag, "operationId": "setNews2EscalationLevel", "x-opes-product": prod, "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
+        "parameters": [ifm], "requestBody": jbody("News2EscalationRequest"),
+        "responses": {**jok("200", "Level", ref("News2EscalationLevel")), **bad, **forb, "409": P, **err}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    schemas["InvoiceRequest"]["properties"]["priceOverrideReason"] = nul("string", maxLength=500, description="W4: a line whose unit price is not the clinic tariff price is refused (400) unless a supervisor (admin) gives this written reason; the override is recorded append-only")
+    schemas["PaymentRequest"]["properties"]["proofReference"] = nul("string", maxLength=500, description="W4: proof of a manual mobile-money entry (required for mobile_money while the money rules are enforced); the transaction reference stays in reference and is checked for duplicates")
+    schemas["PriceLineRequest"]["properties"]["overrideReason"] = nul("string", maxLength=500, description="W4: while the money rules are enforced a line with no list price is priced only by a supervisor (admin), with this written reason")
+    schemas["Refund"] = {"type": "object", "required": ["id", "paymentId", "invoiceId", "amount", "reason", "status", "requestedBy", "requestedAt"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "paymentId": s_("string"), "invoiceId": s_("string"), "amount": s_("integer", format="int64", minimum=1), "reason": s_("string"),
+        "status": s_("string", enum=["requested", "approved", "rejected"]), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "decisionReason": nul("string")}}
+    schemas["RefundPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/Refund"}), "nextCursor": nul("string")}}
+    schemas["RefundRequest"] = {"type": "object", "required": ["paymentId", "amount", "reason"], "properties": {"paymentId": s_("string"), "amount": s_("integer", format="int64", minimum=1, description="Cannot exceed what is left of the payment after requested and approved refunds"), "reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["RefundDecisionRequest"] = {"type": "object", "required": ["decision", "reason"], "properties": {"decision": s_("string", enum=["approve", "reject"]), "reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["ReconcileRequest"] = {"type": "object", "required": ["statementReference"], "properties": {"statementReference": s_("string", minLength=1, maxLength=200, description="The merchant statement line that was checked"), "note": nul("string", maxLength=500)}}
+    schemas["PaymentReconciliation"] = {"type": "object", "required": ["paymentId", "statementReference", "reconciledBy", "reconciledAt"], "properties": {"paymentId": s_("string"), "statementReference": s_("string"), "note": nul("string"), "reconciledBy": s_("string"), "reconciledAt": s_("string", format="date-time")}}
+    schemas["PendingReconciliations"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/Payment"})}}
+    schemas["MoneyRules"] = {"type": "object", "required": ["enforced", "tenantSet"], "properties": {"enforced": s_("boolean"), "tenantSet": s_("boolean", description="false: the platform default applies"), "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time")}}
+    schemas["MoneyRulesRequest"] = {"type": "object", "required": ["enforce", "reason"], "properties": {"enforce": s_("boolean"), "reason": s_("string", minLength=1, maxLength=500)}}
+    tag, prod = ["revenue_cycle"], "billing-payments"
+    b = "/api/v1/revenue-cycle"
+    paths[b + "/refunds"] = {
+        "get": {"tags": tag, "operationId": "listRefunds", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin.", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["requested", "approved", "rejected"])}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                "responses": {**jok("200", "Page", ref("RefundPage")), "400": P, "403": P, "default": P}},
+        "post": {"tags": tag, "operationId": "requestRefund", "x-opes-product": prod, "description": "Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).",
+                 "parameters": [idp], "requestBody": jbody("RefundRequest"), "responses": {**jok("201", "Requested", ref("Refund")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[b + "/refunds/{id}"] = {"get": {"tags": tag, "operationId": "getRefund", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin.", "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}],
+                                          "responses": {**jok("200", "OK", ref("Refund")), "403": P, "404": P, "default": P}}}
+    paths[b + "/refunds/{id}/decision"] = {"post": {"tags": tag, "operationId": "decideRefund", "x-opes-product": prod, "description": "Role: admin (supervisor), and never the person who requested it. A written reason is required for approve and reject. Approval reopens the invoice balance by the refunded amount.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}, idp], "requestBody": jbody("RefundDecisionRequest"), "responses": {**jok("200", "Decided", ref("Refund")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[b + "/payments/{id}/reconciliation"] = {"post": {"tags": tag, "operationId": "reconcilePayment", "x-opes-product": prod, "description": "Role: admin (finance), not the person who recorded the payment. Marks a manual mobile-money, bank or insurance entry reconciled after the merchant statement was checked.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}, idp], "requestBody": jbody("ReconcileRequest"), "responses": {**jok("201", "Reconciled", ref("PaymentReconciliation")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[b + "/reconciliations/pending"] = {"get": {"tags": tag, "operationId": "listPendingReconciliations", "x-opes-product": prod, "description": "Role: admin. Non-cash payments not yet reconciled, oldest first.",
+        "parameters": [{"$ref": "#/components/parameters/Limit"}], "responses": {**jok("200", "Pending", ref("PendingReconciliations")), "403": P, "default": P}}}
+    paths[b + "/money-rules"] = {
+        "get": {"tags": tag, "operationId": "getMoneyRules", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin. Whether the price list and mobile-money proof rules are enforced for this tenant.", "responses": {**jok("200", "Rules", ref("MoneyRules")), "403": P, "default": P}},
+        "put": {"tags": tag, "operationId": "setMoneyRules", "x-opes-product": prod, "description": "Role: admin. Switches the rules for this tenant with a written reason; audited.", "parameters": [idp], "requestBody": jbody("MoneyRulesRequest"),
+                "responses": {**jok("200", "Saved", ref("MoneyRules")), "400": P, "403": P, "409": P, "default": P}}}
 
 
 def typed_rule_policies(paths, schemas):
@@ -3550,7 +3731,9 @@ def build():
     typed_modules_c(paths, schemas)
     typed_desk_roles(paths, schemas)
     typed_w1_gates(paths, schemas)
-    typed_rule_policies(paths, schemas)
+    typed_w4_money_rules(paths, schemas)
+    typed_w4_billing_standing(paths, schemas)
+    typed_w4_sensitive_reads(paths, schemas)
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     typed_w1_rx(paths, schemas)
@@ -3566,6 +3749,7 @@ def build():
     typed_11a_b(paths, schemas)
     typed_stock_fefo(paths, schemas)
     typed_stock_control(paths, schemas)
+    typed_rule_policies(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},

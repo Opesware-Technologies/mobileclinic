@@ -108,6 +108,7 @@ abstract class E2eBase {
         r.add("opes.security.environment", () -> "test");
         r.add("opes.api.v1.enabled", () -> "true");
         r.add("opes.sync.enabled", () -> "true");
+        r.add("opes.revenue.money-rules-default-enforced", () -> "false");   // W4: legacy tests bill free-form; a test that exercises the money rules turns them ON for its tenant
         r.add("opes.api-keys.enabled", () -> "true");
         r.add("opes.api-keys.per-key-per-minute", () -> "1000");
         r.add("opes.api-keys.per-tenant-per-minute", () -> "10000");

@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 103 operations.
+Product slug: `platform`. 110 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -27,6 +27,7 @@ Product slug: `platform`. 103 operations.
 | POST | `/api/v1/platform/api-keys/{id}/revoke` | revokeApiKey |
 | POST | `/api/v1/platform/api-keys/{id}/rotate` | rotateApiKey |
 | GET | `/api/v1/platform/api-usage` | getApiUsage |
+| GET | `/api/v1/platform/billing-standing` | getBillingStanding |
 | GET | `/api/v1/platform/clinical-gates` | listClinicalGates |
 | PUT | `/api/v1/platform/clinical-gates` | setClinicalGate |
 | GET | `/api/v1/platform/clinical-gates/history` | listClinicalGateHistory |
@@ -55,6 +56,9 @@ Product slug: `platform`. 103 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/api-flags` | getCpTenantFlags |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | setCpTenantFlag |
 | DELETE | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | clearCpTenantFlag |
+| PUT | `/api/v1/platform/control-plane/tenants/{id}/billing-overdue` | setTenantBillingOverdue |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/billing-terms` | getTenantBillingTerms |
+| PUT | `/api/v1/platform/control-plane/tenants/{id}/billing-terms` | setTenantBillingTerms |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/contract-terms` | listCpContractTerms |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/contract-terms` | proposeCpContractTerms |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/first-admin` | createCpFirstAdmin |
@@ -84,6 +88,9 @@ Product slug: `platform`. 103 operations.
 | POST | `/api/v1/platform/rule-policies/{family}/versions` | proposeRulePolicyVersion |
 | POST | `/api/v1/platform/rule-policies/{family}/versions/{id}/approve` | approveRulePolicyVersion |
 | POST | `/api/v1/platform/rule-policies/{family}/versions/{id}/reject` | rejectRulePolicyVersion |
+| GET | `/api/v1/platform/sensitive-categories` | listSensitiveCategories |
+| PUT | `/api/v1/platform/sensitive-categories` | setSensitiveCategory |
+| GET | `/api/v1/platform/sensitive-reads` | listSensitiveReads |
 | GET | `/api/v1/platform/sync-review` | listSyncReviewItems |
 | GET | `/api/v1/platform/sync-review/{reviewId}` | getSyncReviewItem |
 | POST | `/api/v1/platform/sync-review/{reviewId}/resolution` | resolveSyncReviewItem |
@@ -645,6 +652,19 @@ The caller's own tenant, aggregated per day, key and product (UTC days, at most 
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/billing-standing`
+
+Operation: `getBillingStanding`  
+Tag: platform
+
+Roles: admin, saas_admin, clinician. The caller's own organisation's platform billing standing (for a banner).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Standing | BillingStanding |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/clinical-gates`
@@ -1235,6 +1255,80 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Cleared | CpFlagResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/control-plane/tenants/{id}/billing-overdue`
+
+Operation: `setTenantBillingOverdue`  
+Tag: platform
+
+Role: platform_admin. Marks (or clears with null) the date from which the tenant's platform invoice is overdue; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `BillingOverdueRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `overdueSince` | string or null (date-time) | no |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | BillingTerms |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/tenants/{id}/billing-terms`
+
+Operation: `getTenantBillingTerms`  
+Tag: platform
+
+Role: platform_admin. The tenant's contract billing terms and its computed standing.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Terms | BillingTerms |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/control-plane/tenants/{id}/billing-terms`
+
+Operation: `setTenantBillingTerms`  
+Tag: platform
+
+Role: platform_admin (checked before the body). Sets grace days and the action after grace for ONE signed contract; audited with a written reason and kept in an append-only history.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `BillingTermsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `afterGraceAction` | string or null (notify_only, read_only) | no |
+| `contractReference` | string or null | no |
+| `graceDays` | integer or null | no |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | BillingTerms |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -1897,6 +1991,68 @@ Request body: `RulePolicyDecisionRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sensitive-categories`
+
+Operation: `listSensitiveCategories`  
+Tag: platform
+
+Roles: admin, platform_admin. Record kinds this tenant marks sensitive, beyond the built-in HIV and pregnancy kinds (data; none seeded).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Categories | SensitiveCategoryList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/sensitive-categories`
+
+Operation: `setSensitiveCategory`  
+Tag: platform
+
+Roles: admin, platform_admin. Adds, changes or switches off one record kind. Audited. Idempotent on the key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SensitiveCategoryRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `category` | string | yes |
+| `enabled` | boolean | yes |
+| `recordKind` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | SensitiveCategory |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sensitive-reads`
+
+Operation: `listSensitiveReads`  
+Tag: platform
+
+Roles: admin, platform_admin. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `category` | query | no | string |
+| `actorId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SensitiveReadPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/sync-review`

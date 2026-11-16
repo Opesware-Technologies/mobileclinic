@@ -115,6 +115,31 @@ public class ControlPlaneController {
     /** A statutory parameter set; {@code params} is the JSON document (for cm_payroll see docs/PRICING.md). */
     public record StatutorySetRequest(String code, String effectiveFrom, tools.jackson.databind.JsonNode params, String status, String sourceNote) {}
 
+    public record BillingTermsRequest(String contractReference, Integer graceDays, String afterGraceAction, String reason) {}
+
+    public record BillingOverdueRequest(Instant overdueSince, String reason) {}
+
+    @GetMapping("/tenants/{id}/billing-terms")
+    public ControlPlaneService.BillingTermsView billingTerms(@PathVariable String id) { return service.billingTerms(gate(), id); }
+
+    /** Per-contract grace period and what follows it; null graceDays and afterGraceAction = UNCONFIGURED (nothing restricted). If-Match = current version (0 = never set). */
+    @PutMapping("/tenants/{id}/billing-terms")
+    public ControlPlaneService.BillingTermsView setBillingTerms(@PathVariable String id, @RequestHeader("If-Match") long ifMatch, @RequestBody BillingTermsRequest r) {
+        var ctx = gate();
+        service.requirePlatformAdminRole(ctx);
+        body(r);
+        return service.setBillingTerms(ctx, id, r.contractReference(), r.graceDays(), r.afterGraceAction(), ifMatch, r.reason());
+    }
+
+    /** The date from which the tenant's platform invoice is overdue; null overdueSince clears it. */
+    @PutMapping("/tenants/{id}/billing-overdue")
+    public ControlPlaneService.BillingTermsView setBillingOverdue(@PathVariable String id, @RequestBody BillingOverdueRequest r) {
+        var ctx = gate();
+        service.requirePlatformAdminRole(ctx);
+        body(r);
+        return service.setBillingOverdue(ctx, id, r.overdueSince(), r.reason());
+    }
+
     @GetMapping("/statutory-parameters")
     public List<com.opeshealth.control_plane.application.ControlPlaneRepository.StatutorySet> statutory(@RequestParam(required = false) String code) { return service.statutorySets(gate(), code); }
 
