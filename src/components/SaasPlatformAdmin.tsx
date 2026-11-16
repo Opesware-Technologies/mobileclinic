@@ -78,6 +78,7 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { usePlanPrices } from '../pricing/usePlanPrices.ts';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { TenantFlagsPanel } from './TenantFlagsPanel.tsx';
+import { SubscriptionPaymentsPanel as SubscriptionPaymentsLedgerPanel } from './SubscriptionAgePanels.tsx';
 import { BillingTermsPanel, SubscriptionPaymentsPanel } from './BillingAdminPanel.tsx';
 import { createControlPlaneApi, type CpTenant, type CpImpersonationGrant, type CpProvisionRequest } from '../api/controlPlaneApi';
 
@@ -497,6 +498,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
+      <SubscriptionPaymentsLedgerPanel language={language} />
       {(cpTenants.loadError || cpMetrics.loadError) && (
         <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
           Control plane unavailable ({cpTenants.loadError || cpMetrics.loadError}). Showing the offline copy on this device.

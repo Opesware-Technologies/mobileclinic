@@ -191,6 +191,28 @@ Truth pass 7G (D280-D281): the audit table above is now generated between AUDIT-
 
 Wiring pack 2: new typed clients `qualityIncidentsApi` (module 76, `api.quality_incidents`), `secureCommsApi` (module 74, `api.secure_comms`), `interopPartnersApi` (module 86, `api.interop_partners`, added to `ApiModule`). Only `InteropPartnersPanel` (inside `IntegrationGateway`) is mounted: renders nothing when the flag is OFF, so the offline gateway is unchanged. Incident reporting and secure comms have NO UI screen yet (clients + tests only; `ClinicianCommunication` stays on `api.patient_engagement`). Patient registration, outpatient, orders/stock, revenue and workforce were already switched in earlier passes (see tables above).
 
+## Wiring pack: clinical, revenue and governance panels (feat/fe-wiring-clinical-revenue)
+
+Each panel is an adapter (`src/api/clinicalWiringApi.ts`, `src/api/financeGovernanceApi.ts`) plus a component. Flag OFF = renders nothing and sends no request to the module. EN + FR text, labelled fields, a polite status region, assertive `role=alert` banners built from RFC 9457 problem details, Idempotency-Key on creates and If-Match on updates (GL entry tag `"<id>:<status>"`; versions elsewhere).
+
+| Panel | Flag | Mounted in |
+|---|---|---|
+| ClinicalScoresPanel (GCS, qSOFA, CURB-65, SOFA, APACHE II, Cockcroft-Gault, CKD-EPI 2021) | api.outpatient_clinical (plus server gate clinical_scores) | DoctorConsultation (encounter) |
+| MedicationSafetyCheckPanel | api.orders_medication | DoctorConsultation |
+| MedicationSafetyDatasetsPanel (admin import and history) | api.orders_medication | SystemAdminHub |
+| ReferralsPanel | api.referrals | DoctorConsultation |
+| EmarPanel | api.emar | InpatientWardManager |
+| PaediatricsPanel (WHO z-scores, EPI assessment) | api.neonatal | InpatientWardManager |
+| OncologyPanel (TNM staging, CTCAE grading, ICD-O check) | api.oncology | InpatientWardManager |
+| GeneralLedgerPanel | api.general_ledger | HospitalRevenueHub |
+| ClaimsRegisterPanel / CreditNotesPanel | api.claims_register / api.credit_notes | HospitalRevenueHub |
+| SubscriptionPaymentsPanel | api.platform_admin | SaasPlatformAdmin |
+| AgeBracketStatsPanel | api.patient_access | SystemAdminHub |
+| ESignaturePanel / AccessReviewPanel | api.e_signature / api.access_review | SystemAdminHub |
+| TerminologyPanel / ServerTemplatesPanel | api.governance | SystemAdminHub |
+
+Not wired (not on main): clinician inbox "rules" (only `clinician-inbox-tasks`, already reachable through the generic clinical-module screens), policy / ROI / chart-tracking (`committees-policies`, `medico-legal-roi`, `retention-policy` are generic register modules served by the register screens). Paediatrics and oncology reference-data imports (growth LMS, EPI schedule, TNM, CTCAE) stay admin/API-only: the panels read what is imported.
+
 ## Switched (standards packs): generic standards-assessment screen
 | Screen | File | Client / flags |
 |---|---|---|
