@@ -3815,5 +3815,190 @@
  ],
  "POST /api/v1/research-ctms/interop-partners/fhir-dry-run": [
   "admin"
+ ],
+ "GET /api/v1/diagnostics/standards/anatomic-pathology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/diagnostics/standards/anatomic-pathology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "POST /api/v1/diagnostics/standards/anatomic-pathology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/anatomic-pathology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/diagnostics/standards/anatomic-pathology/checklists/{code}": [
+  "admin"
+ ],
+ "GET /api/v1/diagnostics/standards/procedure-diagnostics/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/diagnostics/standards/procedure-diagnostics/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/procedure-diagnostics/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/dental/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/standards/dental/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/standards/dental/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/dental/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/dental/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/dental/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ophthalmology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/standards/ophthalmology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/standards/ophthalmology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ophthalmology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ophthalmology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ophthalmology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ent/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/standards/ent/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/standards/ent/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ent/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ent/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ent/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/cardiology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/standards/cardiology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/standards/cardiology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/cardiology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/cardiology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/cardiology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/neurology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/specialties/standards/neurology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "POST /api/v1/specialties/standards/neurology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/neurology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/neurology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/neurology/assessments/{id}/review": [
+  "admin",
+  "clinician"
  ]
 }

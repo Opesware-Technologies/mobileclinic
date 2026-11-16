@@ -2985,6 +2985,72 @@ def typed_g3_quality(paths, schemas):
     paths["/api/v1/governance/quality-capas/{capaId}/status"] = {"post": op("updateQualityCapaStatus", "open -> in_progress -> done; cancel allowed.", [cid, ifm], "QualityCapaStatusRequest", "200", "OK", "QualityCapa")}
 
 
+SPECIALTY_PACK_MODULES = [
+    # (flag module, path prefix, PascalCase, product): D5500 standards-based typed depth of modules 13, 15, 25, 26, 27, 30, 31
+    ("anatomic_pathology", "/api/v1/diagnostics/standards/anatomic-pathology", "AnatomicPathology", "lab-imaging-results"),
+    ("procedure_diagnostics", "/api/v1/diagnostics/standards/procedure-diagnostics", "ProcedureDiagnostics", "lab-imaging-results"),
+    ("dental", "/api/v1/specialties/standards/dental", "Dental", "specialty-programs"),
+    ("ophthalmology", "/api/v1/specialties/standards/ophthalmology", "Ophthalmology", "specialty-programs"),
+    ("ent", "/api/v1/specialties/standards/ent", "Ent", "specialty-programs"),
+    ("cardiology", "/api/v1/specialties/standards/cardiology", "Cardiology", "specialty-programs"),
+    ("neurology", "/api/v1/specialties/standards/neurology", "Neurology", "specialty-programs"),
+]
+
+
+def typed_specialty_pack(paths, schemas):
+    """Standards-based typed depth for modules 13, 15, 25, 26, 27, 30, 31 (D5500). Existing flags api.<module> (default OFF => 404). Roles are placeholders: read admin|clinician|saas_admin, write and review admin|clinician, parameters and checklist import admin."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "SpecialtyPack"
+    anyv = {"description": "number, boolean, text, a list or (CAP synoptic answers) an object"}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "ruleCode", "inputs"], "properties": {"facilityId": s_("string"), "ruleCode": s_("string"), "subjectRef": nul("string", maxLength=200, description="Free reference (a patient or case); not validated against another module"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen rule (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "module", "ruleCode", "inputs", "paramsUsed", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "module": s_("string"), "ruleCode": s_("string"), "subjectRef": nul("string"), "inputs": {"type": "object", "additionalProperties": anyv},
+        "paramsUsed": {"type": "object", "additionalProperties": s_("string"), "description": "The clinic parameters (and checklist code and version) in force when the rule ran"}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "ConfigRequest"] = {"type": "object", "required": ["params"], "properties": {"params": {"type": "object", "additionalProperties": s_("string", maxLength=60), "description": "Only the parameter names the rule declares; numbers as text"}}}
+    schemas[sc + "RuleConfig"] = {"type": "object", "required": ["module", "ruleCode", "params", "updatedBy", "updatedAt", "version"], "properties": {"module": s_("string"), "ruleCode": s_("string"),
+        "params": {"type": "object", "additionalProperties": s_("string")}, "updatedBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["module", "code", "title", "standard", "edition", "citation", "inputs", "params"], "properties": {"module": s_("string"), "code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string")), "params": arr(s_("string"))}}
+    schemas[sc + "ChecklistSummary"] = {"type": "object", "required": ["code", "protocol", "protocolVersion", "importedBy", "importedAt", "version"], "properties": {"code": s_("string"), "protocol": s_("string"), "protocolVersion": s_("string"),
+        "importedBy": s_("string"), "importedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "Checklist"] = {"type": "object", "required": ["code", "protocol", "protocolVersion", "definition", "importedBy", "importedAt", "version"], "properties": {"code": s_("string"), "protocol": s_("string"), "protocolVersion": s_("string"),
+        "definition": {"type": "object", "additionalProperties": True}, "importedBy": s_("string"), "importedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "ChecklistDefinition"] = {"type": "object", "required": ["protocol", "version", "sections"], "description": "A CAP cancer protocol checklist converted by the clinic to this shape (nothing is shipped): sections[].questions[] with id, text, type single|multi|text|number, required, choices, allowOther, requiredWhen{id,equals}, min, max",
+        "properties": {"protocol": s_("string", maxLength=200), "version": s_("string", maxLength=80), "sections": arr({"type": "object", "additionalProperties": True})}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items", "configs", "checklists"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"}),
+        "configs": arr({"$ref": "#/components/schemas/" + sc + "RuleConfig"}), "checklists": arr({"$ref": "#/components/schemas/" + sc + "ChecklistSummary"})}}
+    fl = "Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. "
+    for mod, base, P, prod in SPECIALTY_PACK_MODULES:
+        c = {"tags": [mod], "x-opes-product": prod}
+        def op(oid, desc, params, body, okc, okd, okschema, c=c):
+            d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+            if body: d["requestBody"] = jbody(body)
+            return d
+        paths[base + "/standards"] = {"get": op("listSpecialtyPack" + P + "Standards", "The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.", [], None, "200", "OK", sc + "Standards")}
+        paths[base + "/rule-config/{ruleCode}"] = {"put": op("setSpecialtyPack" + P + "RuleConfig", "Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.",
+            [{"name": "ruleCode", "in": "path", "required": True, "schema": s_("string")}, ifm], sc + "ConfigRequest", "200", "Saved", sc + "RuleConfig")}
+        paths[base + "/assessments"] = {"post": op("recordSpecialtyPack" + P + "Assessment", "Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+            "get": op("listSpecialtyPack" + P + "Assessments", "Newest first; facility-scoped. Roles admin, clinician, saas_admin.", [{"name": "ruleCode", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+        paths[base + "/assessments/{id}"] = {"get": op("getSpecialtyPack" + P + "Assessment", "Roles admin, clinician, saas_admin.", [pid], None, "200", "OK", sc + "Assessment")}
+        paths[base + "/assessments/{id}/review"] = {"post": op("reviewSpecialtyPack" + P + "Assessment", "Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+        if mod == "anatomic_pathology":
+            paths[base + "/checklists/{code}"] = {"put": op("importSpecialtyPack" + P + "Checklist", "Admin only. Imports (or replaces) a CAP cancer protocol checklist definition the clinic is licensed to use; If-Match is the current version, 0 when new. Synoptic reports (rule cap_synoptic) record the checklist code and protocol version.",
+                [{"name": "code", "in": "path", "required": True, "schema": s_("string", pattern="^[a-z][a-z0-9_]{0,79}$")}, ifm], sc + "ChecklistDefinition", "200", "Imported", sc + "Checklist")}
+
+
 def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -4134,6 +4200,7 @@ def build():
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
     typed_g3_quality(paths, schemas)
+    typed_specialty_pack(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
@@ -4281,6 +4348,8 @@ def build():
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
     for _m in MODULES_C:
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
+    for _m in SPECIALTY_PACK_MODULES:   # D5500
+        events["modules"].setdefault(_m[0], []).extend({"eventType": _m[0] + e, "aggregateType": "specialty_pack_assessment", "schemaVersion": 1} for e in (".assessment.recorded", ".assessment.reviewed"))
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []

@@ -6,7 +6,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (191)
+## Operations that require the header (198)
 
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
@@ -44,6 +44,8 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/diagnostics/pathology-records`
 - `POST /api/v1/diagnostics/procedure-records`
 - `POST /api/v1/diagnostics/radiology-studies`
+- `POST /api/v1/diagnostics/standards/anatomic-pathology/assessments`
+- `POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments`
 - `POST /api/v1/dietary-food-services/catalogue-entries`
 - `POST /api/v1/dietary-food-services/records`
 - `POST /api/v1/document-services/catalogue-entries`
@@ -184,6 +186,11 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/specialties/ophthalmology/records`
 - `POST /api/v1/specialties/pregnancy-records`
 - `POST /api/v1/specialties/rehabilitation/records`
+- `POST /api/v1/specialties/standards/cardiology/assessments`
+- `POST /api/v1/specialties/standards/dental/assessments`
+- `POST /api/v1/specialties/standards/ent/assessments`
+- `POST /api/v1/specialties/standards/neurology/assessments`
+- `POST /api/v1/specialties/standards/ophthalmology/assessments`
 - `POST /api/v1/specialties/tb-dots-records`
 - `POST /api/v1/sports-pain-integrative/catalogue-entries`
 - `POST /api/v1/sports-pain-integrative/records`

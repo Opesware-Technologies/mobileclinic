@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  */
 class ModuleBoundariesTest {
     private static final List<String> MODULES = List.of("patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties",
-            "public_health", "patient_engagement", "revenue_cycle", "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform", "control_plane", "registers", "modules_c");
+            "public_health", "patient_engagement", "revenue_cycle", "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform", "control_plane", "registers", "modules_c", "specialty_pack");
 
     private static final JavaClasses CLASSES = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages("com.opeshealth");
 

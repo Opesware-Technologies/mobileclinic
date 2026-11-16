@@ -23,6 +23,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `analytics_bi.record.status_changed` | register_record | 1 |
 | `analytics_bi.record.updated` | register_record | 1 |
 
+## anatomic_pathology
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `anatomic_pathology.assessment.recorded` | specialty_pack_assessment | 1 |
+| `anatomic_pathology.assessment.reviewed` | specialty_pack_assessment | 1 |
+
 ## biomedical_equipment
 
 | Event type | Aggregate | Schema version |
@@ -40,6 +47,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `budgeting_treasury_assets.record.created` | modc_record | 1 |
 | `budgeting_treasury_assets.record.status_changed` | modc_record | 1 |
 | `budgeting_treasury_assets.record.updated` | modc_record | 1 |
+
+## cardiology
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `cardiology.assessment.recorded` | specialty_pack_assessment | 1 |
+| `cardiology.assessment.reviewed` | specialty_pack_assessment | 1 |
 
 ## charity_donor_grants
 
@@ -131,6 +145,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `data_master.record.status_changed` | register_record | 1 |
 | `data_master.record.updated` | register_record | 1 |
 
+## dental
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `dental.assessment.recorded` | specialty_pack_assessment | 1 |
+| `dental.assessment.reviewed` | specialty_pack_assessment | 1 |
+
 ## dermatology_wound_care
 
 | Event type | Aggregate | Schema version |
@@ -170,6 +191,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `document_services.record.created` | register_record | 1 |
 | `document_services.record.status_changed` | register_record | 1 |
 | `document_services.record.updated` | register_record | 1 |
+
+## ent
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `ent.assessment.recorded` | specialty_pack_assessment | 1 |
+| `ent.assessment.reviewed` | specialty_pack_assessment | 1 |
 
 ## facility_preparedness
 
@@ -352,6 +380,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `mortuary.record.status_changed` | register_record | 1 |
 | `mortuary.record.updated` | register_record | 1 |
 
+## neurology
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `neurology.assessment.recorded` | specialty_pack_assessment | 1 |
+| `neurology.assessment.reviewed` | specialty_pack_assessment | 1 |
+
 ## occupational_health
 
 | Event type | Aggregate | Schema version |
@@ -360,6 +395,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `occupational_health.record.created` | modc_record | 1 |
 | `occupational_health.record.status_changed` | modc_record | 1 |
 | `occupational_health.record.updated` | modc_record | 1 |
+
+## ophthalmology
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `ophthalmology.assessment.recorded` | specialty_pack_assessment | 1 |
+| `ophthalmology.assessment.reviewed` | specialty_pack_assessment | 1 |
 
 ## orders_medication
 
@@ -441,6 +483,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `platform.sync.review_queued` | sync_review | 1 |
+
+## procedure_diagnostics
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `procedure_diagnostics.assessment.recorded` | specialty_pack_assessment | 1 |
+| `procedure_diagnostics.assessment.reviewed` | specialty_pack_assessment | 1 |
 
 ## public_health
 
