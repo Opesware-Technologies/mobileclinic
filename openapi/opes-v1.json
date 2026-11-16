@@ -29534,6 +29534,1432 @@
         "summary": "setMoneyRules"
       }
     },
+    "/api/v1/outpatient-clinical/scheduling/settings": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listSchedulingSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1FlowSetting"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSchedulingSettings"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/settings/{key}": {
+      "put": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "putSchedulingSetting",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "putSchedulingSetting"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/settings": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listPatientQueueSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Settings of this module; value null = UNSET. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1FlowSetting"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientQueueSettings"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/settings/{key}": {
+      "put": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "putPatientQueueSetting",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value). Admin only.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowSetting"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "putPatientQueueSetting"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/visit-types": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listVisitTypes",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Clinic-authored catalogue. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1VisitType"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVisitTypes"
+      },
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "createVisitType",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Creates a visit type (code, nameEn, nameFr, colour, defaultMinutes, active). Admin only.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1VisitType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createVisitType"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/visit-types/{code}": {
+      "put": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "updateVisitType",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Updates a visit type. Admin only.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1VisitType"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "updateVisitType"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listSchedulingAppointments",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Keyset page, newest start first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "providerId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "roomId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSchedulingAppointments"
+      },
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "createSchedulingAppointment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Books a slot (facilityId, patientId, visitTypeCode, providerId, roomId, startsAt, endsAt, channel desk|phone|portal). 409 when the slot is full (overbooking limit UNSET = 0). Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Appointment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createSchedulingAppointment"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments/series": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "createSchedulingAppointmentSeries",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Recurring visits (first, intervalDays, occurrences); needs the recurrence_max_occurrences setting; all or none. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1Appointment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createSchedulingAppointmentSeries"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments/{id}": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "getSchedulingAppointment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). One appointment. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Appointment"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getSchedulingAppointment"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "transitionSchedulingAppointment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). action confirm|check_in|no_show|cancel (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Appointment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "transitionSchedulingAppointment"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "rescheduleSchedulingAppointment",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). New slot (startsAt, endsAt, providerId, roomId); the old appointment becomes rescheduled. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1Appointment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "rescheduleSchedulingAppointment"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/waitlist": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listAppointmentWaitlist",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Waitlist, oldest first. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listAppointmentWaitlist"
+      },
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "addToAppointmentWaitlist",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Adds a patient to the waitlist. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1WaitlistEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "addToAppointmentWaitlist"
+      }
+    },
+    "/api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "resolveAppointmentWaitlistEntry",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). action book (+ appointmentId) or cancel. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1WaitlistEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "resolveAppointmentWaitlistEntry"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/service-points": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listServicePoints",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Clinic-authored service points. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1ServicePoint"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listServicePoints"
+      },
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "createServicePoint",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Creates a service point. Admin only.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1ServicePoint"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "createServicePoint"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/service-points/{code}": {
+      "put": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "updateServicePoint",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Updates a service point. Admin only.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1ServicePoint"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "updateServicePoint"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/tickets": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "checkInQueueTicket",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Check-in: facilityId, patientId, servicePointCode, appointmentId optional. Token label is service point code plus a per-day number. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1QueueTicketView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "checkInQueueTicket"
+      },
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listQueueTickets",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Newest check-in first; facility-scoped. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "servicePointCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listQueueTickets"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/tickets/summary": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "summarizeQueueTickets",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Counts by service point and status. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1FlowPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "summarizeQueueTickets"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/tickets/{id}": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "getQueueTicket",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). One ticket with its location trail. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1QueueTicketView"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getQueueTicket"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions": {
+      "post": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "transitionQueueTicket",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). action call|serve|route (+ servicePointCode)|exit (+ reason). Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/G1QueueTicketView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/G1FlowRequest"
+              }
+            }
+          }
+        },
+        "summary": "transitionQueueTicket"
+      }
+    },
+    "/api/v1/outpatient-clinical/patient-queue/board": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "getQueueBoard",
+        "x-opes-product": "clinical-records",
+        "description": "Flag api.outpatient_clinical (default OFF => 404). Waiting-room display feed: token labels only, no patient data. Read and operate admin|clinician|triage_nurse (placeholders).",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "servicePointCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/G1QueueBoardRow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getQueueBoard"
+      }
+    },
     "/api/v1/platform/control-plane/tenants/{id}/billing-terms": {
       "get": {
         "tags": [
@@ -81824,6 +83250,51 @@
             "maxLength": 500
           }
         }
+      },
+      "G1FlowSetting": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Clinic setting; value null = UNSET"
+      },
+      "G1VisitType": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Clinic-authored visit type"
+      },
+      "G1Appointment": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Appointment (status requested, confirmed, checked_in, no_show, cancelled, rescheduled)"
+      },
+      "G1WaitlistEntry": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Waitlist entry (waiting, booked, cancelled)"
+      },
+      "G1ServicePoint": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Clinic-authored service point"
+      },
+      "G1QueueTicketView": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Ticket with movements, wait minutes and targetState UNSET|WITHIN|EXCEEDED"
+      },
+      "G1QueueBoardRow": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Token label and status only"
+      },
+      "G1FlowPage": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Keyset page: items and nextCursor"
+      },
+      "G1FlowRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Request body, see the operation description"
       },
       "BillingTerms": {
         "type": "object",

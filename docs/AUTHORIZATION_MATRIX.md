@@ -578,6 +578,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/outpatient-clinical/follow-ups/{id}/status` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/migrations` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/migrations/remote-consults` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/patient-queue/board` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `GET /api/v1/outpatient-clinical/patient-queue/service-points` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/patient-queue/service-points` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/patient-queue/settings` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `PUT /api/v1/outpatient-clinical/patient-queue/settings/{key}` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/patient-queue/tickets` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/patient-queue/tickets` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/patient-queue/tickets/summary` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `GET /api/v1/outpatient-clinical/patient-queue/tickets/{id}` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
@@ -595,6 +606,20 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/outpatient-clinical/remote-consults` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/remote-consults/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/remote-consults/{id}/status` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/scheduling/appointments` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/scheduling/appointments` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/scheduling/appointments/series` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/scheduling/appointments/{id}` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/reschedule` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/scheduling/appointments/{id}/transitions` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/scheduling/settings` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `PUT /api/v1/outpatient-clinical/scheduling/settings/{key}` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/scheduling/visit-types` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/scheduling/visit-types` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `PUT /api/v1/outpatient-clinical/scheduling/visit-types/{code}` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/scheduling/waitlist` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/scheduling/waitlist` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/scheduling/waitlist/{id}/resolutions` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:write |  |
 | `GET /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `POST /api/v1/partner-ecosystem/catalogue` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
 | `PUT /api/v1/partner-ecosystem/catalogue/{id}` | resource-scheduling | api.partner_ecosystem | admin | scope resource-scheduling:write |  |
@@ -1091,16 +1116,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 345 of 1073
-- research_officer: 19 of 1073
-- admin: 947 of 1073
-- clinician: 686 of 1073
-- patient: 6 of 1073
-- fhir_partner: 4 of 1073
-- platform_admin: 61 of 1073
-- triage_nurse: 19 of 1073
-- pharmacist: 35 of 1073
-- cashier: 29 of 1073
-- lab_technician: 13 of 1073
-- radiographer: 12 of 1073
-- hr_payroll: 20 of 1073
+- saas_admin: 345 of 1098
+- research_officer: 19 of 1098
+- admin: 972 of 1098
+- clinician: 705 of 1098
+- patient: 6 of 1098
+- fhir_partner: 4 of 1098
+- platform_admin: 61 of 1098
+- triage_nurse: 38 of 1098
+- pharmacist: 35 of 1098
+- cashier: 29 of 1098
+- lab_technician: 13 of 1098
+- radiographer: 12 of 1098
+- hr_payroll: 20 of 1098
