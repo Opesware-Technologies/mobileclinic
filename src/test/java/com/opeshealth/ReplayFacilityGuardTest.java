@@ -58,6 +58,8 @@ class ReplayFacilityGuardTest {
             Map.entry("ModulesCService:findCatalogue", "module catalogue entries are tenant-scoped, no facility"),
             Map.entry("OncologyReferenceService:replay", "oncology TNM and CTCAE reference imports are tenant-wide admin settings (module 28), no facility"),
             Map.entry("PaediatricsService:replay", "paediatric growth and immunisation reference imports are tenant-wide admin settings (module 24), no facility"),
+            Map.entry("QueueService:?", "queue service points are a tenant-scoped catalogue (no facility); the ticket replay uses loadAllowed"),
+            Map.entry("SchedulingService:?", "visit types are a tenant-scoped catalogue (no facility); the appointment and waitlist replays check facility access"),
             Map.entry("RegimenCatalogueService:find", "the regimen catalogue is tenant-scoped, no facility"),
             Map.entry("RegisterService:findItem", "register catalogue items are tenant-scoped, no facility"),
             Map.entry("RegistersService:findCatalogue", "register catalogue entries are tenant-scoped, no facility"),

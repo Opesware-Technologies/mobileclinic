@@ -33,6 +33,9 @@ public class FlowSettingsService {
 
     Optional<Integer> intValue(String tenantId, Key key) { return value(tenantId, key).map(Integer::parseInt); }
 
+    /** Role check on its own, so a controller can refuse before it parses path or body. */
+    public void authorizeConfig(TenantContext ctx) { requireRole(ctx, CONFIG_ROLES); }
+
     public List<Item> list(TenantContext ctx, Scope scope, java.util.Set<String> readRoles) {
         requireRole(ctx, readRoles);
         return tx.execute(ctx, () -> {

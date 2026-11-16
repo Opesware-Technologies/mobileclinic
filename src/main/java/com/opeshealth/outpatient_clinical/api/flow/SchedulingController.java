@@ -43,7 +43,7 @@ public class SchedulingController {
 
     @PutMapping("/settings/{key}")
     public FlowSettingsService.Item putSetting(@PathVariable String key, @RequestBody(required = false) SettingBody b, @RequestHeader("If-Match") long ifMatch) {
-        TenantContext ctx = gate(flags);
+        TenantContext ctx = gate(flags); settings.authorizeConfig(ctx);
         Key k = parse(key, Key::fromDb, "setting key");
         return settings.put(ctx, Scope.SCHEDULING, k, b == null ? null : b.value(), b == null ? null : b.decisionReference(), ifMatch);
     }

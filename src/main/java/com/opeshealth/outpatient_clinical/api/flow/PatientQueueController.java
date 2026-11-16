@@ -34,7 +34,7 @@ public class PatientQueueController {
 
     @PutMapping("/settings/{key}")
     public FlowSettingsService.Item putSetting(@PathVariable String key, @RequestBody(required = false) SettingBody b, @RequestHeader("If-Match") long ifMatch) {
-        TenantContext ctx = gate(flags);
+        TenantContext ctx = gate(flags); settings.authorizeConfig(ctx);
         return settings.put(ctx, Scope.QUEUE, parse(key, Key::fromDb, "setting key"), b == null ? null : b.value(), b == null ? null : b.decisionReference(), ifMatch);
     }
 
