@@ -29,7 +29,7 @@ class ClinicalGatesE2eTest extends E2eBase {
     }
 
     private static final String ALERT = "{\"vitals\":{\"spO2Percent\":85},\"age\":30}";
-    private static final String NEWS2 = "{\"ageYears\":40,\"respiratoryRate\":25,\"spo2Pct\":98,\"spo2Scale\":\"SCALE_1\",\"onSupplementalO2\":false,\"systolicBp\":120,\"heartRate\":70,\"temperatureCelsius\":36.8,\"avpu\":\"A\"}";
+    private static final String NEWS2 = "{\"ageYears\":40,\"respiratoryRate\":25,\"spo2Pct\":98,\"spo2Scale\":\"SCALE_1\",\"onSupplementalO2\":false,\"systolicBp\":120,\"heartRate\":70,\"temperatureCelsius\":36.8,\"avpu\":\"A\",\"pregnancyStatus\":\"NOT_PREGNANT\"}";
     private static final String DOSE = "{\"weightKg\":12,\"mgPerKg\":15,\"concentrationMgPerMl\":24}";
     private static final String SUGGEST = "{\"drugId\":\"d1\",\"weightKg\":70,\"ageYears\":40,\"form\":\"tablet\",\"unit\":\"strips\",\"freqTds\":\"3 times a day\",\"contraindicatedChild\":\"not for children\"}";
 
@@ -96,6 +96,8 @@ class ClinicalGatesE2eTest extends E2eBase {
         assertThat(n2.get("triggerCode").asString()).isEqualTo("RED_SINGLE_PARAMETER");
         assertThat(n2.get("responseConfigured").asBoolean()).isFalse();                                                              // UNSET until the clinical lead fills it
         post("/api/v1/inpatient-acute/news2/evaluations", clinician, NEWS2.replace("\"ageYears\":40", "\"ageYears\":9"), null).andExpect(status().isBadRequest());             // adults only
+        post("/api/v1/inpatient-acute/news2/evaluations", clinician, NEWS2.replace("NOT_PREGNANT", "PREGNANT"), null).andExpect(status().isBadRequest());                         // pregnancy excluded
+        post("/api/v1/inpatient-acute/news2/evaluations", clinician, NEWS2.replace(",\"pregnancyStatus\":\"NOT_PREGNANT\"", ""), null).andExpect(status().isBadRequest());        // never inferred
         post("/api/v1/inpatient-acute/news2/evaluations", clinician, NEWS2.replace("SCALE_1", "SCALE_2"), null).andExpect(status().isUnprocessableEntity());                      // scale 2 not configured
         // dosing stays OFF; another tenant is not affected by any of this
         assertFeatureOff(post("/api/v1/orders-medication/dosing/suggestions", clinician, SUGGEST, null), "dosing_suggestions");
