@@ -367,4 +367,9 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - Refund approval does not limit by age of the payment, number per day or amount: any such limit is clinic configuration to be defined by finance (none invented).
 - Which mobile-money provider names are accepted, and what counts as proof (screenshot, SMS id, receipt number): free text today.
 - The reconciliation step does not import a merchant statement; it records that a person checked it. Statement import is future work.
+## W4 sensitive-read audit (D1105-D1109): open items
+- Which other record kinds count as sensitive (for example mental-health-type, substance use, sexual and reproductive health, forensic) and their category names: owner/clinical lead; none seeded. A kind row needs a matching recording call in that module's read path before it is audited.
+- Who may read HIV data ("explicitly authorised care-team roles") is still the existing role gate (D38); the named care-team role list is an owner decision.
+- Retention period for the sensitive-read log and who may export it: owner/legal.
+- The offline client (browser app) may still hold an HIV entity in its local queue; removing it there is a frontend task (the server now refuses the push and never pulls it).
 

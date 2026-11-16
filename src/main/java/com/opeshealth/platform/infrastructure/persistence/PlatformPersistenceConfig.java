@@ -43,6 +43,14 @@ public class PlatformPersistenceConfig {
                 clock.getIfAvailable(java.time.Clock::systemUTC)).withAudit(audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
     }
 
+    /** Sensitive-read audit (W4): who viewed which HIV / pregnancy / configured sensitive record. */
+    @Bean
+    com.opeshealth.platform.application.SensitiveReadAudit sensitiveReadAudit(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
+            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit) {
+        return new com.opeshealth.platform.application.SensitiveReadAudit(tx, jdbcTemplate, new JdbcIdempotencyKeys(jdbcTemplate), clock.getIfAvailable(java.time.Clock::systemUTC))
+                .withAudit(audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
+    }
+
     @Bean
     com.opeshealth.platform.application.RoleCatalogueService roleCatalogueService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
             org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {

@@ -388,7 +388,7 @@ export interface paths {
         put?: never;
         /**
          * recordTriage
-         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
+         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
          */
         post: operations["recordTriage"];
         delete?: never;
@@ -408,7 +408,7 @@ export interface paths {
         put?: never;
         /**
          * evaluateClinicalAlerts
-         * @description CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
+         * @description CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
          */
         post: operations["evaluateClinicalAlerts"];
         delete?: never;
@@ -7729,6 +7729,50 @@ export interface paths {
          * @description Role: admin. Switches the rules for this tenant with a written reason; audited.
          */
         put: operations["setMoneyRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sensitive-reads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSensitiveReads
+         * @description Roles: admin, platform_admin. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
+         */
+        get: operations["listSensitiveReads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sensitive-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSensitiveCategories
+         * @description Roles: admin, platform_admin. Record kinds this tenant marks sensitive, beyond the built-in HIV and pregnancy kinds (data; none seeded).
+         */
+        get: operations["listSensitiveCategories"];
+        /**
+         * setSensitiveCategory
+         * @description Roles: admin, platform_admin. Adds, changes or switches off one record kind. Audited. Idempotent on the key.
+         */
+        put: operations["setSensitiveCategory"];
         post?: never;
         delete?: never;
         options?: never;
@@ -18727,6 +18771,41 @@ export interface components {
         MoneyRulesRequest: {
             enforce: boolean;
             reason: string;
+        };
+        SensitiveReadEntry: {
+            id: string;
+            category: string;
+            recordKind: string;
+            recordId: string;
+            patientId?: string | null;
+            actorId: string;
+            actorRoles: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            access: "view" | "list";
+            /** Format: date-time */
+            viewedAt: string;
+        };
+        SensitiveReadPage: {
+            items: components["schemas"]["SensitiveReadEntry"][];
+            nextCursor?: string | null;
+        };
+        SensitiveCategory: {
+            recordKind: string;
+            category: string;
+            enabled: boolean;
+            changedBy: string;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        SensitiveCategoryList: {
+            categories: components["schemas"]["SensitiveCategory"][];
+        };
+        SensitiveCategoryRequest: {
+            recordKind: string;
+            category: string;
+            /** @description HIV and pregnancy record kinds are always audited and cannot be switched off */
+            enabled: boolean;
         };
         RegisterField: {
             name: string;
@@ -35399,6 +35478,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyRules"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSensitiveReads: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                category?: string;
+                actorId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SensitiveReadPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSensitiveCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SensitiveCategoryList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setSensitiveCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SensitiveCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SensitiveCategory"];
                 };
             };
             400: components["responses"]["Problem"];

@@ -588,6 +588,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/roles/assignments/revoke` | platform | - | admin | never |  |
 | `GET /api/v1/platform/roles/permission-history` | platform | - | admin | never |  |
 | `PUT /api/v1/platform/roles/{roleKey}/permissions/{code}` | platform | - | admin | never |  |
+| `GET /api/v1/platform/sensitive-categories` | platform | - | admin, platform_admin | never |  |
+| `PUT /api/v1/platform/sensitive-categories` | platform | - | admin, platform_admin | never |  |
+| `GET /api/v1/platform/sensitive-reads` | platform | - | admin, platform_admin | never |  |
 | `GET /api/v1/platform/sync-review` | platform | - | admin | never |  |
 | `GET /api/v1/platform/sync-review/{reviewId}` | platform | - | admin | never |  |
 | `POST /api/v1/platform/sync-review/{reviewId}/resolution` | platform | - | admin | never |  |
@@ -845,16 +848,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 290 of 827
-- research_officer: 17 of 827
-- admin: 723 of 827
-- clinician: 545 of 827
-- patient: 6 of 827
-- fhir_partner: 4 of 827
-- platform_admin: 46 of 827
-- triage_nurse: 9 of 827
-- pharmacist: 26 of 827
-- cashier: 18 of 827
-- lab_technician: 12 of 827
-- radiographer: 11 of 827
-- hr_payroll: 20 of 827
+- saas_admin: 290 of 830
+- research_officer: 17 of 830
+- admin: 726 of 830
+- clinician: 545 of 830
+- patient: 6 of 830
+- fhir_partner: 4 of 830
+- platform_admin: 49 of 830
+- triage_nurse: 9 of 830
+- pharmacist: 26 of 830
+- cashier: 18 of 830
+- lab_technician: 12 of 830
+- radiographer: 11 of 830
+- hr_payroll: 20 of 830
