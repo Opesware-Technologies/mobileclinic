@@ -33,6 +33,7 @@ public class GeneralLedgerService {
     public record Page<T>(List<T> items, String nextCursor) {}
 
     public interface Repository {
+        java.util.Optional<Account> findAccount(String tenant, String id);
         boolean accountCodeExists(String tenant, String code);
         void insertAccount(String tenant, Account a);
         Page<Account> accounts(String tenant, String cursor, int limit);
@@ -60,9 +61,9 @@ public class GeneralLedgerService {
         if (code == null || code.isBlank() || name == null || name.isBlank()) throw new RevenueException(Kind.INVALID, "code and name are required");
         if (type == null || !TYPES.contains(type)) throw new RevenueException(Kind.INVALID, "invalid accountType");
         return tx.execute(ctx, () -> {
-            String material = "gl-account|" + code + "|" + name + "|" + type;
+            String material = material("gl-account", code, name, type);
             var prior = replay(ctx, key, material);
-            if (prior != null) return repo.accounts(ctx.tenantId(), null, 200).items().stream().filter(a -> a.id().equals(prior.resultId())).findFirst().orElseThrow();
+            if (prior != null) return repo.findAccount(ctx.tenantId(), prior.resultId()).orElseThrow();
             if (repo.accountCodeExists(ctx.tenantId(), code.trim())) throw new RevenueException(Kind.INVALID, "account code already exists");
             Account a = new Account(UUID.randomUUID().toString(), code.trim(), name.trim(), type, ctx.actorId(), now());
             repo.insertAccount(ctx.tenantId(), a);
@@ -95,7 +96,7 @@ public class GeneralLedgerService {
         }
         if (debit != credit) throw new RevenueException(Kind.INVALID, "journal entry must balance: debits equal credits");
         return tx.execute(ctx, () -> {
-            String material = "gl-entry|" + date + "|" + description + "|" + lines;
+            String material = material("gl-entry", String.valueOf(date), description, String.valueOf(lines));
             var prior = replay(ctx, key, material);
             if (prior != null) return repo.findEntry(ctx.tenantId(), prior.resultId(), false).orElseThrow();
             if (!repo.existingCodes(ctx.tenantId(), codes).containsAll(codes)) throw new RevenueException(Kind.INVALID, "unknown account code on a line (the clinic must enter its chart of accounts first)");
@@ -135,6 +136,13 @@ public class GeneralLedgerService {
     public Page<Entry> entries(TenantContext ctx, String status, String cursor, int limit) {
         requireRole(ctx, READ_ROLES);
         return tx.execute(ctx, () -> repo.entries(ctx.tenantId(), status, cursor, bounded(limit)));
+    }
+
+    /** Length-prefixed so field boundaries cannot be shifted between distinct requests. */
+    static String material(String... parts) {
+        StringBuilder b = new StringBuilder();
+        for (String p : parts) b.append(p == null ? -1 : p.length()).append(':').append(p == null ? "" : p).append(';');
+        return b.toString();
     }
 
     private IdempotencyKeys.Prior replay(TenantContext ctx, String key, String material) {

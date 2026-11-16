@@ -42,7 +42,7 @@ class GeneralLedgerTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE gl_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_g1', 'G1'), ('ten_g2', 'G2'), ('ten_g3', 'G3')");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_g1', 'G1'), ('ten_g2', 'G2'), ('ten_g3', 'G3'), ('ten_g4', 'G4')");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("gl_login", "postgres"), "gl_login", "x");
         app = new JdbcTemplate(ds);
@@ -103,5 +103,20 @@ class GeneralLedgerTest {
             }
             return null;
         });
+    }
+
+    @Test
+    void accountIdempotencyMaterialIsUnambiguous() {
+        var admin = ctx("ten_g4", "admin", "a");
+        svc.createAccount(admin, "A|B", "C", "asset", "kamb");
+        kind(() -> svc.createAccount(admin, "A", "B|C", "asset", "kamb"), Kind.IDEMPOTENCY_CONFLICT);
+    }
+
+    @Test
+    void replayOfAnAccountBeyondTheFirstListingPageStillReturnsIt() {
+        var admin = ctx("ten_g4", "admin", "a");
+        for (int i = 0; i < 205; i++) svc.createAccount(admin, String.format("P-%04d", i), "Test " + i, "asset", "kp" + i);
+        var last = svc.createAccount(admin, "P-0204", "Test 204", "asset", "kp204");   // replay: sorted past the 200-row page
+        assertThat(last.code()).isEqualTo("P-0204");
     }
 }
