@@ -3702,5 +3702,20 @@
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"
+ ],
+ "GET /api/v1/research-ctms/interop-partners": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/interop-partners": [
+  "admin"
+ ],
+ "GET /api/v1/research-ctms/interop-partners/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/research-ctms/interop-partners/{id}": [
+  "admin"
+ ],
+ "POST /api/v1/research-ctms/interop-partners/fhir-dry-run": [
+  "admin"
  ]
 }

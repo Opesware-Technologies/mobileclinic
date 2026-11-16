@@ -13402,6 +13402,225 @@
         "summary": "runResearchMigration"
       }
     },
+    "/api/v1/research-ctms/interop-partners": {
+      "get": {
+        "tags": [
+          "interop_partners"
+        ],
+        "x-opes-product": "de-identified-research-data",
+        "operationId": "listInteropPartners",
+        "description": "Admin only; flag api.interop_partners.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteropPartnerPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listInteropPartners"
+      },
+      "post": {
+        "tags": [
+          "interop_partners"
+        ],
+        "x-opes-product": "de-identified-research-data",
+        "operationId": "createInteropPartner",
+        "description": "Admin only. Records a partner endpoint; nothing is called.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteropPartnerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteropPartnerView"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createInteropPartner"
+      }
+    },
+    "/api/v1/research-ctms/interop-partners/{id}": {
+      "get": {
+        "tags": [
+          "interop_partners"
+        ],
+        "x-opes-product": "de-identified-research-data",
+        "operationId": "getInteropPartner",
+        "description": "Admin only. ETag carries the version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Partner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteropPartnerView"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getInteropPartner"
+      },
+      "put": {
+        "tags": [
+          "interop_partners"
+        ],
+        "x-opes-product": "de-identified-research-data",
+        "operationId": "updateInteropPartner",
+        "description": "Admin only; If-Match required (409 on mismatch).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Version from the ETag of the last read"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InteropPartnerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteropPartnerView"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateInteropPartner"
+      }
+    },
+    "/api/v1/research-ctms/interop-partners/fhir-dry-run": {
+      "post": {
+        "tags": [
+          "interop_partners"
+        ],
+        "x-opes-product": "de-identified-research-data",
+        "operationId": "dryRunFhirBundle",
+        "description": "Admin only. DRY RUN: validates the structure of a FHIR R4 Bundle; stores nothing, calls nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirDryRunResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dryRunFhirBundle"
+      }
+    },
     "/api/v1/platform/api-clients": {
       "get": {
         "tags": [
@@ -58937,6 +59156,123 @@
                 "maxItems": 10000
               }
             }
+          }
+        }
+      },
+      "InteropPartnerRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "baseUrl"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "HL7-FHIR-R4",
+              "DHIS2-REST",
+              "MINSANTE-MPI-SOAP/REST"
+            ]
+          },
+          "baseUrl": {
+            "type": "string",
+            "description": "https:// URL, max 500"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InteropPartnerView": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "protocol",
+          "baseUrl",
+          "active",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "HL7-FHIR-R4",
+              "DHIS2-REST",
+              "MINSANTE-MPI-SOAP/REST"
+            ]
+          },
+          "baseUrl": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "InteropPartnerPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InteropPartnerView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FhirDryRunResult": {
+        "type": "object",
+        "required": [
+          "valid",
+          "errors",
+          "medicationDispenseCount"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "medicationDispenseCount": {
+            "type": "integer"
           }
         }
       },

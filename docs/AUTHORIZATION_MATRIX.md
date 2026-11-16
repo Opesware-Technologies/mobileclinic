@@ -690,6 +690,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write | body validated before the role (BLOCKERS AUTHZ-2) |
 | `GET /api/v1/research-ctms/deid-exports/{id}` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
+| `GET /api/v1/research-ctms/interop-partners` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:read |  |
+| `POST /api/v1/research-ctms/interop-partners` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:write |  |
+| `POST /api/v1/research-ctms/interop-partners/fhir-dry-run` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:write |  |
+| `GET /api/v1/research-ctms/interop-partners/{id}` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:read |  |
+| `PUT /api/v1/research-ctms/interop-partners/{id}` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/licensing-agreements` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/licensing-agreements` | de-identified-research-data | api.research_ctms | admin | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/licensing-agreements/{facilityId}` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin | scope de-identified-research-data:read |  |
@@ -927,16 +932,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 314 of 909
-- research_officer: 17 of 909
-- admin: 788 of 909
-- clinician: 599 of 909
-- patient: 6 of 909
-- fhir_partner: 4 of 909
-- platform_admin: 58 of 909
-- triage_nurse: 9 of 909
-- pharmacist: 30 of 909
-- cashier: 18 of 909
-- lab_technician: 12 of 909
-- radiographer: 11 of 909
-- hr_payroll: 20 of 909
+- saas_admin: 314 of 914
+- research_officer: 17 of 914
+- admin: 793 of 914
+- clinician: 599 of 914
+- patient: 6 of 914
+- fhir_partner: 4 of 914
+- platform_admin: 58 of 914
+- triage_nurse: 9 of 914
+- pharmacist: 30 of 914
+- cashier: 18 of 914
+- lab_technician: 12 of 914
+- radiographer: 11 of 914
+- hr_payroll: 20 of 914
