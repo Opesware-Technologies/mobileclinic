@@ -20,6 +20,8 @@ import {
 import { Activity, TrendingUp, Thermometer, Droplet, Heart, Scale } from 'lucide-react';
 import { Language } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { usePatientVitalsHistory } from '../api/vitalsHistoryApi';
+import { wpT } from '../i18n/wiringScreens';
 
 interface VitalsTrendChartProps {
   patientId: string;
@@ -36,7 +38,10 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
 }) => {
   // 'core' renders the key triage vitals: Heart Rate, Blood Pressure (Systolic & Diastolic), and Body Weight over time
   const [metricMode, setMetricMode] = useState<MetricMode>('core');
-  const data = offlineDb.getPatientHistoricalVitals(patientId);
+  const wt = wpT(language);
+  // Flag api.outpatient_clinical ON: server history; OFF or failed read: the offline copy (with a visible note on failure).
+  const history = usePatientVitalsHistory(patientId);
+  const data = history.rows ?? offlineDb.getPatientHistoricalVitals(patientId);
 
   // Latest readings summary
   const latest = data.length > 0 ? data[data.length - 1] : null;
@@ -67,6 +72,8 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+      {history.error && <div role="alert" data-testid="vitals-history-error" className="p-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 text-sm">{wt('The server history could not be loaded; showing the copy on this device.')} {history.error}</div>}
+      {history.fromServer && <p role="status" data-testid="vitals-history-source" className="text-xs text-slate-600">{history.rows!.length === 0 ? wt('No vitals have been recorded for this patient.') : wt('Showing the vitals recorded on the server for this patient. A value that was not recorded is left blank.')}</p>}
       {/* Chart Header & Metric Toggle Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
         <div className="flex items-center gap-2">

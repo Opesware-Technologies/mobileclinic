@@ -1,10 +1,18 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 19 operations.
+Product slug: `patient-health-id`. 28 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/patient-access/duplicate-candidates` | listDuplicateCandidates |
+| POST | `/api/v1/patient-access/gateway/mpi/import-check` | checkMpiImport |
+| POST | `/api/v1/patient-access/gateway/mpi/search` | searchMpiLocal |
+| GET | `/api/v1/patient-access/gateway/nodes` | listGatewayNodes |
+| POST | `/api/v1/patient-access/gateway/nodes` | createGatewayNode |
+| PUT | `/api/v1/patient-access/gateway/nodes/{id}` | updateGatewayNode |
+| DELETE | `/api/v1/patient-access/gateway/nodes/{id}` | deleteGatewayNode |
+| GET | `/api/v1/patient-access/gateway/nodes/{id}/test-runs` | listInteropTestRuns |
+| POST | `/api/v1/patient-access/gateway/nodes/{id}/test-runs` | recordInteropTestRun |
 | GET | `/api/v1/patient-access/merge-requests` | listMergeRequests |
 | POST | `/api/v1/patient-access/merge-requests` | requestPatientMerge |
 | GET | `/api/v1/patient-access/merge-requests/{id}` | getMergeRequest |
@@ -14,6 +22,7 @@ Product slug: `patient-health-id`. 19 operations.
 | PUT | `/api/v1/patient-access/numbering/{id}` | updatePatientNumbering |
 | GET | `/api/v1/patient-access/patients` | listPatients |
 | POST | `/api/v1/patient-access/patients` | registerPatient |
+| GET | `/api/v1/patient-access/patients/age-bracket-stats` | getPatientAgeBracketStats |
 | GET | `/api/v1/patient-access/patients/{id}` | getPatient |
 | PUT | `/api/v1/patient-access/patients/{id}` | updatePatient |
 | POST | `/api/v1/patient-access/patients/{id}/archive` | archivePatient |
@@ -40,6 +49,189 @@ Read only. admin|clinician. Only pairs where BOTH patients are inside the caller
 |---|---|---|
 | 200 | Page of candidate pairs | DuplicateCandidatePage |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/gateway/mpi/import-check`
+
+Operation: `checkMpiImport`  
+Tag: patient_access
+
+Reports whether an MPI patient would duplicate a local one. Creates nothing; import dispatch is configuration only.
+
+Request body: `MpiQuery`
+
+| Field | Type | Required |
+|---|---|---|
+| `nationalHealthId` | string or null | no |
+| `phone` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | MpiImportCheck |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/gateway/mpi/search`
+
+Operation: `searchMpiLocal`  
+Tag: patient_access
+
+Searches the LOCAL registry with the existing duplicate rule (national health id or phone). No external call.
+
+Request body: `MpiQuery`
+
+| Field | Type | Required |
+|---|---|---|
+| `nationalHealthId` | string or null | no |
+| `phone` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Matches | array of MpiMatch |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/gateway/nodes`
+
+Operation: `listGatewayNodes`  
+Tag: patient_access
+
+Admin only.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Nodes | array of GatewayNode |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/gateway/nodes`
+
+Operation: `createGatewayNode`  
+Tag: patient_access
+
+Admin only. Metadata only; the server never calls the endpoint. Idempotent per Idempotency-Key.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `GatewayNodeInput`
+
+| Field | Type | Required |
+|---|---|---|
+| `enabled` | boolean | no |
+| `endpointUrl` | string | yes |
+| `kind` | string (mpi, fhir, hl7v2, other) | yes |
+| `name` | string | yes |
+| `secretRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | GatewayNode |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/patient-access/gateway/nodes/{id}`
+
+Operation: `updateGatewayNode`  
+Tag: patient_access
+
+Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `GatewayNodeInput`
+
+| Field | Type | Required |
+|---|---|---|
+| `enabled` | boolean | no |
+| `endpointUrl` | string | yes |
+| `kind` | string (mpi, fhir, hl7v2, other) | yes |
+| `name` | string | yes |
+| `secretRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | GatewayNode |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `DELETE /api/v1/patient-access/gateway/nodes/{id}`
+
+Operation: `deleteGatewayNode`  
+Tag: patient_access
+
+Admin only. 412 when the version differs or runs reference the node (disable it instead).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 204 | Deleted |  |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/gateway/nodes/{id}/test-runs`
+
+Operation: `listInteropTestRuns`  
+Tag: patient_access
+
+Admin only. Newest first, at most 100.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Runs | array of InteropTestRun |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/gateway/nodes/{id}/test-runs`
+
+Operation: `recordInteropTestRun`  
+Tag: patient_access
+
+Admin only. Insert-only log of an operator-supplied result; nothing is dispatched.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `InteropTestRunInput`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `outcome` | string (passed, failed, skipped) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | InteropTestRun |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-access/merge-requests`
@@ -234,6 +426,22 @@ Request body: `PatientInput`
 | 201 | Registered | Patient |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/patients/age-bracket-stats`
+
+Operation: `getPatientAgeBracketStats`  
+Tag: patient_access
+
+Patient counts per age bracket over the caller's facility scope (the patient directory header numbers).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `includeArchived` | query | no | boolean |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | AgeBracketStats |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/patient-access/patients/{id}`
