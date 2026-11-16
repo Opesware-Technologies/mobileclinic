@@ -109,4 +109,11 @@ public class GovernanceConfig {
             IdempotencyKeys idem, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
         return new com.opeshealth.governance.application.quality.QualityService(tx, new JdbcQualityRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
     }
+
+    /** Module 98 Correctional Sick-Call Requests (flag api.correctional_health). */
+    @Bean
+    com.opeshealth.governance.application.correctionalhealth.CorrectionalHealthService correctionalhealthService(TenantScopedTransactions tx, JdbcTemplate jdbc, @Qualifier("governancePatientDirectory") PatientDirectory dir, GovernanceEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.correctionalhealth.CorrectionalHealthService(tx, new JdbcCorrectionalHealthRepository(jdbc), dir, events, idem, clock).withAudit(auditRecorder);
+    }
 }
