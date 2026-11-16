@@ -127,6 +127,20 @@ public final class Billing {
             return new Invoice(id, facilityId, invoiceNumber, patientId, patientName, issuedAt, dueDate, left == 0 ? Status.PAID : Status.PARTIAL, lines, subtotal, tax, discount, totalAmount, left,
                     insurancePolicyId, createdByActor, version);
         }
+
+        /**
+         * Applies an APPROVED refund (W4): the balance grows by the refunded amount, never beyond the total; a refunded invoice is unpaid when nothing is left paid, otherwise partial.
+         * A draft or void invoice has nothing to refund.
+         */
+        public Invoice withRefund(long amount) {
+            if (status != Status.PAID && status != Status.PARTIAL) throw new BillingValidationException("the invoice is " + status.db() + " and has no payment to refund");
+            if (amount <= 0) throw new BillingValidationException("refund amount must be positive");
+            long paid = totalAmount - balanceDue;
+            if (amount > paid) throw new BillingValidationException("refund exceeds the amount paid on the invoice");
+            long left = balanceDue + amount;
+            return new Invoice(id, facilityId, invoiceNumber, patientId, patientName, issuedAt, dueDate, left == totalAmount ? Status.UNPAID : Status.PARTIAL, lines, subtotal, tax, discount, totalAmount, left,
+                    insurancePolicyId, createdByActor, version);
+        }
     }
 
     public record Payment(String id, String facilityId, String paymentNumber, String invoiceId, long amount, Method method, String provider, String reference, Instant paidAt, String recordedByActor, String shiftId) {

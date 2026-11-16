@@ -183,6 +183,27 @@ public class JdbcPatientRepository implements PatientRepository {
         return new Page(rows, next);
     }
 
+    @Override
+    public AgeBracketStats ageBracketStats(String tenantId, Set<String> scope, boolean includeArchived) {
+        StringBuilder sql = new StringBuilder("select count(*) filter (where age_years < 15), count(*) filter (where age_years >= 15 and age_years < 65), "
+                + "count(*) filter (where age_years >= 65) from patient_access.patient where tenant_id = ?");
+        List<Object> args = new ArrayList<>(List.of(tenantId));
+        if (!includeArchived) sql.append(" and archived_at is null");
+        if (!scope.contains(TenantContext.ALL_FACILITIES)) {
+            if (scope.isEmpty()) {
+                sql.append(" and facility_id is null");
+            } else {
+                sql.append(" and (facility_id is null or facility_id in (")
+                        .append(String.join(",", java.util.Collections.nCopies(scope.size(), "?"))).append("))");
+                args.addAll(scope);
+            }
+        }
+        return jdbc.queryForObject(sql.toString(), (rs, i) -> {
+            long ped = rs.getLong(1), adu = rs.getLong(2), ger = rs.getLong(3);
+            return new AgeBracketStats(ped + adu + ger, ped, adu, ger);
+        }, args.toArray());
+    }
+
     private void writeLists(String tenantId, Patient p) {
         for (int i = 0; i < p.knownAllergies().size(); i++) {
             jdbc.update("insert into patient_access.patient_allergy (tenant_id, patient_id, position, facility_id, allergy) values (?,?,?,?,?)",

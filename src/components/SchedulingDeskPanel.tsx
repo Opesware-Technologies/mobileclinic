@@ -151,19 +151,19 @@ function QueueTab({ api, t, mayAct, facilityId }: { api: Api; t: T; mayAct: bool
 }
 
 const NEXT: Record<string, { action: ReferralAction; label: string } | undefined> = {
-  created: { action: 'send', label: 'Send' }, sent: { action: 'accept', label: 'Accept' }, accepted: { action: 'seen', label: 'Mark seen' }, seen: { action: 'close', label: 'Close' }, counter_referred: { action: 'close', label: 'Close' },
+  requested: { action: 'accept', label: 'Accept' }, accepted: { action: 'complete', label: 'Complete' },
 };
 
 function ReferralsTab({ api, t, mayAct }: { api: Api; t: T; mayAct: boolean }) {
-  const list = useList<Referral>(useCallback(async () => (await api.referralWorklist(100)).items, [api]), t);
-  const [f, setF] = useState({ patientId: '', destinationFacilityName: '', careLevel: '', reasonText: '', transportRequired: false });
+  const list = useList<Referral>(useCallback(async () => (await api.listReferrals({ limit: 100 })).items.filter((r) => r.workflowStatus === 'requested' || r.workflowStatus === 'accepted'), [api]), t);
+  const [f, setF] = useState({ patientId: '', recipientName: '', reason: '' });
   const act = useAction(t);
   const write = useIdempotentWrite();
   const create = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!f.patientId.trim() || !f.destinationFacilityName.trim() || !f.careLevel.trim() || !f.reasonText.trim()) return act.setError(t('Patient, destination facility, care level and reason are required.'));
+    if (!f.patientId.trim() || !f.recipientName.trim() || !f.reason.trim()) return act.setError(t('Patient, recipient and reason are required.'));
     void act.run(async () => {
-      const input = { patientId: f.patientId.trim(), destinationFacilityName: f.destinationFacilityName.trim(), careLevel: f.careLevel.trim(), reasonText: f.reasonText.trim(), transportRequired: f.transportRequired };
+      const input = { patientId: f.patientId.trim(), recipientName: f.recipientName.trim(), reason: f.reason.trim() };
       await write(input, (key) => api.createReferral(input, key)); await list.reload(); return t('Referral created.');
     });
   };
@@ -172,25 +172,23 @@ function ReferralsTab({ api, t, mayAct }: { api: Api; t: T; mayAct: boolean }) {
       {mayAct && (
         <form onSubmit={create} className="grid sm:grid-cols-2 gap-3 items-end" aria-label={t('Refer a patient')}>
           <Field label={t('Patient ID')}>{(id) => <input id={id} className={inputCls} value={f.patientId} onChange={(e) => setF({ ...f, patientId: e.target.value })} />}</Field>
-          <Field label={t('Destination facility')}>{(id) => <input id={id} className={inputCls} value={f.destinationFacilityName} onChange={(e) => setF({ ...f, destinationFacilityName: e.target.value })} />}</Field>
-          <Field label={t('Care level')}>{(id) => <input id={id} className={inputCls} value={f.careLevel} onChange={(e) => setF({ ...f, careLevel: e.target.value })} />}</Field>
-          <Field label={t('Reason for referral')}>{(id) => <input id={id} className={inputCls} value={f.reasonText} onChange={(e) => setF({ ...f, reasonText: e.target.value })} />}</Field>
-          <label className="flex items-center gap-2 text-sm min-h-[32px]"><input type="checkbox" className="w-5 h-5" checked={f.transportRequired} onChange={(e) => setF({ ...f, transportRequired: e.target.checked })} />{t('Transport required')}</label>
+          <Field label={t('Recipient')}>{(id) => <input id={id} className={inputCls} value={f.recipientName} onChange={(e) => setF({ ...f, recipientName: e.target.value })} />}</Field>
+          <Field label={t('Reason for referral')}>{(id) => <input id={id} className={inputCls} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />}</Field>
           <button type="submit" className={primaryBtnCls} disabled={act.busy}>{t('Create referral')}</button>
         </form>
       )}
       <Msgs error={act.error} ok={act.ok} />
-      <h3 className="font-semibold text-sm">{t('Open referrals (not yet closed)')}</h3>
+      <h3 className="font-semibold text-sm">{t('Open referrals (not yet completed)')}</h3>
       {list.err && <Banner kind="error">{list.err}</Banner>}
       {list.items.length === 0 && !list.err ? <p className="text-sm">{t('No open referrals.')}</p> : (
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <caption className="sr-only">{t('Referrals')}</caption>
-          <thead><tr className="text-left"><th scope="col">{t('Patient')}</th><th scope="col">{t('Destination facility')}</th><th scope="col">{t('Reason for referral')}</th><th scope="col">{t('Status')}</th>{mayAct && <th scope="col">{t('Actions')}</th>}</tr></thead>
+          <thead><tr className="text-left"><th scope="col">{t('Patient')}</th><th scope="col">{t('Recipient')}</th><th scope="col">{t('Reason for referral')}</th><th scope="col">{t('Status')}</th>{mayAct && <th scope="col">{t('Actions')}</th>}</tr></thead>
           <tbody>{list.items.map((r) => {
-            const nx = NEXT[r.status];
+            const nx = NEXT[r.workflowStatus];
             return (
               <tr key={r.id} className="border-t" data-testid="referral-row">
-                <td>{dash(r.patientId, t)}</td><td>{dash(r.destinationFacilityName, t)}</td><td>{dash(r.reasonText, t)}</td><td>{r.status}</td>
+                <td>{dash(r.patientId, t)}</td><td>{dash(r.recipientName, t)}</td><td>{dash(r.reason, t)}</td><td>{r.workflowStatus}</td>
                 {mayAct && <td>{nx && <button className={btnCls} disabled={act.busy} onClick={() => void act.run(async () => { await api.transitionReferral(r.id, nx.action, r.version ?? 0); await list.reload(); return undefined; })}>{t(nx.label)}</button>}</td>}
               </tr>);
           })}</tbody>

@@ -20,10 +20,10 @@ export interface QueueTicket { id: string; label?: string; token?: string; patie
 export type TicketAction = 'call' | 'serve' | 'route' | 'exit';
 export interface ServicePoint { code: string; name?: string; [k: string]: unknown }
 
-export type ReferralStatus = 'created' | 'sent' | 'accepted' | 'seen' | 'counter_referred' | 'closed';
-export interface Referral { id: string; patientId?: string; status: ReferralStatus | string; careLevel?: string; reasonText?: string; destinationFacilityName?: string | null; version?: number; [k: string]: unknown }
-export interface ReferralRequest { patientId: string; externalPhysicianId?: string; destinationFacilityName?: string; careLevel: string; reasonText: string; transportRequired: boolean; transportDetails?: string }
-export type ReferralAction = 'send' | 'accept' | 'seen' | 'close';
+export type ReferralWorkflowStatus = 'requested' | 'accepted' | 'declined' | 'cancelled' | 'completed';
+export interface Referral { id: string; patientId?: string; status?: string; workflowStatus: ReferralWorkflowStatus | string; priority?: string; reason?: string; recipientName?: string | null; directoryId?: string | null; version?: number; [k: string]: unknown }
+export interface ReferralRequest { patientId: string; reason: string; directoryId?: string; recipientName?: string; priority?: 'routine' | 'urgent' | 'asap' | 'stat' }
+export type ReferralAction = 'accept' | 'complete';
 
 interface Items<T> { items: T[]; nextCursor?: string | null }
 
@@ -41,10 +41,9 @@ export function createSchedulingApi(client: Client) {
     transitionTicket: (id: string, b: { action: TicketAction; servicePointCode?: string; reason?: string }, version: number) => ifm<QueueTicket>(`/patient-queue/tickets/${enc(id)}/transitions`, b, version),
     listServicePoints: () => m.get<Items<ServicePoint>>('/patient-queue/service-points'),
     queueSummary: () => m.get<Items<Record<string, unknown>>>('/patient-queue/tickets/summary'),
-    listReferrals: (o: ListOptions & { patientId?: string; status?: string } = {}) => m.get<Items<Referral>>('/referrals', o),
-    referralWorklist: (limit = 50) => m.get<Items<Referral>>('/referrals/worklist', { limit }),
+    listReferrals: (o: ListOptions & { patientId?: string; workflowStatus?: string } = {}) => m.get<Items<Referral>>('/referrals', o),
     createReferral: (b: ReferralRequest, key?: string) => m.create<Referral>('/referrals', b, key),
-    transitionReferral: (id: string, action: ReferralAction, version: number, note?: string) => ifm<Referral>(`/referrals/${enc(id)}/transitions`, { action, ...(note ? { note } : {}) }, version),
+    transitionReferral: (id: string, action: ReferralAction, version: number) => ifm<Referral>(`/referrals/${enc(id)}/${action}`, undefined, version),
   };
 }
 export type SchedulingApi = ReturnType<typeof createSchedulingApi>;

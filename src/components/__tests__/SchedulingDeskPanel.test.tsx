@@ -52,15 +52,15 @@ describe('SchedulingDeskPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Call' }));
     await waitFor(() => expect(reqs.find((r) => r.path.endsWith('/t1/transitions'))?.body).toEqual({ action: 'call' }));
   });
-  it('referrals: worklist action advances one step; a 409 is shown', async () => {
+  it('referrals: accept action advances one step; a 409 is shown', async () => {
     installApi(['outpatient_clinical'], {
-      [`GET ${OC}/referrals/worklist`]: () => ({ items: [{ id: 'r1', patientId: 'p1', status: 'created', version: 2, destinationFacilityName: 'Synthetic Hosp' }] }),
-      [`POST ${OC}/referrals/r1/transitions`]: () => ({ status: 409, body: { status: 409, detail: 'out of order' } }),
+      [`GET ${OC}/referrals`]: () => ({ items: [{ id: 'r1', patientId: 'p1', workflowStatus: 'requested', version: 2, recipientName: 'Synthetic Hosp' }] }),
+      [`POST ${OC}/referrals/r1/accept`]: () => ({ status: 409, body: { status: 409, detail: 'out of order' } }),
     });
     render(<SchedulingDeskPanel role="clinician" />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Referrals' }));
     await screen.findByTestId('referral-row');
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('out of order');
   });
   it('tabs: arrow keys move between tabs', async () => {

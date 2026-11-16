@@ -45,6 +45,8 @@ const FR: Record<string, string> = {
   'Refer a patient': 'Orienter un patient', 'Destination facility': 'Établissement de destination', 'Care level': 'Niveau de soins', 'Reason for referral': 'Motif de l’orientation',
   'Transport required': 'Transport nécessaire', 'Create referral': 'Créer l’orientation', 'Referral created.': 'Orientation créée.', 'Send': 'Envoyer', 'Accept': 'Accepter', 'Mark seen': 'Marquer vu', 'Close': 'Clore',
   'Patient, destination facility, care level and reason are required.': 'Le patient, l’établissement de destination, le niveau de soins et le motif sont obligatoires.', 'No open referrals.': 'Aucune orientation ouverte.',
+  'Open referrals (not yet completed)': 'Orientations ouvertes (non terminées)', 'Recipient': 'Destinataire', 'Complete': 'Terminer',
+  'Patient, recipient and reason are required.': 'Le patient, le destinataire et le motif sont obligatoires.',
   'Open referrals (not yet closed)': 'Orientations ouvertes (non closes)',
   // ordering
   'Orders and medication reconciliation': 'Ordonnances et réconciliation médicamenteuse', 'Order entry': 'Saisie des ordonnances', 'Verbal orders': 'Ordres verbaux', 'Medication reconciliation': 'Réconciliation médicamenteuse',

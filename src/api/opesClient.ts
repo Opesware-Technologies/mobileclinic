@@ -17,7 +17,7 @@ export type ApiModule =
   | 'infection_control' | 'medico_legal_roi' | 'document_services' | 'vigilance'
   | 'analytics_bi'
   | 'linen_laundry'
-  | 'housekeeping'
+  | 'housekeeping' | 'biomedical_equipment' | 'inventory_procurement'
   | 'cssd'
   | 'budgeting_treasury_assets'
   | 'charity_donor_grants'
@@ -35,7 +35,8 @@ export type ApiModule =
   | 'home_health_palliative'
   | 'dietary_food_services'
   | 'medical_waste' | 'facility_preparedness' | 'staff_learning' | 'medical_education'
-  | 'mortuary' | 'patient_transport' | 'ambulance_fleet' | 'visitor_security'
+  | 'mortuary' | 'patient_transport' | 'ambulance_fleet' | 'visitor_security' | 'quality_incidents' | 'clinical_comms' | 'ctms_studies' | 'ai_services'
+  | 'secure_comms' | 'interop_partners'
   /*CLINICAL*/
   | 'consent' | 'clinician_inbox' | 'anatomic_pathology' | 'procedure_diagnostics' | 'blood_bank' | 'emergency' | 'theatre' | 'neonatal'
   | 'dental' | 'ophthalmology' | 'ent' | 'oncology' | 'nephrology' | 'cardiology' | 'neurology' | 'behavioural_health' | 'rehabilitation';
