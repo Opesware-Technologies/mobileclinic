@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 171 operations.
+Product slug: `clinical-records`. 176 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,10 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/clinical-nutrition/records/{id}` | getClinicalNutritionRecord |
 | PATCH | `/api/v1/clinical-nutrition/records/{id}` | updateClinicalNutritionRecord |
 | GET | `/api/v1/clinical-nutrition/reports/counts` | getClinicalNutritionCounts |
+| GET | `/api/v1/contact-centre/assessments` | listContactCentreAssessments |
+| POST | `/api/v1/contact-centre/assessments` | recordContactCentreAssessment |
+| GET | `/api/v1/contact-centre/assessments/{id}` | getContactCentreAssessment |
+| POST | `/api/v1/contact-centre/assessments/{id}/review` | reviewContactCentreAssessment |
 | GET | `/api/v1/contact-centre/catalogue-entries` | listContactCentreCatalogueEntries |
 | POST | `/api/v1/contact-centre/catalogue-entries` | createContactCentreCatalogueEntry |
 | GET | `/api/v1/contact-centre/records` | listContactCentreRecords |
@@ -25,6 +29,7 @@ Product slug: `clinical-records`. 171 operations.
 | GET | `/api/v1/contact-centre/records/{id}` | getContactCentreRecord |
 | PATCH | `/api/v1/contact-centre/records/{id}` | updateContactCentreRecord |
 | GET | `/api/v1/contact-centre/reports/counts` | getContactCentreCounts |
+| GET | `/api/v1/contact-centre/standards` | listContactCentreStandards |
 | GET | `/api/v1/correctional-health/catalogue-entries` | listCorrectionalHealthCatalogueEntries |
 | POST | `/api/v1/correctional-health/catalogue-entries` | createCorrectionalHealthCatalogueEntry |
 | GET | `/api/v1/correctional-health/records` | listCorrectionalHealthRecords |
@@ -480,6 +485,110 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | ClinicalNutritionCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/contact-centre/assessments`
+
+Operation: `listContactCentreAssessments`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ContactCentreAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/contact-centre/assessments`
+
+Operation: `recordContactCentreAssessment`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ContactCentreAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ContactCentreAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/contact-centre/assessments/{id}`
+
+Operation: `getContactCentreAssessment`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ContactCentreAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/contact-centre/assessments/{id}/review`
+
+Operation: `reviewContactCentreAssessment`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ContactCentreReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ContactCentreAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/contact-centre/catalogue-entries`
 
 Operation: `listContactCentreCatalogueEntries`  
@@ -630,6 +739,23 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | ContactCentreCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/contact-centre/standards`
+
+Operation: `listContactCentreStandards`  
+Tag: contact_centre
+
+Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ContactCentreStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/correctional-health/catalogue-entries`
