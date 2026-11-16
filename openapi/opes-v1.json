@@ -41262,6 +41262,298 @@
         "summary": "updateQualityCapaStatus"
       }
     },
+    "/api/v1/charity-donor-grants/standards": {
+      "get": {
+        "tags": [
+          "charity_donor_grants"
+        ],
+        "x-opes-product": "platform-governance",
+        "operationId": "listCharityDonorGrantsStandards",
+        "description": "Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharityDonorGrantsStandards"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCharityDonorGrantsStandards"
+      }
+    },
+    "/api/v1/charity-donor-grants/assessments": {
+      "post": {
+        "tags": [
+          "charity_donor_grants"
+        ],
+        "x-opes-product": "platform-governance",
+        "operationId": "recordCharityDonorGrantsAssessment",
+        "description": "Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharityDonorGrantsAssessment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharityDonorGrantsAssessmentRequest"
+              }
+            }
+          }
+        },
+        "summary": "recordCharityDonorGrantsAssessment"
+      },
+      "get": {
+        "tags": [
+          "charity_donor_grants"
+        ],
+        "x-opes-product": "platform-governance",
+        "operationId": "listCharityDonorGrantsAssessments",
+        "description": "Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.",
+        "parameters": [
+          {
+            "name": "instrument",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded",
+                "reviewed"
+              ]
+            }
+          },
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharityDonorGrantsAssessmentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCharityDonorGrantsAssessments"
+      }
+    },
+    "/api/v1/charity-donor-grants/assessments/{id}": {
+      "get": {
+        "tags": [
+          "charity_donor_grants"
+        ],
+        "x-opes-product": "platform-governance",
+        "operationId": "getCharityDonorGrantsAssessment",
+        "description": "Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharityDonorGrantsAssessment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCharityDonorGrantsAssessment"
+      }
+    },
+    "/api/v1/charity-donor-grants/assessments/{id}/review": {
+      "post": {
+        "tags": [
+          "charity_donor_grants"
+        ],
+        "x-opes-product": "platform-governance",
+        "operationId": "reviewCharityDonorGrantsAssessment",
+        "description": "Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviewed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharityDonorGrantsAssessment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharityDonorGrantsReviewRequest"
+              }
+            }
+          }
+        },
+        "summary": "reviewCharityDonorGrantsAssessment"
+      }
+    },
     "/api/v1/specialties/ent/records": {
       "get": {
         "tags": [
@@ -81555,6 +81847,245 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QualityCapa"
+            }
+          }
+        }
+      },
+      "CharityDonorGrantsAssessmentRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "instrument",
+          "inputs"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instrument": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"
+          }
+        }
+      },
+      "CharityDonorGrantsAssessment": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "instrument",
+          "inputs",
+          "band",
+          "flags",
+          "details",
+          "ruleEdition",
+          "status",
+          "recordedBy",
+          "recordedAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instrument": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "band": {
+            "type": "string"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "ruleEdition": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "reviewed"
+            ]
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reviewNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CharityDonorGrantsAssessmentPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CharityDonorGrantsAssessment"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CharityDonorGrantsReviewRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "Required when the assessment has flags"
+          }
+        }
+      },
+      "CharityDonorGrantsRule": {
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "standard",
+          "edition",
+          "citation",
+          "inputs"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "standard": {
+            "type": "string"
+          },
+          "edition": {
+            "type": "string"
+          },
+          "citation": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CharityDonorGrantsStandards": {
+        "type": "object",
+        "required": [
+          "banner",
+          "items"
+        ],
+        "properties": {
+          "banner": {
+            "type": "string",
+            "description": "verification required banner"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CharityDonorGrantsRule"
             }
           }
         }
