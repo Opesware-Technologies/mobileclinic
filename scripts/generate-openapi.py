@@ -2989,6 +2989,8 @@ def typed_g5_policy(paths, schemas):
     """Module 77 policy document control: review dates and read-receipts (ISO 9001:2015 7.5, ISO 15189:2022 8.3; verification required). Flag api.committees_policies (default OFF => 404)."""
 def typed_g5_docservices(paths, schemas):
     """Module 93 document rendering and verification (NIST FIPS 180-4, ISO/IEC 18004:2015; verification required). Flag api.document_services (default OFF => 404)."""
+def typed_g5_roi(paths, schemas):
+    """Module 78 release of information and disclosure accounting (HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b); verification required). Flag api.medico_legal_roi (default OFF => 404)."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
@@ -3026,6 +3028,29 @@ def typed_g5_docservices(paths, schemas):
     c = {"tags": ["document_services"], "x-opes-product": "platform-governance"}
     fl = "Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. "
     base = "/api/v1/document-verification/rendered-documents"
+    kinds, sts = ["patient", "representative", "insurer", "court", "authority", "other"], ["requested", "authority_checked", "approved", "released", "denied"]
+    schemas["RoiRequestCreate"] = {"type": "object", "required": ["facilityId", "patientId", "requesterName", "requesterKind", "purpose"], "properties": {"facilityId": s_("string"), "patientId": s_("string"),
+        "requesterName": s_("string", maxLength=200), "requesterKind": s_("string", enum=kinds), "purpose": s_("string", maxLength=1000)}}
+    schemas["RoiRequest"] = {"type": "object", "required": ["id", "facilityId", "patientId", "requesterName", "requesterKind", "purpose", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "requesterName": s_("string"), "requesterKind": s_("string", enum=kinds), "purpose": s_("string"), "status": s_("string", enum=sts),
+        "authorityBasis": nul("string"), "authorityCheckedBy": nul("string"), "authorityCheckedAt": nul("string", format="date-time"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"),
+        "denialReason": nul("string"), "releasedBy": nul("string"), "releasedAt": nul("string", format="date-time"), "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["RoiRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/RoiRequest"}), "nextCursor": nul("string")}}
+    schemas["RoiAuthorityRequest"] = {"type": "object", "required": ["authorityBasis"], "properties": {"authorityBasis": s_("string", maxLength=1000, description="How identity and authority were verified")}}
+    schemas["RoiRedactionRequest"] = {"type": "object", "required": ["itemRef", "reason"], "properties": {"itemRef": s_("string", maxLength=200), "reason": s_("string", maxLength=500)}}
+    schemas["RoiRedaction"] = {"type": "object", "required": ["id", "requestId", "itemRef", "reason", "createdBy", "createdAt"], "properties": {"id": s_("string"), "requestId": s_("string"), "itemRef": s_("string"),
+        "reason": s_("string"), "createdBy": s_("string"), "createdAt": dt()}}
+    schemas["RoiRedactionList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/RoiRedaction"})}}
+    schemas["RoiDenialRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", maxLength=1000)}}
+    schemas["RoiReleaseRequest"] = {"type": "object", "required": ["recipientName", "description"], "properties": {"recipientName": s_("string", maxLength=200), "recipientAddress": nul("string", maxLength=500),
+        "description": s_("string", maxLength=1000, description="Description of the information disclosed")}}
+    schemas["RoiDisclosure"] = {"type": "object", "required": ["id", "facilityId", "patientId", "requestId", "disclosedAt", "recipientName", "description", "purpose", "disclosedBy"], "properties": {"id": s_("string"),
+        "facilityId": s_("string"), "patientId": s_("string"), "requestId": s_("string"), "disclosedAt": dt(), "recipientName": s_("string"), "recipientAddress": nul("string"), "description": s_("string"),
+        "purpose": s_("string"), "disclosedBy": s_("string")}}
+    schemas["RoiDisclosureList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/RoiDisclosure"})}}
+    c = {"tags": ["medico_legal_roi"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). "
+    base = "/api/v1/release-of-information/requests"
     def op(oid, desc, params, body, okc, okd, okschema):
         d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
         if body: d["requestBody"] = jbody(body)
@@ -3044,6 +3069,18 @@ def typed_g5_docservices(paths, schemas):
     paths[base + "/{id}"] = {"get": op("getRenderedDocument", "", [pid], None, "200", "OK", "IssuedDocument")}
     paths[base + "/{id}/revocation"] = {"post": op("revokeRenderedDocument", "Revokes; never deleted.", [pid, ifm], "IssuedDocumentRevokeRequest", "200", "Revoked", "IssuedDocument")}
     paths["/api/v1/document-verification/verifications"] = {"post": op("verifyRenderedDocument", "Checks a code (and optionally the content digest) in the caller's tenant; every attempt is logged; the text is never returned.", [], "DocumentVerificationRequest", "200", "Result", "DocumentVerification")}
+    paths[base] = {"post": op("createRoiRequest", "Logs a release-of-information request for a patient of the facility.", [idp], "RoiRequestCreate", "201", "Created", "RoiRequest"),
+        "get": op("listRoiRequests", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "RoiRequestPage")}
+    paths[base + "/{id}"] = {"get": op("getRoiRequest", "", [pid], None, "200", "OK", "RoiRequest")}
+    paths[base + "/{id}/authority-check"] = {"post": op("checkRoiAuthority", "requested -> authority_checked.", [pid, ifm], "RoiAuthorityRequest", "200", "Checked", "RoiRequest")}
+    paths[base + "/{id}/redactions"] = {"post": op("addRoiRedaction", "Records a part withheld or masked; not after release or denial.", [pid], "RoiRedactionRequest", "201", "Created", "RoiRedaction"),
+        "get": op("listRoiRedactions", "", [pid], None, "200", "OK", "RoiRedactionList")}
+    paths[base + "/{id}/approval"] = {"post": op("approveRoiRequest", "authority_checked -> approved.", [pid, ifm], None, "200", "Approved", "RoiRequest")}
+    paths[base + "/{id}/denial"] = {"post": op("denyRoiRequest", "Denies with a reason before release.", [pid, ifm], "RoiDenialRequest", "200", "Denied", "RoiRequest")}
+    paths[base + "/{id}/release"] = {"post": op("releaseRoiRequest", "approved -> released; writes the accounting-of-disclosures row.", [pid, ifm], "RoiReleaseRequest", "200", "Released", "RoiDisclosure")}
+    paths["/api/v1/release-of-information/disclosure-accounting"] = {"get": op("getRoiDisclosureAccounting", "Disclosures of one patient over [from, to); no built-in period.",
+        [{"name": "patientId", "in": "query", "required": True, "schema": s_("string")}, {"name": "from", "in": "query", "schema": s_("string", format="date-time")}, {"name": "to", "in": "query", "schema": s_("string", format="date-time")}],
+        None, "200", "OK", "RoiDisclosureList")}
 
 
 def typed_tenant_flag_admin(paths, schemas):
@@ -4197,6 +4234,7 @@ def build():
     typed_g3_quality(paths, schemas)
     typed_g5_policy(paths, schemas)
     typed_g5_docservices(paths, schemas)
+    typed_g5_roi(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
