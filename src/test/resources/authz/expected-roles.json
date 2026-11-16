@@ -3361,5 +3361,106 @@
  ],
  "GET /api/v1/analytics-ai/ai-services/monitoring-records": [
   "admin"
+ ],
+ "POST /api/v1/telehealth/sessions": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/telehealth/sessions": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/telehealth/sessions/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/participants": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/telehealth/sessions/{id}/participants": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/consents": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/telehealth/sessions/{id}/consents": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/start": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/end": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/cancel": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/join": [
+  "admin",
+  "clinician",
+  "patient"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/signals": [
+  "admin",
+  "clinician",
+  "patient"
+ ],
+ "GET /api/v1/telehealth/sessions/{id}/signals": [
+  "admin",
+  "clinician",
+  "patient"
+ ],
+ "GET /api/v1/telehealth/settings": [
+  "admin"
+ ],
+ "PUT /api/v1/telehealth/settings": [
+  "admin"
+ ],
+ "POST /api/v1/analytics-ai/ai-services/suggestions": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/analytics-ai/ai-services/suggestions/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-photography/assets": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-photography/assets": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-photography/assets/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/clinical-photography/assets/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-photography/assets/{id}/confirm-upload": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-photography/assets/{id}/retire": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-photography/assets/{id}/download-url": [
+  "admin",
+  "clinician"
  ]
 }

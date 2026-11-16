@@ -1,6 +1,6 @@
 # analytics-ai
 
-Product slug: `analytics-ai`. 16 operations.
+Product slug: `analytics-ai`. 18 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -12,6 +12,8 @@ Product slug: `analytics-ai`. 16 operations.
 | GET | `/api/v1/analytics-ai/ai-services/decisions/{id}` | getAiServicesDecision |
 | GET | `/api/v1/analytics-ai/ai-services/monitoring-records` | listAiServicesMonitoring |
 | POST | `/api/v1/analytics-ai/ai-services/monitoring-records` | recordAiServicesMonitoring |
+| POST | `/api/v1/analytics-ai/ai-services/suggestions` | createAiSuggestion |
+| GET | `/api/v1/analytics-ai/ai-services/suggestions/{id}` | getAiSuggestion |
 | POST | `/api/v1/analytics-ai/ner-scrub-requests` | requestNerScrub |
 | GET | `/api/v1/analytics-bi/catalogue-entries` | listAnalyticsBiCatalogueEntries |
 | POST | `/api/v1/analytics-bi/catalogue-entries` | createAnalyticsBiCatalogueEntry |
@@ -202,6 +204,55 @@ Request body: `AiServicesMonitoringRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/analytics-ai/ai-services/suggestions`
+
+Operation: `createAiSuggestion`  
+Tag: analytics_ai
+
+Admin or clinician. Flag api.ai_services (404 when OFF), tenant AI terms and a configured model are all required (else 403/503); no inference otherwise. Text is PHI-scrubbed first. Idempotency-Key required. The result is a draft that a clinician must ACCEPT / EDIT / REJECT via the decision log.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AiSuggestionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `patientNameHint` | string or null | no |
+| `purpose` | string | yes |
+| `text` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | AiSuggestion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/analytics-ai/ai-services/suggestions/{id}`
+
+Operation: `getAiSuggestion`  
+Tag: analytics_ai
+
+Admin or clinician. Includes the status derived from the newest decision.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AiSuggestion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/analytics-ai/ner-scrub-requests`

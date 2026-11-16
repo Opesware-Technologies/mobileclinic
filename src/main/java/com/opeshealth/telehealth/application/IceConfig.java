@@ -64,7 +64,7 @@ public class IceConfig {
         return out;
     }
 
-    static String hmacSha1(String secret, String data) {
+    public static String hmacSha1(String secret, String data) {
         try {
             Mac mac = Mac.getInstance("HmacSHA1");
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA1"));

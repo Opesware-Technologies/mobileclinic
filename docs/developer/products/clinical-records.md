@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 170 operations.
+Product slug: `clinical-records`. 193 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,13 @@ Product slug: `clinical-records`. 170 operations.
 | GET | `/api/v1/clinical-nutrition/records/{id}` | getClinicalNutritionRecord |
 | PATCH | `/api/v1/clinical-nutrition/records/{id}` | updateClinicalNutritionRecord |
 | GET | `/api/v1/clinical-nutrition/reports/counts` | getClinicalNutritionCounts |
+| GET | `/api/v1/clinical-photography/assets` | listMediaAssets |
+| POST | `/api/v1/clinical-photography/assets` | registerMediaAsset |
+| GET | `/api/v1/clinical-photography/assets/{id}` | getMediaAsset |
+| PUT | `/api/v1/clinical-photography/assets/{id}` | updateMediaAsset |
+| POST | `/api/v1/clinical-photography/assets/{id}/confirm-upload` | confirmMediaUpload |
+| POST | `/api/v1/clinical-photography/assets/{id}/download-url` | issueMediaDownloadUrl |
+| POST | `/api/v1/clinical-photography/assets/{id}/retire` | retireMediaAsset |
 | GET | `/api/v1/contact-centre/catalogue-entries` | listContactCentreCatalogueEntries |
 | POST | `/api/v1/contact-centre/catalogue-entries` | createContactCentreCatalogueEntry |
 | GET | `/api/v1/contact-centre/records` | listContactCentreRecords |
@@ -160,6 +167,22 @@ Product slug: `clinical-records`. 170 operations.
 | GET | `/api/v1/sports-pain-integrative/records/{id}` | getSportsPainIntegrativeRecord |
 | PATCH | `/api/v1/sports-pain-integrative/records/{id}` | updateSportsPainIntegrativeRecord |
 | GET | `/api/v1/sports-pain-integrative/reports/counts` | getSportsPainIntegrativeCounts |
+| POST | `/api/v1/telehealth/join` | redeemVideoJoinToken |
+| GET | `/api/v1/telehealth/sessions` | listVideoSessions |
+| POST | `/api/v1/telehealth/sessions` | createVideoSession |
+| GET | `/api/v1/telehealth/sessions/{id}` | getVideoSession |
+| POST | `/api/v1/telehealth/sessions/{id}/cancel` | cancelVideoSession |
+| GET | `/api/v1/telehealth/sessions/{id}/consents` | listVideoConsents |
+| POST | `/api/v1/telehealth/sessions/{id}/consents` | captureVideoConsent |
+| POST | `/api/v1/telehealth/sessions/{id}/end` | endVideoSession |
+| GET | `/api/v1/telehealth/sessions/{id}/participants` | listVideoParticipants |
+| POST | `/api/v1/telehealth/sessions/{id}/participants` | addVideoParticipant |
+| POST | `/api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token` | issueVideoJoinToken |
+| GET | `/api/v1/telehealth/sessions/{id}/signals` | receiveVideoSignals |
+| POST | `/api/v1/telehealth/sessions/{id}/signals` | sendVideoSignal |
+| POST | `/api/v1/telehealth/sessions/{id}/start` | startVideoSession |
+| GET | `/api/v1/telehealth/settings` | getVideoSettings |
+| PUT | `/api/v1/telehealth/settings` | putVideoSettings |
 | GET | `/api/v1/transplant-management/catalogue-entries` | listTransplantManagementCatalogueEntries |
 | POST | `/api/v1/transplant-management/catalogue-entries` | createTransplantManagementCatalogueEntry |
 | GET | `/api/v1/transplant-management/records` | listTransplantManagementRecords |
@@ -477,6 +500,181 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | ClinicalNutritionCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-photography/assets`
+
+Operation: `listMediaAssets`  
+Tag: clinical_photography
+
+Admin or clinician. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `status` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MediaAssetPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-photography/assets`
+
+Operation: `registerMediaAsset`  
+Tag: clinical_photography
+
+Admin or clinician. Flag api.clinical_photography (404 when OFF). Registers metadata, consent link and SHA-256 and returns a short-lived signed upload URL; no bytes pass through the server or database. Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MediaAssetRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `bodySite` | string or null | no |
+| `capturedAt` | string or null (date-time) | no |
+| `consentRef` | string | yes |
+| `consentScope` | string (CLINICAL_RECORD, EDUCATION, PUBLICATION) | yes |
+| `contentType` | string (image/jpeg, image/png, image/webp, image/heic, image/tiff, video/mp4, video/webm) | yes |
+| `description` | string or null | no |
+| `encounterRef` | string or null | no |
+| `facilityId` | string or null | no |
+| `patientId` | string | yes |
+| `sha256` | string | yes |
+| `sizeBytes` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | MediaRegistered |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-photography/assets/{id}`
+
+Operation: `getMediaAsset`  
+Tag: clinical_photography
+
+Admin or clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MediaAsset |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/clinical-photography/assets/{id}`
+
+Operation: `updateMediaAsset`  
+Tag: clinical_photography
+
+Admin or clinician. Only bodySite and description can change; hash, size, consent link and storage key are immutable. If-Match required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `If-Match` | header | yes | string |
+
+Request body: `MediaAssetUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `bodySite` | string or null | no |
+| `description` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MediaAsset |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-photography/assets/{id}/confirm-upload`
+
+Operation: `confirmMediaUpload`  
+Tag: clinical_photography
+
+Admin or clinician. Compares the size and SHA-256 that object storage reports with the registered values; a mismatch answers 409 and the asset stays REGISTERED. If-Match required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `If-Match` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MediaAsset |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-photography/assets/{id}/download-url`
+
+Operation: `issueMediaDownloadUrl`  
+Tag: clinical_photography
+
+Admin or clinician. Issues a short-lived signed GET for a VERIFIED asset; each issuance is audited. Not idempotent by design (a fresh URL each time).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SignedUrl |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/clinical-photography/assets/{id}/retire`
+
+Operation: `retireMediaAsset`  
+Tag: clinical_photography
+
+Admin or clinician. Soft retire with a reason (nothing is deleted). If-Match required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `If-Match` | header | yes | string |
+
+Request body: `MediaRetireRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MediaAsset |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/contact-centre/catalogue-entries`
@@ -3654,6 +3852,376 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | SportsPainIntegrativeCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/telehealth/join`
+
+Operation: `redeemVideoJoinToken`  
+Tag: telehealth
+
+Admin, clinician or patient. Redeems a token once; the session must be ACTIVE. Unknown, used, expired or wrong-user tokens all answer the same 403. Returns the STUN/TURN list from configuration (RFC 8489, RFC 8656).
+
+Request body: `VideoJoinRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `token` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VideoJoin |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/telehealth/sessions`
+
+Operation: `listVideoSessions`  
+Tag: telehealth
+
+Admin or clinician. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VideoSessionPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/telehealth/sessions`
+
+Operation: `createVideoSession`  
+Tag: telehealth
+
+Admin or clinician. Flag api.video_consultation (404 when OFF). Creates a session record; no media is stored. Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `VideoSessionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `consultRef` | string or null | no |
+| `facilityId` | string or null | no |
+| `patientId` | string | yes |
+| `recordingRequested` | boolean | no |
+| `scheduledFor` | string or null (date-time) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | VideoSession |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/telehealth/sessions/{id}`
+
+Operation: `getVideoSession`  
+Tag: telehealth
+
+Admin or clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VideoSession |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/telehealth/sessions/{id}/cancel`
+
+Operation: `cancelVideoSession`  
+Tag: telehealth
+
+Admin or clinician. SCHEDULED to CANCELLED. If-Match required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `If-Match` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VideoSession |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/telehealth/sessions/{id}/consents`
+
+Operation: `listVideoConsents`  
+Tag: telehealth
+
+Admin or clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Consents | array of VideoConsent |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/telehealth/sessions/{id}/consents`
+
+Operation: `captureVideoConsent`  
+Tag: telehealth
+
+Admin or clinician. Consent to video (and optionally recording) MUST be captured before start; insert-only. Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `VideoConsentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `consentToRecording` | boolean | no |
+| `consentToVideo` | boolean | yes |
+| `givenBy` | string | yes |
+| `relationship` | string | yes |
+| `statementVersion` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | VideoConsent |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/telehealth/sessions/{id}/end`
+
+Operation: `endVideoSession`  
+Tag: telehealth
+
+Admin or clinician. ACTIVE to ENDED; the SDP/ICE messages are purged. If-Match required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `If-Match` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VideoSession |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/telehealth/sessions/{id}/participants`
+
+Operation: `listVideoParticipants`  
+Tag: telehealth
+
+Admin or clinician. The roster.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Roster | array of VideoParticipant |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/telehealth/sessions/{id}/participants`
+
+Operation: `addVideoParticipant`  
+Tag: telehealth
+
+Admin or clinician. Adds a roster entry while the session is SCHEDULED or ACTIVE. Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `VideoParticipantRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `displayName` | string | yes |
+| `role` | string (CLINICIAN, PATIENT, INTERPRETER, OBSERVER) | yes |
+| `userRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | VideoParticipant |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token`
+
+Operation: `issueVideoJoinToken`  
+Tag: telehealth
+
+Admin or clinician. Issues a NEW single-use token each call (by design it is not idempotent: the plaintext is never stored). TTL from configuration, at most 15 minutes.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `participantId` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | VideoJoinToken |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/telehealth/sessions/{id}/signals`
+
+Operation: `receiveVideoSignals`  
+Tag: telehealth
+
+Messages addressed to the caller's participant, oldest first (poll with after=<last seq>).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `after` | query | no | integer (int64) |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VideoSignalList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/telehealth/sessions/{id}/signals`
+
+Operation: `sendVideoSignal`  
+Tag: telehealth
+
+Admin, clinician or patient who has joined. Relays one WebRTC signalling message to another roster participant (RFC 8825 / RFC 8829). Not media.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+Request body: `VideoSignalRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `kind` | string (OFFER, ANSWER, PRANSWER, ROLLBACK, CANDIDATE, BYE) | yes |
+| `payload` | string | yes |
+| `toParticipantId` | string (uuid) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | OK | VideoSignal |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/telehealth/sessions/{id}/start`
+
+Operation: `startVideoSession`  
+Tag: telehealth
+
+Admin or clinician. Needs consent to video (and to recording when requested) and a CLINICIAN on the roster; SCHEDULED to ACTIVE. If-Match required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `If-Match` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VideoSession |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/telehealth/settings`
+
+Operation: `getVideoSettings`  
+Tag: telehealth
+
+Admin only.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VideoSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/telehealth/settings`
+
+Operation: `putVideoSettings`  
+Tag: telehealth
+
+Admin only. Turns tenant recording permission on or off (default off). If-Match required (0 to create).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+
+Request body: `VideoSettingsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `recordingAllowed` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | VideoSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/transplant-management/catalogue-entries`

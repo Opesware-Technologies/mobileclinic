@@ -1532,6 +1532,101 @@ def typed_audit_and_ai(paths, schemas):
         "get": {"tags": tag, "operationId": "listAiServicesMonitoring", "x-opes-product": prod, "description": "Admin only. Newest first.", "parameters": lim, "responses": {**jok("200", "Page", ref("AiServicesMonitoringPage")), **bad, **forb, **nf, **err}}}
 
 
+def typed_telehealth_ai_media(paths, schemas):
+    """Module 47 video consultation (flag api.video_consultation), module 84 AI suggestions (flag api.ai_services) and module 100 clinical photography
+    (flag api.clinical_photography). All default OFF (404). Standards cited in docs/CERTIFICATION_REGISTER.md."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    prob = {"$ref": "#/components/responses/Problem"}
+    errs = {"400": prob, "403": prob, "404": prob, "409": prob, "default": prob}
+    idem = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": s_("string", maxLength=120)}
+    imatch = {"name": "If-Match", "in": "header", "required": True, "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412", "schema": s_("string")}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string", format="uuid")}
+    ppid = {"name": "participantId", "in": "path", "required": True, "schema": s_("string", format="uuid")}
+    lim = [{"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", default=50)}]
+    def page(name, item): schemas[name] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}}
+    def op(tag, prod, opid, desc, params=None, body=None, code="200", out=None):
+        o = {"tags": [tag], "operationId": opid, "x-opes-product": prod, "description": desc, "parameters": params or [],
+             "responses": {**(jok(code, "OK", ref(out)) if out else {code: {"description": "OK"}}), **errs}}
+        if body: o["requestBody"] = jbody(body)
+        return o
+    # ---- module 47
+    t, pr = "telehealth", "clinical-records"
+    schemas["VideoSessionRequest"] = {"type": "object", "required": ["patientId"], "properties": {"facilityId": nul("string"), "patientId": s_("string", maxLength=120), "consultRef": nul("string", maxLength=200), "scheduledFor": nul("string", format="date-time"), "recordingRequested": s_("boolean", default=False, description="Rejected unless the tenant setting recordingAllowed is true")}}
+    schemas["VideoSession"] = {"type": "object", "required": ["id", "patientId", "status", "recordingRequested", "version"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"), "patientId": s_("string"), "consultRef": nul("string"), "scheduledFor": nul("string", format="date-time"),
+        "status": s_("string", enum=["SCHEDULED", "ACTIVE", "ENDED", "CANCELLED"]), "recordingRequested": s_("boolean"), "createdBy": s_("string"), "startedAt": nul("string", format="date-time"), "endedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time")}}
+    page("VideoSessionPage", "VideoSession")
+    schemas["VideoParticipantRequest"] = {"type": "object", "required": ["role", "displayName"], "properties": {"role": s_("string", enum=["CLINICIAN", "PATIENT", "INTERPRETER", "OBSERVER"]), "displayName": s_("string", maxLength=120), "userRef": nul("string", description="When set, only this authenticated actor can redeem a join token for the participant")}}
+    schemas["VideoParticipant"] = {"type": "object", "required": ["id", "sessionId", "role", "displayName", "joined"], "properties": {"id": s_("string", format="uuid"), "sessionId": s_("string", format="uuid"), "role": s_("string"), "displayName": s_("string"), "userRef": nul("string"), "joined": s_("boolean"), "joinedAt": nul("string", format="date-time"), "addedBy": s_("string")}}
+    schemas["VideoConsentRequest"] = {"type": "object", "required": ["consentToVideo", "givenBy", "relationship", "statementVersion"], "properties": {"consentToVideo": s_("boolean", description="Must be true; a refusal is recorded by cancelling the session"), "consentToRecording": s_("boolean", default=False), "givenBy": s_("string"), "relationship": s_("string", description="self, parent, guardian, representative ..."), "statementVersion": s_("string", description="Version of the consent wording shown to the patient")}}
+    schemas["VideoConsent"] = {"type": "object", "required": ["id", "sessionId", "consentToVideo", "consentToRecording", "givenBy", "capturedAt"], "properties": {"id": s_("string", format="uuid"), "sessionId": s_("string", format="uuid"), "consentToVideo": s_("boolean"), "consentToRecording": s_("boolean"), "givenBy": s_("string"), "relationship": s_("string"), "statementVersion": s_("string"), "capturedBy": s_("string"), "capturedAt": s_("string", format="date-time")}}
+    schemas["VideoJoinToken"] = {"type": "object", "required": ["token", "sessionId", "participantId", "expiresAt"], "properties": {"token": s_("string", description="Shown ONCE. 256 random bits, base64url (RFC 4648 s5). Only its SHA-256 is stored. Single use, expires in minutes."), "sessionId": s_("string", format="uuid"), "participantId": s_("string", format="uuid"), "expiresAt": s_("string", format="date-time")}}
+    schemas["VideoJoinRequest"] = {"type": "object", "required": ["token"], "properties": {"token": s_("string")}}
+    schemas["VideoIceServer"] = {"type": "object", "required": ["urls"], "properties": {"urls": arr(s_("string")), "username": nul("string", description="TURN only: expiry:participantId"), "credential": nul("string", description="TURN only: time-limited HMAC credential")}}
+    schemas["VideoJoin"] = {"type": "object", "required": ["session", "participant", "iceServers"], "properties": {"session": ref("VideoSession"), "participant": ref("VideoParticipant"), "iceServers": arr(ref("VideoIceServer"))}}
+    schemas["VideoSignalRequest"] = {"type": "object", "required": ["toParticipantId", "kind", "payload"], "properties": {"toParticipantId": s_("string", format="uuid"), "kind": s_("string", enum=["OFFER", "ANSWER", "PRANSWER", "ROLLBACK", "CANDIDATE", "BYE"], description="JSEP description types (RFC 8829) plus ICE candidate (RFC 8839) and BYE"),
+        "payload": s_("string", maxLength=16384, description="SDP (starts v=0, RFC 8866) for OFFER/ANSWER/PRANSWER; candidate-attribute or empty (end of candidates) for CANDIDATE")}}
+    schemas["VideoSignal"] = {"type": "object", "required": ["seq", "sessionId", "fromParticipantId", "toParticipantId", "kind", "payload"], "properties": {"seq": s_("integer", format="int64"), "sessionId": s_("string", format="uuid"), "fromParticipantId": s_("string", format="uuid"), "toParticipantId": s_("string", format="uuid"), "kind": s_("string"), "payload": s_("string"), "createdAt": s_("string", format="date-time")}}
+    schemas["VideoSignalList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("VideoSignal"))}}
+    schemas["VideoSettings"] = {"type": "object", "required": ["recordingAllowed", "version"], "properties": {"recordingAllowed": s_("boolean", description="Default false"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set; send If-Match: 0 to create")}}
+    schemas["VideoSettingsRequest"] = {"type": "object", "required": ["recordingAllowed"], "properties": {"recordingAllowed": s_("boolean")}}
+    b = "/api/v1/telehealth"
+    paths[b + "/sessions"] = {
+        "post": op(t, pr, "createVideoSession", "Admin or clinician. Flag api.video_consultation (404 when OFF). Creates a session record; no media is stored. Idempotency-Key required.", [idem], "VideoSessionRequest", "201", "VideoSession"),
+        "get": op(t, pr, "listVideoSessions", "Admin or clinician. Newest first.", [{"name": "patientId", "in": "query", "schema": s_("string")}] + lim, None, "200", "VideoSessionPage")}
+    paths[b + "/sessions/{id}"] = {"get": op(t, pr, "getVideoSession", "Admin or clinician.", [pid], None, "200", "VideoSession")}
+    paths[b + "/sessions/{id}/participants"] = {
+        "post": op(t, pr, "addVideoParticipant", "Admin or clinician. Adds a roster entry while the session is SCHEDULED or ACTIVE. Idempotency-Key required.", [pid, idem], "VideoParticipantRequest", "201", "VideoParticipant"),
+        "get": op(t, pr, "listVideoParticipants", "Admin or clinician. The roster.", [pid], None, "200", None)}
+    paths[b + "/sessions/{id}/participants"]["get"]["responses"]["200"] = {"description": "Roster", "content": {"application/json": {"schema": arr(ref("VideoParticipant"))}}}
+    paths[b + "/sessions/{id}/consents"] = {
+        "post": op(t, pr, "captureVideoConsent", "Admin or clinician. Consent to video (and optionally recording) MUST be captured before start; insert-only. Idempotency-Key required.", [pid, idem], "VideoConsentRequest", "201", "VideoConsent"),
+        "get": op(t, pr, "listVideoConsents", "Admin or clinician.", [pid], None, "200", None)}
+    paths[b + "/sessions/{id}/consents"]["get"]["responses"]["200"] = {"description": "Consents", "content": {"application/json": {"schema": arr(ref("VideoConsent"))}}}
+    for name, opid, d in (("start", "startVideoSession", "Needs consent to video (and to recording when requested) and a CLINICIAN on the roster; SCHEDULED to ACTIVE."), ("end", "endVideoSession", "ACTIVE to ENDED; the SDP/ICE messages are purged."), ("cancel", "cancelVideoSession", "SCHEDULED to CANCELLED.")):
+        paths[b + "/sessions/{id}/" + name] = {"post": op(t, pr, opid, "Admin or clinician. " + d + " If-Match required.", [pid, imatch], None, "200", "VideoSession")}
+    paths[b + "/sessions/{id}/participants/{participantId}/join-token"] = {"post": op(t, pr, "issueVideoJoinToken", "Admin or clinician. Issues a NEW single-use token each call (by design it is not idempotent: the plaintext is never stored). TTL from configuration, at most 15 minutes.", [pid, ppid], None, "201", "VideoJoinToken")}
+    paths[b + "/join"] = {"post": op(t, pr, "redeemVideoJoinToken", "Admin, clinician or patient. Redeems a token once; the session must be ACTIVE. Unknown, used, expired or wrong-user tokens all answer the same 403. Returns the STUN/TURN list from configuration (RFC 8489, RFC 8656).", [], "VideoJoinRequest", "200", "VideoJoin")}
+    paths[b + "/sessions/{id}/signals"] = {
+        "post": op(t, pr, "sendVideoSignal", "Admin, clinician or patient who has joined. Relays one WebRTC signalling message to another roster participant (RFC 8825 / RFC 8829). Not media.", [pid], "VideoSignalRequest", "201", "VideoSignal"),
+        "get": op(t, pr, "receiveVideoSignals", "Messages addressed to the caller's participant, oldest first (poll with after=<last seq>).", [pid, {"name": "after", "in": "query", "schema": s_("integer", format="int64", default=0)}, {"name": "limit", "in": "query", "schema": s_("integer", default=100)}], None, "200", "VideoSignalList")}
+    paths[b + "/settings"] = {
+        "get": op(t, pr, "getVideoSettings", "Admin only.", [], None, "200", "VideoSettings"),
+        "put": op(t, pr, "putVideoSettings", "Admin only. Turns tenant recording permission on or off (default off). If-Match required (0 to create).", [imatch], "VideoSettingsRequest", "200", "VideoSettings")}
+    # ---- module 84 suggestions
+    ta, pa = "analytics_ai", "analytics-ai"
+    schemas["AiSuggestionRequest"] = {"type": "object", "required": ["purpose", "text"], "properties": {"facilityId": nul("string"), "purpose": s_("string", maxLength=80), "text": s_("string", maxLength=8000, description="Scrubbed server-side before any model call; never stored"), "patientNameHint": nul("string")}}
+    schemas["AiSuggestion"] = {"type": "object", "required": ["id", "purpose", "modelName", "suggestion", "status"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"), "purpose": s_("string"), "modelName": s_("string"), "adapter": s_("string"), "redactionCount": s_("integer"),
+        "suggestion": s_("string", description="Scrubbed model output; a DRAFT for clinician review"), "status": s_("string", description="PENDING_REVIEW until a clinician records ACCEPT / EDIT / REJECT in the decision log with suggestionRef = id"), "requestedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    sb = "/api/v1/analytics-ai/ai-services/suggestions"
+    paths[sb] = {"post": op(ta, pa, "createAiSuggestion", "Admin or clinician. Flag api.ai_services (404 when OFF), tenant AI terms and a configured model are all required (else 403/503); no inference otherwise. Text is PHI-scrubbed first. Idempotency-Key required. The result is a draft that a clinician must ACCEPT / EDIT / REJECT via the decision log.", [idem], "AiSuggestionRequest", "201", "AiSuggestion")}
+    paths[sb + "/{id}"] = {"get": op(ta, pa, "getAiSuggestion", "Admin or clinician. Includes the status derived from the newest decision.", [pid], None, "200", "AiSuggestion")}
+    # ---- module 100
+    tm = "clinical_photography"
+    schemas["MediaAssetRequest"] = {"type": "object", "required": ["patientId", "contentType", "consentRef", "consentScope", "sha256", "sizeBytes"], "properties": {"facilityId": nul("string"), "patientId": s_("string"), "encounterRef": nul("string"), "contentType": s_("string", enum=["image/jpeg", "image/png", "image/webp", "image/heic", "image/tiff", "video/mp4", "video/webm"]),
+        "bodySite": nul("string"), "description": nul("string"), "consentRef": s_("string", description="Reference to the consent record that covers this capture"), "consentScope": s_("string", enum=["CLINICAL_RECORD", "EDUCATION", "PUBLICATION"]),
+        "sha256": s_("string", pattern="^[0-9a-f]{64}$", description="SHA-256 (FIPS 180-4) of the bytes, lowercase hex"), "sizeBytes": s_("integer", format="int64", minimum=1), "capturedAt": nul("string", format="date-time")}}
+    schemas["MediaAsset"] = {"type": "object", "required": ["id", "patientId", "status", "sha256", "sizeBytes", "consentRef", "version"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"), "patientId": s_("string"), "encounterRef": nul("string"), "mediaType": s_("string", enum=["IMAGE", "VIDEO"]), "contentType": s_("string"),
+        "bodySite": nul("string"), "description": nul("string"), "consentRef": s_("string"), "consentScope": s_("string"), "sha256": s_("string"), "sizeBytes": s_("integer", format="int64"), "status": s_("string", enum=["REGISTERED", "VERIFIED", "RETIRED"]),
+        "retireReason": nul("string"), "capturedBy": s_("string"), "capturedAt": s_("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time")}}
+    page("MediaAssetPage", "MediaAsset")
+    schemas["SignedUrl"] = {"type": "object", "required": ["url", "method", "expiresAt"], "properties": {"url": s_("string", description="Short-lived signed object-storage URL; do not log or store it"), "method": s_("string", enum=["GET", "PUT"]), "expiresAt": s_("string", format="date-time")}}
+    schemas["MediaRegistered"] = {"type": "object", "required": ["asset"], "properties": {"asset": ref("MediaAsset"), "upload": {"oneOf": [ref("SignedUrl"), {"type": "null"}]}}}
+    schemas["MediaAssetUpdate"] = {"type": "object", "properties": {"bodySite": nul("string"), "description": nul("string")}}
+    schemas["MediaRetireRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", maxLength=1000)}}
+    mb = "/api/v1/clinical-photography/assets"
+    paths[mb] = {
+        "post": op(tm, pr, "registerMediaAsset", "Admin or clinician. Flag api.clinical_photography (404 when OFF). Registers metadata, consent link and SHA-256 and returns a short-lived signed upload URL; no bytes pass through the server or database. Idempotency-Key required.", [idem], "MediaAssetRequest", "201", "MediaRegistered"),
+        "get": op(tm, pr, "listMediaAssets", "Admin or clinician. Newest first.", [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string")}] + lim, None, "200", "MediaAssetPage")}
+    paths[mb + "/{id}"] = {
+        "get": op(tm, pr, "getMediaAsset", "Admin or clinician.", [pid], None, "200", "MediaAsset"),
+        "put": op(tm, pr, "updateMediaAsset", "Admin or clinician. Only bodySite and description can change; hash, size, consent link and storage key are immutable. If-Match required.", [pid, imatch], "MediaAssetUpdate", "200", "MediaAsset")}
+    paths[mb + "/{id}/confirm-upload"] = {"post": op(tm, pr, "confirmMediaUpload", "Admin or clinician. Compares the size and SHA-256 that object storage reports with the registered values; a mismatch answers 409 and the asset stays REGISTERED. If-Match required.", [pid, imatch], None, "200", "MediaAsset")}
+    paths[mb + "/{id}/retire"] = {"post": op(tm, pr, "retireMediaAsset", "Admin or clinician. Soft retire with a reason (nothing is deleted). If-Match required.", [pid, imatch], "MediaRetireRequest", "200", "MediaAsset")}
+    paths[mb + "/{id}/download-url"] = {"post": op(tm, pr, "issueMediaDownloadUrl", "Admin or clinician. Issues a short-lived signed GET for a VERIFIED asset; each issuance is audited. Not idempotent by design (a fresh URL each time).", [pid], None, "200", "SignedUrl")}
+
+
 def typed_migrations(paths, schemas):
     """Legacy-export importers (Pass 4C): outpatient_clinical, orders_medication (stock), revenue_cycle. Admin only, flag api.<module>, one shared reconciliation report."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -3485,6 +3580,7 @@ def build():
     typed_care_workflow(paths, schemas)
     typed_payment_gateways(paths, schemas)
     typed_audit_and_ai(paths, schemas)
+    typed_telehealth_ai_media(paths, schemas)
     typed_migrations(paths, schemas)
     typed_research(paths, schemas)
     typed_deid_exports(paths, schemas)
