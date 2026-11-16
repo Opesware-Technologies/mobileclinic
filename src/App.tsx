@@ -59,6 +59,8 @@ import { ApiAccessAdmin } from './components/ApiAccessAdmin.tsx';
 import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
 import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
 import { DeidExportAdmin } from './components/DeidExportAdmin.tsx';
+import { ResearchOpsPanels } from './components/ResearchOpsPanels.tsx';
+import { MySubscriptionPanel } from './components/MySubscriptionPanel.tsx';
 import { DataImportAdmin } from './components/DataImportAdmin.tsx';
 import { TenantOnboardingWizard } from './components/TenantOnboardingWizard.tsx';
 import { UserMembershipsAdmin } from './components/UserMembershipsAdmin.tsx';
@@ -476,8 +478,8 @@ export default function App() {
             {currentTab === 'salaries-setup' && role === 'admin' && <SalarySetup key="salaries-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'go-live' && <GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'deid-exports' && <DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'go-live' && <><GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />{role === 'admin' && <div className="max-w-6xl mx-auto p-4 md:p-6"><MySubscriptionPanel language={language === 'fr' ? 'fr' : 'en'} /></div>}</>}
+            {currentTab === 'deid-exports' && <><DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} /><div className="max-w-6xl mx-auto p-4 md:p-6"><ResearchOpsPanels language={language === 'fr' ? 'fr' : 'en'} /></div></>}
             {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'tenant-onboarding' && role === 'saas_admin' && <TenantOnboardingWizard key={`tenant-onboarding-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'user-memberships' && (role === 'admin' || role === 'saas_admin') && <UserMembershipsAdmin key={`user-memberships-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
