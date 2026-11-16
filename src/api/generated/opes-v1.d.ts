@@ -388,7 +388,7 @@ export interface paths {
         put?: never;
         /**
          * recordTriage
-         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
+         * @description CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
          */
         post: operations["recordTriage"];
         delete?: never;
@@ -408,7 +408,7 @@ export interface paths {
         put?: never;
         /**
          * evaluateClinicalAlerts
-         * @description CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
+         * @description CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
          */
         post: operations["evaluateClinicalAlerts"];
         delete?: never;
@@ -7608,6 +7608,242 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRefunds
+         * @description Roles: admin, cashier, clinician, saas_admin.
+         */
+        get: operations["listRefunds"];
+        put?: never;
+        /**
+         * requestRefund
+         * @description Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).
+         */
+        post: operations["requestRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/refunds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getRefund
+         * @description Roles: admin, cashier, clinician, saas_admin.
+         */
+        get: operations["getRefund"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/refunds/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * decideRefund
+         * @description Role: admin (supervisor), and never the person who requested it. A written reason is required for approve and reject. Approval reopens the invoice balance by the refunded amount.
+         */
+        post: operations["decideRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payments/{id}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * reconcilePayment
+         * @description Role: admin (finance), not the person who recorded the payment. Marks a manual mobile-money, bank or insurance entry reconciled after the merchant statement was checked.
+         */
+        post: operations["reconcilePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/reconciliations/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPendingReconciliations
+         * @description Role: admin. Non-cash payments not yet reconciled, oldest first.
+         */
+        get: operations["listPendingReconciliations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/money-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMoneyRules
+         * @description Roles: admin, cashier, clinician, saas_admin. Whether the price list and mobile-money proof rules are enforced for this tenant.
+         */
+        get: operations["getMoneyRules"];
+        /**
+         * setMoneyRules
+         * @description Role: admin. Switches the rules for this tenant with a written reason; audited.
+         */
+        put: operations["setMoneyRules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/billing-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getTenantBillingTerms
+         * @description Role: platform_admin. The tenant's contract billing terms and its computed standing.
+         */
+        get: operations["getTenantBillingTerms"];
+        /**
+         * setTenantBillingTerms
+         * @description Role: platform_admin (checked before the body). Sets grace days and the action after grace for ONE signed contract; audited with a written reason and kept in an append-only history.
+         */
+        put: operations["setTenantBillingTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/control-plane/tenants/{id}/billing-overdue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * setTenantBillingOverdue
+         * @description Role: platform_admin. Marks (or clears with null) the date from which the tenant's platform invoice is overdue; audited.
+         */
+        put: operations["setTenantBillingOverdue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing-standing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getBillingStanding
+         * @description Roles: admin, saas_admin, clinician. The caller's own organisation's platform billing standing (for a banner).
+         */
+        get: operations["getBillingStanding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sensitive-reads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSensitiveReads
+         * @description Roles: admin, platform_admin. Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.
+         */
+        get: operations["listSensitiveReads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sensitive-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSensitiveCategories
+         * @description Roles: admin, platform_admin. Record kinds this tenant marks sensitive, beyond the built-in HIV and pregnancy kinds (data; none seeded).
+         */
+        get: operations["listSensitiveCategories"];
+        /**
+         * setSensitiveCategory
+         * @description Roles: admin, platform_admin. Adds, changes or switches off one record kind. Audited. Idempotent on the key.
+         */
+        put: operations["setSensitiveCategory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/medical-waste/catalogue": {
         parameters: {
             query?: never;
@@ -12279,6 +12515,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/rule-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRulePolicyFamilies
+         * @description Every configurable rule family with the version in force. Admin, platform_admin, saas_admin or clinician.
+         */
+        get: operations["listRulePolicyFamilies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/rule-policies/{family}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getRulePolicy
+         * @description The parameters in force for this tenant and the legacy-ported default (version 0, 'legacy-ported, owner-provisional'). Admin, platform_admin, saas_admin or clinician.
+         */
+        get: operations["getRulePolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/rule-policies/{family}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listRulePolicyVersions
+         * @description Every version ever proposed, newest first (insert-only: approved, rejected and superseded versions are all kept). Same roles as the read.
+         */
+        get: operations["listRulePolicyVersions"];
+        put?: never;
+        /**
+         * proposeRulePolicyVersion
+         * @description Admin or platform_admin only (role checked before the path or body). Proposes the full parameter set as a DRAFT; nothing changes until a DIFFERENT admin approves. Idempotent on the Idempotency-Key; If-Match = latest version number. Audited.
+         */
+        post: operations["proposeRulePolicyVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/rule-policies/{family}/versions/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approveRulePolicyVersion
+         * @description Approves a draft. Admin or platform_admin; the proposer cannot decide their own proposal (409). A decided version is final. It applies from the later of its effective time and now.
+         */
+        post: operations["approveRulePolicyVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/rule-policies/{family}/versions/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectRulePolicyVersion
+         * @description Rejects a draft. Admin or platform_admin; the proposer cannot decide their own proposal (409). A decided version is final. A reason (note) is required.
+         */
+        post: operations["rejectRulePolicyVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -12706,6 +13046,12 @@ export interface components {
             alerts: components["schemas"]["ClinicalAlert"][];
             /** @description false: the gate decision_support_alerts is OFF, alerts is empty because the rule did not run */
             alertsEnabled: boolean;
+            /** @description Rule policy version used for the score (0 = default legacy-ported) */
+            scorePolicyVersion: number;
+            scorePolicyLabel: string;
+            /** @description Rule policy version used for the alerts (0 = default legacy-ported) */
+            alertsPolicyVersion: number;
+            alertsPolicyLabel: string;
         };
         QueueEntry: {
             preconsult: components["schemas"]["Preconsult"];
@@ -12722,6 +13068,9 @@ export interface components {
         };
         AlertList: {
             alerts: components["schemas"]["ClinicalAlert"][];
+            /** @description Rule policy version used (0 = default legacy-ported) */
+            policyVersion: number;
+            policyLabel: string;
         };
         PrescribedItem: {
             medicationId: string;
@@ -13325,6 +13674,8 @@ export interface components {
              */
             discount: number;
             insurancePolicyId?: string | null;
+            /** @description W4: a line whose unit price is not the clinic tariff price is refused (400) unless a supervisor (admin) gives this written reason; the override is recorded append-only */
+            priceOverrideReason?: string | null;
         };
         Invoice: {
             id: string;
@@ -13385,6 +13736,8 @@ export interface components {
             provider?: string | null;
             /** @description Required for non-cash; unique per method and provider */
             reference?: string | null;
+            /** @description W4: proof of a manual mobile-money entry (required for mobile_money while the money rules are enforced); the transaction reference stays in reference and is checked for duplicates */
+            proofReference?: string | null;
         };
         Payment: {
             id: string;
@@ -18820,6 +19173,8 @@ export interface components {
              * @description Whole XAF per unit, supplied by the caller. The server never guesses or looks up a price.
              */
             unitPrice: number;
+            /** @description W4: while the money rules are enforced a line with no list price is priced only by a supervisor (admin), with this written reason */
+            overrideReason?: string | null;
         };
         PricedInvoiceLine: {
             invoice: components["schemas"]["Invoice"];
@@ -18911,6 +19266,9 @@ export interface components {
             guard: "NOT_CONFIGURED";
             /** @description Clinician review required */
             notice: string;
+            /** @description Rule policy version used (0 = default legacy-ported) */
+            policyVersion: number;
+            policyLabel: string;
         };
         PaediatricDoseRequest: {
             weightKg: number;
@@ -18991,6 +19349,9 @@ export interface components {
             responseConfigured: boolean;
             response?: components["schemas"]["News2EscalationLevel"] | null;
             notice: string;
+            /** @description Rule policy version used (0 = default legacy-ported) */
+            policyVersion: number;
+            policyLabel: string;
         };
         News2EscalationLevelList: {
             items: components["schemas"]["News2EscalationLevel"][];
@@ -19001,6 +19362,154 @@ export interface components {
             responder: string;
             responseTime: string;
             signoffReference: string;
+        };
+        Refund: {
+            id: string;
+            facilityId?: string | null;
+            paymentId: string;
+            invoiceId: string;
+            /** Format: int64 */
+            amount: number;
+            reason: string;
+            /** @enum {string} */
+            status: "requested" | "approved" | "rejected";
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            decidedBy?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            decisionReason?: string | null;
+        };
+        RefundPage: {
+            items: components["schemas"]["Refund"][];
+            nextCursor?: string | null;
+        };
+        RefundRequest: {
+            paymentId: string;
+            /**
+             * Format: int64
+             * @description Cannot exceed what is left of the payment after requested and approved refunds
+             */
+            amount: number;
+            reason: string;
+        };
+        RefundDecisionRequest: {
+            /** @enum {string} */
+            decision: "approve" | "reject";
+            reason: string;
+        };
+        ReconcileRequest: {
+            /** @description The merchant statement line that was checked */
+            statementReference: string;
+            note?: string | null;
+        };
+        PaymentReconciliation: {
+            paymentId: string;
+            statementReference: string;
+            note?: string | null;
+            reconciledBy: string;
+            /** Format: date-time */
+            reconciledAt: string;
+        };
+        PendingReconciliations: {
+            items: components["schemas"]["Payment"][];
+        };
+        MoneyRules: {
+            enforced: boolean;
+            /** @description false: the platform default applies */
+            tenantSet: boolean;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        MoneyRulesRequest: {
+            enforce: boolean;
+            reason: string;
+        };
+        BillingTerms: {
+            tenantId: string;
+            contractReference?: string | null;
+            /** @description null = UNCONFIGURED */
+            graceDays?: number | null;
+            /**
+             * @description null = UNCONFIGURED
+             * @enum {string|null}
+             */
+            afterGraceAction?: "notify_only" | "read_only" | null;
+            /** Format: date-time */
+            overdueSince?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            updatedBy?: string | null;
+            /** @enum {string} */
+            state: "UNCONFIGURED" | "CURRENT" | "GRACE" | "READ_ONLY" | "OVERDUE_NO_RESTRICTION";
+            /** Format: date-time */
+            graceEndsAt?: string | null;
+            unconfigured: boolean;
+        };
+        BillingTermsRequest: {
+            contractReference?: string | null;
+            graceDays?: number | null;
+            /** @enum {string|null} */
+            afterGraceAction?: "notify_only" | "read_only" | null;
+            /** @description Set graceDays and afterGraceAction together, or neither (UNCONFIGURED) */
+            reason: string;
+        };
+        BillingOverdueRequest: {
+            /**
+             * Format: date-time
+             * @description null clears it
+             */
+            overdueSince?: string | null;
+            reason: string;
+        };
+        BillingStanding: {
+            /** @enum {string} */
+            state: "UNCONFIGURED" | "CURRENT" | "GRACE" | "READ_ONLY" | "OVERDUE_NO_RESTRICTION";
+            /** Format: date-time */
+            graceEndsAt?: string | null;
+            /** Format: date-time */
+            overdueSince?: string | null;
+            /** @description true only in READ_ONLY. Even then reads, care modules (including emergency), user administration and the sync push are never refused; other writes get 403 BILLING_READ_ONLY */
+            restrictsWrites: boolean;
+        };
+        SensitiveReadEntry: {
+            id: string;
+            category: string;
+            recordKind: string;
+            recordId: string;
+            patientId?: string | null;
+            actorId: string;
+            actorRoles: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            access: "view" | "list";
+            /** Format: date-time */
+            viewedAt: string;
+        };
+        SensitiveReadPage: {
+            items: components["schemas"]["SensitiveReadEntry"][];
+            nextCursor?: string | null;
+        };
+        SensitiveCategory: {
+            recordKind: string;
+            category: string;
+            enabled: boolean;
+            changedBy: string;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        SensitiveCategoryList: {
+            categories: components["schemas"]["SensitiveCategory"][];
+        };
+        SensitiveCategoryRequest: {
+            recordKind: string;
+            category: string;
+            /** @description HIV and pregnancy record kinds are always audited and cannot be switched off */
+            enabled: boolean;
         };
         RegisterField: {
             name: string;
@@ -21608,6 +22117,84 @@ export interface components {
              * @enum {string|null}
              */
             signerRole?: "pharmacist" | "clinic_lead" | null;
+        };
+        RulePolicyFamily: {
+            family: string;
+            /** @description Business rule id, e.g. BR-001 */
+            rule: string;
+            /** @description 0 = the default legacy-ported policy */
+            activeVersionNo: number;
+            activeLabel: string;
+            latestVersionNo: number;
+            pendingProposals: number;
+        };
+        RulePolicyFamilyList: {
+            items: components["schemas"]["RulePolicyFamily"][];
+        };
+        RulePolicy: {
+            family: string;
+            rule: string;
+            activeVersionNo: number;
+            activeLabel: string;
+            activeIsDefault: boolean;
+            /** @description The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default */
+            activeParams: {
+                [key: string]: unknown;
+            };
+            /** @description The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default */
+            defaultParams: {
+                [key: string]: unknown;
+            };
+            /** @description legacy-ported, owner-provisional */
+            defaultLabel: string;
+            /** @description Use as If-Match when proposing */
+            latestVersionNo: number;
+        };
+        RulePolicyVersion: {
+            id: string;
+            family: string;
+            versionNo: number;
+            label: string;
+            signoffReference: string;
+            /** Format: date-time */
+            effectiveFrom: string;
+            /**
+             * Format: date-time
+             * @description The later of effectiveFrom and the approval time; a version never applies before it was approved
+             */
+            appliesFrom: string;
+            /** @description The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default */
+            params: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "draft" | "approved" | "rejected";
+            maker: string;
+            /** Format: date-time */
+            proposedAt: string;
+            checker?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            decisionNote?: string | null;
+        };
+        RulePolicyVersionPage: {
+            items: components["schemas"]["RulePolicyVersion"][];
+            nextCursor?: string | null;
+        };
+        RulePolicyProposeRequest: {
+            /** @description Free text; the default's own label is reserved */
+            label: string;
+            /** Format: date-time */
+            effectiveFrom?: string | null;
+            signoffReference: string;
+            /** @description The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default */
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        RulePolicyDecisionRequest: {
+            /** @description Required when rejecting */
+            note?: string | null;
         };
         SyncChange: {
             opId: string;
@@ -35707,6 +36294,423 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listRefunds: {
+        parameters: {
+            query?: {
+                status?: "requested" | "approved" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestRefund: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundRequest"];
+            };
+        };
+        responses: {
+            /** @description Requested */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refund"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refund"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    decideRefund: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Decided */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refund"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    reconcilePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileRequest"];
+            };
+        };
+        responses: {
+            /** @description Reconciled */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentReconciliation"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPendingReconciliations: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pending */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingReconciliations"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMoneyRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRules"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setMoneyRules: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRulesRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRules"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTenantBillingTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Terms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingTerms"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setTenantBillingTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the billing terms (0 = never set) */
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingTerms"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setTenantBillingOverdue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingOverdueRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingTerms"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBillingStanding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Standing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingStanding"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSensitiveReads: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                category?: string;
+                actorId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SensitiveReadPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSensitiveCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SensitiveCategoryList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setSensitiveCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SensitiveCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SensitiveCategory"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listMedicalWasteTypes: {
         parameters: {
             query?: {
@@ -45245,6 +46249,196 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRulePolicyFamilies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Families */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePolicyFamilyList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRulePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Rule family key, for example triage_scoring */
+                family: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Policy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePolicy"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRulePolicyVersions: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description Rule family key, for example triage_scoring */
+                family: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePolicyVersionPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    proposeRulePolicyVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Propose: the family's latest version number you saw (0 = none yet). Approve/reject: the proposal's version number. 412 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                /** @description Rule family key, for example triage_scoring */
+                family: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulePolicyProposeRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePolicyVersion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    approveRulePolicyVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Propose: the family's latest version number you saw (0 = none yet). Approve/reject: the proposal's version number. 412 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                /** @description Rule family key, for example triage_scoring */
+                family: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RulePolicyDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Decided version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePolicyVersion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectRulePolicyVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Propose: the family's latest version number you saw (0 = none yet). Approve/reject: the proposal's version number. 412 on mismatch */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                /** @description Rule family key, for example triage_scoring */
+                family: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RulePolicyDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Decided version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePolicyVersion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
