@@ -17,7 +17,7 @@ export type ApiModule =
   | 'infection_control' | 'medico_legal_roi' | 'document_services' | 'vigilance'
   | 'analytics_bi'
   | 'linen_laundry'
-  | 'housekeeping'
+  | 'housekeeping' | 'biomedical_equipment' | 'inventory_procurement'
   | 'cssd'
   | 'budgeting_treasury_assets'
   | 'charity_donor_grants'
