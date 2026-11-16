@@ -64,12 +64,6 @@ public class PlatformPersistenceConfig {
     }
 
     @Bean
-    com.opeshealth.platform.application.RoleCatalogueService roleCatalogueService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
-            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {
-        return new com.opeshealth.platform.application.RoleCatalogueService(tx, new JdbcRoleRepository(jdbcTemplate), clock.getIfAvailable(java.time.Clock::systemUTC));
-    }
-
-    @Bean
     @org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean(com.opeshealth.platform.application.ClaimsPublisher.class)
     com.opeshealth.platform.application.ClaimsPublisher claimsPublisher() { return new LoggingClaimsPublisher(); }
 
