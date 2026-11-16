@@ -2572,7 +2572,7 @@ Flag api.clinician_inbox (default OFF => 404). Read and create admin|clinician; 
 Operation: `evaluateClinicalAlerts`  
 Tag: outpatient_clinical
 
-CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
+CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).
 
 Request body: `AlertRequest`
 
@@ -3081,7 +3081,7 @@ Waiting triage queue, newest first, with each visit's latest vitals.
 Operation: `recordTriage`  
 Tag: outpatient_clinical
 
-CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
+CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
