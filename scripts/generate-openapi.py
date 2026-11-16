@@ -4634,6 +4634,7 @@ def build():
     typed_stock_control(paths, schemas)
     typed_rule_policies(paths, schemas)
     typed_standards_pack(paths, schemas)
+    typed_operations_pack(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
