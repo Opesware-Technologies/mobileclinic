@@ -162,9 +162,9 @@ class SyncRecoveryServiceTest {
         assertThat(rec.devices(a2, null, 200).items()).hasSize(1);
         // write isolation: a tenant cannot insert or update rows of another tenant, and DELETE is not granted
         assertThatThrownBy(() -> tx.execute(a2, () -> app.update("insert into platform.sync_rejected_op (rejected_id, tenant_id, op_id, entity, record_id, base_version, action, payload, reason) values (gen_random_uuid(), 'ten_c1', 'x', 'e', 'r', 0, 'UPSERT', '{}', 'x')")))
-                .hasMessageContaining("row-level security");
+                .rootCause().hasMessageContaining("row-level security");
         assertThat(tx.execute(a2, () -> app.update("update platform.sync_rejected_op set reason = 'tampered' where op_id = 'op-t1'"))).isEqualTo(0);
-        assertThatThrownBy(() -> tx.execute(a2, () -> app.update("delete from platform.sync_rejected_op"))).hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> tx.execute(a2, () -> app.update("delete from platform.sync_rejected_op"))).rootCause().hasMessageContaining("permission denied");
         assertThat(rec.get(ctx("ten_c1", "admin"), foreign).reason()).isEqualTo("facility not allowed");
     }
 }
