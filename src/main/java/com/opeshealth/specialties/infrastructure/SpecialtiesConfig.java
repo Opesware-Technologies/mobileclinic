@@ -58,8 +58,10 @@ public class SpecialtiesConfig {
     @Bean com.opeshealth.specialties.application.TbDotsRepository tbDotsRepository(JdbcTemplate jdbc) { return new JdbcTbDotsRepository(jdbc); }
 
     @Bean
-    com.opeshealth.specialties.application.TbDotsService tbDotsService(TenantScopedTransactions tx, com.opeshealth.specialties.application.TbDotsRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock) {
-        return new com.opeshealth.specialties.application.TbDotsService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
+    com.opeshealth.specialties.application.TbDotsService tbDotsService(TenantScopedTransactions tx, com.opeshealth.specialties.application.TbDotsRepository repo, @Qualifier("specialtiesPatientDirectory") PatientDirectory dir, SpecialtiesEvents events, IdempotencyKeys idem, Clock clock,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.RulePolicies> policies) {
+        return new com.opeshealth.specialties.application.TbDotsService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder)
+                .withRulePolicies(policies.getIfAvailable(() -> com.opeshealth.platform.application.RulePolicies.LEGACY));
     }
 
     @Bean

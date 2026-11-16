@@ -2686,7 +2686,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   Regular disbursements in XAF via MTN MoMo, Orange Money, or Commercial Bank Wire into hospital operational treasury accounts.
                 </div>
                 <div className="mt-3 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                  Rate: 500 XAF / 100 de-id records
+                  Rate: not configured (UNCONFIGURED)
                 </div>
               </div>
 

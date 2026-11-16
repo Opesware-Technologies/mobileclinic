@@ -22,7 +22,9 @@ public final class ApiModules {
             "rehabilitation", "neurology", "cardiology", "nephrology",
             "behavioural_health", "blood_bank", "emergency", "theatre",
             "neonatal", "patient_transport", "ambulance_fleet", "mortuary",
-            "visitor_security", "e_signature", "access_review", "emar", "referrals", "credit_notes", "claims_register");
+            "visitor_security", "ai_services", "platform_subscription", "biomedical_equipment",
+            "inventory_procurement", "e_signature", "access_review", "emar",
+            "referrals", "credit_notes", "claims_register");
 
     private ApiModules() {}
 
