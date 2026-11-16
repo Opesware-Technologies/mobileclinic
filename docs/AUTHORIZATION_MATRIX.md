@@ -214,6 +214,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/document-templates` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `PUT /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-templates/{id}/versions` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/form-submissions/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `GET /api/v1/governance/forms` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/forms` | platform-governance | api.governance | admin | scope platform-governance:write |  |
@@ -919,16 +920,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 316 of 901
-- research_officer: 17 of 901
-- admin: 786 of 901
-- clinician: 591 of 901
-- patient: 6 of 901
-- fhir_partner: 4 of 901
-- platform_admin: 58 of 901
-- triage_nurse: 9 of 901
-- pharmacist: 30 of 901
-- cashier: 18 of 901
-- lab_technician: 12 of 901
-- radiographer: 11 of 901
-- hr_payroll: 20 of 901
+- saas_admin: 317 of 902
+- research_officer: 17 of 902
+- admin: 787 of 902
+- clinician: 592 of 902
+- patient: 6 of 902
+- fhir_partner: 4 of 902
+- platform_admin: 58 of 902
+- triage_nurse: 9 of 902
+- pharmacist: 30 of 902
+- cashier: 18 of 902
+- lab_technician: 12 of 902
+- radiographer: 11 of 902
+- hr_payroll: 20 of 902
