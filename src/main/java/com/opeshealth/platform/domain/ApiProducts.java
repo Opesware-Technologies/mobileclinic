@@ -33,14 +33,32 @@ public final class ApiProducts {
     static {
         String api = "/api/v1/";
         PREFIXES.put(api + "patient-access/insurance-policies", "billing-claims");
+        PREFIXES.put(api + "patient-access/gateway", "patient-health-id");
         for (String r : new String[] {"patients", "numbering", "migrations", "duplicate-candidates", "merge-requests", "portal-links", "portal"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
         PREFIXES.put(api + "analytics-ai", "analytics-ai");
-        for (String r : new String[] {"licensing-agreements", "pipelines", "scrubbing-logs", "deid-exports", "migrations", "interop-partners"}) PREFIXES.put(api + "research-ctms/" + r, "de-identified-research-data");
+        for (String r : new String[] {"licensing-agreements", "pipelines", "scrubbing-logs", "deid-exports", "migrations", "interop-partners", "pharmacy-dispensations", "study-salts"}) PREFIXES.put(api + "research-ctms/" + r, "de-identified-research-data");
         PREFIXES.put(api + "outpatient-clinical", "clinical-records");
+        for (String r : new String[] {"stock-lots", "stock-shortfalls", "stock-summaries", "migrations", "stock-dispenses", "stock-item-thresholds", "stock-counts", "medication-safety"}) PREFIXES.put(api + "orders-medication/" + r, "e-prescribing-pharmacy");
+        PREFIXES.put(api + "orders-medication/emar", "e-prescribing-pharmacy");
         for (String r : new String[] {"stock-lots", "stock-shortfalls", "stock-summaries", "migrations", "stock-dispenses", "stock-item-thresholds", "stock-counts"}) PREFIXES.put(api + "orders-medication/" + r, "e-prescribing-pharmacy");
         PREFIXES.put(api + "diagnostics", "lab-imaging-results");
         PREFIXES.put(api + "inpatient-acute", "inpatient-ward-management");
         PREFIXES.put(api + "specialties", "specialty-programs");
+        PREFIXES.put(api + "standards-pack/behavioural-health", "specialty-programs");
+        PREFIXES.put(api + "standards-pack/rehabilitation", "specialty-programs");
+        PREFIXES.put(api + "standards-pack/clinical-nutrition", "clinical-records");
+        PREFIXES.put(api + "standards-pack/dermatology-wound-care", "clinical-records");
+        PREFIXES.put(api + "standards-pack/fertility-ivf", "clinical-records");
+        PREFIXES.put(api + "standards-pack/sports-pain-integrative", "clinical-records");
+        PREFIXES.put(api + "standards-pack/transplant-management", "clinical-records");
+        PREFIXES.put(api + "standards-pack/home-health-palliative", "clinical-records");
+        PREFIXES.put(api + "standards-pack/occupational-health", "clinical-records");
+        PREFIXES.put(api + "standards-pack/forensic-medico-legal", "clinical-records");
+        PREFIXES.put(api + "standards-pack/chw-mobile", "public-health-surveillance");
+        PREFIXES.put(api + "standards-pack/contact-centre", "clinical-records");
+        PREFIXES.put(api + "standards-pack/clinical-coding-cdi", "platform-governance");
+        PREFIXES.put(api + "standards-pack/budgeting-treasury-assets", "platform-governance");
+        PREFIXES.put(api + "standards-pack/charity-donor-grants", "platform-governance");
         PREFIXES.put(api + "public-health", "public-health-surveillance");
         PREFIXES.put(api + "patient-engagement", "patient-messaging");
         PREFIXES.put(api + "revenue-cycle", "billing-payments");
@@ -50,12 +68,17 @@ public final class ApiProducts {
         // D600 operational registers (one URL segment per module)
         for (String r : new String[] {"medical-waste", "facility-preparedness", "patient-transport", "ambulance-fleet", "visitor-security"}) PREFIXES.put(api + r, "resource-scheduling");
         PREFIXES.put(api + "mortuary", "clinical-records");   // names and bodies of deceased patients
+        PREFIXES.put(api + "retention-policy", "clinical-records");
+        PREFIXES.put(api + "partner-ecosystem", "resource-scheduling");
         for (String r : new String[] {"staff-learning", "medical-education"}) PREFIXES.put(api + r, "hr-payroll");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "staff-credentials", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         for (String r : new String[] {"payslips", "staff-employees", "staff-shifts", "migrations", "pay-scales", "pay-period-settings", "pay-configurations", "pay-changes"}) PREFIXES.put(api + "workforce/" + r, "hr-payroll");
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents", "quality-incidents", "quality-capas", "quality-severity-levels"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+        for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology", "terminology-imports", "workflow-rules", "generated-documents"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
+        for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents", "e-signatures", "access-reviews"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         // configurable register modules (D650): product per module, whole module prefix
+        PREFIXES.put(api + "governance/document-templates", "platform-governance");
         PREFIXES.put(api + "data-master", "platform-governance");
         PREFIXES.put(api + "health-information-mgmt", "platform-governance");
         PREFIXES.put(api + "clinical-media", "clinical-records");
@@ -69,6 +92,17 @@ public final class ApiProducts {
         PREFIXES.put(api + "document-services", "platform-governance");
         PREFIXES.put(api + "vigilance", "clinical-records");
         PREFIXES.put(api + "analytics-bi", "analytics-ai");
+        PREFIXES.put(api + "policy-control", "platform-governance");
+        PREFIXES.put(api + "document-verification", "platform-governance");
+        PREFIXES.put(api + "release-of-information", "clinical-records");
+        PREFIXES.put(api + "chart-tracking", "platform-governance");
+        PREFIXES.put(api + "social-work", "clinical-records");
+        PREFIXES.put(api + "resident-care", "clinical-records");
+        PREFIXES.put(api + "school-screening", "clinical-records");
+        PREFIXES.put(api + "sick-call", "clinical-records");
+        PREFIXES.put(api + "adr-reporting", "clinical-records");
+        PREFIXES.put(api + "master-data-items", "platform-governance");
+        PREFIXES.put(api + "population-health", "analytics-ai");
         /*MODC*/
         PREFIXES.put(api + "biomedical-equipment", "resource-scheduling");
         PREFIXES.put(api + "inventory-procurement", "resource-scheduling");
@@ -92,6 +126,20 @@ public final class ApiProducts {
         PREFIXES.put(api + "home-health-palliative", "clinical-records");
         PREFIXES.put(api + "dietary-food-services", "resource-scheduling");
         /*MODC-END*/
+        // D5400: standards-based typed depth of modules 60-69, 72, 73, 75 (same product as the module's own registers)
+        PREFIXES.put(api + "operations-pack/cssd", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/housekeeping", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/dietary-food-services", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/linen-laundry", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/medical-waste", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/mortuary", "clinical-records");
+        PREFIXES.put(api + "operations-pack/patient-transport", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/ambulance-fleet", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/visitor-security", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/facility-preparedness", "resource-scheduling");
+        PREFIXES.put(api + "operations-pack/staff-learning", "hr-payroll");
+        PREFIXES.put(api + "operations-pack/medical-education", "hr-payroll");
+        PREFIXES.put(api + "operations-pack/infection-control", "clinical-records");
     }
 
     private ApiProducts() {}
