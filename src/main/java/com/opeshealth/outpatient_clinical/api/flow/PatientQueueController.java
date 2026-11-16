@@ -35,6 +35,7 @@ public class PatientQueueController {
     @PutMapping("/settings/{key}")
     public FlowSettingsService.Item putSetting(@PathVariable String key, @RequestBody(required = false) SettingBody b, @RequestHeader("If-Match") long ifMatch) {
         TenantContext ctx = gate(flags);
+        settings.authorizeConfig(ctx);
         return settings.put(ctx, Scope.QUEUE, parse(key, Key::fromDb, "setting key"), b == null ? null : b.value(), b == null ? null : b.decisionReference(), ifMatch);
     }
 
@@ -42,12 +43,12 @@ public class PatientQueueController {
 
     @PostMapping("/service-points") @ResponseStatus(HttpStatus.CREATED)
     public ServicePoint createPoint(@RequestBody(required = false) QueueService.ServicePointInput b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
-        TenantContext ctx = gate(flags); settings.list(ctx, Scope.QUEUE, java.util.Set.of("admin")); return service.createServicePoint(ctx, b, key);
+        TenantContext ctx = gate(flags); settings.authorizeConfig(ctx); return service.createServicePoint(ctx, b, key);
     }
 
     @PutMapping("/service-points/{code}")
     public ServicePoint updatePoint(@PathVariable String code, @RequestBody(required = false) QueueService.ServicePointInput b, @RequestHeader("If-Match") long ifMatch) {
-        TenantContext ctx = gate(flags); settings.list(ctx, Scope.QUEUE, java.util.Set.of("admin")); return service.updateServicePoint(ctx, code, b, ifMatch);
+        TenantContext ctx = gate(flags); settings.authorizeConfig(ctx); return service.updateServicePoint(ctx, code, b, ifMatch);
     }
 
     @PostMapping("/tickets") @ResponseStatus(HttpStatus.CREATED)
