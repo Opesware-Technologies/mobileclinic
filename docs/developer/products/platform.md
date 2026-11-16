@@ -1,9 +1,23 @@
 # Platform
 
-Product slug: `platform`. 75 operations.
+Product slug: `platform`. 97 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| POST | `/api/v1/orders-medication/dosing/paediatric-doses` | calculatePaediatricDose |
+| GET | `/api/v1/orders-medication/dosing/regimen-map` | listRegimenMap |
+| PUT | `/api/v1/orders-medication/dosing/regimen-map/{drugId}` | setRegimenMapEntry |
+| POST | `/api/v1/orders-medication/dosing/suggestions` | suggestDosing |
+| GET | `/api/v1/orders-medication/prescription-orders` | listPrescriptionOrders |
+| POST | `/api/v1/orders-medication/prescription-orders` | createPrescriptionOrder |
+| GET | `/api/v1/orders-medication/prescription-orders/{id}` | getPrescriptionOrder |
+| PUT | `/api/v1/orders-medication/prescription-orders/{id}` | amendPrescriptionOrder |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/cancellation` | cancelPrescriptionOrder |
+| GET | `/api/v1/orders-medication/prescription-orders/{id}/dispensings` | listPrescriptionDispensings |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/dispensings` | dispensePrescriptionOrder |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/rejection` | rejectPrescriptionOrder |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/returns` | returnPrescriptionDispensing |
+| POST | `/api/v1/orders-medication/prescription-orders/{id}/verification` | verifyPrescriptionOrder |
 | GET | `/api/v1/platform/api-clients` | listApiClients |
 | POST | `/api/v1/platform/api-clients` | createApiClient |
 | GET | `/api/v1/platform/api-clients/{id}/keys` | listApiKeys |
@@ -13,6 +27,13 @@ Product slug: `platform`. 75 operations.
 | POST | `/api/v1/platform/api-keys/{id}/revoke` | revokeApiKey |
 | POST | `/api/v1/platform/api-keys/{id}/rotate` | rotateApiKey |
 | GET | `/api/v1/platform/api-usage` | getApiUsage |
+| GET | `/api/v1/platform/clinical-gates` | listClinicalGates |
+| PUT | `/api/v1/platform/clinical-gates` | setClinicalGate |
+| GET | `/api/v1/platform/clinical-gates/history` | listClinicalGateHistory |
+| GET | `/api/v1/platform/control-plane/changes` | listCpChanges |
+| GET | `/api/v1/platform/control-plane/changes/{id}` | getCpChange |
+| POST | `/api/v1/platform/control-plane/changes/{id}/approve` | approveCpChange |
+| POST | `/api/v1/platform/control-plane/changes/{id}/reject` | rejectCpChange |
 | POST | `/api/v1/platform/control-plane/impersonations/{id}/end` | endCpImpersonation |
 | GET | `/api/v1/platform/control-plane/metrics` | getCpMetrics |
 | GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
@@ -34,6 +55,8 @@ Product slug: `platform`. 75 operations.
 | GET | `/api/v1/platform/control-plane/tenants/{id}/api-flags` | getCpTenantFlags |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | setCpTenantFlag |
 | DELETE | `/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` | clearCpTenantFlag |
+| GET | `/api/v1/platform/control-plane/tenants/{id}/contract-terms` | listCpContractTerms |
+| POST | `/api/v1/platform/control-plane/tenants/{id}/contract-terms` | proposeCpContractTerms |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/first-admin` | createCpFirstAdmin |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/health` | getCpTenantHealth |
 | POST | `/api/v1/platform/control-plane/tenants/{id}/impersonations` | startCpImpersonation |
@@ -44,6 +67,8 @@ Product slug: `platform`. 75 operations.
 | POST | `/api/v1/platform/control-plane/tenants/{id}/price-overrides` | addCpTenantPriceOverride |
 | PUT | `/api/v1/platform/control-plane/tenants/{id}/subscription` | changeCpSubscription |
 | GET | `/api/v1/platform/control-plane/tenants/{id}/usage` | getCpTenantUsage |
+| GET | `/api/v1/platform/control-plane/trial-campaigns` | listCpTrialCampaigns |
+| POST | `/api/v1/platform/control-plane/trial-campaigns` | proposeCpTrialCampaign |
 | GET | `/api/v1/platform/identity/me` | getIdentityMe |
 | POST | `/api/v1/platform/identity/token-exchange` | exchangeIdentityToken |
 | GET | `/api/v1/platform/roles` | listRoles |
@@ -67,9 +92,6 @@ Product slug: `platform`. 75 operations.
 | PUT | `/api/v1/platform/user-memberships/{subjectId}/login-roles` | setMembershipLoginRoles |
 | POST | `/api/v1/platform/user-memberships/{subjectId}/reactivation` | reactivateUserMembership |
 | POST | `/api/v1/platform/user-memberships/{subjectId}/suspension` | suspendUserMembership |
-| GET | `/api/v1/platform/w3-gates` | listW3Gates |
-| PUT | `/api/v1/platform/w3-gates` | setW3Gate |
-| GET | `/api/v1/platform/w3-gates/history` | listW3GateHistory |
 | GET | `/api/v1/platform/webhooks/deliveries` | listWebhookDeliveries |
 | GET | `/api/v1/platform/webhooks/deliveries/{id}` | getWebhookDelivery |
 | POST | `/api/v1/platform/webhooks/deliveries/{id}/redeliver` | redeliverWebhook |
@@ -79,6 +101,354 @@ Product slug: `platform`. 75 operations.
 | GET | `/api/v1/platform/webhooks/subscriptions/{id}` | getWebhookSubscription |
 | PUT | `/api/v1/platform/webhooks/subscriptions/{id}` | updateWebhookSubscription |
 | POST | `/api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | rotateWebhookSecret |
+
+### `POST /api/v1/orders-medication/dosing/paediatric-doses`
+
+Operation: `calculatePaediatricDose`  
+Tag: orders_medication
+
+CLINICAL-RISK (BR-009). Weight x mg/kg arithmetic only, no limits. Refused with FEATURE_NOT_ENABLED while paediatric_auto_dose is OFF. Admin or clinician.
+
+Request body: `PaediatricDoseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `concentrationMgPerMl` | number or null | no |
+| `mgPerKg` | number | yes |
+| `weightKg` | number | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Dose | PaediatricDose |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/dosing/regimen-map`
+
+Operation: `listRegimenMap`  
+Tag: orders_medication
+
+The clinic's drug identifier to regimen mapping; empty by default (UNSET). Admin or clinician.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RegimenMapPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/dosing/regimen-map/{drugId}`
+
+Operation: `setRegimenMapEntry`  
+Tag: orders_medication
+
+Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `drugId` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `RegimenMapRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `regimen` | string (ARTEMETHER_LUMEFANTRINE, PARACETAMOL, AMOXICILLIN, ORS, METFORMIN, AMLODIPINE, SALBUTAMOL, GENERIC) | yes |
+| `signoffReference` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Mapping | RegimenMapEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/dosing/suggestions`
+
+Operation: `suggestDosing`  
+Tag: orders_medication
+
+CLINICAL-RISK (BR-008). Refused with FEATURE_NOT_ENABLED while dosing_suggestions is OFF (also paediatric_auto_dose for patients under 12 years or under 40 kg). 422 NOT_CONFIGURED when the clinic has not mapped this drug identifier (empty by default). Admin or clinician. Decision support only; guard is NOT_CONFIGURED.
+
+Request body: `DosingSuggestionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `ageYears` | integer | yes |
+| `contraindicatedChild` | string | yes |
+| `drugId` | string | yes |
+| `form` | string | yes |
+| `freqTds` | string | yes |
+| `unit` | string | yes |
+| `weightKg` | number | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Suggestion | DosingSuggestion |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/prescription-orders`
+
+Operation: `listPrescriptionOrders`  
+Tag: orders_medication
+
+Facility-scoped, newest first. Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `encounterId` | query | no | string |
+| `state` | query | no | string (ordered, pharmacist_verified, partially_dispensed, dispensed, cancelled, rejected) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PrescriptionOrderPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders`
+
+Operation: `createPrescriptionOrder`  
+Tag: orders_medication
+
+CLINICAL-RISK. Only a licensed prescriber (clinician). Linked to the consultation; the licence number and signature reference are stored. Nothing is deducted from stock. No dose, allergy or interaction check runs (PrescribingGuard is NOT_CONFIGURED). Controlled-drug rules are a placeholder only. Idempotent; a replay re-checks the facility.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrescriptionOrderRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `encounterId` | string | yes |
+| `lines` | array of PrescriptionOrderLineRequest | yes |
+| `prescriberLicenceNumber` | string | yes |
+| `signatureRef` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Ordered | PrescriptionOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/prescription-orders/{id}`
+
+Operation: `getPrescriptionOrder`  
+Tag: orders_medication
+
+Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PrescriptionOrder |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/orders-medication/prescription-orders/{id}`
+
+Operation: `amendPrescriptionOrder`  
+Tag: orders_medication
+
+Only the licensed prescriber, only while the order is ordered or returned (rejected); the earlier version of the lines is kept. Goes back to ordered.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PrescriptionOrderAmendRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `lines` | array of PrescriptionOrderLineRequest | yes |
+| `prescriberLicenceNumber` | string | yes |
+| `signatureRef` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Amended | PrescriptionOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/cancellation`
+
+Operation: `cancelPrescriptionOrder`  
+Tag: orders_medication
+
+Only the licensed prescriber, with a reason, and only before anything was supplied.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PrescriptionOrderReasonRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Cancelled | PrescriptionOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/orders-medication/prescription-orders/{id}/dispensings`
+
+Operation: `listPrescriptionDispensings`  
+Tag: orders_medication
+
+Dispensing and return records of one order, oldest first. Admin, clinician, pharmacist or saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PrescriptionDispensingPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/dispensings`
+
+Operation: `dispensePrescriptionOrder`  
+Tag: orders_medication
+
+CLINICAL-RISK. Only a pharmacist, only for a pharmacist-verified or partially dispensed order. Partial dispensing is supported: each item deducts ONLY the quantity actually supplied (never below zero; a shortfall is recorded) and posts ONE invoice line for exactly that quantity, keyed by the dispensing (cannot be billed twice). Idempotent; a replay re-checks the facility and supplies nothing again.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrescriptionDispenseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `items` | array of object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Dispensed | PrescriptionDispenseOutcome |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/rejection`
+
+Operation: `rejectPrescriptionOrder`  
+Tag: orders_medication
+
+Only a pharmacist, with a reason. ordered -> rejected: the order returns to the prescriber.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PrescriptionOrderReasonRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | PrescriptionOrder |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/returns`
+
+Operation: `returnPrescriptionDispensing`  
+Tag: orders_medication
+
+Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PrescriptionReturnRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `items` | array of object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Returned | PrescriptionDispenseOutcome |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/orders-medication/prescription-orders/{id}/verification`
+
+Operation: `verifyPrescriptionOrder`  
+Tag: orders_medication
+
+Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Verified | PrescriptionOrder |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/api-clients`
 
@@ -271,6 +641,157 @@ The caller's own tenant, aggregated per day, key and product (UTC days, at most 
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/clinical-gates`
+
+Operation: `listClinicalGates`  
+Tag: platform
+
+The five per-tenant clinical logic gates (BR-001, BR-002, BR-003, BR-008, BR-009); every gate is OFF until signed. For the UI. Admin, platform_admin, saas_admin or clinician.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | All five gates | ClinicalGateList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/platform/clinical-gates`
+
+Operation: `setClinicalGate`  
+Tag: platform
+
+Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited (who, when, from/to, reference) and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalGateChangeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `enabled` | boolean | yes |
+| `gate` | string (triage_scoring, decision_support_alerts, news2_scoring, dosing_suggestions, paediatric_auto_dose) | yes |
+| `policyVersion` | string or null | no |
+| `signoffReference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Gate state | ClinicalGate |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/clinical-gates/history`
+
+Operation: `listClinicalGateHistory`  
+Tag: platform
+
+Append-only history of gate changes, newest first. Admin or platform_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalGateChangePage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/changes`
+
+Operation: `listCpChanges`  
+Tag: platform
+
+platform_admin only; role checked before the body. The maker-checker inbox: proposed, approved and rejected commercial changes (catalogue prices, overrides, plan fees, trial campaigns, contract terms), newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, approved, rejected) |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Changes | array of CpChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/changes/{id}`
+
+Operation: `getCpChange`  
+Tag: platform
+
+platform_admin only; role checked before the body. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Change | CpChange |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/changes/{id}/approve`
+
+Operation: `approveCpChange`  
+Tag: platform
+
+platform_admin only; role checked before the body. A DIFFERENT platform_admin than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change in the same transaction (the cp_apply_* functions refuse to write without such a draft); a plan fee is band-checked again (422). 409 when already decided or the version exists. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Approved and applied | CpChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/changes/{id}/reject`
+
+Operation: `rejectCpChange`  
+Tag: platform
+
+platform_admin only; role checked before the body. Not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected | CpChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/platform/control-plane/impersonations/{id}/end`
 
 Operation: `endCpImpersonation`  
@@ -351,7 +872,7 @@ Request body: `CpPlanEntitlementRequest`
 Operation: `setCpPlanPrice`  
 Tag: platform
 
-platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.
+platform_admin only (placeholder role); MFA step-up needed to impersonate. PROPOSES the plan price (whole XAF) as a draft (maker-checker, D1100): a DIFFERENT platform_admin approves it at /changes/{id}/approve; the plan stays UNCONFIGURED (or keeps its fee) until then. Band is checked at proposal and again at approval; audited as CONFIG_UPDATED.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -365,7 +886,7 @@ Request body: `CpPlanPriceRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 200 | Updated | CpPlan |
+| 202 | Proposed as a draft | CpChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -449,7 +970,7 @@ Request body: `CpPriceCsvRequest`
 Operation: `addCpPrice`  
 Tag: platform
 
-platform_admin only; role checked before the body. Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.
+platform_admin only; role checked before the body. PROPOSES ONE new price version (maker-checker, D1100: a different platform_admin approves it; insert-only, a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.
 
 Request body: `CpPriceRequest`
 
@@ -466,7 +987,7 @@ Request body: `CpPriceRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 201 | Added | CpPriceVersion |
+| 202 | Proposed as a draft | CpChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
@@ -714,6 +1235,54 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/control-plane/tenants/{id}/contract-terms`
+
+Operation: `listCpContractTerms`  
+Tag: platform
+
+platform_admin only; role checked before the body. Approved contract-term versions of ONE tenant (billing cycle, grace period, what follows it). Empty = UNCONFIGURED.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Terms | array of CpContractTerms |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/tenants/{id}/contract-terms`
+
+Operation: `proposeCpContractTerms`  
+Tag: platform
+
+platform_admin only; role checked before the body. PROPOSES one version of a clinic's contract terms (insert-only); a different platform_admin approves. Emergency care is never blocked by any value.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CpContractTermsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `billingCycle` | string or null (monthly, quarterly, annual) | no |
+| `effectiveFrom` | string (date) | yes |
+| `gracePeriodDays` | integer or null | no |
+| `note` | string or null | no |
+| `postGraceAction` | string or null (notify_only, restrict_new_registrations, suspend_non_emergency) | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 202 | Proposed as a draft | CpChange |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/platform/control-plane/tenants/{id}/first-admin`
 
 Operation: `createCpFirstAdmin`  
@@ -881,7 +1450,7 @@ platform_admin only; role checked before the body. Every override version of ONE
 Operation: `addCpTenantPriceOverride`  
 Tag: platform
 
-platform_admin only; role checked before the body. A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.
+platform_admin only; role checked before the body. PROPOSES a custom price for ONE tenant (maker-checker, D1100); once a different platform_admin approves it, it beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -902,7 +1471,7 @@ Request body: `CpPriceRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 201 | Added | CpPriceVersion |
+| 202 | Proposed as a draft | CpChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -956,6 +1525,51 @@ platform_admin only. Counts per month per module of ONE tenant from existing met
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Usage | CpTenantUsage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/trial-campaigns`
+
+Operation: `listCpTrialCampaigns`  
+Tag: platform
+
+platform_admin only; role checked before the body. Approved trial-campaign versions (free-trial eligibility, dates, duration, credit, conversion terms). Empty until configured: nothing is seeded.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Campaigns | array of CpTrialCampaign |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/control-plane/trial-campaigns`
+
+Operation: `proposeCpTrialCampaign`  
+Tag: platform
+
+platform_admin only; role checked before the body. PROPOSES one campaign version (insert-only; a later effectiveFrom changes it, active=false retires it); a different platform_admin approves. Nothing is defaulted.
+
+Request body: `CpTrialCampaignRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `code` | string | yes |
+| `conversionTerms` | string or null | no |
+| `creditXaf` | integer or null (int64) | no |
+| `durationDays` | integer or null | no |
+| `effectiveFrom` | string (date) | yes |
+| `eligibility` | string or null | no |
+| `endsOn` | string or null (date) | no |
+| `label` | string or null | no |
+| `note` | string or null | no |
+| `startsOn` | string or null (date) | no |
+| `tenantId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 202 | Proposed as a draft | CpChange |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -1448,67 +2062,6 @@ Request body: `UserMembershipStatusChange`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/platform/w3-gates`
-
-Operation: `listW3Gates`  
-Tag: platform
-
-The four per-tenant record-control gates (laboratory release, signed radiology reports, inpatient bed controls, consultation record controls); every gate is OFF until signed. Admin, platform_admin, saas_admin or clinician.
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | All four gates | W3GateList |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/platform/w3-gates`
-
-Operation: `setW3Gate`  
-Tag: platform
-
-Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `If-Match` | header | yes | integer (int64) |
-| `Idempotency-Key` | header | yes | string |
-
-Request body: `W3GateChangeRequest`
-
-| Field | Type | Required |
-|---|---|---|
-| `enabled` | boolean | yes |
-| `gate` | string (lab_release_workflow, radiology_signed_reports, inpatient_bed_controls, consultation_record_controls) | yes |
-| `policyVersion` | string or null | no |
-| `signoffReference` | string or null | no |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Gate state | W3Gate |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `GET /api/v1/platform/w3-gates/history`
-
-Operation: `listW3GateHistory`  
-Tag: platform
-
-Append-only history of gate changes, newest first. Admin or platform_admin.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `cursor` | query | no | string |
-| `limit` | query | no | integer |
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | Page | W3GateChangePage |
-| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/webhooks/deliveries`

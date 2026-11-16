@@ -38,7 +38,7 @@ public class WorkflowService {
     private static final Set<String> ANY_READ = union(READ_ROLES, DESK_QUEUES.keySet());
     private static final Set<String> CHECK_IN_ROLES = union(WORK_ROLES, Set.of("triage_nurse"));
     private static final Set<String> COMPLETE_ROLES = union(WORK_ROLES, DESK_COMPLETE_ROLES);
-    private static final Set<String> DISPENSE_ROLES = union(WORK_ROLES, Set.of("pharmacist"));
+    private static final Set<String> DISPENSE_ROLES = Set.of("pharmacist");   // W1 (D1018): only a pharmacist dispenses (narrowed from admin|clinician|pharmacist)
 
     private static Set<String> union(Set<String> a, Set<String> b) {
         var s = new java.util.HashSet<>(a);
@@ -143,7 +143,7 @@ public class WorkflowService {
             if (before.status() != Status.OPEN) throw new OperationsException(Kind.INVALID, "the item is " + before.status().db());
             String med = before.detail().get("medicationId");
             if (med == null || before.quantity() == null) throw new OperationsException(Kind.INVALID, "the item has no medication to dispense");
-            PharmacyPort.Dispensed d = pharmacy.dispense(ctx, before.facilityId(), med, before.quantity(), "rx:" + id);
+            PharmacyPort.Dispensed d = pharmacy.dispenseVerified(ctx, before.facilityId(), before.detail().get("encounterId"), med, before.quantity(), "rx:" + id, "dispense:" + id);
             boolean unpriced = false;
             if (d.deducted() > 0 || d.replay()) {
                 int billable = d.replay() ? before.quantity() : d.deducted();

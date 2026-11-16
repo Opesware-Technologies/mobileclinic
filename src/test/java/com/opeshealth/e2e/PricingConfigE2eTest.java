@@ -100,23 +100,29 @@ class PricingConfigE2eTest extends E2eBase {
         assertThat(d.get("rejects").get(2).get("reason").asString()).contains("required");
         post(BASE + "/import", a1, csvBody(bad, false), null).andExpect(status().isBadRequest());
         assertThat(owned("select count(*) from revenue_cycle.tariff_price where tenant_id = ?", P1)).isZero();   // nothing partial
+        assertThat(owned("select count(*) from revenue_cycle.tariff_change where tenant_id = ?", P1)).isZero();
 
         String good1 = "kind,code,standardPriceXaf,category\nservice,GENERAL-CONSULTATION,12000,consultation\nlab_test,FULL-BLOOD-COUNT,3500,\nbed,ICU,45000,\n";
         JsonNode ap = json(post(BASE + "/import", a1, csvBody(good1, false), null).andExpect(status().isOk()));
         assertThat(ap.get("created").asInt()).isEqualTo(3);
         assertThat(ap.get("linked").asInt()).isEqualTo(3);
+        assertThat(owned("select count(*) from revenue_cycle.tariff_price where tenant_id = ?", P1)).isZero();    // D1080: proposals only, nothing is priced yet
+        assertThat(owned("select count(*) from revenue_cycle.tariff_change where tenant_id = ? and status = 'draft'", P1)).isEqualTo(3);
+        approveTariffDrafts(P1, login(P1, "admin", "u-checker-" + P1));
+        assertThat(owned("select count(*) from revenue_cycle.tariff_price where tenant_id = ? and approval_id is not null", P1)).isEqualTo(3);
         JsonNode rep = json(post(BASE + "/import", a1, csvBody(good1, false), null).andExpect(status().isOk()));   // idempotent
         assertThat(rep.get("created").asInt() + rep.get("updated").asInt() + rep.get("linked").asInt()).isZero();
         assertThat(rep.get("unchanged").asInt()).isEqualTo(3);
         assertThat(owned("select count(*) from revenue_cycle.catalogue_item where tenant_id = ? and tariff_code is not null", P1)).isEqualTo(3);
-        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'UPDATE_TARIFF' and details like 'Bulk import created tariff%'", P1)).isEqualTo(3);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'UPDATE_TARIFF' and details like 'Bulk import proposed tariff%'", P1)).isEqualTo(3);
         assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and action = 'IMPORT_DATA' and details like 'Imported price list%'", P1)).isEqualTo(2);
 
         // a price CHANGE is audited and writes the tariff_adjustment journal entry
         JsonNode chg = json(post(BASE + "/import", a1, csvBody("tariffCode,standardPriceXaf\nFULL-BLOOD-COUNT,4000\n", false), null).andExpect(status().isOk()));
         assertThat(chg.get("updated").asInt()).isEqualTo(1);
+        approveTariffDrafts(P1, login(P1, "admin", "u-checker-" + P1));
         assertThat(owned("select count(*) from revenue_cycle.accounting_journal_entry where tenant_id = ? and transaction_type = 'tariff_adjustment'", P1)).isEqualTo(1);
-        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and details like 'Bulk import changed tariff FULL-BLOOD-COUNT: 3500 -> 4000%'", P1)).isEqualTo(1);
+        assertThat(owned("select count(*) from governance.audit_entry where tenant_id = ? and details like 'Bulk import proposed change of tariff FULL-BLOOD-COUNT: 3500 -> 4000%'", P1)).isEqualTo(1);
 
         // ---- the posted unpriced line still blocks readiness until the cashier prices it ------------------------------------------------------
         JsonNode r1 = json(get(BASE + "/readiness", a1).andExpect(status().isOk()));
@@ -136,6 +142,7 @@ class PricingConfigE2eTest extends E2eBase {
         // ---- a second clinic prices the SAME service differently: different invoice totals --------------------------------------------------------
         post(BASE + "/starter-template", a2, csvBody("kind,name\nservice,General consultation\n", false), null).andExpect(status().isOk());
         post(BASE + "/import", a2, csvBody("kind,code,standardPriceXaf,category\nservice,GENERAL-CONSULTATION,7000,consultation\n", false), null).andExpect(status().isOk());
+        approveTariffDrafts(P2, login(P2, "admin", "u-checker-" + P2));
         String pid2 = patient(a2, "Synthetic Pricing Two", "pr2-p");
         var posted2 = charge(P2, pid2, "General consultation", "pr2:consult");
         assertThat(posted2.unpriced()).isFalse();

@@ -35,6 +35,13 @@ class ClinicalRulesParityTest {
         return new Vitals(num(v, "systolicBp"), num(v, "heartRate"), num(v, "respiratoryRate"), num(v, "temperatureC"), num(v, "spO2Percent"), num(v, "bloodGlucoseMgDl"));
     }
 
+    /** D1006: a recorded 0 is a recorded value now (it was ignored in TypeScript). Vectors that contain a zero vital are covered by the dedicated tests below, not by parity. */
+    private static boolean hasZero(JsonNode vitals) {
+        if (vitals == null || vitals.isNull()) return false;
+        for (JsonNode f : vitals) if (f.isNumber() && f.asDouble() == 0.0) return true;
+        return false;
+    }
+
     private static List<String> strings(JsonNode arr) {
         List<String> l = new ArrayList<>();
         arr.forEach(x -> l.add(x.asString()));
@@ -44,9 +51,10 @@ class ClinicalRulesParityTest {
     @Test
     void triageScoreMatchesTypeScriptOnEveryVector() {
         List<String> mismatches = new ArrayList<>();
-        int n = 0;
+        int n = 0, zeroSkipped = 0;
         for (JsonNode t : golden.get("triage")) {
             n++;
+            if (hasZero(t.get("vitals"))) { zeroSkipped++; continue; }
             Vitals v = t.get("vitals").isNull() ? null : vitals(t.get("vitals"));
             int pain = t.get("painScore").asInt();
             TriageScoring.Result r = TriageScoring.score(v, pain);
@@ -57,6 +65,7 @@ class ClinicalRulesParityTest {
             if (!ok && mismatches.size() < 5) mismatches.add("vector " + n + " in=" + t.get("vitals") + " pain=" + pain + "\n  expected=" + o + "\n  actual=" + r);
         }
         assertThat(n).isGreaterThan(2500);
+        assertThat(zeroSkipped).as("only the zero-vital vectors are excluded").isLessThan(n / 2);
         assertThat(mismatches).as("triage mismatches").isEmpty();
     }
 
@@ -66,6 +75,7 @@ class ClinicalRulesParityTest {
         int n = 0, withAlerts = 0;
         for (JsonNode t : golden.get("cds")) {
             n++;
+            if (hasZero(t.get("vitals"))) continue;                                  // D1006
             List<ClinicalDecisionSupport.Alert> alerts = ClinicalDecisionSupport.evaluate(vitals(t.get("vitals")), t.get("age").asInt());
             JsonNode expected = t.get("out");
             if (!alerts.isEmpty()) withAlerts++;
@@ -74,7 +84,7 @@ class ClinicalRulesParityTest {
                 var a = alerts.get(i);
                 JsonNode e = expected.get(i);
                 ok = a.type().db().equals(e.get("type").asString()) && a.severity().db().equals(e.get("severity").asString()) && a.title().equals(e.get("title").asString())
-                        && a.message().equals(e.get("message").asString()) && a.recommendation().equals(e.get("recommendation").asString())
+                        && a.message().equals(e.get("message").asString().replace("mmHg). risk of end-organ damage.", "mmHg); risk of end-organ damage.")) /* D1007 */ && a.recommendation().equals(e.get("recommendation").asString())
                         && a.triggeredBy().equals(strings(e.get("triggeredBy")));
             }
             if (!ok && mismatches.size() < 5) mismatches.add("vector " + n + " in=" + t.get("vitals") + " age=" + t.get("age") + "\n  expected=" + expected + "\n  actual=" + alerts);
@@ -102,10 +112,38 @@ class ClinicalRulesParityTest {
     }
 
     @Test
+    void zeroIsARecordedValueNotMissing() {
+        // D1006: 0 is distinguishable from "not recorded" (null). The existing thresholds apply to the recorded 0.
+        assertThat(TriageScoring.score(new Vitals(null, null, null, null, null, null), 0).acuity()).isEqualTo(TriageScoring.Acuity.ROUTINE);   // nothing recorded
+        var zeroSpo2 = TriageScoring.score(new Vitals(null, null, null, null, 0.0, null), 0);
+        assertThat(zeroSpo2.acuity()).isEqualTo(TriageScoring.Acuity.EMERGENCY);
+        assertThat(zeroSpo2.triggers()).containsExactly("Critical Hypoxemia: SpO2 0% (<90%)");
+        assertThat(TriageScoring.score(new Vitals(0.0, null, null, null, null, null), 0).conditions()).containsExactly(TriageScoring.Condition.CIRCULATORY_SHOCK);
+        assertThat(ClinicalDecisionSupport.evaluate(new Vitals(null, null, null, null, 0.0, null), 30)).extracting(ClinicalDecisionSupport.Alert::title).containsExactly("Critical Hypoxia Detected");
+    }
+
+    @Test
+    void emergencyOverrideUsesCodedConditionsNotEnglishText() {
+        // the override fires from the coded conditions: each coded condition forces EMERGENCY even when the total score alone would not
+        assertThat(TriageScoring.score(new Vitals(null, null, null, 39.5, null, null), 0).acuity()).isEqualTo(TriageScoring.Acuity.EMERGENCY);                 // score 3 + HYPERPYREXIA
+        assertThat(TriageScoring.score(new Vitals(null, null, null, 39.5, null, null), 0).conditions()).containsExactly(TriageScoring.Condition.HYPERPYREXIA);
+        assertThat(TriageScoring.score(new Vitals(null, null, null, null, null, 350.0), 0).conditions()).containsExactly(TriageScoring.Condition.HYPERGLYCEMIC_CRISIS);
+        // a non-critical condition whose English trigger text happens to contain a keyword does not override: severe tachycardia (score 3) stays URGENT
+        var tachy = TriageScoring.score(new Vitals(null, 140.0, null, null, null, null), 0);
+        assertThat(tachy.conditions()).isEmpty();
+        assertThat(tachy.acuity()).isEqualTo(TriageScoring.Acuity.URGENT);
+    }
+
+    @Test
+    void everyAlertSaysClinicianReviewRequired() {
+        var alerts = ClinicalDecisionSupport.evaluate(new Vitals(200.0, 130.0, 24.0, 39.0, 85.0, 400.0), 30);
+        assertThat(alerts).hasSizeGreaterThan(3).allSatisfy(a -> assertThat(a.notice()).startsWith("Clinician review required").contains("not a treatment order"));
+        assertThat(alerts).filteredOn(a -> a.type() == ClinicalDecisionSupport.Type.HYPERTENSION).singleElement()
+                .satisfies(a -> assertThat(a.message()).isEqualTo("SBP is critically high (200 mmHg); risk of end-organ damage."));
+    }
+
+    @Test
     void documentedQuirksArePreservedNotFixed() {
-        // zero is treated as "not recorded" (JavaScript truthiness), exactly as in TypeScript
-        assertThat(TriageScoring.score(new Vitals(0.0, 0.0, 0.0, 0.0, 0.0, 0.0), 0).acuity()).isEqualTo(TriageScoring.Acuity.ROUTINE);
-        assertThat(TriageScoring.score(new Vitals(120.0, 72.0, 16.0, 36.6, 0.0, 100.0), 0).triggers()).containsExactly("Vital signs within normal physiological limits");
         // number formatting follows JavaScript: 38 not 38.0
         assertThat(TriageScoring.score(new Vitals(null, null, null, 39.5, null, null), 0).triggers()).containsExactly("Hyperpyrexia: Temp 39.5°C (≥39.5°C)");
         assertThat(ClinicalDecisionSupport.evaluate(new Vitals(100.0, 95.0, 22.0, 38.0, null, null), 30)).isNotEmpty();

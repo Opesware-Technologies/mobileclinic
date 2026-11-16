@@ -28,7 +28,7 @@ public final class OutpatientDtos {
 
     public record ScoreView(int score, String acuity, String label, List<String> triggers, String rationale, String recommendedAction) {}
 
-    public record AlertView(String type, String severity, String title, String message, String recommendation, List<String> triggeredBy) {}
+    public record AlertView(String type, String severity, String title, String message, String recommendation, List<String> triggeredBy, String notice) {}
 
     public record PreconsultView(String id, String facilityId, String patientId, String patientName, String clinicNumber, String reasonForVisit, List<String> symptoms, String symptomNotes,
                                  int durationValue, String durationUnit, boolean tookPriorMedication, String priorMedicationDetails, int painScore, String triageAcuity, String status,
@@ -36,7 +36,7 @@ public final class OutpatientDtos {
 
     public record TriageVitalsView(String id, String recordedBy, String recordedAt, String acuity, VitalsDto vitals) {}
 
-    public record TriageOutcomeView(PreconsultView preconsult, TriageVitalsView vitals, ScoreView score, List<AlertView> alerts) {}
+    public record TriageOutcomeView(PreconsultView preconsult, TriageVitalsView vitals, ScoreView score, List<AlertView> alerts, boolean alertsEnabled) {}
 
     public record QueueEntryView(PreconsultView preconsult, TriageVitalsView latestVitals) {}
 
@@ -117,7 +117,7 @@ public final class OutpatientDtos {
 
     static ScoreView view(TriageScoring.Result r) { return new ScoreView(r.score(), r.acuity().db(), r.label(), r.triggers(), r.rationale(), r.recommendedAction()); }
 
-    static AlertView view(ClinicalDecisionSupport.Alert a) { return new AlertView(a.type().db(), a.severity().db(), a.title(), a.message(), a.recommendation(), a.triggeredBy()); }
+    static AlertView view(ClinicalDecisionSupport.Alert a) { return new AlertView(a.type().db(), a.severity().db(), a.title(), a.message(), a.recommendation(), a.triggeredBy(), a.notice()); }
 
     static PreconsultView view(Preconsult p) {
         return new PreconsultView(p.id(), p.facilityId(), p.patientId(), p.patientName(), p.clinicNumber(), p.reasonForVisit(), p.symptoms(), p.symptomNotes(), p.durationValue(), p.durationUnit().db(),
@@ -127,7 +127,7 @@ public final class OutpatientDtos {
     static TriageVitalsView view(TriageVitals v) { return v == null ? null : new TriageVitalsView(v.id(), v.recordedBy(), v.recordedAt().toString(), v.acuity().db(), dto(v.vitals())); }
 
     static TriageOutcomeView view(TriageService.TriageOutcome o) {
-        return new TriageOutcomeView(view(o.preconsult()), view(o.vitals()), view(o.score()), o.alerts().stream().map(OutpatientDtos::view).toList());
+        return new TriageOutcomeView(view(o.preconsult()), view(o.vitals()), view(o.score()), o.alerts().stream().map(OutpatientDtos::view).toList(), o.alertsEnabled());
     }
 
     static QueuePage view(OutpatientRepository.Page<OutpatientRepository.QueueEntry> p) {

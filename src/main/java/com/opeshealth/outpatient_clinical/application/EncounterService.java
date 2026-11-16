@@ -123,6 +123,14 @@ public class EncounterService {
         });
     }
 
+    /** The consultation as other modules may see it (W1: a prescription order is linked to it). No clinical content, only the three ids. */
+    public record ConsultationRef(String id, String facilityId, String patientId) {}
+
+    public ConsultationRef consultationRef(TenantContext ctx, String id) {
+        Encounter e = get(ctx, id);
+        return new ConsultationRef(e.id(), e.facilityId(), e.patientId());
+    }
+
     public Encounter get(TenantContext ctx, String id) {
         requireRole(ctx, TriageService.READ_ROLES);
         return tx.execute(ctx, () -> {

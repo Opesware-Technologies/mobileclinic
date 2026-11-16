@@ -78,9 +78,10 @@ class PediatricDoseParityTest {
         log.addHandler(h);
         try {
             var v = PrescribingGuard.noGuard().check("med-1", 12.0, 1_000_000.0);   // an absurd dose is NOT blocked: no guard exists yet
-            assertThat(v.outcome()).isEqualTo(PrescribingGuard.Outcome.NO_GUARD_CONFIGURED);
-            assertThat(v.reason()).isEqualTo("no guard configured");
-            assertThat(PrescribingGuard.noGuard().check(null, null, Double.NaN).outcome()).isEqualTo(PrescribingGuard.Outcome.NO_GUARD_CONFIGURED);
+            assertThat(v.outcome()).isEqualTo(PrescribingGuard.Outcome.NOT_CONFIGURED);
+            assertThat(v.reason()).isEqualTo(PrescribingGuard.NO_GUARD_REASON).startsWith("NOT_CONFIGURED");
+            assertThat(PrescribingGuard.Outcome.values()).containsExactly(PrescribingGuard.Outcome.NOT_CONFIGURED);   // it can never report ALLOWED
+            assertThat(PrescribingGuard.noGuard().check(null, null, Double.NaN).outcome()).isEqualTo(PrescribingGuard.Outcome.NOT_CONFIGURED);
             assertThat(seen).hasSize(2);
             assertThat(seen.get(0).getLevel()).isEqualTo(java.util.logging.Level.WARNING);
         } finally {

@@ -35,6 +35,9 @@ public final class PayConfig {
         }
     }
 
+    /** A proposed pay change (maker-checker, D1090). {@code payload} holds the proposed values; only an approved change is applied as a new version. */
+    public record PayChange(String id, String kind, String subjectKey, java.util.Map<String, Object> payload, String status, String maker, Instant madeAt, String checker, Instant decidedAt, String decisionNote, String appliedRef) {}
+
     public record Config(String id, String employeeId, int versionNo, LocalDate effectiveFrom, Components c, String note, Instant createdAt, String createdBy) {}
 
     public record Scale(String id, String gradeCode, String label, LocalDate effectiveFrom, long baseSalaryXaf, int versionNo, Instant createdAt, String createdBy) {
@@ -52,7 +55,13 @@ public final class PayConfig {
 
     /** What a generated payslip used (the amounts are on the payslip itself). */
     public record PaySource(String payslipId, String payConfigId, int payConfigVersion, LocalDate payConfigEffectiveFrom, String gradeCode, boolean baseFromScale, long statutorySetId, long otherAllowancesXaf,
-                            long bonusXaf, long fixedDeductionsXaf, long overtimeRatePerHourXaf, Instant createdAt) {}
+                            long bonusXaf, long fixedDeductionsXaf, long overtimeRatePerHourXaf, Instant createdAt, String approvalId) {
+        /** As generated (the database stamps the approval id of the configuration used). */
+        public PaySource(String payslipId, String payConfigId, int payConfigVersion, LocalDate payConfigEffectiveFrom, String gradeCode, boolean baseFromScale, long statutorySetId, long otherAllowancesXaf,
+                         long bonusXaf, long fixedDeductionsXaf, long overtimeRatePerHourXaf, Instant createdAt) {
+            this(payslipId, payConfigId, payConfigVersion, payConfigEffectiveFrom, gradeCode, baseFromScale, statutorySetId, otherAllowancesXaf, bonusXaf, fixedDeductionsXaf, overtimeRatePerHourXaf, createdAt, null);
+        }
+    }
 
     public static String grade(String g) {
         if (g == null || g.isBlank()) return null;

@@ -86,6 +86,7 @@ class ControlPlaneServiceTest {
         audit = new AuditService(tx, new JdbcAuditRepository(app), CLOCK);
         repo = new JdbcControlPlaneRepository(app);
         svc = new ControlPlaneService(tx, repo, audit, CLOCK, ImpersonationPolicy.PLACEHOLDER);
+        approvals = new com.opeshealth.control_plane.application.PlatformApprovalService(tx, repo, new com.opeshealth.control_plane.infrastructure.JdbcPlatformPricingRepository(app), audit);
         mvc = MockMvcBuilders.standaloneSetup(new ControlPlaneController(svc, flags)).setControllerAdvice(new ControlPlaneProblemAdvice()).build();
     }
 
@@ -94,6 +95,16 @@ class ControlPlaneServiceTest {
 
     @AfterEach
     void clear() { TenantContextHolder.clear(); NOW.set(Instant.parse("2030-06-01T08:00:00Z")); }
+
+    private static com.opeshealth.control_plane.application.PlatformApprovalService approvals;
+    private static TenantContext checker() { return new TenantContext("ten_cp", Set.of("*"), "u-checker", Set.of("platform_admin"), true); }
+
+    /** D1100: a plan fee is PROPOSED, then approved by a DIFFERENT platform admin; returns the fee now stored. */
+    private static Long setFee(String plan, long fee) {
+        var c = svc.setPlanFee(platform(), plan, fee);
+        approvals.approve(checker(), c.id(), null);
+        return owner.queryForObject("select monthly_fee_xaf from platform.cp_plans where plan_id = ?", Long.class, plan);
+    }
 
     private static TenantContext platform() { return new TenantContext("ten_cp", Set.of("*"), "u-platform", Set.of("platform_admin"), true); }
     private static TenantContext platformNoMfa() { return new TenantContext("ten_cp", Set.of("*"), "u-platform", Set.of("platform_admin"), false); }
@@ -184,7 +195,7 @@ class ControlPlaneServiceTest {
         assertThat(fail(() -> svc.provision(platform(), in("ten_f1", "MIN-F-1", null))).kind()).isEqualTo(Kind.INVALID);   // plan has no configured price: no silent fallback
         assertThat(fail(() -> svc.provision(platform(), in("ten_f2", "MIN-F-2", -5L))).kind()).isEqualTo(Kind.INVALID);
         assertThat(owner.queryForList("select plan_id from platform.cp_plans where monthly_fee_xaf is not null")).as("no price is shipped").isEmpty();
-        assertThat(svc.setPlanFee(platform(), "standard-clinic-tier", 12_345L).monthlyFeeXaf()).isEqualTo(12_345L);
+        assertThat(setFee("standard-clinic-tier", 12_345L)).isEqualTo(12_345L);
         var p = new ProvisionInput("ten_f3", "Clinic F3", false, "main", null, null, null, "MIN-F-3", "Integrated Health Centre (CSI)", "Littoral", "Douala", "Akwa", null, null, null,
                 "a@example.invalid", "A", 5, null, "standard-clinic-tier", "trial", null, "annual");
         TenantView v = svc.provision(platform(), p);

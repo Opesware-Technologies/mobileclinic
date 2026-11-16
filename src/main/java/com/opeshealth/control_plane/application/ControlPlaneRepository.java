@@ -58,7 +58,23 @@ public interface ControlPlaneRepository {
 
     List<Plan> plans();
 
-    boolean setPlanFee(String planId, long fee);
+    /** Applies an APPROVED plan fee (D1100): the database requires a draft proposal by a different person for exactly this change. */
+    boolean applyPlanFee(long changeId, String planId, long fee);
+
+    // ---- maker-checker (D1100)
+    /** A proposed commercial change; {@code payload} holds the proposed values. */
+    record ChangeRow(long id, String kind, String subjectKey, java.util.Map<String, Object> payload, String status, String maker, Instant madeAt, String checker, Instant decidedAt, String decisionNote, String appliedRef) {}
+    record TrialCampaignRow(long id, String code, String tenantId, java.time.LocalDate effectiveFrom, boolean active, String label, java.time.LocalDate startsOn, java.time.LocalDate endsOn, Integer durationDays, Long creditXaf,
+                            String eligibility, String conversionTerms, String note, long approvalId, Instant createdAt, String createdBy) {}
+    record ContractTermsRow(long id, String tenantId, java.time.LocalDate effectiveFrom, boolean active, String billingCycle, Integer gracePeriodDays, String postGraceAction, String note, long approvalId, Instant createdAt, String createdBy) {}
+    long proposeChange(String kind, String subjectKey, java.util.Map<String, Object> payload);
+    /** One change (or the newest ones, optionally by status); {@code lock} takes the row lock for the rest of the transaction. */
+    List<ChangeRow> changes(Long id, String status, int limit, boolean lock);
+    boolean decideChange(long id, String status, String note, String appliedRef);
+    long applyTrialCampaign(long changeId, TrialCampaignRow t);
+    long applyContractTerms(long changeId, ContractTermsRow c);
+    List<TrialCampaignRow> trialCampaigns();
+    List<ContractTermsRow> contractTerms(String tenantId);
 
     List<TenantRow> tenants(String tenantId, String after, int limit);
 

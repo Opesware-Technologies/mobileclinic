@@ -1723,7 +1723,7 @@
         ],
         "operationId": "recordTriage",
         "x-opes-product": "clinical-records",
-        "description": "CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server.",
+        "description": "CLINICAL-RISK. Acuity (BR-001) and alerts (BR-002) are computed by the server. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -1773,7 +1773,7 @@
         ],
         "operationId": "evaluateClinicalAlerts",
         "x-opes-product": "clinical-records",
-        "description": "CLINICAL-RISK. Stateless; nothing is stored.",
+        "description": "CLINICAL-RISK. Stateless; nothing is stored. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default).",
         "requestBody": {
           "required": true,
           "content": {
@@ -1799,6 +1799,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "default": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
             "$ref": "#/components/responses/Problem"
           }
         },
@@ -2170,7 +2173,7 @@
         ],
         "operationId": "listStockLots",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (display ordering only; dispensing does not enforce FEFO).",
+        "description": "Pharmacy lot list. sort=fefo orders by earliest expiry first (a lot without an expiry date last). Dispensing enforces FEFO.",
         "parameters": [
           {
             "name": "q",
@@ -2337,7 +2340,7 @@
         ],
         "operationId": "decrementStockLot",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key.",
+        "description": "Manual stock decrement (D590, port of the TypeScript decrementInventory): stock = max(0, stock - quantity), one ledger entry, no shortfall. Idempotent on the key. 409 for an expired, recalled or quarantined lot; 403 when the lot is not the first-expiring valid lot of its item (use POST stock-dispenses with a pharmacist authorisation).",
         "parameters": [
           {
             "name": "id",
@@ -4961,7 +4964,8 @@
         ],
         "operationId": "createTariffPrice",
         "x-opes-product": "billing-payments",
-        "description": "CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant.",
+        "summary": "createTariffPrice",
+        "description": "CLINICAL-RISK (billing amounts). Admin only (placeholder). Tariff code unique per tenant. Maker-checker (D1080): creates a DRAFT change.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -4978,12 +4982,12 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Created",
+          "202": {
+            "description": "Proposed as a draft change; nothing is priced from it until a DIFFERENT admin approves it (D1080)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TariffPrice"
+                  "$ref": "#/components/schemas/TariffChange"
                 }
               }
             }
@@ -5000,8 +5004,7 @@
           "default": {
             "$ref": "#/components/responses/Problem"
           }
-        },
-        "summary": "createTariffPrice"
+        }
       }
     },
     "/api/v1/revenue-cycle/tariff-prices/{id}": {
@@ -5047,7 +5050,7 @@
         ],
         "operationId": "updateTariffPrice",
         "x-opes-product": "billing-payments",
-        "description": "CLINICAL-RISK (billing amounts). Partial update guarded by version. A standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.",
+        "description": "CLINICAL-RISK (billing amounts). Partial update guarded by version, proposed as a DRAFT change (D1080). On approval a standard-price change writes a tariff_adjustment journal entry (debit = ledger account, credit 311000, amount = |new - old|) in the same transaction.",
         "parameters": [
           {
             "name": "id",
@@ -5069,12 +5072,12 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Updated",
+          "202": {
+            "description": "Proposed as a draft change",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TariffPrice"
+                  "$ref": "#/components/schemas/TariffChange"
                 }
               }
             }
@@ -5096,6 +5099,280 @@
           }
         },
         "summary": "updateTariffPrice"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-prices/{id}/retire": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "retireTariffPrice",
+        "x-opes-product": "billing-payments",
+        "description": "Admin. Proposes retiring a tariff (a retired tariff prices no new charge); a different admin approves (D1080).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffRetireRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Proposed as a draft change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "retireTariffPrice"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-changes": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listTariffChanges",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin. Proposed, approved and rejected tariff changes, newest first.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChangePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listTariffChanges"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-changes/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getTariffChange",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChange"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTariffChange"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "approveTariffChange",
+        "x-opes-product": "billing-payments",
+        "description": "Admin. A DIFFERENT user than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change to the price list in the same transaction and stamps the approval id on the tariff. 409 when the change was already decided or the tariff moved on since the proposal. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved and applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approveTariffChange"
+      }
+    },
+    "/api/v1/revenue-cycle/tariff-changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "rejectTariffChange",
+        "x-opes-product": "billing-payments",
+        "description": "Admin, not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectTariffChange"
       }
     },
     "/api/v1/revenue-cycle/journal-entries": {
@@ -6628,6 +6905,194 @@
           }
         },
         "summary": "getNotification"
+      }
+    },
+    "/api/v1/patient-engagement/contact-opt-outs": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "listContactOptOuts",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin or clinician.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactOptOutPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listContactOptOuts"
+      },
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "recordContactOptOut",
+        "x-opes-product": "patient-messaging",
+        "description": "Admin or clinician. Idempotent per patient and channel: an active opt-out is returned unchanged. Dispatch refuses an opted-out channel.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactOptOutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactOptOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordContactOptOut"
+      }
+    },
+    "/api/v1/patient-engagement/contact-opt-outs/{id}": {
+      "get": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "getContactOptOut",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactOptOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getContactOptOut"
+      }
+    },
+    "/api/v1/patient-engagement/contact-opt-outs/{id}/revocations": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "revokeContactOptOut",
+        "x-opes-product": "patient-messaging",
+        "description": "Opt-outs are revoked, never deleted.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactOptOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeContactOptOut"
       }
     },
     "/api/v1/governance/generated-documents": {
@@ -9031,7 +9496,7 @@
         ],
         "operationId": "dispenseWorkItem",
         "x-opes-product": "clinical-records",
-        "description": "CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent. Also the pharmacist (pharmacy items only).",
+        "description": "CLINICAL-RISK (stock + billing). Deducts min(on hand, quantity) from the lot (movement record), records a shortfall for the rest, charges the dispensed quantity at the clinic tariff and completes the item, in one transaction. Idempotent. Also the pharmacist (pharmacy items only). W1 (D1018): dispensing goes through a PHARMACIST-VERIFIED prescription order of the same consultation (400 when there is none) and is narrowed to the pharmacist; the stock, dispensing record and invoice line are tied to that order.",
         "parameters": [
           {
             "name": "id",
@@ -10450,7 +10915,7 @@
         ],
         "operationId": "runStockMigration",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Admin only. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.",
+        "description": "Admin only. W2: a real run needs countId of a signed count record (409 otherwise); a dry run writes nothing. Each lot's legacy quantity becomes one opening RECEIPT ledger entry so on_hand stays the projection of the ledger. A re-run never resets a balance.",
         "requestBody": {
           "required": true,
           "content": {
@@ -14510,7 +14975,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. Owner configures the price (whole XAF); audited as CONFIG_UPDATED.",
+        "description": "platform_admin only (placeholder role); MFA step-up needed to impersonate. PROPOSES the plan price (whole XAF) as a draft (maker-checker, D1100): a DIFFERENT platform_admin approves it at /changes/{id}/approve; the plan stays UNCONFIGURED (or keeps its fee) until then. Band is checked at proposal and again at approval; audited as CONFIG_UPDATED.",
         "parameters": [
           {
             "name": "id",
@@ -14532,12 +14997,12 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Updated",
+          "202": {
+            "description": "Proposed as a draft",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CpPlan"
+                  "$ref": "#/components/schemas/CpChange"
                 }
               }
             }
@@ -15865,7 +16330,7 @@
         ],
         "operationId": "putPayScale",
         "x-opes-product": "hr-payroll",
-        "description": "Adds a NEW version of a grade (insert-only; the same values again are a no-op). Writes: admin and hr_payroll. The role is checked before the body is read. Audited.",
+        "description": "PROPOSES a new version of a grade (maker-checker, D1090); a different person approves it. The same values again are a no-op. Writes: admin and hr_payroll. The role is checked before the body is read. Audited.",
         "parameters": [
           {
             "name": "gradeCode",
@@ -15888,7 +16353,17 @@
         },
         "responses": {
           "200": {
-            "description": "Saved",
+            "description": "Nothing to approve (same as the approved scale or a waiting proposal)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayScaleUpsert"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Proposed as a draft; a different person approves it (D1090)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16266,7 +16741,7 @@
         ],
         "operationId": "putEmployeePayConfiguration",
         "x-opes-product": "hr-payroll",
-        "description": "Adds a NEW version effective from a date (insert-only; the same values for the same date are a no-op, created=false). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion; 400 for an unknown grade or an offboarded employee.",
+        "description": "PROPOSES a new version effective from a date (maker-checker, D1090): nothing reaches a payslip until a DIFFERENT person approves it at /pay-changes/{id}/approve. The same values as the approved version for that date are a no-op (created=false). Writes: admin and hr_payroll. The role is checked before the body is read. Audited. 409 on a stale expectedVersion; 400 for an unknown grade or an offboarded employee.",
         "parameters": [
           {
             "name": "employeeId",
@@ -16289,7 +16764,17 @@
         },
         "responses": {
           "200": {
-            "description": "Saved",
+            "description": "Nothing to approve (same as the approved version or a waiting proposal)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayConfigUpsert"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Proposed as a draft; a different person approves it (D1090)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16315,6 +16800,218 @@
           }
         },
         "summary": "putEmployeePayConfiguration"
+      }
+    },
+    "/api/v1/workforce/pay-changes": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "listPayChanges",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin and hr_payroll. Proposed, approved and rejected pay-scale and pay-configuration changes, newest first.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayChangeList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPayChanges"
+      }
+    },
+    "/api/v1/workforce/pay-changes/{id}": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getPayChange",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin and hr_payroll.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayChange"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPayChange"
+      }
+    },
+    "/api/v1/workforce/pay-changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "approvePayChange",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin and hr_payroll, and NOT the proposer (409 SEPARATION_OF_DUTIES; the database refuses it too). Applies the proposal as a new insert-only version carrying the approval id; only then can a payslip use it. 409 when already decided. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayChangeDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved and applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approvePayChange"
+      }
+    },
+    "/api/v1/workforce/pay-changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "rejectPayChange",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin and hr_payroll, not the proposer. A reason is required. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayChangeDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectPayChange"
       }
     },
     "/api/v1/workforce/pay-configurations/employees/{employeeId}/login-link": {
@@ -18493,7 +19190,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "platform_admin only; role checked before the body. Adds ONE new price version (insert-only; a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.",
+        "description": "platform_admin only; role checked before the body. PROPOSES ONE new price version (maker-checker, D1100: a different platform_admin approves it; insert-only, a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.",
         "requestBody": {
           "required": true,
           "content": {
@@ -18505,12 +19202,12 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Added",
+          "202": {
+            "description": "Proposed as a draft",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CpPriceVersion"
+                  "$ref": "#/components/schemas/CpChange"
                 }
               }
             }
@@ -18709,7 +19406,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "platform_admin only; role checked before the body. A custom price for ONE tenant; beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.",
+        "description": "platform_admin only; role checked before the body. PROPOSES a custom price for ONE tenant (maker-checker, D1100); once a different platform_admin approves it, it beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.",
         "parameters": [
           {
             "name": "id",
@@ -18731,12 +19428,12 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Added",
+          "202": {
+            "description": "Proposed as a draft",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CpPriceVersion"
+                  "$ref": "#/components/schemas/CpChange"
                 }
               }
             }
@@ -18872,6 +19569,437 @@
           }
         },
         "summary": "addCpTenantItem"
+      }
+    },
+    "/api/v1/platform/control-plane/changes": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpChanges",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. The maker-checker inbox: proposed, approved and rejected commercial changes (catalogue prices, overrides, plan fees, trial campaigns, contract terms), newest first.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpChange"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpChanges"
+      }
+    },
+    "/api/v1/platform/control-plane/changes/{id}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpChange",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpChange"
+      }
+    },
+    "/api/v1/platform/control-plane/changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "approveCpChange",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. A DIFFERENT platform_admin than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change in the same transaction (the cp_apply_* functions refuse to write without such a draft); a plan fee is band-checked again (422). 409 when already decided or the version exists. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved and applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "approveCpChange"
+      }
+    },
+    "/api/v1/platform/control-plane/changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "rejectCpChange",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectCpChange"
+      }
+    },
+    "/api/v1/platform/control-plane/trial-campaigns": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpTrialCampaigns",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Approved trial-campaign versions (free-trial eligibility, dates, duration, credit, conversion terms). Empty until configured: nothing is seeded.",
+        "responses": {
+          "200": {
+            "description": "Campaigns",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpTrialCampaign"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpTrialCampaigns"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "proposeCpTrialCampaign",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. PROPOSES one campaign version (insert-only; a later effectiveFrom changes it, active=false retires it); a different platform_admin approves. Nothing is defaulted.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpTrialCampaignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Proposed as a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "proposeCpTrialCampaign"
+      }
+    },
+    "/api/v1/platform/control-plane/tenants/{id}/contract-terms": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listCpContractTerms",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. Approved contract-term versions of ONE tenant (billing cycle, grace period, what follows it). Empty = UNCONFIGURED.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Terms",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CpContractTerms"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listCpContractTerms"
+      },
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "proposeCpContractTerms",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only; role checked before the body. PROPOSES one version of a clinic's contract terms (insert-only); a different platform_admin approves. Emergency care is never blocked by any value.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CpContractTermsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Proposed as a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "proposeCpContractTerms"
       }
     },
     "/api/v1/platform/user-memberships": {
@@ -25427,6 +26555,847 @@
           }
         },
         "summary": "priceInvoiceLine"
+      }
+    },
+    "/api/v1/platform/clinical-gates": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listClinicalGates",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The five per-tenant clinical logic gates (BR-001, BR-002, BR-003, BR-008, BR-009); every gate is OFF until signed. For the UI. Admin, platform_admin, saas_admin or clinician.",
+        "responses": {
+          "200": {
+            "description": "All five gates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalGateList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listClinicalGates"
+      },
+      "put": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "setClinicalGate",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited (who, when, from/to, reference) and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version (0 = never set); 412 or 409 on mismatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicalGateChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Gate state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalGate"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setClinicalGate"
+      }
+    },
+    "/api/v1/platform/clinical-gates/history": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listClinicalGateHistory",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Append-only history of gate changes, newest first. Admin or platform_admin.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalGateChangePage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listClinicalGateHistory"
+      }
+    },
+    "/api/v1/orders-medication/dosing/suggestions": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "suggestDosing",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK (BR-008). Refused with FEATURE_NOT_ENABLED while dosing_suggestions is OFF (also paediatric_auto_dose for patients under 12 years or under 40 kg). 422 NOT_CONFIGURED when the clinic has not mapped this drug identifier (empty by default). Admin or clinician. Decision support only; guard is NOT_CONFIGURED.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DosingSuggestionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggestion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DosingSuggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "suggestDosing"
+      }
+    },
+    "/api/v1/orders-medication/dosing/paediatric-doses": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "calculatePaediatricDose",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK (BR-009). Weight x mg/kg arithmetic only, no limits. Refused with FEATURE_NOT_ENABLED while paediatric_auto_dose is OFF. Admin or clinician.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaediatricDoseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dose",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaediatricDose"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculatePaediatricDose"
+      }
+    },
+    "/api/v1/orders-medication/dosing/regimen-map": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listRegimenMap",
+        "x-opes-product": "platform",
+        "description": "The clinic's drug identifier to regimen mapping; empty by default (UNSET). Admin or clinician.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenMapPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRegimenMap"
+      }
+    },
+    "/api/v1/orders-medication/dosing/regimen-map/{drugId}": {
+      "put": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "setRegimenMapEntry",
+        "x-opes-product": "platform",
+        "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
+        "parameters": [
+          {
+            "name": "drugId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version (0 = never set); 412 or 409 on mismatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegimenMapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mapping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenMapEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setRegimenMapEntry"
+      }
+    },
+    "/api/v1/inpatient-acute/news2/evaluations": {
+      "post": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "evaluateNews2",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "CLINICAL-RISK (BR-003). Stateless, adults only. Refused with FEATURE_NOT_ENABLED while news2_scoring is OFF. Reports the published single-parameter red score; the responder per trigger comes from the clinic's configured levels (UNSET by default). Admin or clinician.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/News2Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Score",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2Result"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "evaluateNews2"
+      }
+    },
+    "/api/v1/inpatient-acute/news2/escalation-levels": {
+      "get": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "listNews2EscalationLevels",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "At most four rows (one per trigger); empty by default (UNSET).",
+        "responses": {
+          "200": {
+            "description": "Configured levels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2EscalationLevelList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNews2EscalationLevels"
+      },
+      "put": {
+        "tags": [
+          "inpatient_acute"
+        ],
+        "operationId": "setNews2EscalationLevel",
+        "x-opes-product": "inpatient-ward-management",
+        "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "Current version (0 = never set); 412 or 409 on mismatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/News2EscalationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Level",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/News2EscalationLevel"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setNews2EscalationLevel"
+      }
+    },
+    "/api/v1/revenue-cycle/refunds": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listRefunds",
+        "x-opes-product": "billing-payments",
+        "description": "Roles: admin, cashier, clinician, saas_admin.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listRefunds"
+      },
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "requestRefund",
+        "x-opes-product": "billing-payments",
+        "description": "Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refund"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestRefund"
+      }
+    },
+    "/api/v1/revenue-cycle/refunds/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getRefund",
+        "x-opes-product": "billing-payments",
+        "description": "Roles: admin, cashier, clinician, saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refund"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getRefund"
+      }
+    },
+    "/api/v1/revenue-cycle/refunds/{id}/decision": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "decideRefund",
+        "x-opes-product": "billing-payments",
+        "description": "Role: admin (supervisor), and never the person who requested it. A written reason is required for approve and reject. Approval reopens the invoice balance by the refunded amount.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refund"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "decideRefund"
+      }
+    },
+    "/api/v1/revenue-cycle/payments/{id}/reconciliation": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "reconcilePayment",
+        "x-opes-product": "billing-payments",
+        "description": "Role: admin (finance), not the person who recorded the payment. Marks a manual mobile-money, bank or insurance entry reconciled after the merchant statement was checked.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reconciled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReconciliation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "reconcilePayment"
+      }
+    },
+    "/api/v1/revenue-cycle/reconciliations/pending": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listPendingReconciliations",
+        "x-opes-product": "billing-payments",
+        "description": "Role: admin. Non-cash payments not yet reconciled, oldest first.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingReconciliations"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPendingReconciliations"
+      }
+    },
+    "/api/v1/revenue-cycle/money-rules": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getMoneyRules",
+        "x-opes-product": "billing-payments",
+        "description": "Roles: admin, cashier, clinician, saas_admin. Whether the price list and mobile-money proof rules are enforced for this tenant.",
+        "responses": {
+          "200": {
+            "description": "Rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyRules"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMoneyRules"
+      },
+      "put": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "setMoneyRules",
+        "x-opes-product": "billing-payments",
+        "description": "Role: admin. Switches the rules for this tenant with a written reason; audited.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyRulesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyRules"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setMoneyRules"
       }
     },
     "/api/v1/medical-waste/catalogue": {
@@ -34163,6 +36132,676 @@
         "summary": "getAnalyticsBiCounts"
       }
     },
+    "/api/v1/orders-medication/prescription-orders": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listPrescriptionOrders",
+        "x-opes-product": "platform",
+        "description": "Facility-scoped, newest first. Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "encounterId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ordered",
+                "pharmacist_verified",
+                "partially_dispensed",
+                "dispensed",
+                "cancelled",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrderPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPrescriptionOrders"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "createPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK. Only a licensed prescriber (clinician). Linked to the consultation; the licence number and signature reference are stored. Nothing is deducted from stock. No dose, allergy or interaction check runs (PrescribingGuard is NOT_CONFIGURED). Controlled-drug rules are a placeholder only. Idempotent; a replay re-checks the facility.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ordered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPrescriptionOrder"
+      },
+      "put": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "amendPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Only the licensed prescriber, only while the order is ordered or returned (rejected); the earlier version of the lines is kept. Goes back to ordered.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionOrderAmendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Amended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "amendPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/verification": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "verifyPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "verifyPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/rejection": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "rejectPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Only a pharmacist, with a reason. ordered -> rejected: the order returns to the prescriber.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionOrderReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "rejectPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/cancellation": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "cancelPrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "Only the licensed prescriber, with a reason, and only before anything was supplied.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionOrderReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "cancelPrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/dispensings": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listPrescriptionDispensings",
+        "x-opes-product": "platform",
+        "description": "Dispensing and return records of one order, oldest first. Admin, clinician, pharmacist or saas_admin.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionDispensingPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPrescriptionDispensings"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "dispensePrescriptionOrder",
+        "x-opes-product": "platform",
+        "description": "CLINICAL-RISK. Only a pharmacist, only for a pharmacist-verified or partially dispensed order. Partial dispensing is supported: each item deducts ONLY the quantity actually supplied (never below zero; a shortfall is recorded) and posts ONE invoice line for exactly that quantity, keyed by the dispensing (cannot be billed twice). Idempotent; a replay re-checks the facility and supplies nothing again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionDispenseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dispensed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionDispenseOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dispensePrescriptionOrder"
+      }
+    },
+    "/api/v1/orders-medication/prescription-orders/{id}/returns": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "returnPrescriptionDispensing",
+        "x-opes-product": "platform",
+        "description": "Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "description": "Current version of the order (optimistic concurrency; 412 on mismatch)"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionReturnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrescriptionDispenseOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "returnPrescriptionDispensing"
+      }
+    },
+    "/api/v1/orders-medication/migrations/prescription-orders": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "runPrescriptionOrderMigration",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Admin only. Maps the two old generic prescription tables (prescriptions, medication_orders) into order records with provenance (origin, legacy id). An unmappable record is rejected with the reason, never guessed. Imported orders are closed history: they cannot be dispensed or returned and move no stock. Idempotent.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionMigrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reconciliation report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "runPrescriptionOrderMigration"
+      }
+    },
     "/api/v1/patient-access/consent-records": {
       "get": {
         "tags": [
@@ -39986,6 +42625,535 @@
         "summary": "transitionEmergencyVisit"
       }
     },
+    "/api/v1/orders-medication/stock-lots/{id}/fefo-recommendation": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getStockFefoRecommendation",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "The first-expiring valid lot with stock for the item that this lot belongs to. Expired, recalled and quarantined lots are never recommended.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recommendation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockFefoRecommendation"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStockFefoRecommendation"
+      }
+    },
+    "/api/v1/orders-medication/stock-lots/{id}/status-transitions": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "changeStockLotStatus",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Moves a lot between available, quarantined, recalled and expired with a mandatory reason; audited and written to an append-only event table. Recalled and expired are final.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockLotStatusChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lot after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLot"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "changeStockLotStatus"
+      }
+    },
+    "/api/v1/orders-medication/stock-dispenses": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "dispenseStockFefo",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Dispenses from the earliest-expiring valid lot (spilling to the next). A chosen lot that is not the first-expiring one needs overrideReason (recorded on the ledger and audited); an expired, recalled or quarantined lot is refused with 409 whoever asks. Idempotent on the key.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockDispenseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dispensed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockDispense"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dispenseStockFefo"
+      }
+    },
+    "/api/v1/orders-medication/stock-shortfalls/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getStockShortfall",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockShortfall"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStockShortfall"
+      }
+    },
+    "/api/v1/orders-medication/stock-shortfalls/{id}/resolutions": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "resolveStockShortfallTyped",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. A typed resolution with a mandatory reason and reference. verified_receipt and transfer create stock on the ledger (a transfer deducts the source lot, never below zero); the others carry the revised order or cancellation reference. The old note-only resolve is refused with 422.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockShortfallResolutionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockShortfall"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "resolveStockShortfallTyped"
+      }
+    },
+    "/api/v1/orders-medication/stock-item-thresholds": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "setStockItemThreshold",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Sets the minimum threshold of one item at one site (replaces the previous value). No threshold is seeded: an item without one is UNSET and never reported low.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockItemThresholdRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Threshold",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockItemThreshold"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setStockItemThreshold"
+      }
+    },
+    "/api/v1/orders-medication/stock-counts": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "listStockCounts",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Opening count records, newest first. Admin or pharmacist.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCountPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listStockCounts"
+      },
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "createStockCount",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Records a lot-level opening count as a draft (item, lot, expiry, unit, shelf, quantity, variance). Only for lots not yet in the ledger.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Draft count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createStockCount"
+      }
+    },
+    "/api/v1/orders-medication/stock-counts/{id}": {
+      "get": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "getStockCount",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCount"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getStockCount"
+      }
+    },
+    "/api/v1/orders-medication/stock-counts/{id}/signatures": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "signStockCount",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "The pharmacist signs as pharmacist, the clinic lead (admin role) as clinic_lead. The two signers must be two different authenticated people; both signatures approve the count.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCountSignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Count with the signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "signStockCount"
+      }
+    },
+    "/api/v1/orders-medication/stock-counts/{id}/applications": {
+      "post": {
+        "tags": [
+          "orders_medication"
+        ],
+        "operationId": "applyStockCount",
+        "x-opes-product": "e-prescribing-pharmacy",
+        "description": "Pharmacist only. Takes opening stock from an approved count: a lot per line (quarantined without an expiry date) and one opening receipt. 409 unless both signatures are in. Once only.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Applied count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockCount"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "applyStockCount"
+      }
+    },
     "/api/v1/sync/push": {
       "post": {
         "tags": [
@@ -41405,7 +44573,8 @@
           "title",
           "message",
           "recommendation",
-          "triggeredBy"
+          "triggeredBy",
+          "notice"
         ],
         "properties": {
           "type": {
@@ -41439,6 +44608,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "notice": {
+            "type": "string",
+            "description": "Always says clinician review is required; an alert is decision support, never an automatic treatment order"
           }
         }
       },
@@ -41568,7 +44741,8 @@
         "required": [
           "preconsult",
           "score",
-          "alerts"
+          "alerts",
+          "alertsEnabled"
         ],
         "properties": {
           "preconsult": {
@@ -41585,6 +44759,10 @@
             "items": {
               "$ref": "#/components/schemas/ClinicalAlert"
             }
+          },
+          "alertsEnabled": {
+            "type": "boolean",
+            "description": "false: the gate decision_support_alerts is OFF, alerts is empty because the rule did not run"
           }
         }
       },
@@ -41625,18 +44803,18 @@
       "AlertRequest": {
         "type": "object",
         "required": [
-          "vitals"
+          "vitals",
+          "age"
         ],
         "properties": {
           "vitals": {
             "$ref": "#/components/schemas/Vitals"
           },
           "age": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "description": "Defaults to 30 as in the TypeScript app"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 150,
+            "description": "Required: the age is never assumed"
           }
         }
       },
@@ -42187,9 +45365,7 @@
           "category",
           "form",
           "quantity",
-          "minThreshold",
-          "batchNumber",
-          "expiryDate"
+          "batchNumber"
         ],
         "properties": {
           "facilityId": {
@@ -42239,17 +45415,24 @@
             "minimum": 1
           },
           "minThreshold": {
-            "type": "integer",
-            "minimum": 0
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Optional. Written as the item threshold for the site only when none exists yet; never overwrites one set by the pharmacist"
           },
           "batchNumber": {
             "type": "string",
             "minLength": 1
           },
           "expiryDate": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date",
-            "description": "An existing batch must keep its expiry; a different expiry needs a new batch number"
+            "description": "An existing batch must keep its expiry; a different expiry needs a new batch number. A lot received WITHOUT an expiry date is quarantined for review and cannot be dispensed (W2, Q-C8)."
           }
         }
       },
@@ -42261,11 +45444,12 @@
           "category",
           "form",
           "batchNumber",
-          "expiryDate",
           "stockQuantity",
           "lowStock",
           "expired",
-          "version"
+          "version",
+          "status",
+          "usable"
         ],
         "properties": {
           "id": {
@@ -42310,19 +45494,47 @@
             "type": "string"
           },
           "minThreshold": {
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Per item per site; null = UNSET (never defaulted, such an item is never reported low)"
+          },
+          "thresholdState": {
+            "type": "string",
+            "enum": [
+              "set",
+              "UNSET"
+            ]
           },
           "batchNumber": {
             "type": "string"
           },
           "expiryDate": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date"
           },
           "stockQuantity": {
             "type": "integer",
             "minimum": 0,
             "description": "Projection of the ledger; never negative"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "quarantined",
+              "recalled",
+              "expired"
+            ],
+            "description": "Effective status today: an available lot past its expiry date reads expired"
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "True only for an available, unexpired lot; every other lot is a hard dispensing block with no override"
           },
           "lowStock": {
             "type": "boolean",
@@ -42424,7 +45636,7 @@
           },
           "expiredLot": {
             "type": "boolean",
-            "description": "Dispensed from a lot past its expiry (flagged, never blocked)"
+            "description": "Legacy flag; a lot past its expiry can no longer be dispensed (W2)"
           },
           "actor": {
             "type": "string"
@@ -42432,6 +45644,25 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "fefoRecommendedLot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The first-expiring valid lot at the time, when a pharmacist chose a different one"
+          },
+          "fefoOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fefoAuthorisedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -42532,6 +45763,36 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "resolutionType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "verified_receipt",
+              "approved_substitution_with_revised_order",
+              "transfer",
+              "unfulfilled_cancelled"
+            ]
+          },
+          "resolutionRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolutionQuantity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "resolutionLotId": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -43939,6 +47200,14 @@
               "string",
               "null"
             ]
+          },
+          "priceOverrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "W4: a line whose unit price is not the clinic tariff price is refused (400) unless a supervisor (admin) gives this written reason; the override is recorded append-only"
           }
         }
       },
@@ -44098,6 +47367,14 @@
               "null"
             ],
             "description": "Required for non-cash; unique per method and provider"
+          },
+          "proofReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "W4: proof of a manual mobile-money entry (required for mobile_money while the money rules are enforced); the transaction reference stays in reference and is checked for duplicates"
           }
         }
       },
@@ -45008,6 +48285,21 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "approvalId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The approved change that produced this tariff as it is now (D1080); null = entered before approval existed"
+          },
+          "retiredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "A retired tariff prices no new charge"
           }
         }
       },
@@ -45028,6 +48320,133 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "TariffChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "op",
+          "tariffCode",
+          "proposed",
+          "status",
+          "proposedBy",
+          "proposedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "retire"
+            ]
+          },
+          "tariffId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tariffCode": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Tariff version the proposal was made against; approval is refused when the tariff moved on"
+          },
+          "proposed": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The proposed field values (create: all, update: only changed fields, retire: reason)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "rejected"
+            ]
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "appliedTariffId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TariffChangePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TariffChange"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TariffDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Required to reject"
+          }
+        }
+      },
+      "TariffRetireRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -46460,6 +49879,119 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NotificationLog"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ContactOptOutRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "channel"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "whatsapp",
+              "email",
+              "push",
+              "voice_ivr"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "ContactOptOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "channel",
+          "recordedBy",
+          "optedOutAt",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "whatsapp",
+              "email",
+              "push",
+              "voice_ivr"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedBy": {
+            "type": "string"
+          },
+          "optedOutAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "revokedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ContactOptOutPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactOptOut"
             }
           },
           "nextCursor": {
@@ -48099,6 +51631,13 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "approvalId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The approval (pay_change id) of the pay configuration the payslip used; stamped by the database, a payslip cannot be generated without one (D1090)"
           }
         }
       },
@@ -50225,6 +53764,13 @@
                 "maxItems": 10000
               }
             }
+          },
+          "countId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "W2: the signed lot-level count record. A real run without it is refused (409); a lot is imported only when the count has the same item, batch, expiry and quantity"
           }
         }
       },
@@ -56220,19 +59766,122 @@
           }
         }
       },
+      "PayChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "subjectKey",
+          "proposed",
+          "status",
+          "proposedBy",
+          "proposedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scale",
+              "config"
+            ]
+          },
+          "subjectKey": {
+            "type": "string",
+            "description": "Grade code (scale) or employee id (config)"
+          },
+          "proposed": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The proposed values"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "rejected"
+            ]
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "appliedId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The version created on approval"
+          }
+        }
+      },
+      "PayChangeList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayChange"
+            }
+          }
+        }
+      },
+      "PayChangeDecision": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Required to reject"
+          }
+        }
+      },
       "PayConfigUpsert": {
         "type": "object",
         "required": [
-          "config",
           "created"
         ],
         "properties": {
-          "config": {
-            "$ref": "#/components/schemas/PayConfig"
+          "change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PayChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created": {
             "type": "boolean",
-            "description": "false when the same values already existed for that effective date (idempotent replay)"
+            "description": "true when a DRAFT proposal was created (202); false (200, change null) when the values equal the approved version in force or a proposal already waiting"
           }
         }
       },
@@ -56339,12 +59988,18 @@
       "PayScaleUpsert": {
         "type": "object",
         "required": [
-          "scale",
           "created"
         ],
         "properties": {
-          "scale": {
-            "$ref": "#/components/schemas/PayScale"
+          "change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PayChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created": {
             "type": "boolean"
@@ -58272,6 +61927,381 @@
               "string",
               "null"
             ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "subjectKey",
+          "proposed",
+          "status",
+          "proposedBy",
+          "proposedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "catalogue_item",
+              "tenant_override",
+              "plan_fee",
+              "trial_campaign",
+              "contract_terms"
+            ]
+          },
+          "subjectKey": {
+            "type": "string"
+          },
+          "proposed": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The proposed values"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "rejected"
+            ]
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "appliedRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What approval created (a row id, or the plan id)"
+          }
+        }
+      },
+      "CpDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Required to reject"
+          }
+        }
+      },
+      "CpTrialCampaignRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "effectiveFrom"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null = open to any clinic that meets the eligibility text"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "default true; false retires the campaign from that date"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "startsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "endsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "durationDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "creditXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "eligibility": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "conversionTerms": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "CpTrialCampaign": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "effectiveFrom",
+          "active",
+          "approvalId"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "endsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "durationDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "creditXaf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "eligibility": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conversionTerms": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approvalId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          }
+        }
+      },
+      "CpContractTermsRequest": {
+        "type": "object",
+        "required": [
+          "effectiveFrom"
+        ],
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "default true; false withdraws the terms from that date"
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "monthly",
+              "quarterly",
+              "annual"
+            ]
+          },
+          "gracePeriodDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "postGraceAction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "notify_only",
+              "restrict_new_registrations",
+              "suspend_non_emergency"
+            ],
+            "description": "What follows the grace period. Emergency care and access to existing records are never blocked: that safety rule is in code, not a term."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          }
+        }
+      },
+      "CpContractTerms": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "effectiveFrom",
+          "active",
+          "approvalId"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "billingCycle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gracePeriodDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "postGraceAction": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approvalId": {
+            "type": "integer",
+            "format": "int64"
           },
           "createdAt": {
             "type": "string",
@@ -64338,6 +68368,14 @@
             "format": "int64",
             "minimum": 1,
             "description": "Whole XAF per unit, supplied by the caller. The server never guesses or looks up a price."
+          },
+          "overrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "W4: while the money rules are enforced a line with no list price is priced only by a supervisor (admin), with this written reason"
           }
         }
       },
@@ -64375,6 +68413,912 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "ClinicalGate": {
+        "type": "object",
+        "required": [
+          "gate",
+          "rule",
+          "enabled",
+          "version"
+        ],
+        "properties": {
+          "gate": {
+            "type": "string",
+            "enum": [
+              "triage_scoring",
+              "decision_support_alerts",
+              "news2_scoring",
+              "dosing_suggestions",
+              "paediatric_auto_dose"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "description": "Business rule id, e.g. BR-001"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Default false (OFF) for every tenant"
+          },
+          "signoffReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policyVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 = never set"
+          }
+        }
+      },
+      "ClinicalGateList": {
+        "type": "object",
+        "required": [
+          "gates"
+        ],
+        "properties": {
+          "gates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalGate"
+            }
+          }
+        }
+      },
+      "ClinicalGateChangeRequest": {
+        "type": "object",
+        "required": [
+          "gate",
+          "enabled"
+        ],
+        "properties": {
+          "gate": {
+            "type": "string",
+            "enum": [
+              "triage_scoring",
+              "decision_support_alerts",
+              "news2_scoring",
+              "dosing_suggestions",
+              "paediatric_auto_dose"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "signoffReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Required (free text) when enabled=true"
+          },
+          "policyVersion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80,
+            "description": "Required (free text) when enabled=true"
+          }
+        }
+      },
+      "ClinicalGateChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "gate",
+          "fromEnabled",
+          "toEnabled",
+          "changedBy",
+          "changedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "gate": {
+            "type": "string"
+          },
+          "fromEnabled": {
+            "type": "boolean"
+          },
+          "toEnabled": {
+            "type": "boolean"
+          },
+          "signoffReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policyVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ClinicalGateChangePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalGateChange"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DosingSuggestionRequest": {
+        "type": "object",
+        "required": [
+          "drugId",
+          "weightKg",
+          "ageYears",
+          "form",
+          "unit",
+          "freqTds",
+          "contraindicatedChild"
+        ],
+        "properties": {
+          "drugId": {
+            "type": "string",
+            "description": "Drug identifier (stock item id). Mapped to a regimen by the clinic; never matched by name"
+          },
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The MEASURED weight; never estimated from age or sex"
+          },
+          "ageYears": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 150
+          },
+          "form": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "freqTds": {
+            "type": "string",
+            "description": "Translated label supplied by the UI"
+          },
+          "contraindicatedChild": {
+            "type": "string",
+            "description": "Translated label supplied by the UI"
+          }
+        }
+      },
+      "DosingSuggestion": {
+        "type": "object",
+        "required": [
+          "suitable",
+          "dosage",
+          "frequency",
+          "durationDays",
+          "quantityDispensed",
+          "instructions",
+          "formulaReason",
+          "pediatricRegimen",
+          "regimen",
+          "pediatric",
+          "guard",
+          "notice"
+        ],
+        "properties": {
+          "suitable": {
+            "type": "boolean"
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "durationDays": {
+            "type": "integer"
+          },
+          "quantityDispensed": {
+            "type": "integer"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "formulaReason": {
+            "type": "string"
+          },
+          "warningNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pediatricRegimen": {
+            "type": "boolean"
+          },
+          "regimen": {
+            "type": "string",
+            "enum": [
+              "ARTEMETHER_LUMEFANTRINE",
+              "PARACETAMOL",
+              "AMOXICILLIN",
+              "ORS",
+              "METFORMIN",
+              "AMLODIPINE",
+              "SALBUTAMOL",
+              "GENERIC"
+            ]
+          },
+          "pediatric": {
+            "type": "boolean"
+          },
+          "guard": {
+            "type": "string",
+            "enum": [
+              "NOT_CONFIGURED"
+            ],
+            "description": "No prescribing safety guard is active; this is never a safety check"
+          },
+          "notice": {
+            "type": "string",
+            "description": "Clinician review required"
+          }
+        }
+      },
+      "PaediatricDoseRequest": {
+        "type": "object",
+        "required": [
+          "weightKg",
+          "mgPerKg"
+        ],
+        "properties": {
+          "weightKg": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "mgPerKg": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Chosen by the prescriber; no default"
+          },
+          "concentrationMgPerMl": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          }
+        }
+      },
+      "PaediatricDose": {
+        "type": "object",
+        "required": [
+          "mg",
+          "guard",
+          "notice"
+        ],
+        "properties": {
+          "mg": {
+            "type": "number"
+          },
+          "ml": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "guard": {
+            "type": "string",
+            "enum": [
+              "NOT_CONFIGURED"
+            ]
+          },
+          "notice": {
+            "type": "string"
+          }
+        }
+      },
+      "RegimenMapRequest": {
+        "type": "object",
+        "required": [
+          "regimen",
+          "signoffReference"
+        ],
+        "properties": {
+          "regimen": {
+            "type": "string",
+            "enum": [
+              "ARTEMETHER_LUMEFANTRINE",
+              "PARACETAMOL",
+              "AMOXICILLIN",
+              "ORS",
+              "METFORMIN",
+              "AMLODIPINE",
+              "SALBUTAMOL",
+              "GENERIC"
+            ]
+          },
+          "signoffReference": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "RegimenMapEntry": {
+        "type": "object",
+        "required": [
+          "drugId",
+          "regimen",
+          "signoffReference",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "drugId": {
+            "type": "string"
+          },
+          "regimen": {
+            "type": "string",
+            "enum": [
+              "ARTEMETHER_LUMEFANTRINE",
+              "PARACETAMOL",
+              "AMOXICILLIN",
+              "ORS",
+              "METFORMIN",
+              "AMLODIPINE",
+              "SALBUTAMOL",
+              "GENERIC"
+            ]
+          },
+          "signoffReference": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RegimenMapPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegimenMapEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "News2Request": {
+        "type": "object",
+        "required": [
+          "ageYears",
+          "respiratoryRate",
+          "spo2Pct",
+          "spo2Scale",
+          "onSupplementalO2",
+          "systolicBp",
+          "heartRate",
+          "temperatureCelsius",
+          "avpu"
+        ],
+        "properties": {
+          "ageYears": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 150,
+            "description": "Adults only (18 and over); no paediatric reuse"
+          },
+          "respiratoryRate": {
+            "type": "number",
+            "minimum": 0
+          },
+          "spo2Pct": {
+            "type": "number",
+            "minimum": 0
+          },
+          "spo2Scale": {
+            "type": "string",
+            "enum": [
+              "SCALE_1",
+              "SCALE_2"
+            ],
+            "description": "Chosen explicitly by the clinician; SCALE_2 returns 422 until the clinical lead supplies its thresholds"
+          },
+          "onSupplementalO2": {
+            "type": "boolean"
+          },
+          "systolicBp": {
+            "type": "number",
+            "minimum": 0
+          },
+          "heartRate": {
+            "type": "number",
+            "minimum": 0
+          },
+          "temperatureCelsius": {
+            "type": "number",
+            "minimum": 0
+          },
+          "avpu": {
+            "type": "string",
+            "enum": [
+              "A",
+              "V",
+              "P",
+              "U"
+            ]
+          }
+        }
+      },
+      "News2EscalationLevel": {
+        "type": "object",
+        "required": [
+          "triggerCode",
+          "responder",
+          "responseTime",
+          "signoffReference",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "triggerCode": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "RED_SINGLE_PARAMETER",
+              "MEDIUM",
+              "HIGH"
+            ]
+          },
+          "responder": {
+            "type": "string"
+          },
+          "responseTime": {
+            "type": "string"
+          },
+          "signoffReference": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "News2Result": {
+        "type": "object",
+        "required": [
+          "score",
+          "riskLevel",
+          "sepsisScreeningRequired",
+          "singleParameterRed",
+          "redParameters",
+          "parameterScores",
+          "triggerCode",
+          "responseConfigured",
+          "notice"
+        ],
+        "properties": {
+          "score": {
+            "type": "integer"
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "sepsisScreeningRequired": {
+            "type": "boolean"
+          },
+          "singleParameterRed": {
+            "type": "boolean",
+            "description": "Any single parameter scored 3 (published red-score trigger)"
+          },
+          "redParameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parameterScores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "triggerCode": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "RED_SINGLE_PARAMETER",
+              "MEDIUM",
+              "HIGH"
+            ]
+          },
+          "responseConfigured": {
+            "type": "boolean",
+            "description": "false = the clinic has not set the responder for this trigger (UNSET)"
+          },
+          "response": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/News2EscalationLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notice": {
+            "type": "string"
+          }
+        }
+      },
+      "News2EscalationLevelList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/News2EscalationLevel"
+            }
+          }
+        }
+      },
+      "News2EscalationRequest": {
+        "type": "object",
+        "required": [
+          "triggerCode",
+          "responder",
+          "responseTime",
+          "signoffReference"
+        ],
+        "properties": {
+          "triggerCode": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "RED_SINGLE_PARAMETER",
+              "MEDIUM",
+              "HIGH"
+            ]
+          },
+          "responder": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "responseTime": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "signoffReference": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "Refund": {
+        "type": "object",
+        "required": [
+          "id",
+          "paymentId",
+          "invoiceId",
+          "amount",
+          "reason",
+          "status",
+          "requestedBy",
+          "requestedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentId": {
+            "type": "string"
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "approved",
+              "rejected"
+            ]
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RefundPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Refund"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RefundRequest": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "amount",
+          "reason"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Cannot exceed what is left of the payment after requested and approved refunds"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "RefundDecisionRequest": {
+        "type": "object",
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "ReconcileRequest": {
+        "type": "object",
+        "required": [
+          "statementReference"
+        ],
+        "properties": {
+          "statementReference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The merchant statement line that was checked"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "PaymentReconciliation": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "statementReference",
+          "reconciledBy",
+          "reconciledAt"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "statementReference": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reconciledBy": {
+            "type": "string"
+          },
+          "reconciledAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PendingReconciliations": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          }
+        }
+      },
+      "MoneyRules": {
+        "type": "object",
+        "required": [
+          "enforced",
+          "tenantSet"
+        ],
+        "properties": {
+          "enforced": {
+            "type": "boolean"
+          },
+          "tenantSet": {
+            "type": "boolean",
+            "description": "false: the platform default applies"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "MoneyRulesRequest": {
+        "type": "object",
+        "required": [
+          "enforce",
+          "reason"
+        ],
+        "properties": {
+          "enforce": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
           }
         }
       },
@@ -68650,6 +73594,500 @@
           }
         }
       },
+      "PrescriptionOrderLineRequest": {
+        "type": "object",
+        "required": [
+          "medicationId",
+          "medicationName",
+          "quantity"
+        ],
+        "properties": {
+          "medicationId": {
+            "type": "string",
+            "description": "The stock item (lot) id, the drug identifier"
+          },
+          "medicationName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dosage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "frequency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Quantity to supply; dispensing may be partial"
+          },
+          "instructions": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PrescriptionOrderRequest": {
+        "type": "object",
+        "required": [
+          "encounterId",
+          "lines",
+          "prescriberLicenceNumber",
+          "signatureRef"
+        ],
+        "properties": {
+          "encounterId": {
+            "type": "string",
+            "description": "The consultation (encounter) the prescription belongs to; the patient and facility come from it"
+          },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionOrderLineRequest"
+            }
+          },
+          "prescriberLicenceNumber": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "signatureRef": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Reference of the prescriber's signature record"
+          }
+        }
+      },
+      "PrescriptionOrderAmendRequest": {
+        "type": "object",
+        "required": [
+          "lines",
+          "prescriberLicenceNumber",
+          "signatureRef"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionOrderLineRequest"
+            }
+          },
+          "prescriberLicenceNumber": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "signatureRef": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "PrescriptionOrderReasonRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "PrescriptionOrderLine": {
+        "type": "object",
+        "required": [
+          "lineNo",
+          "medicationId",
+          "medicationName",
+          "quantityOrdered",
+          "quantityDispensed",
+          "quantityReturned"
+        ],
+        "properties": {
+          "lineNo": {
+            "type": "integer"
+          },
+          "medicationId": {
+            "type": "string"
+          },
+          "medicationName": {
+            "type": "string"
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "durationDays": {
+            "type": "integer"
+          },
+          "quantityOrdered": {
+            "type": "integer"
+          },
+          "quantityDispensed": {
+            "type": "integer",
+            "description": "Projection of the dispensing records: what was actually supplied"
+          },
+          "quantityReturned": {
+            "type": "integer"
+          },
+          "instructions": {
+            "type": "string"
+          }
+        }
+      },
+      "PrescriptionOrder": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "patientId",
+          "encounterId",
+          "state",
+          "origin",
+          "createdAt",
+          "updatedAt",
+          "version",
+          "lines"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ordered",
+              "pharmacist_verified",
+              "partially_dispensed",
+              "dispensed",
+              "cancelled",
+              "rejected"
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "native",
+              "legacy_prescriptions",
+              "legacy_medication_orders"
+            ]
+          },
+          "prescriberId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prescriberLicenceNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signatureRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verifiedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rejectReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legacyRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Provenance: id of the old record an imported order was mapped from"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionOrderLine"
+            }
+          }
+        }
+      },
+      "PrescriptionOrderPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionOrder"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PrescriptionDispensing": {
+        "type": "object",
+        "required": [
+          "id",
+          "orderId",
+          "lineNo",
+          "kind",
+          "quantity",
+          "requested",
+          "actor",
+          "occurredAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "lineNo": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dispense",
+              "return"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "The quantity ACTUALLY supplied (or returned)"
+          },
+          "requested": {
+            "type": "integer",
+            "description": "What the pharmacist asked for; larger than quantity when stock ran short"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "billingRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source key of the invoice line; unique (double-billing guard)"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actor": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PrescriptionDispensingPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionDispensing"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PrescriptionDispenseRequest": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "lineNo",
+                "quantity"
+              ],
+              "properties": {
+                "lineNo": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "At most what is left on the line"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PrescriptionReturnRequest": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "lineNo",
+                "quantity",
+                "reason"
+              ],
+              "properties": {
+                "lineNo": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              }
+            }
+          }
+        }
+      },
+      "PrescriptionDispenseOutcome": {
+        "type": "object",
+        "required": [
+          "order",
+          "dispensings",
+          "missing",
+          "unpriced",
+          "replay"
+        ],
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/PrescriptionOrder"
+          },
+          "dispensings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionDispensing"
+            }
+          },
+          "missing": {
+            "type": "integer",
+            "description": "Quantity asked for but not supplied because stock ran short (an open shortfall exists)"
+          },
+          "unpriced": {
+            "type": "boolean",
+            "description": "true when the clinic has no tariff for a billed line (flagged for the cashier)"
+          },
+          "replay": {
+            "type": "boolean",
+            "description": "true when the same Idempotency-Key was already applied: nothing was supplied or billed again"
+          }
+        }
+      },
+      "PrescriptionMigrationRequest": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": false,
+            "description": "Validate and report only; writes nothing"
+          }
+        }
+      },
       "ConsentRecordSignatory": {
         "type": "object",
         "required": [
@@ -72056,6 +77494,535 @@
               "null"
             ],
             "maxLength": 4000
+          }
+        }
+      },
+      "StockLotStatusChangeRequest": {
+        "type": "object",
+        "required": [
+          "status",
+          "reason",
+          "expectedVersion"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "quarantined",
+              "recalled",
+              "expired"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The lot version read; a stale value is refused with 409"
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Required to release a lot that was received without an expiry date; an existing expiry cannot be rewritten"
+          }
+        }
+      },
+      "StockDispenseRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "medicationRef",
+          "quantity"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "medicationRef": {
+            "type": "string",
+            "description": "Any lot id of the medication; the item is identified by name at the facility"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "chosenLotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Omit for automatic FEFO. A lot other than the first-expiring valid lot needs overrideReason"
+          },
+          "overrideReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "StockDispense": {
+        "type": "object",
+        "required": [
+          "requested",
+          "deducted",
+          "missing",
+          "replay"
+        ],
+        "properties": {
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requested": {
+            "type": "integer"
+          },
+          "deducted": {
+            "type": "integer"
+          },
+          "missing": {
+            "type": "integer",
+            "description": "Recorded as an open shortfall"
+          },
+          "replay": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StockFefoRecommendation": {
+        "type": "object",
+        "required": [
+          "lotId",
+          "usableLots"
+        ],
+        "properties": {
+          "lotId": {
+            "type": "string"
+          },
+          "recommended": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StockLot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usableLots": {
+            "type": "integer"
+          }
+        }
+      },
+      "StockShortfallResolutionRequest": {
+        "type": "object",
+        "required": [
+          "type",
+          "reason",
+          "reference"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "verified_receipt",
+              "approved_substitution_with_revised_order",
+              "transfer",
+              "unfulfilled_cancelled"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Receipt, transfer, revised order or cancellation reference"
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "verified_receipt and transfer: units that create stock"
+          },
+          "lotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "verified_receipt and transfer: the lot that receives the stock"
+          },
+          "sourceLotId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "transfer: the lot at another site the stock leaves (never below zero)"
+          }
+        }
+      },
+      "StockItemThresholdRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "itemName",
+          "minThreshold"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minThreshold": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StockItemThreshold": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "itemName",
+          "minThreshold"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "minThreshold": {
+            "type": "integer"
+          }
+        }
+      },
+      "StockCountLineRequest": {
+        "type": "object",
+        "required": [
+          "itemName",
+          "category",
+          "form",
+          "unit",
+          "batchNumber",
+          "shelf",
+          "countedQuantity"
+        ],
+        "properties": {
+          "itemName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "genericName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "antibiotic",
+              "analgesic",
+              "antimalarial",
+              "antidiabetic",
+              "antihypertensive",
+              "respiratory",
+              "supplies"
+            ]
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "syrup",
+              "injection",
+              "cream",
+              "solution",
+              "kit"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "batchNumber": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Null: the lot is received quarantined"
+          },
+          "shelf": {
+            "type": "string",
+            "minLength": 1
+          },
+          "countedQuantity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StockCountRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "countedOn",
+          "lines"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "countedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockCountLineRequest"
+            },
+            "minItems": 1,
+            "maxItems": 500
+          }
+        }
+      },
+      "StockCountLine": {
+        "type": "object",
+        "required": [
+          "lineNo",
+          "itemName",
+          "category",
+          "form",
+          "unit",
+          "batchNumber",
+          "shelf",
+          "countedQuantity",
+          "expectedQuantity",
+          "variance"
+        ],
+        "properties": {
+          "lineNo": {
+            "type": "integer"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "genericName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "antibiotic",
+              "analgesic",
+              "antimalarial",
+              "antidiabetic",
+              "antihypertensive",
+              "respiratory",
+              "supplies"
+            ]
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "syrup",
+              "injection",
+              "cream",
+              "solution",
+              "kit"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "batchNumber": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "shelf": {
+            "type": "string"
+          },
+          "countedQuantity": {
+            "type": "integer"
+          },
+          "expectedQuantity": {
+            "type": "integer",
+            "description": "System balance when counted (0 for a lot not yet in the ledger)"
+          },
+          "variance": {
+            "type": "integer",
+            "description": "counted minus expected"
+          }
+        }
+      },
+      "StockCountSignature": {
+        "type": "object",
+        "required": [
+          "signerRole",
+          "signer",
+          "signedAt"
+        ],
+        "properties": {
+          "signerRole": {
+            "type": "string",
+            "enum": [
+              "pharmacist",
+              "clinic_lead"
+            ]
+          },
+          "signer": {
+            "type": "string",
+            "description": "Authenticated identity"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StockCount": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "countedOn",
+          "status",
+          "createdBy",
+          "createdAt",
+          "approved",
+          "lines",
+          "signatures"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "countedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "signed",
+              "applied"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appliedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "approved": {
+            "type": "boolean",
+            "description": "Both the pharmacist and the clinic lead signed and they are two different people"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockCountLine"
+            }
+          },
+          "signatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockCountSignature"
+            }
+          }
+        }
+      },
+      "StockCountPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockCount"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StockCountSignRequest": {
+        "type": "object",
+        "properties": {
+          "signerRole": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pharmacist",
+              "clinic_lead",
+              null
+            ],
+            "description": "Optional: derived from the caller (pharmacist role signs as pharmacist, admin role as clinic_lead). A value that does not match the caller is refused with 400"
           }
         }
       },

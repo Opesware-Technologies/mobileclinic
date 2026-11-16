@@ -84,6 +84,14 @@ public class JdbcRevenueRepository implements RevenueRepository {
             Line l = i.lines().get(p);
             insertLine(t, i, p, l);
         }
+        // an invoice that is created already paid or void is finalised on the spot: the database builds its pricing snapshot (trigger invoice_snapshot_guard)
+        if (i.status() == Status.PAID || i.status() == Status.VOID) jdbc.update("update revenue_cycle.invoice set version = version where tenant_id = ? and id = ?", t, i.id());
+    }
+
+    @Override
+    public void insertLineTariffRef(String t, String invoiceId, int position, String tariffId, long tariffVersion, String approvalId, long standardPriceXaf, boolean taxExempt) {
+        jdbc.update("insert into revenue_cycle.invoice_line_tariff_ref (tenant_id, invoice_id, position, tariff_id, tariff_version, approval_id, standard_price_xaf, tax_exempt) values (?,?,?,?,?,?,?,?)",
+                t, invoiceId, position, tariffId, tariffVersion, approvalId, standardPriceXaf, taxExempt);
     }
 
     private void insertLine(String t, Invoice i, int position, Line l) {

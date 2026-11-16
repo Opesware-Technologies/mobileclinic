@@ -326,7 +326,15 @@ Nothing clinical is computed; every item below is an owner question, no placehol
 - **D800 statutory payroll parameters (payroll expert, CLINICAL-RISK)**: `platform.statutory_parameter_set` seed `cm_payroll` effective 2000-01-01 carries the values ported UNCHANGED from the TypeScript "simplified" engine: pension ceiling 750,000; employee PVID 4.2 %; employer family allowance 7 %, PVID 4.2 %, work injury 1.75 %; IRPP 70 % abatement, 41,667 monthly allowance, threshold 62,000, brackets 0-166,667 at 10 %, to 250,000 at 15 % (base 16,667), to 416,667 at 25 % (base 29,167), above at 35 % (base 70,834); CAC 10 % of IRPP; credit foncier 1 %; RAV 750 / 1,950 (gross >= 100,000) / 4,550 (>= 300,000); TDL 750 / 1,500 (>= 300,000). Status `unconfirmed`. A payroll expert must confirm or replace them (add a new effective-dated set through the control plane; do not edit the seed) and the platform admin then records status `confirmed`.
 - **D803 ledger account placeholder**: a tariff created by the price import without a ledger account gets code `UNMAPPED`. The accountant must map real accounts (the tariff list edit does it); the chart of accounts is the clinic's, none is invented.
 - **D804 tax**: the clinic's default tax rate is stored but not applied to invoices; the owner decides rounding, exempt lines and who may waive tax.
+- **D927 contact opt-out**: roles for recording and revoking an opt-out (admin|clinician) are a placeholder; the owner/legal reviewer decides who may record one on a patient's behalf, whether a patient-facing self-service opt-out is required, and any retention rules. Opt-out reasons are free text, no vocabulary invented.
+- **Waiting on others (not built, no placeholder code yet)**: void/refund/credit note/deposits (module 51) wait on the owner's financial rules; claim submission and denials (52) wait on insurer contracts; MTN MoMo and Orange Money adapters (53) wait on provider contracts and secrets management; video and remote patient monitoring (47) wait on provider choice; malaria/NCD registers (42) and surveillance reports/case definitions (45) wait on clinical sign-off of their fields.
 
+## W1 clinical gates, NEWS2 and dosing (D1000-D1013): placeholders that stay UNSET until a named person signs
+- Every gate (`triage_scoring`, `decision_support_alerts`, `news2_scoring`, `dosing_suggestions`, `paediatric_auto_dose`) is OFF for every tenant. Turning one ON needs the clinical lead's signed review of the rule text, thresholds and recommendations, recorded as the sign-off reference and policy version.
+- Decision-support recommendations (for example IV fluids, antibiotics, oxygen, bed rest) are the old app's wording, not validated advice; they stay behind `decision_support_alerts`.
+- NEWS2 escalation: levels (low, red single parameter, medium, high), who is called and how fast are NOT defined; the clinical and nursing leads fill `news2_escalation_level`. SpO2 SCALE_2 thresholds are NOT supplied (422 until they are). Adult age limit 18 is the published adult definition; a clinic with another rule must say so.
+- Dosing: the drug identifier to regimen map is empty. Each regimen's weight bands, doses, quantities and wording are the old app's numbers and need pharmacy sign-off; there is no maximum dose, allergy, interaction or renal check (`PrescribingGuard` reports NOT_CONFIGURED).
+- Triage: a recorded 0 now meets the existing thresholds (D1006); the clinical lead must confirm that a 0 reading should be treated as a real (very abnormal) value and not as an entry error.
 ## G1 placeholders to be built (modules 2, 3, 7, 8, 9, 10, 19, 21, 23), none seeded
 Each is a clinic-editable catalogue or setting that ships empty and shows UNSET: overbooking limit and visit types (2); wait-time targets (3); referral and counter-referral letter wording (7); order-set contents (8); controlled-substance policy, PDMP and 2FA rules (9); drug-drug, drug-allergy, drug-condition rules and critical-value thresholds (10); Braden, Morse and pain scoring tables (19); SOFA, APACHE II, sedation and delirium scores (21); partograph alert lines and ANC schedule (23).
 ## G4 platform, privacy and interoperability (modules 85-95; policy, owner/legal sign-off)
@@ -339,6 +347,26 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - **Terminology licences (90)**: no code system content bundled; licensing is the owner's.
 - **Rule evaluator semantics (91)**: no rule executes until the owner supplies definitions.
 - **Notification consent and quiet hours (92)**: send only with recorded consent; message text is clinic content.
+
+## W1 prescription lifecycle (D1014-D1024): placeholders and open items
+- **Controlled drugs: PLACEHOLDER ONLY.** No controlled-drug rule, register, double signature or witness exists. A clinic that stocks controlled drugs must not use this workflow for them until the clinical lead and pharmacist-in-charge specify it.
+- **Licence number**: stored as typed by the prescriber, NOT checked against the professional register; the signature reference is a free-text pointer to the clinic's own signature record. Who counts as a licensed prescriber is the `clinician` login role today; the clinic must confirm that every `clinician` is entitled to prescribe.
+- **Returns do not reverse billing**: a return restores stock and is audited, but the invoice line stays; the cashier must adjust the invoice by the clinic's own rule (a credit-note flow is not built).
+- **Substitution and unit conversion**: the order names a stock item (lot) id; there is no substitution, no generic-for-brand rule and no dose-to-quantity calculation (quantities are entered by the prescriber).
+- **FEFO and expiry**: dispensing still takes the lot named on the order and flags, but does not block, an expired lot (W2 scope).
+- **Legacy mapping**: the old `dispensations` table is not mapped; imported orders carry no verifier and no licence and can never be dispensed again.
+- `PrescribingGuard` still reports NOT_CONFIGURED: no maximum dose, weight, allergy, interaction or renal check exists on the order path.
+## W4 trial-scope gates (D1100-D1101): open items, nothing decided here
+- The route table gates the named APIs only. The generic `/api/v1/domain-a..n` blueprint controllers (other than `domain-h` telehealth) and the per-module `form-records` endpoints are not mapped to a gate; the owner must say which of them are "clinical forms" or other trial-off scope.
+- `e_signature` currently guards only the research licensing-agreement signature. Clinician note/result signing is NOT blocked (it is clinical signing, not the e-signature product); owner to confirm that reading.
+- The sign-off reference and policy version for each gate are supplied by the named signer at turn-on; none exists yet. The partner API key policy values (lifetime, rotation, rate) stay configuration; no key is activated.
+## W4 money rules (D1110-D1117): open items for finance / owner
+- A separate supervisor role does not exist: "supervisor" is the `admin` role. The owner must name the supervisor roles, and whether finance reconciliation needs its own role.
+- Tariff matching for off-list detection is by tariff code, else by name; the owner must confirm how packages, bundles, insurance co-pay prices (`subsidizedPriceXaf`) and negotiated payer prices count as "on the list".
+- Whether an approved refund must also reduce the open cashier shift's expected cash (`refundsDisbursedXaf`) and which payment methods may be refunded by which route (cash vs mobile money reversal).
+- Refund approval does not limit by age of the payment, number per day or amount: any such limit is clinic configuration to be defined by finance (none invented).
+- Which mobile-money provider names are accepted, and what counts as proof (screenshot, SMS id, receipt number): free text today.
+- The reconciliation step does not import a merchant statement; it records that a person checked it. Statement import is future work.
 
 ## W3 laboratory and radiology (Q-C11, Q-C12; D1050-D1061): placeholders, nothing is seeded
 - **Reference intervals, units, methods, age/sex applicability and critical limits (D1054)**: per test and parameter, entered by the clinic through `POST /diagnostics/lab-test-references` after the laboratory lead approves them. UNSET until then. Needed from: laboratory lead and clinical lead.

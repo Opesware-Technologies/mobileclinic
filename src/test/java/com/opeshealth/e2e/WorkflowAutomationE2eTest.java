@@ -29,12 +29,13 @@ import tools.jackson.databind.JsonNode;
  * queue closes when the bill is paid. Replays never double-charge or double-deduct; tenant B sees nothing; with the flag OFF nothing happens. All data is synthetic; the tariff figures below are
  * test fixtures the "clinic" configures through the API (the application itself ships none).
  */
-class WorkflowAutomationE2eTest extends E2eBase {
+class WorkflowAutomationE2eTest extends RxE2eBase {
     /** The workflow scenario runs in its own tenant so its events, charges and audit rows cannot disturb the other E2E classes' counts in the shared database. */
     static final String W = "ten_wf";
 
     static {
         OWNER.update("insert into platform.tenants (tenant_id, display_name) values ('ten_wf', 'Tenant WF') on conflict do nothing");
+        enableClinicalGates("ten_wf");
         for (String f : MODULE_FLAGS) OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values ('ten_wf', ?, true) on conflict (tenant_id, flag) do update set enabled = true", f);
     }
 
@@ -64,7 +65,8 @@ class WorkflowAutomationE2eTest extends E2eBase {
 
     private void tariff(String code, String name, String category, long price) throws Exception {
         post("/api/v1/revenue-cycle/tariff-prices", admin, "{\"category\":\"" + category + "\",\"minsanteTariffCode\":\"" + code + "\",\"name\":\"" + name + "\",\"standardPriceXaf\":" + price
-                + ",\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "e2e-wf-t-" + code).andExpect(status().isCreated());
+                + ",\"cnpsCoPayPercentage\":0,\"subsidizedPriceXaf\":0,\"ledgerAccountCode\":\"7000\",\"ledgerAccountName\":\"Synthetic revenue\",\"isTaxExempt\":false}", "e2e-wf-t-" + code).andExpect(status().isAccepted());
+        approveTariffDrafts(W, login(W, "admin", "u-checker-" + W));   // D1080: a second admin approves the proposal
     }
 
     private void catalogue(String kind, String code, String name, String tariff) throws Exception {
@@ -117,6 +119,8 @@ class WorkflowAutomationE2eTest extends E2eBase {
                 + "\"chiefComplaint\":\"Fever\",\"examinationNotes\":\"ok\",\"primaryDiagnosis\":\"Malaria\",\"followUpRequired\":false,\"vitals\":{\"temperatureC\":38.2},\"labTests\":[],"
                 + "\"prescriptions\":[{\"medicationId\":\"" + lotId + "\",\"medicationName\":\"WF Synthetic ACT\",\"dosage\":\"4 tabs\",\"frequency\":\"BD\",\"durationDays\":3,\"quantityDispensed\":24,\"instructions\":\"with food\"}]}",
                 "e2e-wf-enc").andExpect(status().isCreated());
+        String wfEnc = OWNER.queryForObject("select id from outpatient_clinical.encounter where tenant_id = 'ten_wf' and patient_id = ?", String.class, pid);
+        verifiedOrder("ten_wf", wfEnc, lotId, 24);                            // W1: the worklist dispenses only through a pharmacist-verified order
         String labId = json(post("/api/v1/diagnostics/lab-orders", clinician, "{\"patientId\":\"" + pid + "\",\"testCategory\":\"hematology\",\"testName\":\"FBC\",\"specimenType\":\"blood\",\"urgency\":\"urgent\"}", "e2e-wf-lab")
                 .andExpect(status().isCreated())).get("id").asString();
         String radId = json(post("/api/v1/diagnostics/radiology-studies", clinician, "{\"patientId\":\"" + pid + "\",\"studyType\":\"ultrasound\",\"bodyPart\":\"abdomen\"}", "e2e-wf-rad").andExpect(status().isCreated())).get("id").asString();
@@ -140,11 +144,11 @@ class WorkflowAutomationE2eTest extends E2eBase {
         assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician)).get("stockQuantity").asInt()).isEqualTo(40);
 
         // ---- 6. pharmacy dispenses -> stock deducts, charge posted, item done; replay changes nothing --------------------------------
-        JsonNode d1 = json(post("/api/v1/hospital-operations/worklist-items/" + rxItem + "/dispense", clinician, null, null).andExpect(status().isOk()));
+        JsonNode d1 = json(post("/api/v1/hospital-operations/worklist-items/" + rxItem + "/dispense", login("ten_wf", "pharmacist"), null, null).andExpect(status().isOk()));
         assertThat(d1.get("deducted").asInt()).isEqualTo(24);
         assertThat(d1.get("item").get("status").asString()).isEqualTo("done");
         assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician)).get("stockQuantity").asInt()).isEqualTo(16);
-        JsonNode d2 = json(post("/api/v1/hospital-operations/worklist-items/" + rxItem + "/dispense", clinician, null, null).andExpect(status().isOk()));
+        JsonNode d2 = json(post("/api/v1/hospital-operations/worklist-items/" + rxItem + "/dispense", login("ten_wf", "pharmacist"), null, null).andExpect(status().isOk()));
         assertThat(d2.get("replay").asBoolean()).isTrue();
         assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician)).get("stockQuantity").asInt()).isEqualTo(16);
         assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId + "/movements", clinician)).get("items")).hasSize(2);   // receipt + ONE dispense
@@ -250,7 +254,7 @@ class WorkflowAutomationE2eTest extends E2eBase {
         OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values ('ten_b','api.hospital_operations',true) on conflict (tenant_id, flag) do update set enabled = true");
         try {
             for (String q : new String[] {"triage", "doctor", "pharmacy", "lab", "imaging", "admission", "cashier"}) assertThat(json(get("/api/v1/hospital-operations/queues/" + q, bAdmin).andExpect(status().isOk())).get("items")).isEmpty();
-            post("/api/v1/hospital-operations/worklist-items/" + rxItem + "/dispense", bAdmin, null, null).andExpect(status().isNotFound());   // RLS hides A's item
+            post("/api/v1/hospital-operations/worklist-items/" + rxItem + "/dispense", login(B, "pharmacist"), null, null).andExpect(status().isNotFound());   // RLS hides A's item
         } finally {
             OWNER.update("delete from hospital_operations.consumer_offset where tenant_id = 'ten_b'");
             OWNER.update("delete from platform.tenant_feature_flags where tenant_id = 'ten_b' and flag = 'api.hospital_operations'");
@@ -260,7 +264,7 @@ class WorkflowAutomationE2eTest extends E2eBase {
     }
 
     @Test
-    void withTheFlagOffNothingIsAutomatedAndTheOldDeductionAtEncounterStillApplies() throws Exception {
+    void withTheFlagOffNothingIsAutomatedAndTheConsultationNeverDeductsStock() throws Exception {
         // a tenant-A patient registered while the flag is OFF produces no worklist item, and the workflow job does nothing
         OWNER.update("update platform.tenant_feature_flags set enabled = false where tenant_id = 'ten_wf' and flag = 'api.hospital_operations'");
         try {
@@ -270,14 +274,14 @@ class WorkflowAutomationE2eTest extends E2eBase {
             get("/api/v1/hospital-operations/queues/triage", admin).andExpect(status().isNotFound());
             post("/api/v1/hospital-operations/check-ins", clinician, "{\"patientId\":\"" + pid + "\"}", "e2e-wf-off-ci").andExpect(status().isNotFound());
             assertThat(owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_wf' and patient_id = ?", pid)).isZero();
-            // DispenseJob with the workflow flag OFF keeps the ported TypeScript behaviour: deduct when the encounter is saved
+            // W1 (D1017): even with the workflow flag OFF the encounter never deducts stock (the old TypeScript deduction at consultation time was removed)
             String lotId = json(post("/api/v1/orders-medication/stock-lots", clinician, "{\"facilityId\":\"fac_a\",\"name\":\"Off ACT\",\"genericName\":\"g\",\"category\":\"antimalarial\",\"form\":\"tablet\",\"unit\":\"strips\","
                     + "\"quantity\":10,\"minThreshold\":2,\"batchNumber\":\"B-OFF\",\"expiryDate\":\"2031-01-01\"}", "e2e-wf-off-lot").andExpect(status().isCreated())).get("id").asString();
             post("/api/v1/outpatient-clinical/encounters", clinician, "{\"patientId\":\"" + pid + "\",\"clinicianName\":\"Dr. S\",\"clinicianRole\":\"doctor\",\"chiefComplaint\":\"c\",\"examinationNotes\":\"ok\",\"primaryDiagnosis\":\"d\","
                     + "\"followUpRequired\":false,\"vitals\":{\"temperatureC\":37.0},\"labTests\":[],\"prescriptions\":[{\"medicationId\":\"" + lotId + "\",\"medicationName\":\"Off ACT\",\"dosage\":\"1\",\"frequency\":\"OD\",\"durationDays\":1,"
                     + "\"quantityDispensed\":4,\"instructions\":\"x\"}]}", "e2e-wf-off-enc").andExpect(status().isCreated());
             new DispenseJob(dispense, flags, 100).run(system);
-            assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician)).get("stockQuantity").asInt()).isEqualTo(6);
+            assertThat(json(get("/api/v1/orders-medication/stock-lots/" + lotId, clinician)).get("stockQuantity").asInt()).isEqualTo(10);
             assertThat(owned("select count(*) from hospital_operations.worklist_item where tenant_id = 'ten_wf' and patient_id = ?", pid)).isZero();
         } finally {
             OWNER.update("update platform.tenant_feature_flags set enabled = true where tenant_id = 'ten_wf' and flag = 'api.hospital_operations'");

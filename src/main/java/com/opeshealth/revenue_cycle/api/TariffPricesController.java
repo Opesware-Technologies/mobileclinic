@@ -28,19 +28,26 @@ public class TariffPricesController extends RevenueApi {
     @GetMapping("/{id}")
     public TariffView get(@PathVariable String id) { return TariffDtos.view(service.getTariff(gate(), id)); }
 
+    /** Maker-checker (D1080): proposes a new tariff as a DRAFT change; nothing is priced from it until a different admin approves it. */
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public TariffView create(@RequestBody TariffRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public TariffChangeView create(@RequestBody TariffRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
         requireKey(key);
-        return TariffDtos.view(service.createTariff(ctx, new TariffLedgerService.TariffInput(parse(in.category(), Category::fromDb, "category"), in.minsanteTariffCode(), in.name(), in.standardPriceXaf(),
+        return TariffDtos.view(service.proposeTariff(ctx, new TariffLedgerService.TariffInput(parse(in.category(), Category::fromDb, "category"), in.minsanteTariffCode(), in.name(), in.standardPriceXaf(),
                 in.cnpsCoPayPercentage(), in.subsidizedPriceXaf(), in.ledgerAccountCode(), in.ledgerAccountName(), in.isTaxExempt()), key));
     }
 
-    /** Partial update (omitted fields unchanged); a standard-price change also writes a tariff_adjustment journal entry in the same transaction. */
+    /** Partial update proposed as a DRAFT change (omitted fields unchanged). On approval a standard-price change also writes a tariff_adjustment journal entry in the same transaction. */
     @PutMapping("/{id}")
-    public TariffView update(@PathVariable String id, @RequestBody TariffUpdateRequest in) {
-        return TariffDtos.view(service.updateTariff(gate(), id, new TariffLedgerService.TariffUpdate(in.version(), in.name(), in.standardPriceXaf(), in.cnpsCoPayPercentage(), in.subsidizedPriceXaf(),
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public TariffChangeView update(@PathVariable String id, @RequestBody TariffUpdateRequest in) {
+        return TariffDtos.view(service.proposeUpdate(gate(), id, new TariffLedgerService.TariffUpdate(in.version(), in.name(), in.standardPriceXaf(), in.cnpsCoPayPercentage(), in.subsidizedPriceXaf(),
                 in.ledgerAccountCode(), in.ledgerAccountName(), in.isTaxExempt())));
     }
+
+    /** Proposes retiring a tariff (a retired tariff prices no new charge); a different admin approves. */
+    @PostMapping("/{id}/retire")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public TariffChangeView retire(@PathVariable String id, @RequestBody RetireRequest in) { return TariffDtos.view(service.proposeRetire(gate(), id, in.reason())); }
 }

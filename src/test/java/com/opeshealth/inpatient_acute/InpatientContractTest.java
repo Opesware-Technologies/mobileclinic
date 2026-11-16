@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 class InpatientContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> c : new Class<?>[] {WardsController.class, BedsController.class, AdmissionsController.class, com.opeshealth.inpatient_acute.api.IcuFlowsheetsController.class, com.opeshealth.inpatient_acute.api.MigrationController.class, com.opeshealth.inpatient_acute.api.InpatientControlsController.class}) {
+        for (Class<?> c : new Class<?>[] {WardsController.class, BedsController.class, AdmissionsController.class, com.opeshealth.inpatient_acute.api.IcuFlowsheetsController.class, com.opeshealth.inpatient_acute.api.MigrationController.class, com.opeshealth.inpatient_acute.api.InpatientControlsController.class, com.opeshealth.inpatient_acute.api.News2Controller.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -47,7 +47,7 @@ class InpatientContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(27);   // + W3 bed controls 12 (D1062-D1068);   // + migration 1; + 3 icu-flowsheet operations (D420, Pass 10B)
+        assertThat(declared).hasSize(30);   // + W3 bed controls 12 (D1062-D1068); + migration 1; + 3 icu-flowsheet operations (D420, Pass 10B); + 3 NEWS2 operations (D1010, W1)
         assertThat(spec.at("/paths/" + "/api/v1/inpatient-acute/admissions".replace("/", "~1") + "/post").toString()).contains("IdempotencyKeyRequired");
     }
 }

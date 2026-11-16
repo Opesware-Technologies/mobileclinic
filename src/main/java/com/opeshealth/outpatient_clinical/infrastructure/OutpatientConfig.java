@@ -59,8 +59,9 @@ public class OutpatientConfig {
     }
 
     @Bean
-    TriageService triageService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock) {
-        return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
+    TriageService triageService(TenantScopedTransactions tx, OutpatientRepository repo, PatientDirectory dir, OutpatientEvents events, IdempotencyKeys idem, Clock clock,
+            com.opeshealth.platform.application.ClinicalGates gates) {
+        return new TriageService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder).withGates(gates);
     }
 
     @Bean
