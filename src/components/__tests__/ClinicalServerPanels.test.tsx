@@ -149,6 +149,26 @@ describe('ReferralsPanel', () => {
   });
 });
 
+describe('ReferralsPanel patient switch', () => {
+  it('ON: a new patient reloads the list for that patient and the new referral goes to that patient', async () => {
+    const mk = (pid: string, reason: string) => ({ id: `r-${pid}`, patientId: pid, reason, priority: 'routine', workflowStatus: 'requested', version: 1, status: 'active', intent: 'order' });
+    const reqs = installApi(['referrals'], (r) => {
+      if (r.method === 'POST') return { status: 201, body: mk('p2', 'new') };
+      if (r.path.startsWith('/api/v1/outpatient-clinical/referral-directory')) return { status: 200, body: [] };
+      return { status: 200, body: [r.path.includes('patientId=p2') ? mk('p2', 'renal review') : mk('p1', 'cardiology review')] };
+    });
+    const { rerender } = render(<ReferralsPanel patientId="p1" />);
+    expect(await screen.findByText(/cardiology review/)).toBeTruthy();
+    rerender(<ReferralsPanel patientId="p2" />);
+    expect(await screen.findByText(/renal review/)).toBeTruthy();
+    expect(screen.queryByText(/cardiology review/)).toBeNull();
+    type(/^Reason/, 'follow-up');
+    fireEvent.click(screen.getByText('Request referral'));
+    await waitFor(() => expect(apiCalls(reqs).some((r) => r.method === 'POST')).toBe(true));
+    expect(apiCalls(reqs).find((r) => r.method === 'POST')!.body.patientId).toBe('p2');
+  });
+});
+
 describe('EmarPanel', () => {
   it('ON: gives a due dose with the order details and second checker; records not-given with a reason', async () => {
     const task = { id: 't1', orderId: 'o1', patientId: 'p1', scheduledAt: '2026-01-01T08:00:00Z', status: 'scheduled' };
@@ -167,12 +187,14 @@ describe('EmarPanel', () => {
     const give = apiCalls(reqs).find((r) => r.path.endsWith('/administer'))!;
     expect(give.path).toBe('/api/v1/orders-medication/emar/administrations/t1/administer');
     expect(give.body).toEqual({ patientId: 'p1', drugCode: 'AMOX', doseValue: 500, doseUnit: 'mg', route: 'oral', secondCheckerId: 'nurse2', lateReason: null });
+    expect(give.headers['Idempotency-Key']).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Hold\s*t1/ }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/Choose a reason/);
     type('Not-given reason', 'patient_npo');
     fireEvent.click(screen.getByRole('button', { name: /Hold\s*t1/ }));
     await waitFor(() => expect(apiCalls(reqs).some((r) => r.path.endsWith('/not-given'))).toBe(true));
     expect(apiCalls(reqs).find((r) => r.path.endsWith('/not-given'))!.body).toEqual({ status: 'held', reasonCode: 'patient_npo', note: null });
+    expect(apiCalls(reqs).find((r) => r.path.endsWith('/not-given'))!.headers['Idempotency-Key']).toBeTruthy();
   });
   it('ON: a refused dose (409) is shown', async () => {
     const task = { id: 't1', orderId: 'o1', patientId: 'p1', scheduledAt: 'x', status: 'scheduled' };
