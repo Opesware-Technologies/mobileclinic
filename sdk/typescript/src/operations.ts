@@ -386,6 +386,7 @@ export const OPERATIONS = {
   getPayslip: { method: "get", path: "/api/v1/workforce/payslips/{id}", product: "hr-payroll", idempotencyRequired: false },
   getPayslipPaySource: { method: "get", path: "/api/v1/workforce/payslips/{id}/pay-source", product: "hr-payroll", idempotencyRequired: false },
   getPlatformAuditEntry: { method: "get", path: "/api/v1/governance/platform-audit-entries/{id}", product: "platform-governance", idempotencyRequired: false },
+  getPopulationRegistrations: { method: "get", path: "/api/v1/population-health/registrations", product: "analytics-ai", idempotencyRequired: false },
   getPregnancyRecord: { method: "get", path: "/api/v1/specialties/pregnancy-records/{id}", product: "specialty-programs", idempotencyRequired: false },
   getPrescription: { method: "get", path: "/api/v1/orders-medication/prescriptions/{id}", product: null, idempotencyRequired: false },
   getPrescriptionOrder: { method: "get", path: "/api/v1/orders-medication/prescription-orders/{id}", product: "platform", idempotencyRequired: false },

@@ -12164,6 +12164,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/population-health/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPopulationRegistrations
+         * @description Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). Registration counts per facility, gender and age band with small-cell suppression; aggregates only, no complementary suppression. Verification required against the CMS cell size suppression policy and 45 CFR 164.514(b).
+         */
+        get: operations["getPopulationRegistrations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/specialties/ent/records": {
         parameters: {
             query?: never;
@@ -22954,6 +22974,20 @@ export interface components {
         };
         QualityCapaList: {
             items: components["schemas"]["QualityCapa"][];
+        };
+        PopulationCell: {
+            facilityId: string;
+            gender: string;
+            bandStartYears: number;
+            bandWidthYears: number;
+            /** @description null when suppressed */
+            count?: number | null;
+            suppressed: boolean;
+        };
+        PopulationRegistrations: {
+            bandWidthYears: number;
+            minCellSize: number;
+            cells: components["schemas"]["PopulationCell"][];
         };
         SpecialtyTypeCount: {
             formType: string;
@@ -46967,6 +47001,37 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPopulationRegistrations: {
+        parameters: {
+            query: {
+                /** @description Age band width; no default */
+                bandWidthYears: number;
+                /** @description Cells below this are suppressed; no default */
+                minCellSize: number;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopulationRegistrations"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

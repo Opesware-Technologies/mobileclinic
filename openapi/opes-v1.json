@@ -41262,6 +41262,80 @@
         "summary": "updateQualityCapaStatus"
       }
     },
+    "/api/v1/population-health/registrations": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getPopulationRegistrations",
+        "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). Registration counts per facility, gender and age band with small-cell suppression; aggregates only, no complementary suppression. Verification required against the CMS cell size suppression policy and 45 CFR 164.514(b).",
+        "parameters": [
+          {
+            "name": "bandWidthYears",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 150
+            },
+            "description": "Age band width; no default"
+          },
+          {
+            "name": "minCellSize",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Cells below this are suppressed; no default"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopulationRegistrations"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPopulationRegistrations"
+      }
+    },
     "/api/v1/specialties/ent/records": {
       "get": {
         "tags": [
@@ -81555,6 +81629,62 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QualityCapa"
+            }
+          }
+        }
+      },
+      "PopulationCell": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "gender",
+          "bandStartYears",
+          "bandWidthYears",
+          "suppressed"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "bandStartYears": {
+            "type": "integer"
+          },
+          "bandWidthYears": {
+            "type": "integer"
+          },
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null when suppressed"
+          },
+          "suppressed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PopulationRegistrations": {
+        "type": "object",
+        "required": [
+          "bandWidthYears",
+          "minCellSize",
+          "cells"
+        ],
+        "properties": {
+          "bandWidthYears": {
+            "type": "integer"
+          },
+          "minCellSize": {
+            "type": "integer"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PopulationCell"
             }
           }
         }
