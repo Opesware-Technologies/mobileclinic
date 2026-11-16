@@ -12164,7 +12164,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-information-mgmt/retention-rules": {
+    "/api/v1/chart-tracking/retention-rules": {
         parameters: {
             query?: never;
             header?: never;
@@ -12184,7 +12184,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-information-mgmt/retention-rules/{recordClass}": {
+    "/api/v1/chart-tracking/retention-rules/{recordClass}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12204,7 +12204,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-information-mgmt/charts": {
+    "/api/v1/chart-tracking/charts": {
         parameters: {
             query?: never;
             header?: never;
@@ -12228,7 +12228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-information-mgmt/charts/destruction-due": {
+    "/api/v1/chart-tracking/charts/destruction-due": {
         parameters: {
             query?: never;
             header?: never;
@@ -12248,7 +12248,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-information-mgmt/charts/{id}": {
+    "/api/v1/chart-tracking/charts/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12268,7 +12268,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-information-mgmt/charts/{id}/movements": {
+    "/api/v1/chart-tracking/charts/{id}/movements": {
         parameters: {
             query?: never;
             header?: never;
@@ -12288,7 +12288,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-information-mgmt/charts/{id}/check-out": {
+    "/api/v1/chart-tracking/charts/{id}/check-out": {
         parameters: {
             query?: never;
             header?: never;
@@ -12308,7 +12308,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-information-mgmt/charts/{id}/check-in": {
+    "/api/v1/chart-tracking/charts/{id}/check-in": {
         parameters: {
             query?: never;
             header?: never;
@@ -12328,7 +12328,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-information-mgmt/charts/{id}/destruction": {
+    "/api/v1/chart-tracking/charts/{id}/destruction": {
         parameters: {
             query?: never;
             header?: never;

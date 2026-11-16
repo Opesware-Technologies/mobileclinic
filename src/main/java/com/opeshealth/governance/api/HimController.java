@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
  * or path value is parsed.
  */
 @RestController
-@RequestMapping("/api/v1/health-information-mgmt")
+@RequestMapping("/api/v1/chart-tracking")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class HimController {
     public static final String FLAG = "api.health_information_mgmt";

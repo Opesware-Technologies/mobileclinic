@@ -18,6 +18,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/budgeting-treasury-assets/records`
 - `POST /api/v1/charity-donor-grants/catalogue-entries`
 - `POST /api/v1/charity-donor-grants/records`
+- `POST /api/v1/chart-tracking/charts`
 - `POST /api/v1/chw-mobile/catalogue-entries`
 - `POST /api/v1/chw-mobile/records`
 - `POST /api/v1/clinical-coding-cdi/catalogue-entries`
@@ -63,7 +64,6 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/governance/terminology-concepts`
 - `POST /api/v1/governance/workflow-rules`
 - `POST /api/v1/health-information-mgmt/catalogue-entries`
-- `POST /api/v1/health-information-mgmt/charts`
 - `POST /api/v1/health-information-mgmt/records`
 - `POST /api/v1/home-health-palliative/catalogue-entries`
 - `POST /api/v1/home-health-palliative/records`

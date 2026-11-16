@@ -41262,7 +41262,7 @@
         "summary": "updateQualityCapaStatus"
       }
     },
-    "/api/v1/health-information-mgmt/retention-rules": {
+    "/api/v1/chart-tracking/retention-rules": {
       "get": {
         "tags": [
           "health_information_mgmt"
@@ -41304,7 +41304,7 @@
         "summary": "listHimRetentionRules"
       }
     },
-    "/api/v1/health-information-mgmt/retention-rules/{recordClass}": {
+    "/api/v1/chart-tracking/retention-rules/{recordClass}": {
       "put": {
         "tags": [
           "health_information_mgmt"
@@ -41374,7 +41374,7 @@
         "summary": "putHimRetentionRule"
       }
     },
-    "/api/v1/health-information-mgmt/charts": {
+    "/api/v1/chart-tracking/charts": {
       "post": {
         "tags": [
           "health_information_mgmt"
@@ -41489,7 +41489,7 @@
         "summary": "listHimCharts"
       }
     },
-    "/api/v1/health-information-mgmt/charts/destruction-due": {
+    "/api/v1/chart-tracking/charts/destruction-due": {
       "get": {
         "tags": [
           "health_information_mgmt"
@@ -41540,7 +41540,7 @@
         "summary": "listHimChartsDestructionDue"
       }
     },
-    "/api/v1/health-information-mgmt/charts/{id}": {
+    "/api/v1/chart-tracking/charts/{id}": {
       "get": {
         "tags": [
           "health_information_mgmt"
@@ -41591,7 +41591,7 @@
         "summary": "getHimChart"
       }
     },
-    "/api/v1/health-information-mgmt/charts/{id}/movements": {
+    "/api/v1/chart-tracking/charts/{id}/movements": {
       "get": {
         "tags": [
           "health_information_mgmt"
@@ -41642,7 +41642,7 @@
         "summary": "listHimChartMovements"
       }
     },
-    "/api/v1/health-information-mgmt/charts/{id}/check-out": {
+    "/api/v1/chart-tracking/charts/{id}/check-out": {
       "post": {
         "tags": [
           "health_information_mgmt"
@@ -41713,7 +41713,7 @@
         "summary": "checkOutHimChart"
       }
     },
-    "/api/v1/health-information-mgmt/charts/{id}/check-in": {
+    "/api/v1/chart-tracking/charts/{id}/check-in": {
       "post": {
         "tags": [
           "health_information_mgmt"
@@ -41784,7 +41784,7 @@
         "summary": "checkInHimChart"
       }
     },
-    "/api/v1/health-information-mgmt/charts/{id}/destruction": {
+    "/api/v1/chart-tracking/charts/{id}/destruction": {
       "post": {
         "tags": [
           "health_information_mgmt"
