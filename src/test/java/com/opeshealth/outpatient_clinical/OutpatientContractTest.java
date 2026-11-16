@@ -23,10 +23,11 @@ class OutpatientContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
         for (Class<?> c : new Class<?>[] {TriageController.class, EncountersController.class, FollowUpsController.class, RemoteConsultsController.class, com.opeshealth.outpatient_clinical.api.MigrationController.class, com.opeshealth.outpatient_clinical.api.RemoteConsultMigrationController.class,
-                com.opeshealth.outpatient_clinical.api.inbox.ClinicianInboxTasksController.class, com.opeshealth.outpatient_clinical.api.FhirBundleController.class}) {
+                com.opeshealth.outpatient_clinical.api.inbox.ClinicianInboxTasksController.class, com.opeshealth.outpatient_clinical.api.emergency.EmergencyBroadcastsController.class, com.opeshealth.outpatient_clinical.api.FhirBundleController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
+                if (m.getAnnotation(org.springframework.web.bind.annotation.PutMapping.class) != null) routes.add("PUT " + join(base, m.getAnnotation(org.springframework.web.bind.annotation.PutMapping.class).value()));
                 if (m.getAnnotation(PostMapping.class) != null) routes.add("POST " + join(base, m.getAnnotation(PostMapping.class).value()));
             }
         }
@@ -48,7 +49,7 @@ class OutpatientContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(24);   // + the read-only vitals-history route (D1570-D1573); FHIR bundle export 1 (D592) + clinician inbox 5 (D505) + preconsults 2 + alerts 1 + encounters 3 + follow-ups 4 + remote consults 4 + escalate-to-consult 1 (D80) + migration 1 + remote-consult migration 1 (D211)
+        assertThat(declared).hasSize(32);   // + emergency broadcast 8 (module 20); + the read-only vitals-history route (D1570-D1573); FHIR bundle export 1 (D592) + clinician inbox 5 (D505) + preconsults 2 + alerts 1 + encounters 3 + follow-ups 4 + remote consults 4 + escalate-to-consult 1 (D80) + migration 1 + remote-consult migration 1 (D211)
         for (String create : List.of("/api/v1/outpatient-clinical/preconsults", "/api/v1/outpatient-clinical/encounters", "/api/v1/outpatient-clinical/clinician-inbox-tasks")) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

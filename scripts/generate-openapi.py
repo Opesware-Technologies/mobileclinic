@@ -2878,6 +2878,56 @@ def typed_11a_a(paths, schemas):
     extend(paths)
 
 
+def typed_m20_broadcast(paths, schemas):
+    """Module 20 emergency broadcast. Flag api.emergency (default OFF => 404). Roles placeholders: admin|clinician|triage_nurse respond; admin|clinician stand down; admin configures templates."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (412 on mismatch)"}
+    codes, sts = ["code_blue", "code_red", "code_yellow", "code_black", "code_pink", "trauma"], ["active", "acknowledged", "resolved"]
+    dt = lambda: s_("string", format="date-time")
+    c = {"tags": ["emergency"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.emergency (default OFF => 404). Roles are placeholders. "
+    schemas["EmergencyBroadcastRequest"] = {"type": "object", "required": ["facilityId", "code", "title", "location"], "properties": {"facilityId": s_("string"), "code": s_("string", enum=codes),
+        "title": s_("string", minLength=1, maxLength=200), "location": s_("string", minLength=1, maxLength=200), "wardId": nul("string"), "patientId": nul("string", description="Id only: the patient name is never stored"), "notes": nul("string", maxLength=2000)}}
+    schemas["EmergencyBroadcastAck"] = {"type": "object", "required": ["actorId", "role", "acknowledgedAt"], "properties": {"actorId": s_("string"), "role": s_("string"), "acknowledgedAt": dt()}}
+    schemas["EmergencyBroadcastItem"] = {"type": "object", "required": ["id", "position", "label", "checked"], "properties": {"id": s_("string"), "position": s_("integer"), "label": s_("string"), "checked": s_("boolean"),
+        "checkedBy": nul("string"), "checkedAt": nul("string", format="date-time")}}
+    schemas["EmergencyBroadcast"] = {"type": "object", "required": ["id", "facilityId", "code", "title", "location", "status", "initiatedBy", "initiatedRole", "initiatedAt", "updatedAt", "version", "acknowledgements", "checklist"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "code": s_("string", enum=codes), "title": s_("string"), "location": s_("string"), "wardId": nul("string"), "patientId": nul("string"), "notes": nul("string"),
+        "status": s_("string", enum=sts), "initiatedBy": s_("string"), "initiatedRole": s_("string"), "initiatedAt": dt(), "resolvedBy": nul("string"), "resolvedAt": nul("string", format="date-time"), "updatedAt": dt(),
+        "version": s_("integer", format="int64"), "acknowledgements": arr(ref("EmergencyBroadcastAck")), "checklist": arr(ref("EmergencyBroadcastItem"))}}
+    schemas["EmergencyBroadcastPage"] = {"type": "object", "required": ["items"], "description": "List rows carry empty acknowledgements and checklist; read one broadcast for the detail.", "properties": {"items": arr(ref("EmergencyBroadcast")), "nextCursor": nul("string")}}
+    schemas["EmergencyChecklistRequest"] = {"type": "object", "required": ["checked"], "properties": {"checked": s_("boolean")}}
+    schemas["EmergencyTemplateRequest"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "maxItems": 30, "items": s_("string", minLength=1, maxLength=300)}}}
+    schemas["EmergencyTemplate"] = {"type": "object", "required": ["code", "items", "updatedBy", "updatedAt", "version"], "properties": {"code": s_("string", enum=codes), "items": arr(s_("string")), "updatedBy": s_("string"),
+        "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["EmergencyTemplateList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("EmergencyTemplate"))}}
+    b = "/api/v1/outpatient-clinical/emergency-broadcasts"
+    paths[b] = {
+        "post": {**c, "operationId": "triggerEmergencyBroadcast", "description": fl + "Starts a broadcast; the initiator is the first acknowledgement and the code's checklist template is snapshotted.", "parameters": [idp],
+            "requestBody": jbody("EmergencyBroadcastRequest"), "responses": {**jok("201", "Started", ref("EmergencyBroadcast")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}},
+        "get": {**c, "operationId": "listEmergencyBroadcasts", "description": fl + "Newest first; facility-scoped.", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl,
+            "responses": {**jok("200", "Page", ref("EmergencyBroadcastPage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[b + "/{id}"] = {"get": {**c, "operationId": "getEmergencyBroadcast", "parameters": [pid], "responses": {**jok("200", "OK", ref("EmergencyBroadcast")), "403": pr, "404": pr, "default": pr}}}
+    paths[b + "/{id}/acknowledgements"] = {"post": {**c, "operationId": "acknowledgeEmergencyBroadcast", "description": fl + "One acknowledgement per actor; a repeat is a no-op. 409 once resolved.", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("EmergencyBroadcast")), "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[b + "/{id}/checklist/{itemId}"] = {"put": {**c, "operationId": "setEmergencyChecklistItem", "description": fl + "Sets (does not toggle) one checklist item; 409 once resolved.",
+        "parameters": [pid, {"name": "itemId", "in": "path", "required": True, "schema": s_("string")}], "requestBody": jbody("EmergencyChecklistRequest"),
+        "responses": {**jok("200", "OK", ref("EmergencyBroadcast")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[b + "/{id}/stand-down"] = {"post": {**c, "operationId": "standDownEmergencyBroadcast", "description": fl + "admin|clinician. Resolves the broadcast.", "parameters": [pid, ifm],
+        "responses": {**jok("200", "Resolved", ref("EmergencyBroadcast")), "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+    t = "/api/v1/outpatient-clinical/emergency-broadcast-templates"
+    paths[t] = {"get": {**c, "operationId": "listEmergencyBroadcastTemplates", "description": fl + "Admin only. Empty until the clinic configures its checklists.", "responses": {**jok("200", "Templates", ref("EmergencyTemplateList")), "403": pr, "404": pr, "default": pr}}}
+    paths[t + "/{code}"] = {"put": {**c, "operationId": "putEmergencyBroadcastTemplate", "description": fl + "Admin only. Create without If-Match; change with If-Match = current version.",
+        "parameters": [{"name": "code", "in": "path", "required": True, "schema": s_("string", enum=codes)}, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}],
+        "requestBody": jbody("EmergencyTemplateRequest"), "responses": {**jok("200", "Saved", ref("EmergencyTemplate")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+
+
 def typed_g3_quality(paths, schemas):
     """G3 module 76 incident, risk and quality (D1421-D1424). Flag api.quality_incidents (default OFF => 404). Roles placeholders: any staff desk reports, admin manages."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -4092,6 +4142,7 @@ def build():
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
     typed_g3_quality(paths, schemas)
+    typed_m20_broadcast(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})

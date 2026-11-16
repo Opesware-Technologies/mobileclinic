@@ -3765,5 +3765,40 @@
  ],
  "POST /api/v1/research-ctms/interop-partners/fhir-dry-run": [
   "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency-broadcasts": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency-broadcasts": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency-broadcasts/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency-broadcasts/{id}/acknowledgements": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "PUT /api/v1/outpatient-clinical/emergency-broadcasts/{id}/checklist/{itemId}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/emergency-broadcasts/{id}/stand-down": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/emergency-broadcast-templates": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/emergency-broadcast-templates/{code}": [
+  "admin"
  ]
 }

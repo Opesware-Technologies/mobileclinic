@@ -40597,6 +40597,432 @@
         "summary": "updateQualityCapaStatus"
       }
     },
+    "/api/v1/outpatient-clinical/emergency-broadcasts": {
+      "post": {
+        "tags": [
+          "emergency"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "triggerEmergencyBroadcast",
+        "description": "Flag api.emergency (default OFF => 404). Roles are placeholders. Starts a broadcast; the initiator is the first acknowledgement and the code's checklist template is snapshotted.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyBroadcastRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "triggerEmergencyBroadcast"
+      },
+      "get": {
+        "tags": [
+          "emergency"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "listEmergencyBroadcasts",
+        "description": "Flag api.emergency (default OFF => 404). Roles are placeholders. Newest first; facility-scoped.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "acknowledged",
+                "resolved"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcastPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEmergencyBroadcasts"
+      }
+    },
+    "/api/v1/outpatient-clinical/emergency-broadcasts/{id}": {
+      "get": {
+        "tags": [
+          "emergency"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "getEmergencyBroadcast",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getEmergencyBroadcast"
+      }
+    },
+    "/api/v1/outpatient-clinical/emergency-broadcasts/{id}/acknowledgements": {
+      "post": {
+        "tags": [
+          "emergency"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "acknowledgeEmergencyBroadcast",
+        "description": "Flag api.emergency (default OFF => 404). Roles are placeholders. One acknowledgement per actor; a repeat is a no-op. 409 once resolved.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "acknowledgeEmergencyBroadcast"
+      }
+    },
+    "/api/v1/outpatient-clinical/emergency-broadcasts/{id}/checklist/{itemId}": {
+      "put": {
+        "tags": [
+          "emergency"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "setEmergencyChecklistItem",
+        "description": "Flag api.emergency (default OFF => 404). Roles are placeholders. Sets (does not toggle) one checklist item; 409 once resolved.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyChecklistRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setEmergencyChecklistItem"
+      }
+    },
+    "/api/v1/outpatient-clinical/emergency-broadcasts/{id}/stand-down": {
+      "post": {
+        "tags": [
+          "emergency"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "standDownEmergencyBroadcast",
+        "description": "Flag api.emergency (default OFF => 404). Roles are placeholders. admin|clinician. Resolves the broadcast.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (412 on mismatch)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resolved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyBroadcast"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "standDownEmergencyBroadcast"
+      }
+    },
+    "/api/v1/outpatient-clinical/emergency-broadcast-templates": {
+      "get": {
+        "tags": [
+          "emergency"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "listEmergencyBroadcastTemplates",
+        "description": "Flag api.emergency (default OFF => 404). Roles are placeholders. Admin only. Empty until the clinic configures its checklists.",
+        "responses": {
+          "200": {
+            "description": "Templates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyTemplateList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listEmergencyBroadcastTemplates"
+      }
+    },
+    "/api/v1/outpatient-clinical/emergency-broadcast-templates/{code}": {
+      "put": {
+        "tags": [
+          "emergency"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "putEmergencyBroadcastTemplate",
+        "description": "Flag api.emergency (default OFF => 404). Roles are placeholders. Admin only. Create without If-Match; change with If-Match = current version.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "code_blue",
+                "code_red",
+                "code_yellow",
+                "code_black",
+                "code_pink",
+                "trauma"
+              ]
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyTemplateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putEmergencyBroadcastTemplate"
+      }
+    },
     "/api/v1/specialties/ent/records": {
       "get": {
         "tags": [
@@ -52869,29 +53295,27 @@
         "type": "object",
         "required": [
           "id",
-          "codeType",
+          "facilityId",
+          "code",
           "title",
           "location",
-          "initiatorName",
-          "initiatorRole",
-          "initiatedAt",
           "status",
-          "acknowledgedBy",
-          "checklist",
-          "delivery",
-          "version"
+          "initiatedBy",
+          "initiatedRole",
+          "initiatedAt",
+          "updatedAt",
+          "version",
+          "acknowledgements",
+          "checklist"
         ],
         "properties": {
           "id": {
             "type": "string"
           },
           "facilityId": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           },
-          "codeType": {
+          "code": {
             "type": "string",
             "enum": [
               "code_blue",
@@ -52920,22 +53344,6 @@
               "null"
             ]
           },
-          "patientName": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "initiatorName": {
-            "type": "string"
-          },
-          "initiatorRole": {
-            "type": "string"
-          },
-          "initiatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
           "notes": {
             "type": [
               "string",
@@ -52950,69 +53358,14 @@
               "resolved"
             ]
           },
-          "acknowledgedBy": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "name",
-                "role",
-                "timestamp"
-              ],
-              "properties": {
-                "name": {
-                  "type": "string"
-                },
-                "role": {
-                  "type": "string"
-                },
-                "timestamp": {
-                  "type": "string",
-                  "format": "date-time"
-                }
-              }
-            }
+          "initiatedBy": {
+            "type": "string"
           },
-          "checklist": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "id",
-                "label",
-                "checked"
-              ],
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string"
-                },
-                "checked": {
-                  "type": "boolean"
-                },
-                "checkedBy": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "checkedAt": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "date-time"
-                }
-              }
-            }
+          "initiatedRole": {
+            "type": "string"
           },
-          "resolvedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
+          "initiatedAt": {
+            "type": "string",
             "format": "date-time"
           },
           "resolvedBy": {
@@ -53021,16 +53374,32 @@
               "null"
             ]
           },
-          "delivery": {
-            "type": "string",
-            "enum": [
-              "queued"
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
             ],
-            "description": "Server-owned delivery state. Always 'queued': there is no push channel, so a broadcast is never reported as delivered"
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           },
           "version": {
             "type": "integer",
             "format": "int64"
+          },
+          "acknowledgements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyBroadcastAck"
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyBroadcastItem"
+            }
           }
         }
       },
@@ -53039,6 +53408,7 @@
         "required": [
           "items"
         ],
+        "description": "List rows carry empty acknowledgements and checklist; read one broadcast for the detail.",
         "properties": {
           "items": {
             "type": "array",
@@ -80406,6 +80776,199 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QualityCapa"
+            }
+          }
+        }
+      },
+      "EmergencyBroadcastRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "code",
+          "title",
+          "location"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "code_blue",
+              "code_red",
+              "code_yellow",
+              "code_black",
+              "code_pink",
+              "trauma"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "wardId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id only: the patient name is never stored"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          }
+        }
+      },
+      "EmergencyBroadcastAck": {
+        "type": "object",
+        "required": [
+          "actorId",
+          "role",
+          "acknowledgedAt"
+        ],
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "acknowledgedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EmergencyBroadcastItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "position",
+          "label",
+          "checked"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "checkedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "EmergencyChecklistRequest": {
+        "type": "object",
+        "required": [
+          "checked"
+        ],
+        "properties": {
+          "checked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmergencyTemplateRequest": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        }
+      },
+      "EmergencyTemplate": {
+        "type": "object",
+        "required": [
+          "code",
+          "items",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "code_blue",
+              "code_red",
+              "code_yellow",
+              "code_black",
+              "code_pink",
+              "trauma"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EmergencyTemplateList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyTemplate"
             }
           }
         }
