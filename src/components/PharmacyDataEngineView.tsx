@@ -56,6 +56,12 @@ import {
 } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { auth } from '../lib/firebase.ts';
+import { useModuleApi } from '../api/dataSourceCommon';
+import {
+  createResearchExportsApi, createExportJobsApi, createNerScrubApi, facilityIdsFor, javaExportFormat,
+  type CategoryExportJob, type ScrubbingLogRequest, type DeidPipelineRequest,
+} from '../api/researchExportsApi';
+import { createResearchOpsApi } from '../api/researchOpsApi';
 import {
   IngestedPharmacyRecord,
   DeidentifiedPharmacyRecord,
@@ -259,6 +265,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   const activeActorName = offlineDb.getActiveActorName();
   const canExportIdentifiedPhi = offlineDb.hasClinicalPhiExportPrivilege(currentUser);
   const canRotateStudySalt = currentUser?.role === 'saas_admin' || currentUser?.role === 'admin';
+
+  // Java /api/v1 replacements for the deprecated Node routes (per-tenant flags, default OFF = Node/offline path unchanged).
+  const researchJava = useModuleApi('research_ctms', createResearchExportsApi);
+  const researchOpsJava = useModuleApi('research_ctms', createResearchOpsApi);
+  const exportJobsJava = useModuleApi('export_jobs', createExportJobsApi);
+  const nerJava = useModuleApi('analytics_ai', createNerScrubApi);
 
   const hasValidStepUpSession = Boolean(
     stepUpSession?.token &&
@@ -766,8 +778,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     });
     setScrubbingLogs(offlineDb.getScrubbingLogs());
 
-    // Best-effort sync of scrubbing audit record to backend Express + Firestore service
-    if (typeof fetch === 'function') {
+    // Best-effort sync of scrubbing audit record: Java (api.research_ctms) when on, else the deprecated Node route.
+    if (researchJava) {
+      void researchJava.recordScrubbingLog(recorded as unknown as ScrubbingLogRequest).catch(() => {});
+    } else if (typeof fetch === 'function') {
       void getApiAuthHeaders().then((headers) =>
         fetch('/api/scrubbing-logs', {
           method: 'POST',
@@ -830,7 +844,9 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   const handleRotateStudySalt = async () => {
     const rotated = offlineDb.rotateStudySalt(exportIrbProtocol, activeActorName);
     setSaltRotationTick((t) => t + 1);
-    if (typeof fetch === 'function') {
+    if (researchOpsJava) {
+      void researchOpsJava.rotateStudySalt(exportIrbProtocol).catch(() => {});
+    } else if (typeof fetch === 'function') {
       try {
         const headers = await getApiAuthHeaders();
         await fetch('/api/admin/rotate-study-salt', {
@@ -851,6 +867,26 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   // Hybrid RegEx + Server-Side Gemini NER Clinical Note Scrubber
   const handleRunHybridNerScrub = async () => {
     setNerLoading(true);
+    if (nerJava) {
+      try {
+        const out = await nerJava.scrub({ rawText: rawNoteInput, patientNameHint: patientNameHint || null });
+        const regexPass = clinicalDeidentifier.scrubFreeTextClinicalNotes(rawNoteInput, patientNameHint);
+        setNerResult({
+          scrubbedText: out.scrubbedInput,
+          regexRedactionCount: regexPass.redactionCount,
+          nerRedactionCount: Math.max(0, out.redactionCount - regexPass.redactionCount),
+          totalRedactionCount: out.redactionCount,
+          engineMode: 'regex_fallback',
+          detectedEntities: regexPass.detectedEntities.map((e) => ({ text: e.token, category: e.type, source: 'regex' })),
+        });
+        setCopiedNotification(`Server NER scrub completed (audit ${out.auditId}): ${out.redactionCount} entities scrubbed.`);
+        setTimeout(() => setCopiedNotification(null), 3500);
+        setNerLoading(false);
+        return;
+      } catch {
+        // Fall through to the offline RegEx scrubber below
+      }
+    }
     try {
       const headers = await getApiAuthHeaders();
       const response = await fetch('/api/exports/scrub-notes-ner', {
@@ -899,8 +935,48 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       return;
     }
     setAsyncJobLoading(true);
+    const javaFacilities = facilityIdsFor(exportFacilityScope);
+    const javaFormat = javaExportFormat(selectedExportFormat);
+    if (exportJobsJava && javaFacilities && javaFormat) {
+      const toRecord = (j: CategoryExportJob) => ({
+        jobId: j.id,
+        status: (j.status === 'succeeded' ? 'completed' : j.status === 'queued' || j.status === 'running' ? j.status : 'failed') as ExportJobRecord['status'],
+        exportCategory: j.exportCategory as ResearchExportCategory,
+        format: j.format as ResearchExportFileFormat,
+        domain: j.domain,
+        irbProtocol: j.irbProtocol || exportIrbProtocol,
+        actorUid: j.requestedBy,
+        actorName: activeActorName,
+        createdAt: j.requestedAt,
+        completedAt: j.finishedAt || undefined,
+        recordCount: j.recordCount ?? undefined,
+        studySaltVersion: j.studySaltKeyVersion ?? undefined,
+        errorMessage: j.errorMessage || undefined,
+      });
+      try {
+        let job = await exportJobsJava.createJob({
+          exportCategory: selectedExportCategory,
+          domain: exportDatasetDomain as CategoryExportJob['domain'],
+          format: javaFormat,
+          irbProtocol: exportIrbProtocol,
+          intendedUse: exportIntendedUse,
+          facilityIds: javaFacilities,
+        });
+        setActiveExportJob(toRecord(job));
+        setCopiedNotification(`Queued background export job ${job.id}...`);
+        for (let attempt = 0; attempt < 8 && (job.status === 'queued' || job.status === 'running'); attempt++) {
+          await new Promise((r) => setTimeout(r, 500));
+          job = await exportJobsJava.getJob(job.id);
+          setActiveExportJob(toRecord(job));
+        }
+        setAsyncJobLoading(false);
+        return;
+      } catch {
+        // Java refused (e.g. 409 SOURCE_NOT_MODELLED) or offline: use the offline engine below
+      }
+    }
     try {
-      if (typeof fetch === 'function') {
+      if (!exportJobsJava && typeof fetch === 'function') {
         const headers = await getApiAuthHeaders();
         const res = await fetch('/api/exports/jobs', {
           method: 'POST',
@@ -1004,7 +1080,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       setFhirIngestError(
         `${localResult.errors.join(' ')}${localResult.deadLetterEntry ? ` (DLQ ID: ${localResult.deadLetterEntry.id})` : ''}`
       );
-      if (typeof fetch === 'function') {
+      if (researchJava) {
+        const fid = facilityIdsFor(exportFacilityScope);
+        if (fid) void researchJava.ingestFhir({ facilityId: fid[0], bundle: parsed as Record<string, unknown> }).catch(() => {});
+      } else if (typeof fetch === 'function') {
         void getApiAuthHeaders().then((headers) =>
           fetch('/api/fhir/ingest', {
             method: 'POST',
@@ -1016,7 +1095,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       return;
     }
 
-    if (typeof fetch === 'function') {
+    const fhirFacility = facilityIdsFor(exportFacilityScope);
+    if (researchJava && fhirFacility) {
+      try {
+        await researchJava.ingestFhir({ facilityId: fhirFacility[0], bundle: parsed as Record<string, unknown> });
+      } catch {
+        // Local ingestion already committed; server keeps its own dead-letter record
+      }
+    } else if (!researchJava && typeof fetch === 'function') {
       try {
         const headers = await getApiAuthHeaders();
         await fetch('/api/fhir/ingest', {
@@ -1043,7 +1129,9 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     setFhirDeadLetters([...offlineDb.getFhirDeadLetters()]);
     if (replay.success) {
       setIngestionRefreshTick((t) => t + 1);
-      if (typeof fetch === 'function') {
+      if (researchJava) {
+        void researchJava.replayDeadLetter(dlqId).catch(() => {});
+      } else if (typeof fetch === 'function') {
         void getApiAuthHeaders().then((headers) =>
           fetch(`/api/fhir/dead-letters/${dlqId}/replay`, {
             method: 'POST',
@@ -1101,7 +1189,15 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     );
     setTimeout(() => setCopiedNotification(null), 4000);
 
-    if (typeof fetch === 'function') {
+    const auditFacilities = facilityIdsFor(exportFacilityScope);
+    if (researchJava) {
+      // Server-side audit record (Java shape differs; the on-screen report stays the offline engine's)
+      if (auditFacilities) {
+        void researchJava
+          .privacyAudit({ exportCategory: selectedExportCategory, outputFormat: selectedExportFormat, irbProtocol: exportIrbProtocol, facilityIds: auditFacilities })
+          .catch(() => {});
+      }
+    } else if (typeof fetch === 'function') {
       void getApiAuthHeaders().then((headers) =>
         fetch('/api/exports/privacy-audit', {
           method: 'POST',
@@ -1298,7 +1394,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   };
 
   const syncPipelineToServer = (pipeline: DeidentificationPipelineConfig) => {
-    if (typeof fetch === 'function') {
+    if (researchJava) {
+      const { id: _id, createdAt: _c, updatedAt: _u, ...body } = pipeline;
+      void researchJava.createPipeline(body as unknown as DeidPipelineRequest, `pipeline-${pipeline.id}-${pipeline.updatedAt}`).catch(() => {});
+    } else if (typeof fetch === 'function') {
       void getApiAuthHeaders().then((headers) =>
         fetch('/api/pipelines', {
           method: 'POST',
