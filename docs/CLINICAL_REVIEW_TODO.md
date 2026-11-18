@@ -395,4 +395,53 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - Medication reconciliation has no drug-matching or allergy cross-check.
 - **D1362 modules 19/21/23**: roles (read admin|clinician, write clinician) are placeholders. Clinical lead must define the fields of each form and any scoring (Braden, Morse, GCS, pain, VTE, SOFA, APACHE II, RASS, CAM-ICU, partograph alert lines, ANC schedule, PMTCT rules) as versioned configuration before any is computed. A typed eMAR administration record (given/held/refused) is not built yet.
 - **D5300-D5302 modules 24 and 28**: roles are placeholders; the clinic must import the WHO LMS tables, EPI schedule, TNM grouping tables and CTCAE catalogue with their sources, and a verifier must sign every `pending` row of `docs/CERTIFICATION_REGISTER.md` (PAED-001..007, ONC-001..006) before clinical use.
+
+## Module 32 Behavioural health and psychiatry (D5320): verification required
+- Every rule in `BehaviouralHealthInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. Confidential module: platform staff never read.
+
+## Module 33 Rehabilitation and physiotherapy (D5330): verification required
+- Every rule in `RehabilitationInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 34 Clinical nutrition and dietetics (D5340): verification required
+- Every rule in `ClinicalNutritionInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 35 Dermatology and wound care (D5350): verification required
+- Every rule in `DermatologyWoundCareInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 36 Fertility, IVF and reproductive health (D5360): verification required
+- Every rule in `FertilityIvfInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 37 Sports medicine, pain and integrative care (D5370): verification required
+- Every rule in `SportsPainIntegrativeInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 38 Transplant management (D5380): verification required
+- Every rule in `TransplantManagementInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 39 Home health and palliative care (D5390): verification required
+- Every rule in `HomeHealthPalliativeInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 40 Occupational health (D5400): verification required
+- Every rule in `OccupationalHealthInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 41 Forensic and medico-legal medicine (D5410): verification required
+- Every rule in `ForensicMedicoLegalInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 44 Community health worker mobile (D5440): verification required
+- Every rule in `ChwMobileInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 49 Contact centre and tele-triage (D5490): verification required
+- Every rule in `ContactCentreInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 54 Clinical coding and CDI (D5540): verification required
+- Every rule in `ClinicalCodingCdiInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write admin/clinician) are placeholders. Format and chapter checks only: no code-to-diagnosis mapping is performed (the licensed ICD-10 tabular list is not bundled).
+
+## Module 56 Budgeting, treasury and fixed assets (D5560): verification required
+- Every rule in `BudgetingTreasuryAssetsInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write admin) are placeholders. Rates, lives and amounts are inputs; the module ships none.
+
+## Module 57 Charity, donor and grant management (D5570): verification required
+- Every rule in `CharityDonorGrantsInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write admin) are placeholders. Tolerances and fund names are inputs; the module ships none.
+## Specialty pack, modules 13, 15, 25, 26, 27, 30, 31 (D5500): verification required
+- Every rule in `SpecialtyRules` and `CapChecklist` was written from memory of the published standard: verify thresholds, bands and citations (docs/CERTIFICATION_REGISTER.md). Specifically confirm: ATS/ERS 2019 repeatability (0.150 L / 0.100 L) and the 2022 severity z-score cut-points; ICD-11 vision impairment categories and the qualitative logMAR equivalents; WHO 2021 hearing grades; ESC 2020 CHA2DS2-VASc recommendation thresholds; HEART score risk-factor and troponin points; NIHSS item bounds and bands.
+- Clinic decisions needed before a flag is switched on: ECG reference ranges and QT correction formula, spirometry fixed-ratio cut-off, periodontal alert depth and bleeding percentage, IOP limits, air-bone gap criterion; the CAP protocols the clinic is licensed to import. Roles are placeholders.
+- Not modelled (documented in rule details): NIHSS untestable items, GCS untestable components, percent-predicted spirometry (reference equation values are inputs), periodontal staging/grading at patient level.
 - **D5400/D5401 operations pack (modules 60-69, 72, 73, 75)**: every rule in docs/CERTIFICATION_REGISTER.md (operations pack rows) is `pending`; a named authority (CSSD lead, infection-prevention lead, waste officer, mortuary supervisor, facilities and education leads) must verify each rule against the licensed text and set the clinic parameters (hold temperatures, culture thresholds, escort numbers, colour scheme, visiting hours, validity months, duty-hour limits) before the module flag is switched on. Roles (read admin|clinician|saas_admin, write/review admin|clinician, parameters admin) are placeholders.

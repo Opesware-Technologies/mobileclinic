@@ -1750,6 +1750,90 @@
         "schemaVersion": 1
       }
     ],
+    "anatomic_pathology": [
+      {
+        "eventType": "anatomic_pathology.assessment.recorded",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "anatomic_pathology.assessment.reviewed",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      }
+    ],
+    "procedure_diagnostics": [
+      {
+        "eventType": "procedure_diagnostics.assessment.recorded",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "procedure_diagnostics.assessment.reviewed",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      }
+    ],
+    "dental": [
+      {
+        "eventType": "dental.assessment.recorded",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "dental.assessment.reviewed",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      }
+    ],
+    "ophthalmology": [
+      {
+        "eventType": "ophthalmology.assessment.recorded",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "ophthalmology.assessment.reviewed",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      }
+    ],
+    "ent": [
+      {
+        "eventType": "ent.assessment.recorded",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "ent.assessment.reviewed",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      }
+    ],
+    "cardiology": [
+      {
+        "eventType": "cardiology.assessment.recorded",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "cardiology.assessment.reviewed",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      }
+    ],
+    "neurology": [
+      {
+        "eventType": "neurology.assessment.recorded",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "neurology.assessment.reviewed",
+        "aggregateType": "specialty_pack_assessment",
+        "schemaVersion": 1
+      }
+    ],
     "platform": [
       {
         "eventType": "platform.sync.review_queued",

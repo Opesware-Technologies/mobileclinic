@@ -8,6 +8,16 @@
  "DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
   "platform_admin"
  ],
+ "GET /api/v1/adr-reporting/adr-reports": [
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "GET /api/v1/adr-reporting/adr-reports/{id}": [
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
  "GET /api/v1/ambulance-fleet/catalogue": [
   "saas_admin",
   "admin",
@@ -132,6 +142,29 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/chart-tracking/charts": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/chart-tracking/charts/destruction-due": [
+  "admin"
+ ],
+ "GET /api/v1/chart-tracking/charts/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/chart-tracking/charts/{id}/movements": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/chart-tracking/retention-rules": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/chw-mobile/catalogue-entries": [
   "saas_admin",
@@ -397,6 +430,36 @@
   "clinician",
   "radiographer"
  ],
+ "GET /api/v1/diagnostics/standards/anatomic-pathology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/anatomic-pathology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/procedure-diagnostics/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/diagnostics/standards/procedure-diagnostics/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/dietary-food-services/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -434,6 +497,14 @@
  ],
  "GET /api/v1/document-services/reports/counts": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/document-verification/rendered-documents": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/document-verification/rendered-documents/{id}": [
   "admin",
   "clinician"
  ],
@@ -965,6 +1036,24 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/master-data-items/items": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
+ ],
+ "GET /api/v1/master-data-items/items/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
  ],
  "GET /api/v1/medical-education/catalogue": [
   "saas_admin",
@@ -2051,6 +2140,33 @@
  "GET /api/v1/platform/webhooks/subscriptions/{id}": [
   "admin"
  ],
+ "GET /api/v1/policy-control/policy-documents": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
+ ],
+ "GET /api/v1/policy-control/policy-documents/review-due": [
+  "admin"
+ ],
+ "GET /api/v1/policy-control/policy-documents/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
+ ],
+ "GET /api/v1/policy-control/policy-documents/{id}/acknowledgements": [
+  "admin"
+ ],
+ "GET /api/v1/population-health/registrations": [
+  "admin"
+ ],
  "GET /api/v1/public-health/public-health-alerts": [
   "saas_admin",
   "admin",
@@ -2060,6 +2176,18 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/release-of-information/disclosure-accounting": [
+  "admin"
+ ],
+ "GET /api/v1/release-of-information/requests": [
+  "admin"
+ ],
+ "GET /api/v1/release-of-information/requests/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/release-of-information/requests/{id}/redactions": [
+  "admin"
  ],
  "GET /api/v1/research-ctms/deid-exports": [
   "saas_admin",
@@ -2115,6 +2243,21 @@
   "research_officer",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/resident-care/resident-plans": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/resident-care/resident-plans/review-due": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/resident-care/resident-plans/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "GET /api/v1/retention-policy/catalogue": [
   "saas_admin",
@@ -2357,6 +2500,46 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/school-screening/screenings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/school-screening/screenings/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/sick-call/sick-call-requests": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/sick-call/sick-call-requests/follow-up-due": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/sick-call/sick-call-requests/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/social-work/social-work-cases": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/social-work/social-work-cases/plan-review-due": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/social-work/social-work-cases/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "GET /api/v1/specialties/behavioural-health/records": [
   "admin",
   "clinician"
@@ -2531,6 +2714,81 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/specialties/standards/cardiology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/cardiology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/cardiology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/dental/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/dental/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/dental/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ent/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ent/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ent/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/neurology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/neurology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/neurology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ophthalmology/assessments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ophthalmology/assessments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/specialties/standards/ophthalmology/standards": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/specialties/tb-dots-records": [
   "admin",
   "clinician"
@@ -2586,6 +2844,189 @@
  ],
  "GET /api/v1/staff-learning/reports/summary": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/behavioural-health/assessments": [
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/behavioural-health/assessments/{id}": [
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/behavioural-health/standards": [
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/budgeting-treasury-assets/assessments": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/budgeting-treasury-assets/standards": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/charity-donor-grants/assessments": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/charity-donor-grants/assessments/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/charity-donor-grants/standards": [
+  "admin"
+ ],
+ "GET /api/v1/standards-pack/chw-mobile/assessments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/chw-mobile/assessments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/chw-mobile/standards": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/clinical-coding-cdi/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-coding-cdi/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-nutrition/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-nutrition/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/clinical-nutrition/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/contact-centre/assessments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/contact-centre/assessments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/contact-centre/standards": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/dermatology-wound-care/assessments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/dermatology-wound-care/assessments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/dermatology-wound-care/standards": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/fertility-ivf/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/fertility-ivf/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/fertility-ivf/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/forensic-medico-legal/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/forensic-medico-legal/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/forensic-medico-legal/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/home-health-palliative/assessments": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/home-health-palliative/assessments/{id}": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/home-health-palliative/standards": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/standards-pack/occupational-health/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/occupational-health/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/occupational-health/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/rehabilitation/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/rehabilitation/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/rehabilitation/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/sports-pain-integrative/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/sports-pain-integrative/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/sports-pain-integrative/standards": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/transplant-management/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/transplant-management/assessments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/standards-pack/transplant-management/standards": [
   "admin",
   "clinician"
  ],
@@ -2872,6 +3313,25 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/adr-reporting/adr-reports": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist"
+ ],
+ "POST /api/v1/adr-reporting/adr-reports/{id}/causality-assessment": [
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
+ "POST /api/v1/adr-reporting/adr-reports/{id}/closure": [
+  "admin",
+  "pharmacist"
+ ],
+ "POST /api/v1/adr-reporting/adr-reports/{id}/regulator-submission": [
+  "admin",
+  "pharmacist"
+ ],
  "POST /api/v1/ambulance-fleet/catalogue": [
   "admin"
  ],
@@ -2921,6 +3381,24 @@
  "POST /api/v1/charity-donor-grants/records": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/chart-tracking/charts": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/chart-tracking/charts/{id}/check-in": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/chart-tracking/charts/{id}/check-out": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/chart-tracking/charts/{id}/destruction": [
+  "admin"
  ],
  "POST /api/v1/chw-mobile/catalogue-entries": [
   "admin"
@@ -3043,6 +3521,22 @@
   "clinician",
   "radiographer"
  ],
+ "POST /api/v1/diagnostics/standards/anatomic-pathology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/dietary-food-services/catalogue-entries": [
   "admin"
  ],
@@ -3056,6 +3550,22 @@
  "POST /api/v1/document-services/records": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/document-verification/rendered-documents": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/document-verification/rendered-documents/{id}/revocation": [
+  "admin"
+ ],
+ "POST /api/v1/document-verification/verifications": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
  ],
  "POST /api/v1/facility-preparedness/catalogue": [
   "admin"
@@ -3375,6 +3885,15 @@
  "POST /api/v1/long-term-care/records": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/master-data-items/items": [
+  "admin"
+ ],
+ "POST /api/v1/master-data-items/items/{id}/approval": [
+  "admin"
+ ],
+ "POST /api/v1/master-data-items/items/{id}/retirement": [
+  "admin"
  ],
  "POST /api/v1/medical-education/catalogue": [
   "admin"
@@ -4085,10 +4604,55 @@
  "POST /api/v1/platform/webhooks/subscriptions/{id}/rotate-secret": [
   "admin"
  ],
+ "POST /api/v1/policy-control/policy-documents": [
+  "admin"
+ ],
+ "POST /api/v1/policy-control/policy-documents/{id}/acknowledgements": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
+ ],
+ "POST /api/v1/policy-control/policy-documents/{id}/publication": [
+  "admin"
+ ],
+ "POST /api/v1/policy-control/policy-documents/{id}/retirement": [
+  "admin"
+ ],
+ "POST /api/v1/policy-control/policy-documents/{id}/revision": [
+  "admin"
+ ],
  "POST /api/v1/public-health/migrations": [
   "admin"
  ],
  "POST /api/v1/public-health/public-health-alerts": [
+  "admin"
+ ],
+ "POST /api/v1/release-of-information/requests": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist",
+  "cashier",
+  "lab_technician",
+  "radiographer"
+ ],
+ "POST /api/v1/release-of-information/requests/{id}/approval": [
+  "admin"
+ ],
+ "POST /api/v1/release-of-information/requests/{id}/authority-check": [
+  "admin"
+ ],
+ "POST /api/v1/release-of-information/requests/{id}/denial": [
+  "admin"
+ ],
+ "POST /api/v1/release-of-information/requests/{id}/redactions": [
+  "admin"
+ ],
+ "POST /api/v1/release-of-information/requests/{id}/release": [
   "admin"
  ],
  "POST /api/v1/research-ctms/deid-exports": [
@@ -4138,6 +4702,23 @@
  ],
  "POST /api/v1/research-ctms/study-salts/{protocolId}/rotation": [
   "admin"
+ ],
+ "POST /api/v1/resident-care/resident-plans": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/resident-care/resident-plans/{id}/care-plan": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/resident-care/resident-plans/{id}/discharge": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/resident-care/resident-plans/{id}/review": [
+  "admin",
+  "clinician"
  ],
  "POST /api/v1/retention-policy/catalogue": [
   "admin"
@@ -4271,6 +4852,63 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/school-screening/screenings": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/school-screening/screenings/{id}/assessment": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/school-screening/screenings/{id}/closure": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/school-screening/screenings/{id}/parent-notification": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/school-screening/screenings/{id}/referral": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/sick-call/sick-call-requests": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/sick-call/sick-call-requests/{id}/closure": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/sick-call/sick-call-requests/{id}/consultation": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/sick-call/sick-call-requests/{id}/triage": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/social-work/social-work-cases": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/social-work/social-work-cases/{id}/assessment": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/social-work/social-work-cases/{id}/closure": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/social-work/social-work-cases/{id}/plan": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/specialties/behavioural-health/records": [
   "clinician"
  ],
@@ -4328,6 +4966,46 @@
  "POST /api/v1/specialties/rehabilitation/records": [
   "clinician"
  ],
+ "POST /api/v1/specialties/standards/cardiology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/cardiology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/dental/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/dental/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ent/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ent/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/neurology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/neurology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ophthalmology/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/specialties/standards/ophthalmology/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/specialties/tb-dots-records": [
   "clinician"
  ],
@@ -4347,6 +5025,103 @@
  ],
  "POST /api/v1/staff-learning/records/{id}/transitions": [
   "admin",
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/behavioural-health/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/behavioural-health/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/budgeting-treasury-assets/assessments": [
+  "admin"
+ ],
+ "POST /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}/review": [
+  "admin"
+ ],
+ "POST /api/v1/standards-pack/charity-donor-grants/assessments": [
+  "admin"
+ ],
+ "POST /api/v1/standards-pack/charity-donor-grants/assessments/{id}/review": [
+  "admin"
+ ],
+ "POST /api/v1/standards-pack/chw-mobile/assessments": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/chw-mobile/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/clinical-coding-cdi/assessments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}/review": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/clinical-nutrition/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/clinical-nutrition/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/contact-centre/assessments": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/contact-centre/assessments/{id}/review": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/dermatology-wound-care/assessments": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/dermatology-wound-care/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/fertility-ivf/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/fertility-ivf/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/forensic-medico-legal/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/forensic-medico-legal/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/home-health-palliative/assessments": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/standards-pack/home-health-palliative/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/occupational-health/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/occupational-health/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/rehabilitation/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/rehabilitation/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/sports-pain-integrative/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/sports-pain-integrative/assessments/{id}/review": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/transplant-management/assessments": [
+  "clinician"
+ ],
+ "POST /api/v1/standards-pack/transplant-management/assessments/{id}/review": [
   "clinician"
  ],
  "POST /api/v1/sync/push": [
@@ -4446,6 +5221,9 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/chart-tracking/retention-rules/{recordClass}": [
+  "admin"
+ ],
  "PUT /api/v1/diagnostics/blood-bank/form-records/{id}": [
   "clinician"
  ],
@@ -4458,6 +5236,15 @@
  ],
  "PUT /api/v1/diagnostics/procedure-records/{id}": [
   "clinician"
+ ],
+ "PUT /api/v1/diagnostics/standards/anatomic-pathology/checklists/{code}": [
+  "admin"
+ ],
+ "PUT /api/v1/diagnostics/standards/anatomic-pathology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/diagnostics/standards/procedure-diagnostics/rule-config/{ruleCode}": [
+  "admin"
  ],
  "PUT /api/v1/facility-preparedness/catalogue/{id}": [
   "admin"
@@ -4758,6 +5545,21 @@
  ],
  "PUT /api/v1/specialties/rehabilitation/records/{id}": [
   "clinician"
+ ],
+ "PUT /api/v1/specialties/standards/cardiology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/standards/dental/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/standards/ent/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/standards/neurology/rule-config/{ruleCode}": [
+  "admin"
+ ],
+ "PUT /api/v1/specialties/standards/ophthalmology/rule-config/{ruleCode}": [
+  "admin"
  ],
  "PUT /api/v1/staff-learning/catalogue/{id}": [
   "admin"

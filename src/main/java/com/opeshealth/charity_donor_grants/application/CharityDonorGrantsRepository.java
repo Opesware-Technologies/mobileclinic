@@ -1,0 +1,16 @@
+package com.opeshealth.charity_donor_grants.application;
+
+import com.opeshealth.charity_donor_grants.domain.CharityDonorGrants.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/** Port of the charity_donor_grants_assessment table. Every method takes the tenant; RLS comes from the surrounding tenant transaction. */
+public interface CharityDonorGrantsRepository {
+    record Page(List<Assessment> items, String nextCursor) {}
+
+    void insert(String tenant, Assessment a);
+    Optional<Assessment> find(String tenant, String id, boolean forUpdate);
+    boolean markReviewed(String tenant, Assessment next, long expectedVersion);
+    Page page(String tenant, String instrument, Status status, String patientId, Set<String> facilities, String cursor, int limit);
+}
