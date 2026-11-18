@@ -22,6 +22,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { Patient, Language } from '../types/index.ts';
+import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 
 interface CameraBarcodeScannerModalProps {
@@ -49,7 +50,8 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
   const [manualCode, setManualCode] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
-  const patients = offlineDb.getPatients();
+  const pickerSource = usePatientPickerSource();
+  const patients = pickerSource.patients ?? offlineDb.getPatients();
 
   // Play audio chime when barcode is recognized
   const playSuccessChime = useCallback(() => {
