@@ -54,4 +54,13 @@ public class SpecialtyFormsConfig {
     @Bean SpecialtyFormsService oncologyFormsService(SpecialtyFormsRepository repo, com.opeshealth.specialties.application.oncology.RegimenRepository regimens) {
         return service(OncologyModule.SPEC, repo).withRegimens(regimens);
     }
+
+    @Bean com.opeshealth.specialties.application.oncology.OncologyReferenceRepository oncologyReferenceRepository(JdbcTemplate jdbc) {
+        return new com.opeshealth.specialties.infrastructure.oncology.JdbcOncologyReferenceRepository(jdbc);
+    }
+
+    /** Module 28 TNM grouping, CTCAE grading and ICD-O format check over clinic-imported reference sets. */
+    @Bean com.opeshealth.specialties.application.oncology.OncologyReferenceService oncologyReferenceService(com.opeshealth.specialties.application.oncology.OncologyReferenceRepository repo) {
+        return new com.opeshealth.specialties.application.oncology.OncologyReferenceService(tx, repo, patients, events, idem, clock).withAudit(audit);
+    }
 }

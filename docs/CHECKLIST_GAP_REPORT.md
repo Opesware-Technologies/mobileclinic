@@ -85,13 +85,13 @@ Evidence abbreviations: **pkg** = Java package under `com.opeshealth`, **V** = F
 | 74 | Secure Clinical Communication | PART | Staff chat messages typed (D41, `patient-engagement/messages`) | Attachments, group threads, read receipts: not in TS |
 | 75 | Infection Prevention & Control | NONE | - | Not in TS |
 | 76 | Incident, Risk & Quality | PART | Only change requests (`governance/change-requests`, placeholder state machine D42) | Incident reporting, RCA, risk register: not in TS |
-| 77 | Committees, Policies, Document Control | NONE | - | Not in TS |
-| 78 | Medico-Legal & Release of Information | NONE | - | Not in TS |
-| 79 | Health Information Management | NONE | - | Not in TS |
-| 80 | Patient Relations, Social Work, Chaplaincy | NONE | - | Not in TS |
+| 77 | Committees, Policies, Document Control | PART | Configurable register shell (D651, `committees-policies`, flag `api.committees_policies`: committee minutes, policy/SOP approval flow). Policy document control with review dates and staff read-receipts: PR #257 (`policy-control/documents`, V38950) | Committee membership, quorum and action tracking: not built |
+| 78 | Medico-Legal & Release of Information | PART | Configurable register shell (D652, `medico-legal-roi`, flag `api.medico_legal_roi`). ROI request flow, redactions and disclosure accounting (45 CFR 164.528 style): PR #265 (`release-of-information`, V38970) | Actual document assembly/redaction of the record: not built; standards unverified (docs/CERTIFICATION_REGISTER.md) |
+| 79 | Health Information Management | PART | Configurable register shell (D650, `health-information-mgmt`). Chart tracking and clinic-configured retention schedules with destruction control: PR #267 (`chart-tracking`, V38980) | Deficiency/completeness analysis and coding queues: not built |
+| 80 | Patient Relations, Social Work, Chaplaincy | PART | Configurable register shell (D651, `patient-relations`: grievance flow, safeguarding, charity-care and chaplaincy forms). Social-work referral to assessment to plan flow: PR #278 (`social-work`, V38990) | Grievance SLA/escalation rules and chaplaincy scheduling: not built |
 | 81 | Clinical Trials & Research (CTMS) | PART / SCAF | pkg `research_ctms`: typed licensing agreements + ledger, scrubbing log, pipelines (D46-D48, V13000, importers D214-D216), de-identified export engine with release disabled (D135-D139); `StudyPseudonymizer` (BR-024) | Pharmacy dispensation ingest, FHIR ingest and dead letters (BR-021), study-salt rotation (typed table has no consumer, D460), privacy-audit route: no Java (Pass 10D, `docs/PARITY_AUDIT.md`) |
-| 82 | Analytics, BI & Population Health | NONE | `getAgeBracketStats`, `getCoverageClusters` are TS reporting helpers, no Java | Dashboards/aggregations (read models); no reporting store yet |
-| 83 | Data Warehouse & Master Data | NONE | - | Not in TS |
+| 82 | Analytics, BI & Population Health | PART | Register shell (`analytics-bi`, flag `api.analytics_bi`). `getAgeBracketStats` ported (D1540). Population registration read model with small-cell suppression: PR #284 (`population-health/registrations`, read-only, no migration) | Dashboards beyond registrations, coverage clusters, a reporting store: not built |
+| 83 | Data Warehouse & Master Data | PART | Register shell (D650, `data-master`). Master data items with steward approval and unique (domain, code): PR #283 (`master-data-items`, V39040) | The warehouse itself (ETL, history marts): not built |
 | 84 | AI Services Layer | PART | pkg `analytics_ai`: NER scrub service (fails closed without a model), `RegexScrubber`, sealed AI decision log (V14100, D52-D54); API `analytics-ai/*` | Real model adapter (needs owner-chosen model + key); no other AI in TS |
 | 85 | Multi-Tenant Admin & Subscription | PART | `platform.tenants`, `tenant_feature_flags`, `GET platform/api-flags` and the control plane `platform/control-plane/*` (tenants, plans, pricing, metrics, impersonation with audit, per-tenant flags, usage, health; D191, D360-D368) | `deleteTenantHospital`, `toggleFacilityStatus`, full facility provisioning with schema + admin, `platformSubscriptions` payment records, `facilityAccount`, `getOmniscientMasterRecords`: no Java (Pass 10D) |
 | 86 | Interoperability & API Gateway | PART | OpenAPI 3.1 contract + generated TypeScript types, developer docs and SDK (D115-D119), API keys/scopes/rate limits/metering (D110-D114), outbound webhooks (V1750) | HL7/FHIR/DICOM:  HAPI FHIR not in build (BLOCKERS) | `generateFhirBundle`, FHIR ingest, dead-letter replay BR-021 (Firestore), `runMockInteropTest`; API-as-a-product package in flight |
@@ -101,14 +101,14 @@ Evidence abbreviations: **pkg** = Java package under `com.opeshealth`, **V** = F
 | 90 | Terminology Service | PART | `governance.terminology_concept` typed (V15100, API `governance/terminology-concepts`) | Generic owner-file importer DONE (10C, D444); mapping/versioning/search: not in TS |
 | 91 | Form Builder & Workflow/Rules Engine | PART | Versioned forms + submissions + rule registry (V15100, `governance/{forms,workflow-rules}`); T FormsDomainTest, GovernanceServiceTest | A rule ENGINE: TS only records/toggles rules (`triggerCount` never moves); nothing to port |
 | 92 | Notification & Messaging Engine | PART | Templates + render parity + dispatch log (module 48) | Provider PORT (fails closed), retries with backoff, scheduling DONE (10C, D441-D443); real provider adapters are owner-supplied |
-| 93 | Document, Print & Verification | NONE | object-storage port exists (`ObjectStoragePort`) | `generatedDocuments` CRUD (client-side PDFs); document verification service: no Java |
+| 93 | Document, Print & Verification | PART | `governance/generated-documents` CRUD exists (D593, V34595) and the register shell (`document-services`). Template rendering, SHA-256 digest and verification codes: PR #260 (`document-verification`, V38960) | QR image drawing (client), PDF layout, print queues: not built |
 | 94 | Localisation & Regional Compliance | OUT (frontend) | `src/i18n/translations.ts` (en/fr/es/pidgin/fulfulde); templates carry en/fr text server-side | - |
 | 95 | Observability, Backup & DR | PART | health probes, graceful shutdown, log-redaction test, `docs/OPERATIONS.md` (backup/restore, monitoring table, runbooks), preflight script, Dockerfile (D170-D174, D274-D277); Micrometer metrics follow | Terraform unvalidated (BLOCKERS); no uptime/status page; DR drills not run | `infra/` Terraform unvalidated (BLOCKERS) | - |
-| 96 | Long-Term Care | NONE | - | Not in TS |
-| 97 | School Health | NONE | - | Not in TS |
-| 98 | Correctional Health | NONE | - | Not in TS |
-| 99 | Pharmacovigilance & Device Vigilance | NONE | - | Not in TS |
-| 100 | Clinical Photography & Media | NONE | `ObjectStoragePort` only | Not in TS |
+| 96 | Long-Term Care | PART | Register shell (D650, `long-term-care`: admission assessment, care plan review, ADL chart, family visit log). Resident plan with typed review dates: PR #279 (`resident-care`, V39000) | ADL scoring and MDS-style assessments: not built |
+| 97 | School Health | PART | Register shell (D651, `school-health`). Screening, parent notification and referral flow: PR #280 (`school-screening`, V39010) | Immunisation requirement compliance per school: not built |
+| 98 | Correctional Health | PART | Register shell (D651, `correctional-health`). Sick-call triage flow with typed follow-up date: PR #281 (`sick-call`, V39020) | Supervised medication administration and transfer clearance rules: not built |
+| 99 | Pharmacovigilance & Device Vigilance | PART | Register shell (D652, `vigilance`: internal ADR report states). ADR reports with WHO-UMC causality chosen by the assessor and regulator submission record: PR #282 (`adr-reporting`, V39030) | E2B(R3) message generation and device vigilance: not built |
+| 100 | Clinical Photography & Media | PART | Register shell (D650, `clinical-media`: capture and access logs). Clinical media registry: PR #251 (not part of this refresh) | Image storage and viewer: see PR #251 |
 
 ## TypeScript logic that still has no Java home (executable code, not UI)
 
@@ -165,3 +165,8 @@ Not-in-TypeScript modules stay NONE: nothing may be invented for them.
 
 ## Parity audit corrections (Pass 10D, 2026-11-14)
 `docs/PARITY_AUDIT.md` re-verified this report against code. Module statuses and the 9/32/2/56/1 counts are unchanged (re-derived from the rows). Corrected cells: modules 7, 20, 42, 70, 81, 85 (stale "in flight"/"generic" text, and two TS features that were missed because they live in localStorage outside the engine state: TB DOTS records and emergency broadcasts). Open findings F1-F7 (importer rejections on the TS seed, seal parity, TB DOTS, emergency broadcast) are listed there.
+
+
+## Refresh 2026-11-16 (modules 77-80, 82, 83, 93, 96-100)
+
+The earlier NONE status for these modules was stale: 77, 78, 79, 80, 83, 93, 96-99 and 100 already had configurable register shells (D650-D652, engine `com.opeshealth.registers`), 82 already had the ported age-bracket helper (D1540) and 93 already had the generated-documents CRUD (D593). Draft PRs listed in the rows add the behaviour on top of those shells. Their rules are written from memory of published standards, are all `pending` in `docs/CERTIFICATION_REGISTER.md`, and sit behind the per-tenant `api.<module>` flags (default OFF). PR numbers are drafts and not merged at the time of writing; the status column reads PART because nothing is merged yet and part of each module is deliberately not built.

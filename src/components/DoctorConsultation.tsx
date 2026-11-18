@@ -39,6 +39,7 @@ import {
   InvoiceLine,
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
+import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useTriageQueueSource, useEncounterSink, toApiVitals } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
@@ -53,6 +54,9 @@ import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PrescriptionHelper } from './PrescriptionHelper.tsx';
 import { TrendingUp } from 'lucide-react';
+import { ClinicalScoresPanel } from './ClinicalScoresPanel.tsx';
+import { MedicationSafetyCheckPanel } from './MedicationSafetyPanels.tsx';
+import { ReferralsPanel } from './ReferralsPanel.tsx';
 
 /** Offline LIS dispatch map, moved verbatim so the API path uses the same values. */
 const LIS_CATEGORY_MAP: Record<string, { cat: 'hematology' | 'parasitology' | 'biochemistry' | 'serology' | 'urinalysis'; spec: 'blood' | 'serum' | 'urine' }> = {
@@ -81,7 +85,8 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 }) => {
   const t = translations[language];
 
-  const patients = offlineDb.getPatients();
+  const pickerSource = usePatientPickerSource();
+  const patients = pickerSource.patients ?? offlineDb.getPatients();
   const queueSource = useTriageQueueSource();
   const encounterSink = useEncounterSink();
   const [apiWriteError, setApiWriteError] = useState<string | null>(null);
@@ -123,8 +128,8 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   }, []);
 
   const searchResults = useMemo(() => {
-    return offlineDb.searchPatients(patientSearchQuery);
-  }, [patientSearchQuery, patients]);
+    return pickerSource.patients ? searchPatientList(patients, patientSearchQuery) : offlineDb.searchPatients(patientSearchQuery);
+  }, [patientSearchQuery, patients, pickerSource.patients]);
 
   // Form State
   const [clinicianName, setClinicianName] = useState('Dr. Michael Chen');
@@ -340,12 +345,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
       return;
     }
 
-    const vitalsToRecord: VitalSigns = activePreconsult?.vitals || {
-      systolicBp: 120,
-      diastolicBp: 80,
-      heartRate: 72,
-      temperatureC: 37.0,
-    };
+    const vitalsToRecord: VitalSigns = activePreconsult?.vitals || {}; // not recorded: no demo vitals are stored
 
     const saved = offlineDb.createEncounter({
       patientId: activePatient.id,
@@ -1392,6 +1392,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               </button>
             </div>
           </form>
+          {/* Server-backed tools: each renders nothing (and sends nothing) unless its tenant flag is ON */}
+          <div className="mt-6 space-y-4">
+            <ClinicalScoresPanel language={language} />
+            <MedicationSafetyCheckPanel language={language} />
+            <ReferralsPanel language={language} patientId={activePatient?.id} />
+          </div>
         </div>
       )}
 
