@@ -52,4 +52,10 @@ public class AnalyticsAiConfig {
     com.opeshealth.analytics_ai.application.PopulationReadModelService populationReadModelService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.platform.application.AuditRecorder audit) {
         return new com.opeshealth.analytics_ai.application.PopulationReadModelService(tx, new JdbcPopulationReadModel(jdbc), audit);
     }
+
+    /** Clinical and operational reports (flag api.analytics_bi). */
+    @Bean
+    com.opeshealth.analytics_ai.application.ClinicalReportsService clinicalReportsService(TenantScopedTransactions tx, JdbcTemplate jdbc) {
+        return new com.opeshealth.analytics_ai.application.ClinicalReportsService(tx, new JdbcClinicalReportsReadModel(jdbc), java.time.Clock.systemUTC());
+    }
 }
