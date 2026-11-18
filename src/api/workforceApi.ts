@@ -1,7 +1,8 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Typed client for the workforce module (/api/v1/workforce: staff records and payslips). Staff shifts (list/schedule) are typed below. Screens switch on api.workforce; NOT wired into any screen: components keep using the offline store
+ * Typed client for the workforce module (/api/v1/workforce: staff records, staff shifts (list/schedule) and payslips).
+ * Screens switch on api.workforce: components keep using the offline store
  * until api.workforce is ON for the tenant (default OFF). Payslip amounts come from the server's payroll rule; never recalculate in the client.
  */
 import type { components } from './generated/opes-v1';

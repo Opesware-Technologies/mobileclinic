@@ -30,7 +30,7 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
   const fr = language === 'fr';
   const [offlineResources, setResources] = useState<HospitalResource[]>([]);
   const [offlineBookings, setBookings] = useState<ResourceBooking[]>([]);
-  // api.hospital_operations ON => typed client; OFF => old offline path untouched. Shifts stay offline (no typed contract yet).
+  // api.hospital_operations ON => typed client; OFF => old offline path untouched. Shifts switch separately on api.workforce (below).
   const api = useModuleApi('hospital_operations', createHospitalOperationsApi);
   const resRead = useApiRead(api, async (a) =>
     (await collectAll((cursor) => a.listHospitalResources({ cursor, limit: 200 }))).map((r): HospitalResource => ({
@@ -569,7 +569,7 @@ export const ResourcePlanner: React.FC<{ language?: 'en' | 'fr' }> = ({ language
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Clinician / Staff Full Name *
                 </label>
-{workforce ? (
+                {workforce ? (
                   <select
                     required
                     aria-label={fr ? 'Personnel' : 'Staff member'}
