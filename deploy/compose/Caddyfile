@@ -11,6 +11,12 @@
 		Referrer-Policy "no-referrer"
 		-Server
 	}
+	# Keycloak (D1510): only the opes realm's public endpoints. The admin console and the master realm are never exposed.
+	@kcblocked path /auth/admin /auth/admin/* /auth/realms/master /auth/realms/master/*
+	respond @kcblocked 404
+	@kc path /auth /auth/*
+	reverse_proxy @kc keycloak:8080
+
 	# Backend API and liveness only; nothing else of the app is exposed (actuator details are disabled by the prod profile).
 	@api path /api/* /actuator/health/*
 	reverse_proxy @api app:8080

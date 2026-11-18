@@ -16,6 +16,9 @@ const en = {
     offlineStatus: 'Offline SQL Active (Local)',
     onlineStatus: 'Connected & Synced',
     exportSql: 'Export SQL (.sql)',
+    keycloakSignIn: 'Sign in with Keycloak (MFA)',
+    keycloakSignInFailed: 'Sign-in failed. Please try again.',
+    keycloakSessionExpired: 'Your session has expired. Please sign in again.',
     exportJson: 'Export Backup (.json)',
     importData: 'Restore Backup',
 
@@ -327,6 +330,9 @@ const fr = {
     offlineStatus: 'SQL Hors Ligne Actif (Local)',
     onlineStatus: 'Connecté & Synchronisé',
     exportSql: 'Exporter SQL (.sql)',
+    keycloakSignIn: 'Se connecter avec Keycloak (MFA)',
+    keycloakSignInFailed: 'Échec de la connexion. Veuillez réessayer.',
+    keycloakSessionExpired: 'Votre session a expiré. Veuillez vous reconnecter.',
     exportJson: 'Sauvegarde (.json)',
     importData: 'Restaurer Sauvegarde',
 
@@ -638,6 +644,9 @@ const es = {
     offlineStatus: 'SQL Local Offline Activo',
     onlineStatus: 'Conectado y Sincronizado',
     exportSql: 'Exportar SQL (.sql)',
+    keycloakSignIn: 'Iniciar sesión con Keycloak (MFA)',
+    keycloakSignInFailed: 'Error al iniciar sesión. Inténtelo de nuevo.',
+    keycloakSessionExpired: 'Su sesión ha caducado. Inicie sesión de nuevo.',
     exportJson: 'Copia de Seguridad (.json)',
     importData: 'Restaurar Datos',
 

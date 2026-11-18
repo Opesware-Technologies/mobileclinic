@@ -4,7 +4,7 @@
 #
 #   scripts/backup-restore-rehearsal.sh
 #
-# Flow: source container -> Flyway (owner role, 15 per-module locations) -> runtime login role joins opes_app
+# Flow: source container -> Flyway (owner role, every per-module location) -> runtime login role joins opes_app
 #       -> seed two synthetic tenants (rows written by the runtime role under RLS) -> pg_dumpall --roles-only + pg_dump -Fc
 #       -> restore into a SECOND fresh container -> checks (a)-(e). Exit code != 0 on any failed check.
 set -euo pipefail
@@ -15,8 +15,10 @@ FLYWAY_IMAGE="${FLYWAY_IMAGE:-flyway/flyway:11.3.4-alpine}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIGRATIONS="${REPO_ROOT}/src/main/resources/db/migration"
-MODULES=(platform patient_access outpatient_clinical orders_medication diagnostics inpatient_acute specialties public_health
-         patient_engagement revenue_cycle hospital_operations workforce research_ctms analytics_ai governance)
+# Every per-module folder, discovered at run time (never the folder root's V1 baseline, never db/demo, which lives outside db/migration).
+# scripts/check-migrate-locations.sh fails if this discovery and the compose migrate steps ever disagree with the tree.
+MODULES=()
+for d in "${MIGRATIONS}"/*/; do n="${d%/}"; n="${n##*/}"; [[ "${n}" == demo ]] && continue; MODULES+=("${n}"); done
 
 RUN_ID="opes-rehearsal-$$-$(date +%s)"
 NET="${RUN_ID}-net"
@@ -77,7 +79,7 @@ start_pg "${SRC}"
 # 1. Runtime login role exactly as GO_LIVE_RUNBOOK 3.1 (NOBYPASSRLS, non-owner). opes_app itself is created by V1000.
 owner_sql "${SRC}" "CREATE ROLE ${RUNTIME} LOGIN PASSWORD '${RUNTIME_PW}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS" >/dev/null
 
-# 2. Flyway as the owner role over the 15 per-module locations (never the folder root, never db/demo).
+# 2. Flyway as the owner role over the every per-module location (never the folder root, never db/demo).
 LOCATIONS=""
 for m in "${MODULES[@]}"; do LOCATIONS+="filesystem:/migrations/${m},"; done
 LOCATIONS="${LOCATIONS%,}"

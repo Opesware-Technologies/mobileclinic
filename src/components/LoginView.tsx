@@ -26,6 +26,9 @@ import {
 } from 'lucide-react';
 import { Language, AppRole, UserAccount } from '../types/index.ts';
 import { offlineDb, INITIAL_USERS } from '../db/offlineSqlEngine.ts';
+import { getApiAuthMode } from '../api/idTokenProvider';
+import { keycloakConfigFromEnv } from '../api/keycloakAuth';
+import { translations } from '../i18n/translations.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 
 interface LoginViewProps {
@@ -41,7 +44,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
   onLoginSuccess,
   darkMode,
 }) => {
-  const { loginWithBiometrics, loginWithGoogle, isBiometricAvailable } = useAuth();
+  const { loginWithBiometrics, loginWithGoogle, loginWithKeycloak, keycloakError, isBiometricAvailable } = useAuth();
+  const kcOn = getApiAuthMode() === 'keycloak' && !!keycloakConfigFromEnv();
+  const kcT = translations[language === 'fr' ? 'fr' : 'en'];
   const [selectedRole, setSelectedRole] = useState<AppRole>('clinician');
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [emailOrId, setEmailOrId] = useState('');
@@ -483,6 +488,17 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   </>
                 )}
               </button>
+
+              {kcOn && (
+                <>
+                  <button type="button" data-testid="keycloak-signin-btn" onClick={() => void loginWithKeycloak()}
+                    className="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                    <span>{kcT.keycloakSignIn}</span>
+                  </button>
+                  {keycloakError && <p role="alert" data-testid="keycloak-error" className="text-xs text-red-600">{kcT.keycloakSignInFailed}</p>}
+                </>
+              )}
 
               <button
                 type="button"
