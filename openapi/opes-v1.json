@@ -13077,6 +13077,1416 @@
         "summary": "listAiServicesMonitoring"
       }
     },
+    "/api/v1/telehealth/sessions": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "createVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Flag api.video_consultation (404 when OFF). Creates a session record; no media is stored. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoSessionRequest"
+              }
+            }
+          }
+        },
+        "summary": "createVideoSession"
+      },
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "listVideoSessions",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Newest first.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSessionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVideoSessions"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}": {
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "getVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getVideoSession"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/participants": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "addVideoParticipant",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Adds a roster entry while the session is SCHEDULED or ACTIVE. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoParticipant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoParticipantRequest"
+              }
+            }
+          }
+        },
+        "summary": "addVideoParticipant"
+      },
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "listVideoParticipants",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. The roster.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Roster",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VideoParticipant"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVideoParticipants"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/consents": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "captureVideoConsent",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Consent to video (and optionally recording) MUST be captured before start; insert-only. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoConsent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoConsentRequest"
+              }
+            }
+          }
+        },
+        "summary": "captureVideoConsent"
+      },
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "listVideoConsents",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VideoConsent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVideoConsents"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/start": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "startVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Needs consent to video (and to recording when requested) and a CLINICIAN on the roster; SCHEDULED to ACTIVE. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "startVideoSession"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/end": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "endVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. ACTIVE to ENDED; the SDP/ICE messages are purged. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "endVideoSession"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/cancel": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "cancelVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. SCHEDULED to CANCELLED. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "cancelVideoSession"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "issueVideoJoinToken",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Issues a NEW single-use token each call (by design it is not idempotent: the plaintext is never stored). TTL from configuration, at most 15 minutes.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "participantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoJoinToken"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "issueVideoJoinToken"
+      }
+    },
+    "/api/v1/telehealth/join": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "redeemVideoJoinToken",
+        "x-opes-product": "clinical-records",
+        "description": "Admin, clinician or patient. Redeems a token once; the session must be ACTIVE. Unknown, used, expired or wrong-user tokens all answer the same 403. Returns the STUN/TURN list from configuration (RFC 8489, RFC 8656).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoJoin"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoJoinRequest"
+              }
+            }
+          }
+        },
+        "summary": "redeemVideoJoinToken"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/signals": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "sendVideoSignal",
+        "x-opes-product": "clinical-records",
+        "description": "Admin, clinician or patient who has joined. Relays one WebRTC signalling message to another roster participant (RFC 8825 / RFC 8829). Not media.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSignal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoSignalRequest"
+              }
+            }
+          }
+        },
+        "summary": "sendVideoSignal"
+      },
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "receiveVideoSignals",
+        "x-opes-product": "clinical-records",
+        "description": "Messages addressed to the caller's participant, oldest first (poll with after=<last seq>).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSignalList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "receiveVideoSignals"
+      }
+    },
+    "/api/v1/telehealth/settings": {
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "getVideoSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getVideoSettings"
+      },
+      "put": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "putVideoSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. Turns tenant recording permission on or off (default off). If-Match required (0 to create).",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoSettingsRequest"
+              }
+            }
+          }
+        },
+        "summary": "putVideoSettings"
+      }
+    },
+    "/api/v1/analytics-ai/ai-services/suggestions": {
+      "post": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "createAiSuggestion",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin or clinician. Flag api.ai_services (404 when OFF), tenant AI terms and a configured model are all required (else 403/503); no inference otherwise. Text is PHI-scrubbed first. Idempotency-Key required. The result is a draft that a clinician must ACCEPT / EDIT / REJECT via the decision log.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSuggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSuggestionRequest"
+              }
+            }
+          }
+        },
+        "summary": "createAiSuggestion"
+      }
+    },
+    "/api/v1/analytics-ai/ai-services/suggestions/{id}": {
+      "get": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "getAiSuggestion",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin or clinician. Includes the status derived from the newest decision.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSuggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getAiSuggestion"
+      }
+    },
+    "/api/v1/clinical-photography/assets": {
+      "post": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "registerMediaAsset",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Flag api.clinical_photography (404 when OFF). Registers metadata, consent link and SHA-256 and returns a short-lived signed upload URL; no bytes pass through the server or database. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaRegistered"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetRequest"
+              }
+            }
+          }
+        },
+        "summary": "registerMediaAsset"
+      },
+      "get": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "listMediaAssets",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Newest first.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMediaAssets"
+      }
+    },
+    "/api/v1/clinical-photography/assets/{id}": {
+      "get": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "getMediaAsset",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMediaAsset"
+      },
+      "put": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "updateMediaAsset",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Only bodySite and description can change; hash, size, consent link and storage key are immutable. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetUpdate"
+              }
+            }
+          }
+        },
+        "summary": "updateMediaAsset"
+      }
+    },
+    "/api/v1/clinical-photography/assets/{id}/confirm-upload": {
+      "post": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "confirmMediaUpload",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Compares the size and SHA-256 that object storage reports with the registered values; a mismatch answers 409 and the asset stays REGISTERED. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "confirmMediaUpload"
+      }
+    },
+    "/api/v1/clinical-photography/assets/{id}/retire": {
+      "post": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "retireMediaAsset",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Soft retire with a reason (nothing is deleted). If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaRetireRequest"
+              }
+            }
+          }
+        },
+        "summary": "retireMediaAsset"
+      }
+    },
+    "/api/v1/clinical-photography/assets/{id}/download-url": {
+      "post": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "issueMediaDownloadUrl",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Issues a short-lived signed GET for a VERIFIED asset; each issuance is audited. Not idempotent by design (a fresh URL each time).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedUrl"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "issueMediaDownloadUrl"
+      }
+    },
     "/api/v1/outpatient-clinical/migrations": {
       "post": {
         "tags": [
@@ -88490,6 +89900,849 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "VideoSessionRequest": {
+        "type": "object",
+        "required": [
+          "patientId"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "consultRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recordingRequested": {
+            "type": "boolean",
+            "default": false,
+            "description": "Rejected unless the tenant setting recordingAllowed is true"
+          }
+        }
+      },
+      "VideoSession": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "status",
+          "recordingRequested",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "consultRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ACTIVE",
+              "ENDED",
+              "CANCELLED"
+            ]
+          },
+          "recordingRequested": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VideoSessionPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSession"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VideoParticipantRequest": {
+        "type": "object",
+        "required": [
+          "role",
+          "displayName"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "CLINICIAN",
+              "PATIENT",
+              "INTERPRETER",
+              "OBSERVER"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "userRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When set, only this authenticated actor can redeem a join token for the participant"
+          }
+        }
+      },
+      "VideoParticipant": {
+        "type": "object",
+        "required": [
+          "id",
+          "sessionId",
+          "role",
+          "displayName",
+          "joined"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "userRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "joined": {
+            "type": "boolean"
+          },
+          "joinedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "addedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "VideoConsentRequest": {
+        "type": "object",
+        "required": [
+          "consentToVideo",
+          "givenBy",
+          "relationship",
+          "statementVersion"
+        ],
+        "properties": {
+          "consentToVideo": {
+            "type": "boolean",
+            "description": "Must be true; a refusal is recorded by cancelling the session"
+          },
+          "consentToRecording": {
+            "type": "boolean",
+            "default": false
+          },
+          "givenBy": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "description": "self, parent, guardian, representative ..."
+          },
+          "statementVersion": {
+            "type": "string",
+            "description": "Version of the consent wording shown to the patient"
+          }
+        }
+      },
+      "VideoConsent": {
+        "type": "object",
+        "required": [
+          "id",
+          "sessionId",
+          "consentToVideo",
+          "consentToRecording",
+          "givenBy",
+          "capturedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "consentToVideo": {
+            "type": "boolean"
+          },
+          "consentToRecording": {
+            "type": "boolean"
+          },
+          "givenBy": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "statementVersion": {
+            "type": "string"
+          },
+          "capturedBy": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VideoJoinToken": {
+        "type": "object",
+        "required": [
+          "token",
+          "sessionId",
+          "participantId",
+          "expiresAt"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Shown ONCE. 256 random bits, base64url (RFC 4648 s5). Only its SHA-256 is stored. Single use, expires in minutes."
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VideoJoinRequest": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "VideoIceServer": {
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "TURN only: expiry:participantId"
+          },
+          "credential": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "TURN only: time-limited HMAC credential"
+          }
+        }
+      },
+      "VideoJoin": {
+        "type": "object",
+        "required": [
+          "session",
+          "participant",
+          "iceServers"
+        ],
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/VideoSession"
+          },
+          "participant": {
+            "$ref": "#/components/schemas/VideoParticipant"
+          },
+          "iceServers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoIceServer"
+            }
+          }
+        }
+      },
+      "VideoSignalRequest": {
+        "type": "object",
+        "required": [
+          "toParticipantId",
+          "kind",
+          "payload"
+        ],
+        "properties": {
+          "toParticipantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "OFFER",
+              "ANSWER",
+              "PRANSWER",
+              "ROLLBACK",
+              "CANDIDATE",
+              "BYE"
+            ],
+            "description": "JSEP description types (RFC 8829) plus ICE candidate (RFC 8839) and BYE"
+          },
+          "payload": {
+            "type": "string",
+            "maxLength": 16384,
+            "description": "SDP (starts v=0, RFC 8866) for OFFER/ANSWER/PRANSWER; candidate-attribute or empty (end of candidates) for CANDIDATE"
+          }
+        }
+      },
+      "VideoSignal": {
+        "type": "object",
+        "required": [
+          "seq",
+          "sessionId",
+          "fromParticipantId",
+          "toParticipantId",
+          "kind",
+          "payload"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromParticipantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toParticipantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VideoSignalList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSignal"
+            }
+          }
+        }
+      },
+      "VideoSettings": {
+        "type": "object",
+        "required": [
+          "recordingAllowed",
+          "version"
+        ],
+        "properties": {
+          "recordingAllowed": {
+            "type": "boolean",
+            "description": "Default false"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 = never set; send If-Match: 0 to create"
+          }
+        }
+      },
+      "VideoSettingsRequest": {
+        "type": "object",
+        "required": [
+          "recordingAllowed"
+        ],
+        "properties": {
+          "recordingAllowed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AiSuggestionRequest": {
+        "type": "object",
+        "required": [
+          "purpose",
+          "text"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8000,
+            "description": "Scrubbed server-side before any model call; never stored"
+          },
+          "patientNameHint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AiSuggestion": {
+        "type": "object",
+        "required": [
+          "id",
+          "purpose",
+          "modelName",
+          "suggestion",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "adapter": {
+            "type": "string"
+          },
+          "redactionCount": {
+            "type": "integer"
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "Scrubbed model output; a DRAFT for clinician review"
+          },
+          "status": {
+            "type": "string",
+            "description": "PENDING_REVIEW until a clinician records ACCEPT / EDIT / REJECT in the decision log with suggestionRef = id"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaAssetRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "contentType",
+          "consentRef",
+          "consentScope",
+          "sha256",
+          "sizeBytes"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/heic",
+              "image/tiff",
+              "video/mp4",
+              "video/webm"
+            ]
+          },
+          "bodySite": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consentRef": {
+            "type": "string",
+            "description": "Reference to the consent record that covers this capture"
+          },
+          "consentScope": {
+            "type": "string",
+            "enum": [
+              "CLINICAL_RECORD",
+              "EDUCATION",
+              "PUBLICATION"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 (FIPS 180-4) of the bytes, lowercase hex"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "capturedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaAsset": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "status",
+          "sha256",
+          "sizeBytes",
+          "consentRef",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "VIDEO"
+            ]
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "bodySite": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consentRef": {
+            "type": "string"
+          },
+          "consentScope": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REGISTERED",
+              "VERIFIED",
+              "RETIRED"
+            ]
+          },
+          "retireReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "capturedBy": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaAssetPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaAsset"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SignedUrl": {
+        "type": "object",
+        "required": [
+          "url",
+          "method",
+          "expiresAt"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Short-lived signed object-storage URL; do not log or store it"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "PUT"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaRegistered": {
+        "type": "object",
+        "required": [
+          "asset"
+        ],
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/MediaAsset"
+          },
+          "upload": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SignedUrl"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MediaAssetUpdate": {
+        "type": "object",
+        "properties": {
+          "bodySite": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MediaRetireRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
           }
         }
       },

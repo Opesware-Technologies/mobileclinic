@@ -23,7 +23,19 @@ public class AnalyticsAiConfig {
     @Bean @ConditionalOnMissingBean(AiAuditPort.class) AiAuditPort aiAuditPort(TenantScopedTransactions tx, JdbcTemplate jdbc) { return new JdbcAiAudit(tx, jdbc); }
 
     @Bean @ConditionalOnMissingBean(AiModelPort.class)
-    AiModelPort aiModelPort() { return (model, prompt) -> { throw new IllegalStateException("no AI model integration is configured"); }; }
+    AiModelPort aiModelPort(@Value("${opes.ai.adapter:none}") String adapter, @Value("${opes.ai.provider.endpoint:}") String endpoint, @Value("${opes.ai.provider.credential-ref:}") String credentialRef) {
+        return switch (adapter.toLowerCase()) {
+            case "mock" -> new MockAiModelAdapter();
+            case "provider" -> new ProviderAiModelAdapter(endpoint, credentialRef);
+            default -> (model, prompt) -> { throw new com.opeshealth.analytics_ai.application.AiNotConfiguredException("no AI model integration is configured"); };
+        };
+    }
+
+    @Bean @ConditionalOnMissingBean
+    com.opeshealth.analytics_ai.application.AiSuggestionService aiSuggestionService(TenantFeatureFlags flags, TenantScopedTransactions tx, JdbcTemplate jdbc, AiModelPort model,
+            com.opeshealth.platform.application.AuditRecorder audit, @Value("${OPES_AI_MODEL:}") String modelName, @Value("${opes.ai.adapter:none}") String adapter) {
+        return new com.opeshealth.analytics_ai.application.AiSuggestionService(flags, tx, new JdbcAiSuggestionStore(jdbc), model, audit, modelName, adapter.toLowerCase());
+    }
 
     @Bean @ConditionalOnMissingBean
     AiNerScrubService aiNerScrubService(TenantFeatureFlags flags, AiModelPort model, AiAuditPort audit, @Value("${OPES_AI_MODEL:}") String modelName) {

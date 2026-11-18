@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 class RlsCoverageTest {
     private static final List<String> SCHEMAS = List.of("platform", "patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute",
-            "specialties", "public_health", "patient_engagement", "revenue_cycle", "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai");
+            "specialties", "public_health", "patient_engagement", "revenue_cycle", "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "telehealth", "clinical_photography");
     private static EmbeddedPostgres pg;
     private static JdbcTemplate owner;
 

@@ -27,7 +27,8 @@ public final class ApiModules {
             "ctms_studies", "secure_comms", "integration_gateway", "general_ledger",
             "retention_policy", "partner_ecosystem", "e_signature", "access_review",
             "emar", "referrals", "credit_notes", "claims_register",
-            "disease_surveillance", "malaria_register", "ncd_register");
+            "disease_surveillance", "malaria_register", "ncd_register",
+            "video_consultation", "clinical_photography");
 
     private ApiModules() {}
 

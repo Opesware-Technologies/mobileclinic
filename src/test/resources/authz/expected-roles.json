@@ -63,6 +63,10 @@
  "GET /api/v1/analytics-ai/ai-services/monitoring-records": [
   "admin"
  ],
+ "GET /api/v1/analytics-ai/ai-services/suggestions/{id}": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/analytics-bi/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -243,6 +247,14 @@
  ],
  "GET /api/v1/clinical-nutrition/reports/counts": [
   "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-photography/assets": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-photography/assets/{id}": [
   "admin",
   "clinician"
  ],
@@ -3280,6 +3292,30 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/telehealth/sessions": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/telehealth/sessions/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/telehealth/sessions/{id}/consents": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/telehealth/sessions/{id}/participants": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/telehealth/sessions/{id}/signals": [
+  "admin",
+  "clinician",
+  "patient"
+ ],
+ "GET /api/v1/telehealth/settings": [
+  "admin"
+ ],
  "GET /api/v1/transplant-management/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -3612,6 +3648,10 @@
  "POST /api/v1/analytics-ai/ai-services/monitoring-records": [
   "admin"
  ],
+ "POST /api/v1/analytics-ai/ai-services/suggestions": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/analytics-ai/ner-scrub-requests": [
   "admin",
   "clinician"
@@ -3687,6 +3727,22 @@
   "admin"
  ],
  "POST /api/v1/clinical-nutrition/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-photography/assets": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-photography/assets/{id}/confirm-upload": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-photography/assets/{id}/download-url": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/clinical-photography/assets/{id}/retire": [
   "admin",
   "clinician"
  ],
@@ -5322,6 +5378,10 @@
  "POST /api/v1/specialties/migrations/tb-dots": [
   "admin"
  ],
+ "POST /api/v1/specialties/nephrology-scores/ckd-classification": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/specialties/nephrology/records": [
   "clinician"
  ],
@@ -5517,6 +5577,44 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/telehealth/join": [
+  "admin",
+  "clinician",
+  "patient"
+ ],
+ "POST /api/v1/telehealth/sessions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/cancel": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/consents": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/end": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/participants": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/signals": [
+  "admin",
+  "clinician",
+  "patient"
+ ],
+ "POST /api/v1/telehealth/sessions/{id}/start": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/transplant-management/catalogue-entries": [
   "admin"
  ],
@@ -5612,6 +5710,10 @@
  ],
  "PUT /api/v1/chart-tracking/retention-rules/{recordClass}": [
   "admin"
+ ],
+ "PUT /api/v1/clinical-photography/assets/{id}": [
+  "admin",
+  "clinician"
  ],
  "PUT /api/v1/diagnostics/blood-bank/form-records/{id}": [
   "clinician"
@@ -5979,6 +6081,9 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/telehealth/settings": [
+  "admin"
+ ],
  "PUT /api/v1/visitor-security/catalogue/{id}": [
   "admin"
  ],
@@ -6004,9 +6109,5 @@
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"
- ],
- "POST /api/v1/specialties/nephrology-scores/ckd-classification": [
-  "admin",
-  "clinician"
  ]
 }
