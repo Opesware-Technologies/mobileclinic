@@ -15,7 +15,7 @@ import java.time.Instant;
 public final class Delivery {
     private Delivery() {}
 
-    public enum Status { QUEUED, SENT, DELIVERED, FAILED;
+    public enum Status { QUEUED, SENT, FAILED, DELIVERED;
         public String db() { return name().toLowerCase(); }
         public static Status fromDb(String s) { return valueOf(s.toUpperCase()); }
     }

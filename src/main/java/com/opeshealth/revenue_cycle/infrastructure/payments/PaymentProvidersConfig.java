@@ -4,7 +4,7 @@ import com.opeshealth.platform.application.IdempotencyKeys;
 import com.opeshealth.platform.application.SecretResolver;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.infrastructure.provider.ProviderHttp;
-import com.opeshealth.platform.infrastructure.provider.WebhookSignatures;
+import com.opeshealth.platform.application.WebhookSignatures;
 import com.opeshealth.revenue_cycle.application.BillingService;
 import com.opeshealth.revenue_cycle.application.RevenueRepository;
 import com.opeshealth.revenue_cycle.application.payments.CollectionService;

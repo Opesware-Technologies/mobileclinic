@@ -6,7 +6,7 @@ import com.opeshealth.patient_engagement.infrastructure.providers.WhatsAppCloudP
 import com.opeshealth.platform.application.SecretResolver;
 import com.opeshealth.platform.application.TenantFeatureFlags;
 import com.opeshealth.platform.domain.TenantContext;
-import com.opeshealth.platform.infrastructure.provider.WebhookSignatures;
+import com.opeshealth.platform.application.WebhookSignatures;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.Map;
@@ -42,14 +42,17 @@ public class MessagingCallbacksController {
         this.receipts = receipts; this.flags = flags; this.secrets = secrets; this.smsSecretRef = smsSecretRef; this.waAppSecretRef = waAppSecretRef; this.waVerifyTokenRef = waVerifyTokenRef;
     }
 
+    static final java.util.regex.Pattern TENANT = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
     private static TenantContext system(String tenantId) { return new TenantContext(tenantId, Set.of(TenantContext.ALL_FACILITIES), "system:message-provider", Set.of("system"), false); }
 
     @PostMapping(path = "/sms/{tenantId}", consumes = MediaType.ALL_VALUE)
     public ResponseEntity<?> sms(@PathVariable String tenantId, @RequestParam(required = false) String sig, @RequestBody(required = false) String body) {
+        if (tenantId == null || !TENANT.matcher(tenantId).matches()) return unauthorized();
         String secret = secret(smsSecretRef);
         if (secret == null) return problem(HttpStatus.SERVICE_UNAVAILABLE, "webhook secret is not configured");
-        if (sig == null || !WebhookSignatures.verifyUrlToken(secret, "sms:" + tenantId, sig)) return problem(HttpStatus.UNAUTHORIZED, "callback authenticity could not be verified");
-        if (!flags.isEnabled(system(tenantId), FLAG)) return problem(HttpStatus.NOT_FOUND, "module API not enabled for this tenant");
+        if (sig == null || !WebhookSignatures.verifyUrlToken(secret, "sms:" + tenantId, sig)) return unauthorized();
+        if (!flags.isEnabled(system(tenantId), FLAG)) return problem(HttpStatus.NOT_FOUND, "not found");
         return apply(tenantId, "sms", AfricasTalkingSmsProvider.parseReport(body == null ? "" : body));
     }
 
@@ -65,11 +68,12 @@ public class MessagingCallbacksController {
 
     @PostMapping(path = "/whatsapp/{tenantId}", consumes = MediaType.ALL_VALUE)
     public ResponseEntity<?> whatsapp(@PathVariable String tenantId, @RequestHeader(value = "X-Hub-Signature-256", required = false) String sig, @RequestBody(required = false) byte[] raw) {
+        if (tenantId == null || !TENANT.matcher(tenantId).matches()) return unauthorized();
         String secret = secret(waAppSecretRef);
         if (secret == null) return problem(HttpStatus.SERVICE_UNAVAILABLE, "app secret is not configured");
         byte[] body = raw == null ? new byte[0] : raw;
-        if (!WebhookSignatures.verifyMetaSha256(secret, sig, body)) return problem(HttpStatus.UNAUTHORIZED, "callback authenticity could not be verified");
-        if (!flags.isEnabled(system(tenantId), FLAG)) return problem(HttpStatus.NOT_FOUND, "module API not enabled for this tenant");
+        if (!WebhookSignatures.verifyMetaSha256(secret, sig, body)) return unauthorized();
+        if (!flags.isEnabled(system(tenantId), FLAG)) return problem(HttpStatus.NOT_FOUND, "not found");
         try { return apply(tenantId, "whatsapp", WhatsAppCloudProvider.parseStatuses(new String(body, StandardCharsets.UTF_8))); }
         catch (RuntimeException e) { return problem(HttpStatus.BAD_REQUEST, "malformed payload"); }
     }
@@ -79,6 +83,8 @@ public class MessagingCallbacksController {
         for (var r : list) counts.merge(receipts.apply(system(tenantId), channel, r), 1, Integer::sum);
         return ResponseEntity.ok(Map.of("received", list.size(), "applied", counts.getOrDefault(DeliveryReceiptService.Result.DELIVERED, 0) + counts.getOrDefault(DeliveryReceiptService.Result.FAILED, 0), "duplicates", counts.getOrDefault(DeliveryReceiptService.Result.DUPLICATE, 0)));
     }
+
+    private static ResponseEntity<ProblemDetail> unauthorized() { return problem(HttpStatus.UNAUTHORIZED, "callback authenticity could not be verified"); }
 
     private String secret(String ref) {
         try { return secrets.resolve(ref); } catch (IllegalStateException e) { return null; }

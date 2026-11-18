@@ -17,7 +17,7 @@ export type ApiModule =
   | 'infection_control' | 'medico_legal_roi' | 'document_services' | 'vigilance'
   | 'analytics_bi'
   | 'linen_laundry'
-  | 'housekeeping'
+  | 'housekeeping' | 'biomedical_equipment' | 'inventory_procurement'
   | 'cssd'
   | 'budgeting_treasury_assets'
   | 'charity_donor_grants'
@@ -35,7 +35,10 @@ export type ApiModule =
   | 'home_health_palliative'
   | 'dietary_food_services'
   | 'medical_waste' | 'facility_preparedness' | 'staff_learning' | 'medical_education'
-  | 'mortuary' | 'patient_transport' | 'ambulance_fleet' | 'visitor_security' | 'provider_adapters'
+  | 'mortuary' | 'patient_transport' | 'ambulance_fleet' | 'visitor_security' | 'quality_incidents' | 'clinical_comms' | 'ctms_studies' | 'ai_services'
+  | 'secure_comms' | 'interop_partners'
+  | 'emar' | 'referrals' | 'credit_notes' | 'claims_register' | 'general_ledger' | 'e_signature' | 'access_review'
+  | 'platform_subscription' | 'integration_gateway' | 'provider_adapters'
   /*CLINICAL*/
   | 'consent' | 'clinician_inbox' | 'anatomic_pathology' | 'procedure_diagnostics' | 'blood_bank' | 'emergency' | 'theatre' | 'neonatal'
   | 'dental' | 'ophthalmology' | 'ent' | 'oncology' | 'nephrology' | 'cardiology' | 'neurology' | 'behavioural_health' | 'rehabilitation';
@@ -81,6 +84,7 @@ export function createOpesApiClient(opts: ApiClientOptions) {
       throw new ApiProblem(res.status, problem);
     }
     if (res.status === 204) return undefined as T;
+    if ((res.headers?.get?.('content-type') ?? '').startsWith('text/csv')) return (await res.text()) as unknown as T;
     return (await res.json()) as T;
   }
 

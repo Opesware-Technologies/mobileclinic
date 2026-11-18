@@ -9,7 +9,7 @@ import com.opeshealth.patient_engagement.domain.Engagement.Channel;
 import com.opeshealth.patient_engagement.infrastructure.providers.AfricasTalkingSmsProvider;
 import com.opeshealth.patient_engagement.infrastructure.providers.WhatsAppCloudProvider;
 import com.opeshealth.platform.infrastructure.provider.ProviderHttp;
-import com.opeshealth.platform.infrastructure.provider.WebhookSignatures;
+import com.opeshealth.platform.application.WebhookSignatures;
 import com.opeshealth.revenue_cycle.application.payments.PaymentProvider.*;
 import com.opeshealth.revenue_cycle.infrastructure.payments.MtnMomoCollectionProvider;
 import com.opeshealth.revenue_cycle.infrastructure.payments.OrangeMoneyWebPaymentProvider;
@@ -66,7 +66,7 @@ class ProviderAdaptersMockServerTest {
 
     @Test void mtnPendingUntilProviderConfirms() {
         var p = new MtnMomoCollectionProvider(new MtnMomoCollectionProvider.Config(base, "sandbox", "s", "u", "k"), secrets, http);
-        p.requestToPay(new CollectionRequest("ref-1", "INV-1", 1000, "XAF", "237670000000", "m", "n", "https://cb"));
+        p.requestToPay(new CollectionRequest("ref-1", "INV-1", 1000, "XAF", "237000000000", "m", "n", "https://cb"));
         assertThat(lastHeaders.get()).isEqualTo("ref-1|sandbox");
         mtnStatus.set("PENDING");
         assertThat(p.status(new Lookup("ref-1", 1000, null)).state()).isEqualTo(com.opeshealth.revenue_cycle.application.payments.PaymentProvider.State.PENDING);
@@ -80,7 +80,7 @@ class ProviderAdaptersMockServerTest {
 
     @Test void orangeInitiateAndStatus() {
         var p = new OrangeMoneyWebPaymentProvider(new OrangeMoneyWebPaymentProvider.Config(base, base + "/oauth/v3/token", "cm", "a", "m", "https://r", "https://c", "fr"), secrets, http);
-        var i = p.requestToPay(new CollectionRequest("o-1", "INV-1", 500, "XAF", "237670000000", null, null, "https://n"));
+        var i = p.requestToPay(new CollectionRequest("o-1", "INV-1", 500, "XAF", "237000000000", null, null, "https://n"));
         assertThat(i.notifToken()).isEqualTo("NT");
         assertThat(i.providerToken()).isEqualTo("PT");
         omStatus.set("INITIATED");
@@ -98,7 +98,7 @@ class ProviderAdaptersMockServerTest {
 
     @Test void smsOutcomesAndReports() {
         var p = new AfricasTalkingSmsProvider(new AfricasTalkingSmsProvider.Config(base, "u", "k", ""), secrets, http);
-        assertThat(p.send(new Request("l", Channel.SMS, "+237670000000", "hi", null))).isEqualTo(new Accepted("ATXid_1"));
+        assertThat(p.send(new Request("l", Channel.SMS, "+237000000000", "hi", null))).isEqualTo(new Accepted("ATXid_1"));
         assertThat(p.send(new Request("l", Channel.SMS, "+0123", "hi", null))).isInstanceOf(Permanent.class);
         assertThat(p.send(new Request("l", Channel.SMS, "+5123", "hi", null))).isInstanceOf(Transient.class);
         assertThat(AfricasTalkingSmsProvider.parseReport("id=ATXid_1&status=Success").get(0).status()).isEqualTo(ReceiptStatus.DELIVERED);
@@ -108,12 +108,27 @@ class ProviderAdaptersMockServerTest {
 
     @Test void whatsappSendAndStatuses() {
         var p = new WhatsAppCloudProvider(new WhatsAppCloudProvider.Config(base, "v20.0", "PID", "T"), ref -> ref.equals("PID") ? "PID" : "t", http);
-        assertThat(p.send(new Request("l", Channel.WHATSAPP, "+237670000000", "hi", null))).isEqualTo(new Accepted("wamid.1"));
+        assertThat(p.send(new Request("l", Channel.WHATSAPP, "+237000000000", "hi", null))).isEqualTo(new Accepted("wamid.1"));
         String body = "{\"entry\":[{\"changes\":[{\"value\":{\"statuses\":[{\"id\":\"wamid.1\",\"status\":\"delivered\",\"timestamp\":\"1\"},{\"id\":\"wamid.2\",\"status\":\"failed\",\"timestamp\":\"2\",\"errors\":[{\"code\":131026}]}]}}]}]}";
         var r = WhatsAppCloudProvider.parseStatuses(body);
         assertThat(r).hasSize(2);
         assertThat(r.get(0).status()).isEqualTo(ReceiptStatus.DELIVERED);
         assertThat(r.get(1).error()).isEqualTo("code_131026");
+    }
+
+    @Test void onlyClinicApprovedTemplatesLeave() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        com.opeshealth.patient_engagement.application.MessageProvider inner = new com.opeshealth.patient_engagement.application.MessageProvider() {
+            public Channel channel() { return Channel.SMS; }
+            public Outcome send(Request r) { calls.incrementAndGet(); return new Accepted("m1"); }
+        };
+        var p = new com.opeshealth.patient_engagement.application.ApprovedTemplateProvider(inner, java.util.Set.of("appointment_reminder"));
+        assertThat(p.send(new Request("l1", Channel.SMS, "+000000000", "x", "lab_result"))).isEqualTo(new Permanent("template_not_approved"));
+        assertThat(p.send(new Request("l1", Channel.SMS, "+000000000", "x", null))).isEqualTo(new Permanent("template_not_approved"));
+        assertThat(calls.get()).isZero();
+        assertThat(p.send(new Request("l1", Channel.SMS, "+000000000", "x", "appointment_reminder"))).isInstanceOf(Accepted.class);
+        assertThat(new com.opeshealth.patient_engagement.application.ApprovedTemplateProvider(inner, java.util.Set.of()).send(new Request("l1", Channel.SMS, "+000000000", "x", "appointment_reminder")))
+                .isEqualTo(new Permanent("template_not_approved"));   // default: empty list = nothing transmitted
     }
 
     @Test void signatures() {
@@ -124,10 +139,11 @@ class ProviderAdaptersMockServerTest {
         assertThat(WebhookSignatures.verifyMetaSha256("other", h, b)).isFalse();
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         long ts = now.getEpochSecond();
-        String sig = WebhookSignatures.signTimestamped("s", ts, "body");
-        assertThat(WebhookSignatures.verifyTimestamped("s", "" + ts, sig, "body", now, Duration.ofMinutes(5))).isTrue();
-        assertThat(WebhookSignatures.verifyTimestamped("s", "" + ts, sig, "body", now.plusSeconds(600), Duration.ofMinutes(5))).isFalse();   // stale = replay window
-        assertThat(WebhookSignatures.verifyTimestamped("s", "" + ts, sig, "tampered", now, Duration.ofMinutes(5))).isFalse();
+        String sig = WebhookSignatures.signTimestamped("s", ts, "pay:t1:c1", "body");
+        assertThat(WebhookSignatures.verifyTimestamped("s", "pay:t1:c1", "" + ts, sig, "body", now, Duration.ofMinutes(5))).isTrue();
+        assertThat(WebhookSignatures.verifyTimestamped("s", "pay:t1:c1", "" + ts, sig, "body", now.plusSeconds(600), Duration.ofMinutes(5))).isFalse();   // stale = replay window
+        assertThat(WebhookSignatures.verifyTimestamped("s", "pay:t1:c1", "" + ts, sig, "tampered", now, Duration.ofMinutes(5))).isFalse();
+        assertThat(WebhookSignatures.verifyTimestamped("s", "pay:t2:c1", "" + ts, sig, "body", now, Duration.ofMinutes(5))).isFalse();   // bound to tenant + resource: no cross-tenant replay
         assertThat(WebhookSignatures.verifyUrlToken("s", "pay:t:c", WebhookSignatures.urlToken("s", "pay:t:c"))).isTrue();
         assertThat(WebhookSignatures.verifyUrlToken("s", "pay:t:c2", WebhookSignatures.urlToken("s", "pay:t:c"))).isFalse();
     }

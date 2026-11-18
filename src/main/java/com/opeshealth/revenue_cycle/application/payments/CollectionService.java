@@ -90,7 +90,7 @@ public class CollectionService {
         try {
             var init = provider.requestToPay(new PaymentProvider.CollectionRequest(id, "INV-" + invoiceId, amount, currency, msisdn, "Hospital bill", "Invoice " + invoiceId, callbackUrl.apply(ctx.tenantId(), id)));
             tx.execute(ctx, () -> jdbc.update("update revenue_cycle.payment_collection set provider_token = ?, notif_token_hash = ?, payment_url = ?, updated_at = ? where tenant_id = ? and id = ?",
-                    init.providerToken(), init.notifToken() == null ? null : com.opeshealth.platform.infrastructure.provider.WebhookSignatures.sha256Hex(init.notifToken()), init.redirectUrl(), Timestamp.from(now()), ctx.tenantId(), id));
+                    init.providerToken(), init.notifToken() == null ? null : com.opeshealth.platform.application.WebhookSignatures.sha256Hex(init.notifToken()), init.redirectUrl(), Timestamp.from(now()), ctx.tenantId(), id));
         } catch (PaymentProvider.ProviderRejected e) {
             tx.execute(ctx, () -> jdbc.update("update revenue_cycle.payment_collection set status = 'failed', failure_reason = ?, updated_at = ? where tenant_id = ? and id = ? and status = 'pending'", cut(e.getMessage()), Timestamp.from(now()), ctx.tenantId(), id));
         } catch (PaymentProvider.ProviderUnavailable e) {

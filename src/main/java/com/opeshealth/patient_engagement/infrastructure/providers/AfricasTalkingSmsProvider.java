@@ -5,7 +5,7 @@ import com.opeshealth.patient_engagement.domain.Delivery.*;
 import com.opeshealth.patient_engagement.domain.Engagement.Channel;
 import com.opeshealth.platform.application.SecretResolver;
 import com.opeshealth.platform.infrastructure.provider.ProviderHttp;
-import com.opeshealth.platform.infrastructure.provider.WebhookSignatures;
+import com.opeshealth.platform.application.WebhookSignatures;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;

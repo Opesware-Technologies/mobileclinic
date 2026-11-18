@@ -9,6 +9,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /** JDBC receipt store; every statement carries the tenant first and runs inside the tenant transaction (forced RLS). */
 public class JdbcDeliveryReceiptRepository implements ReceiptRepository {
+    /** Actor stored on a receipt-driven transition (module 92 requires receipt_at + receipt_by on 'delivered'). */
+    public static final String RECEIPT_ACTOR = "system:message-provider";
     private final JdbcTemplate jdbc;
 
     public JdbcDeliveryReceiptRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
@@ -25,7 +27,7 @@ public class JdbcDeliveryReceiptRepository implements ReceiptRepository {
 
     @Override
     public boolean markDelivered(String t, String logId, Instant now) {
-        if (jdbc.update("update patient_engagement.notification_delivery set status = 'delivered', last_error = null, updated_at = ? where tenant_id = ? and log_id = ? and status = 'sent'", Timestamp.from(now), t, logId) != 1) return false;
+        if (jdbc.update("update patient_engagement.notification_delivery set status = 'delivered', last_error = null, receipt_at = ?, receipt_by = ?, updated_at = ? where tenant_id = ? and log_id = ? and status = 'sent'", Timestamp.from(now), RECEIPT_ACTOR, Timestamp.from(now), t, logId) != 1) return false;
         jdbc.update("update patient_engagement.sms_log set status = 'delivered' where tenant_id = ? and id = ?", t, logId);
         return true;
     }
