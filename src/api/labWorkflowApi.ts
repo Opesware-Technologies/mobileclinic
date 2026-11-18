@@ -25,6 +25,7 @@ export function createLabWorkflowApi(client: Client) {
   const c = client.call;
   const p = (id: string, tail: string) => `${BASE}/lab-orders/${enc(id)}${tail}`;
   return {
+    getLabOrder: (id: string) => m.get<LabOrder>(`/lab-orders/${enc(id)}`),
     workflow: (id: string) => m.get<LabWorkflowState>(`/lab-orders/${enc(id)}/workflow`),
     versions: (id: string) => m.get<{ items: LabResultVersion[] }>(`/lab-orders/${enc(id)}/versions`),
     /** Validate and release: `version` is the lab order version (If-Match). */
