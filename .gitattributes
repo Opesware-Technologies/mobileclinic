@@ -1,0 +1,5 @@
+# Generated from openapi/opes-v1.json by scripts (not hand-written); excluded from GitHub's language statistics.
+src/api/generated/** linguist-generated=true
+sdk/typescript/** linguist-generated=true
+openapi/** linguist-generated=true
+docs/developer/** linguist-generated=true
