@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.opeshealth.device_interop.api.DeviceInteropProblemAdvice;
 import com.opeshealth.device_interop.api.ImagingController;
 import com.opeshealth.device_interop.api.LabInterfaceController;
+import com.opeshealth.device_interop.api.PartnerBindingsController;
 import com.opeshealth.device_interop.api.RemoteMonitoringController;
 import com.opeshealth.device_interop.application.ImagingRegistryService;
 import com.opeshealth.device_interop.application.LabInterfaceService;
@@ -62,6 +63,8 @@ class DeviceInteropApiTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String B = "/api/v1/device-interop";
     private static final String UID = "1.2.840.113619.2.55.3.604688119.971.1272";
+    /** Synthetic module 86 partners (seeded as the owner): id per name. */
+    private static final java.util.Map<String, Long> PARTNERS = new java.util.HashMap<>();
 
     @BeforeAll
     static void start() throws Exception {
@@ -74,6 +77,12 @@ class DeviceInteropApiTest {
             s.execute("CREATE ROLE di_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
             s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_di','DI'),('ten_other','Other'),('ten_off','Off')");
             s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_di','api.device_interop',true),('ten_other','api.device_interop',true)");
+            for (String[] pr : new String[][] {{"analyser", "DHIS2-REST", "https://lis.example.org"}, {"fhir", "HL7-FHIR-R4", "https://rpm.example.org/fhir"}, {"pacs", "DHIS2-REST", "https://pacs.example.org/dicom-web"},
+                                                 {"inactive", "HL7-FHIR-R4", "https://old.example.org"}}) {
+                try (var rs = s.executeQuery("INSERT INTO research_ctms.interop_partner_endpoint (tenant_id, name, protocol, base_url, active, created_by) VALUES ('ten_di','" + pr[0] + "','" + pr[1] + "','" + pr[2] + "'," + !"inactive".equals(pr[0]) + ",'seed') RETURNING id")) {
+                    rs.next(); PARTNERS.put(pr[0], rs.getLong(1));
+                }
+            }
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("di_login", "postgres"), "di_login", "x");
         app = new JdbcTemplate(ds);
@@ -84,8 +93,9 @@ class DeviceInteropApiTest {
         var idem = new JdbcIdempotencyKeys(app);
         var dir = new PatientAccessPatientDirectory(patients);
         labs = new LabService(tx, new JdbcDiagnosticsRepository(app), dir, new OutboxDiagnosticsEvents(app), idem, clock, 81);
-        var w = new DeviceInteropTestWiring(app, tx, patients, labs, idem, clock, 3);
-        mvc = MockMvcBuilders.standaloneSetup(new LabInterfaceController(w.lab(), flags), new ImagingController(w.imaging(), flags), new RemoteMonitoringController(w.rpm(), flags))
+        var w = new DeviceInteropTestWiring(app, tx, patients, labs, idem, clock, 3, new com.opeshealth.research_ctms.infrastructure.JdbcInteropPartnerRepository(app));
+        mvc = MockMvcBuilders.standaloneSetup(new LabInterfaceController(w.lab(), flags), new ImagingController(w.imaging(), flags), new RemoteMonitoringController(w.rpm(), flags),
+                        new PartnerBindingsController(w.bindings(), flags))
                 .setControllerAdvice(new DeviceInteropProblemAdvice()).build();
     }
 
@@ -96,6 +106,26 @@ class DeviceInteropApiTest {
     void clear() { TenantContextHolder.clear(); }
 
     private static void as(String tenant, String role, String... fac) { TenantContextHolder.set(new TenantContext(tenant, Set.of(fac), "u-" + role, Set.of(role), false)); }
+
+    private static int bindings = 0;
+
+    /** As the tenant admin, binds the caller u-ROLE to a partner for a channel in fac_di (or, for dicomweb, allows the partner's host). */
+    private static JsonNode bind(String partner, String channel, String role) throws Exception {
+        TenantContext before = TenantContextHolder.get().orElse(null);
+        as("ten_di", "admin", "*");
+        String actor = role == null ? "null" : "\"u-" + role + "\"";
+        String fac = role == null ? "null" : "\"fac_di\"";
+        try {
+            return body(send(B + "/partner-bindings", "{\"partnerId\":" + PARTNERS.get(partner) + ",\"channel\":\"" + channel + "\",\"actorId\":" + actor + ",\"facilityId\":" + fac + "}", "bind-" + bindings++));
+        } finally { if (before != null) TenantContextHolder.set(before); else TenantContextHolder.clear(); }
+    }
+
+    private static synchronized void ensureBound(String partner, String channel, String role) throws Exception {
+        as("ten_di", "admin", "*");
+        JsonNode page = body(mvc.perform(get(B + "/partner-bindings").param("channel", channel)));
+        for (JsonNode b : page.get("items")) if (b.get("active").asBoolean() && (role == null ? b.get("actorId").isNull() : ("u-" + role).equals(b.get("actorId").asString()))) return;
+        bind(partner, channel, role);
+    }
 
     private static ResultActions send(String url, String body, String key) throws Exception {
         var r = post(url).contentType(MediaType.APPLICATION_JSON).content(body);
@@ -143,17 +173,36 @@ class DeviceInteropApiTest {
     void labMessageMatchesOrderByAccessionAndParksTheRest() throws Exception {
         Patient p = newPatient("ten_di", "Lab Patient");
         LabOrder o = newOrder(p);
+        // an unbound caller is refused even with an allowed role
+        TenantContextHolder.set(new TenantContext("ten_di", Set.of("*"), "u-unbound", Set.of("lab_technician"), false));
+        send(B + "/lab-interface/messages", ingest("hl7v2", hl7(o.accessionNumber(), p.clinicNumber(), "F", "C0")), "lab-0").andExpect(status().isForbidden());
+        ensureBound("analyser", "lab_results", "lab_technician");
         as("ten_di", "lab_technician", "*");
         JsonNode r = body(send(B + "/lab-interface/messages", ingest("hl7v2", hl7(o.accessionNumber(), p.clinicNumber(), "F", "C1")), "lab-1").andExpect(status().isCreated()));
-        assertThat(r.get("message").get("appliedCount").asInt()).isEqualTo(1);
-        assertThat(r.get("orders").get(0).get("state").asString()).isEqualTo("applied");
+        assertThat(r.get("message").get("preliminaryCount").asInt()).isEqualTo(1);
+        assertThat(r.get("message").get("partnerId").asLong()).isEqualTo(PARTNERS.get("analyser"));
+        assertThat(r.get("orders").get(0).get("state").asString()).isEqualTo("preliminary");
         assertThat(r.get("orders").get(0).get("labOrderId").asString()).isEqualTo(o.id());
+        String prelimId = r.get("orders").get(0).get("id").asString();
+        // preliminary: nothing written to the lab order yet
+        as("ten_di", "clinician", "*");
+        assertThat(labs.get(TenantContextHolder.require(), o.id()).status()).isNotEqualTo(LabOrder.Status.COMPLETED);
+        // retransmission of the same message id is a no-op; the same id with other content is a conflict
+        as("ten_di", "lab_technician", "*");
+        assertThat(body(send(B + "/lab-interface/messages", ingest("hl7v2", hl7(o.accessionNumber(), p.clinicNumber(), "F", "C1")), "lab-2")).get("replayed").asBoolean()).isTrue();
+        send(B + "/lab-interface/messages", ingest("hl7v2", hl7(o.accessionNumber(), p.clinicNumber(), "F", "C1").replace("|95|", "|96|")), "lab-2b").andExpect(status().isConflict());
+        // the sending account cannot release; a clinician cannot release; another lab technician / admin can
+        mvc.perform(post(B + "/lab-interface/order-results/" + prelimId + "/release").header("If-Match", "1")).andExpect(status().isForbidden());
+        as("ten_di", "clinician", "*");
+        mvc.perform(post(B + "/lab-interface/order-results/" + prelimId + "/release").header("If-Match", "1")).andExpect(status().isForbidden());
+        as("ten_di", "admin", "*");
+        JsonNode rel = body(mvc.perform(post(B + "/lab-interface/order-results/" + prelimId + "/release").header("If-Match", "1")).andExpect(status().isOk()));
+        assertThat(rel.get("state").asString()).isEqualTo("released");
+        assertThat(rel.get("releasedBy").asString()).isEqualTo("u-admin");
         as("ten_di", "clinician", "*");
         assertThat(labs.get(TenantContextHolder.require(), o.id()).status()).isEqualTo(LabOrder.Status.COMPLETED);
         assertThat(labs.get(TenantContextHolder.require(), o.id()).results().get(0).value()).isEqualTo("95");
-        // retransmission of the same message is a no-op
         as("ten_di", "lab_technician", "*");
-        assertThat(body(send(B + "/lab-interface/messages", ingest("hl7v2", hl7(o.accessionNumber(), p.clinicNumber(), "F", "C1")), "lab-2")).get("replayed").asBoolean()).isTrue();
         // unknown accession, preliminary result, closed order, other patient: all parked with a reason
         String[][] cases = {{"ACC-1999-001", p.clinicNumber(), "F", "NO_MATCHING_ORDER"}, {o.accessionNumber(), p.clinicNumber(), "F", "ORDER_CLOSED"}};
         int n = 3;
@@ -164,11 +213,11 @@ class DeviceInteropApiTest {
         }
         Patient other = newPatient("ten_di", "Other Patient");
         LabOrder o2 = newOrder(p);
-        as("ten_di", "admin", "*");
+        as("ten_di", "lab_technician", "*");
         assertThat(body(send(B + "/lab-interface/messages", ingest("hl7v2", hl7(o2.accessionNumber(), other.clinicNumber(), "F", "C8")), "lab-8")).get("orders").get(0).get("parkReason").asString()).isEqualTo("PATIENT_MISMATCH");
         JsonNode pre = body(send(B + "/lab-interface/messages", ingest("hl7v2", hl7(o2.accessionNumber(), p.clinicNumber(), "P", "C9")), "lab-9"));
         assertThat(pre.get("orders").get(0).get("parkReason").asString()).isEqualTo("NOT_FINAL");
-        // review: assign the parked preliminary-free result is refused until final; reject one, then page the parked list
+        // review: assigning a non-final result is refused; reject one, then page the parked list
         String parkedId = pre.get("orders").get(0).get("id").asString();
         mvc.perform(post(B + "/lab-interface/order-results/" + parkedId + "/assign").contentType(MediaType.APPLICATION_JSON).content("{\"accessionNumber\":\"" + o2.accessionNumber() + "\"}")).andExpect(status().isBadRequest());   // If-Match missing
         mvc.perform(post(B + "/lab-interface/order-results/" + parkedId + "/assign").header("If-Match", "1").contentType(MediaType.APPLICATION_JSON).content("{\"accessionNumber\":\"" + o2.accessionNumber() + "\"}")).andExpect(status().isBadRequest());   // still not final
@@ -179,14 +228,17 @@ class DeviceInteropApiTest {
     }
 
     @Test
-    void astmMessageAppliesToOrder() throws Exception {
+    void astmMessageLandsPreliminary() throws Exception {
         Patient p = newPatient("ten_di", "Astm Patient");
         LabOrder o = newOrder(p);
         String astm = String.join("\r", "H|\\^&|||ANALYSER|||||LIS||P|LIS2-A2|20260115093000", "P|1||" + p.clinicNumber(), "O|1|" + o.accessionNumber() + "||^^^GLU|R",
                 "R|1|^^^GLU|5.2|mmol/L|3.9-5.5|N||F||T|20260115092000|20260115092500", "L|1|N", "");
+        ensureBound("analyser", "lab_results", "lab_technician");
         as("ten_di", "lab_technician", "*");
         JsonNode r = body(send(B + "/lab-interface/messages", ingest("astm", astm), "astm-1").andExpect(status().isCreated()));
-        assertThat(r.get("orders").get(0).get("state").asString()).isEqualTo("applied");
+        assertThat(r.get("orders").get(0).get("state").asString()).isEqualTo("preliminary");
+        TenantContextHolder.set(new TenantContext("ten_di", Set.of("*"), "u-other-tech", Set.of("lab_technician"), false));
+        mvc.perform(post(B + "/lab-interface/order-results/" + r.get("orders").get(0).get("id").asString() + "/release").header("If-Match", "1")).andExpect(status().isOk());
         as("ten_di", "clinician", "*");
         assertThat(labs.get(TenantContextHolder.require(), o.id()).results().get(0).parameter()).isEqualTo("GLU");
     }
@@ -195,6 +247,10 @@ class DeviceInteropApiTest {
     void imagingReferenceDicomWebAndFhir() throws Exception {
         Patient p = newPatient("ten_di", "Imaging Patient");
         as("ten_di", "clinician", "*");
+        String req0 = "{\"patientId\":\"" + p.id() + "\",\"studyInstanceUid\":\"1.2.3.4\",\"modalities\":[\"CT\"],\"dicomWebBaseUrl\":\"https://pacs.example.org/dicom-web\"}";
+        ensureBound("pacs", "dicomweb", null);
+        as("ten_di", "clinician", "*");
+        send(B + "/imaging/study-references", req0.replace("pacs.example.org", "evil.example.net"), "img-0").andExpect(status().isBadRequest());   // host not allowed for the tenant
         String req = "{\"patientId\":\"" + p.id() + "\",\"studyInstanceUid\":\"" + UID + "\",\"accessionNumber\":\"RAD-1\",\"modalities\":[\"CT\"],\"numberOfSeries\":2,\"numberOfInstances\":120,\"dicomWebBaseUrl\":\"https://pacs.example.org/dicom-web/\"}";
         JsonNode c = body(send(B + "/imaging/study-references", req, "img-1").andExpect(status().isCreated()));
         String id = c.get("id").asString();
@@ -235,6 +291,18 @@ class DeviceInteropApiTest {
         String dev = d.get("id").asString();
         send(B + "/remote-monitoring/devices", dreq, "dev-2").andExpect(status().isConflict());
         JsonNode dq = body(send(B + "/remote-monitoring/devices", dreq.replace(p.id(), q.id()).replace("SN-001", "SN-002"), "dev-3"));
+        // partner authentication: unbound callers are refused; a vitals binding needs an active HL7-FHIR-R4 partner
+        send(B + "/remote-monitoring/observations", vital("a0", "8867-4", "/min", "72", p.id(), dev, "2026-01-15T09:29:00Z"), "o-0").andExpect(status().isForbidden());
+        as("ten_di", "fhir_partner", "*");
+        mvc.perform(get(B + "/remote-monitoring/devices")).andExpect(status().isForbidden());
+        as("ten_di", "admin", "*");
+        send(B + "/partner-bindings", "{\"partnerId\":" + PARTNERS.get("inactive") + ",\"channel\":\"vitals\",\"actorId\":\"u-x\",\"facilityId\":\"fac_di\"}", "bind-inactive").andExpect(status().isBadRequest());
+        send(B + "/partner-bindings", "{\"partnerId\":" + PARTNERS.get("analyser") + ",\"channel\":\"vitals\",\"actorId\":\"u-x\",\"facilityId\":\"fac_di\"}", "bind-proto").andExpect(status().isBadRequest());
+        ensureBound("fhir", "vitals", "clinician");
+        ensureBound("fhir", "vitals", "fhir_partner");
+        as("ten_di", "fhir_partner", "*");
+        assertThat(body(mvc.perform(get(B + "/remote-monitoring/devices")).andExpect(status().isOk())).get("items").size()).isGreaterThanOrEqualTo(2);
+        as("ten_di", "clinician", "*");
         send(B + "/remote-monitoring/observations", vital("a1", "8867-4", "/min", "72", p.id(), dev, "2026-01-15T09:30:00Z"), "o-1").andExpect(status().isOk());
         // duplicate identifier is idempotent; a device of another patient and an unknown device are refused
         JsonNode dup = body(send(B + "/remote-monitoring/observations", vital("a1", "8867-4", "/min", "72", p.id(), dev, "2026-01-15T09:30:00Z"), "o-2"));

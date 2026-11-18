@@ -57,7 +57,7 @@ class DosingParityTest {
      * TEST-ONLY reproduction of the old TypeScript selection (name substring / category), so the golden vectors still prove the number logic is unchanged.
      * Production code no longer selects a regimen this way (W1, D1011): the regimen comes from the clinic's drug-identifier mapping.
      */
-    static DosingSuggestions.Regimen legacyRegimen(String itemName, String itemCategory) {
+    public static DosingSuggestions.Regimen legacyRegimen(String itemName, String itemCategory) {
         String name = itemName.toLowerCase(), cat = itemCategory.toLowerCase();
         if (name.contains("artemether") || name.contains("coartem") || cat.equals("antimalarial")) return DosingSuggestions.Regimen.ARTEMETHER_LUMEFANTRINE;
         if (name.contains("paracetamol") || name.contains("acetaminophen") || cat.equals("analgesic")) return DosingSuggestions.Regimen.PARACETAMOL;
@@ -100,6 +100,6 @@ class DosingParityTest {
         // the old selector put "Torsemide" (contains "ors") on the ORS regimen; production code now has no name or category input at all
         assertThat(legacyRegimen("Torsemide 10mg", "antihypertensive")).isEqualTo(DosingSuggestions.Regimen.ORS);   // the defect, reproduced only in this test helper
         assertThat(java.util.Arrays.stream(DosingSuggestions.class.getDeclaredMethods()).filter(m -> m.getName().equals("suggest"))
-                .flatMap(m -> java.util.Arrays.stream(m.getParameterTypes())).filter(t -> t == String.class).count()).isEqualTo(2);   // form and unit only
+                .flatMap(m -> java.util.Arrays.stream(m.getParameterTypes())).filter(t -> t == String.class).count()).isEqualTo(4);   // form and unit only (two overloads: legacy default and explicit params)
     }
 }

@@ -25,8 +25,14 @@ import tools.jackson.databind.json.JsonMapper;
 class RegisterContractTest {
     private static final Class<?>[] CONTROLLERS = {MedicalWasteController.class, FacilityPreparednessController.class, StaffLearningController.class, MedicalEducationController.class,
             com.opeshealth.hospital_operations.api.PatientTransportController.class, com.opeshealth.hospital_operations.api.AmbulanceFleetController.class, com.opeshealth.hospital_operations.api.MortuaryController.class,
-            com.opeshealth.hospital_operations.api.VisitorSecurityController.class};
-    private static final Set<String> KEYS = Set.of("medical_waste", "facility_preparedness", "staff_learning", "medical_education", "patient_transport", "ambulance_fleet", "mortuary", "visitor_security");
+            com.opeshealth.hospital_operations.api.VisitorSecurityController.class,
+            // D5400 standards-based typed depth of the same eight modules (/api/v1/operations-pack/...): six operations each, tagged with the module key so the flag is the module's own
+            com.opeshealth.operations_pack.api.OperationsPackControllers.MedicalWaste.class, com.opeshealth.operations_pack.api.OperationsPackControllers.FacilityPreparedness.class,
+            com.opeshealth.operations_pack.api.OperationsPackControllers.StaffLearning.class, com.opeshealth.operations_pack.api.OperationsPackControllers.MedicalEducation.class,
+            com.opeshealth.operations_pack.api.OperationsPackControllers.PatientTransport.class, com.opeshealth.operations_pack.api.OperationsPackControllers.AmbulanceFleet.class,
+            com.opeshealth.operations_pack.api.OperationsPackControllers.Mortuary.class, com.opeshealth.operations_pack.api.OperationsPackControllers.VisitorSecurity.class,
+            com.opeshealth.hospital_operations.api.RetentionPolicyController.class, com.opeshealth.hospital_operations.api.PartnerEcosystemController.class};
+    private static final Set<String> KEYS = Set.of("medical_waste", "facility_preparedness", "staff_learning", "medical_education", "patient_transport", "ambulance_fleet", "mortuary", "visitor_security", "retention_policy", "partner_ecosystem");
 
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
@@ -59,13 +65,13 @@ class RegisterContractTest {
                 }
             }
         }
-        assertThat(declared).hasSize(KEYS.size() * 11);   // eleven operations per module
+        assertThat(declared).hasSize(8 * (11 + 6) + 2 * 11);   // eleven register operations per module (10) + six operations-pack operations (D5400) for the first eight
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
     }
 
     @Test
     void theFlagWhitelistInSqlAndJavaAgree() throws Exception {
-        String sql = Files.readString(Path.of("src/main/resources/db/migration/platform/V1811__flags_operational_registers_2.sql"));
+        String sql = Files.readString(Path.of("src/main/resources/db/migration/platform/V38500__flag_modules_87_89.sql"));
         for (String k : KEYS) {
             assertThat(sql).contains("'" + k + "'");
             assertThat(ApiModules.ALL).contains(k);

@@ -29,4 +29,11 @@ public final class Ports {
         /** Records final results on an open order; the caller has already checked status, facility and patient. */
         void recordResults(TenantContext ctx, String orderId, List<ParsedLabMessage.Result> results, String performedBy);
     }
+
+    /** Module 86 (research_ctms) interop partner registry, read through its PUBLIC application port. Reference data only: nothing is ever called. */
+    public interface PartnerRegistry {
+        record PartnerRef(long id, String protocol, String baseUrl, boolean active) {}
+
+        Optional<PartnerRef> find(String tenantId, long partnerId);
+    }
 }

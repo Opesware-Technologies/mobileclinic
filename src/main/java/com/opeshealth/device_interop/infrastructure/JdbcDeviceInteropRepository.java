@@ -49,26 +49,30 @@ public class JdbcDeviceInteropRepository implements DeviceInteropRepository {
     }
 
     // ---- lab interface ----
-    private static final String MSG = "id, standard, control_id, sender, order_count, applied_count, parked_count, received_by_actor, received_at";
+    private static final String MSG = "id, standard, control_id, sender, order_count, preliminary_count, parked_count, received_by_actor, received_at, partner_binding_id, partner_id";
     private static LabMessage msg(ResultSet rs, int i) throws SQLException {
-        return new LabMessage(rs.getString("id"), rs.getString("standard"), rs.getString("control_id"), rs.getString("sender"), rs.getInt("order_count"), rs.getInt("applied_count"), rs.getInt("parked_count"),
-                rs.getString("received_by_actor"), inst(rs.getTimestamp("received_at")));
+        return new LabMessage(rs.getString("id"), rs.getString("standard"), rs.getString("control_id"), rs.getString("sender"), rs.getInt("order_count"), rs.getInt("preliminary_count"), rs.getInt("parked_count"),
+                rs.getString("received_by_actor"), inst(rs.getTimestamp("received_at")), rs.getString("partner_binding_id"), rs.getLong("partner_id"));
     }
 
-    @Override public Optional<LabMessage> findMessageBySha(String t, String sha) { return jdbc.query("select " + MSG + " from diagnostics.lab_interface_message where tenant_id = ? and message_sha256 = ?", JdbcDeviceInteropRepository::msg, t, sha).stream().findFirst(); }
+    @Override
+    public Optional<java.util.Map.Entry<LabMessage, String>> findMessageByControlId(String t, long partnerId, String controlId) {
+        return jdbc.query("select " + MSG + ", message_sha256 from diagnostics.lab_interface_message where tenant_id = ? and partner_id = ? and control_id = ?",
+                (rs, i) -> java.util.Map.entry(msg(rs, i), rs.getString("message_sha256")), t, partnerId, controlId).stream().findFirst();
+    }
     @Override public Optional<LabMessage> findMessage(String t, String id) { return jdbc.query("select " + MSG + " from diagnostics.lab_interface_message where tenant_id = ? and id = ?", JdbcDeviceInteropRepository::msg, t, id).stream().findFirst(); }
 
     @Override
     public void insertMessage(String t, LabMessage m, String sha) {
-        jdbc.update("insert into diagnostics.lab_interface_message (tenant_id, id, standard, control_id, sender, message_sha256, order_count, applied_count, parked_count, received_by_actor, received_at) values (?,?,?,?,?,?,?,?,?,?,?)",
-                t, m.id(), m.standard(), m.controlId(), m.sender(), sha, m.orderCount(), m.appliedCount(), m.parkedCount(), m.receivedBy(), ts(m.receivedAt()));
+        jdbc.update("insert into diagnostics.lab_interface_message (tenant_id, id, standard, control_id, sender, message_sha256, partner_binding_id, partner_id, order_count, preliminary_count, parked_count, received_by_actor, received_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, m.id(), m.standard(), m.controlId(), m.sender(), sha, m.partnerBindingId(), m.partnerId(), m.orderCount(), m.preliminaryCount(), m.parkedCount(), m.receivedBy(), ts(m.receivedAt()));
     }
 
-    private static final String OR = "id, message_id, facility_id, accession, accession_source, patient_refs::text as patient_refs, results::text as results, state, park_reason, lab_order_id, resolved_by_actor, resolved_at, reject_reason, received_at, version";
+    private static final String OR = "id, message_id, facility_id, accession, accession_source, patient_refs::text as patient_refs, results::text as results, state, park_reason, lab_order_id, resolved_by_actor, resolved_at, reject_reason, received_at, version, released_by_actor, released_at";
     private static OrderResult or(ResultSet rs, int i) throws SQLException {
         return new OrderResult(rs.getString("id"), rs.getString("message_id"), rs.getString("facility_id"), rs.getString("accession"), rs.getString("accession_source"), rs.getString("patient_refs"), rs.getString("results"),
                 rs.getString("state"), rs.getString("park_reason"), rs.getString("lab_order_id"), rs.getString("resolved_by_actor"), inst(rs.getTimestamp("resolved_at")), rs.getString("reject_reason"),
-                inst(rs.getTimestamp("received_at")), rs.getLong("version"));
+                inst(rs.getTimestamp("received_at")), rs.getLong("version"), rs.getString("released_by_actor"), inst(rs.getTimestamp("released_at")));
     }
 
     @Override
@@ -82,15 +86,16 @@ public class JdbcDeviceInteropRepository implements DeviceInteropRepository {
 
     @Override
     public boolean saveOrderResult(String t, OrderResult b, OrderResult a) {
-        return jdbc.update("update diagnostics.lab_interface_order_result set facility_id = ?, accession = ?, state = ?, park_reason = ?, lab_order_id = ?, resolved_by_actor = ?, resolved_at = ?, reject_reason = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
-                a.facilityId(), a.accession(), a.state(), a.parkReason(), a.labOrderId(), a.resolvedBy(), ts(a.resolvedAt()), a.rejectReason(), t, a.id(), b.version()) == 1;
+        return jdbc.update("update diagnostics.lab_interface_order_result set facility_id = ?, accession = ?, state = ?, park_reason = ?, lab_order_id = ?, resolved_by_actor = ?, resolved_at = ?, reject_reason = ?, released_by_actor = ?, released_at = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
+                a.facilityId(), a.accession(), a.state(), a.parkReason(), a.labOrderId(), a.resolvedBy(), ts(a.resolvedAt()), a.rejectReason(), a.releasedBy(), ts(a.releasedAt()), t, a.id(), b.version()) == 1;
     }
 
     @Override
-    public Page<OrderResult> orderResults(String t, String state, String cursor, int limit) {
+    public Page<OrderResult> orderResults(String t, String state, Set<String> fs, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select " + OR + " from diagnostics.lab_interface_order_result where tenant_id = ? order by received_at desc, id desc");
         List<Object> args = new ArrayList<>(List.of(t));
         if (state != null) { sql.insert(sql.indexOf("order by"), " and state = ? "); args.add(state); }
+        scope(sql, args, fs);
         keyset(sql, args, cursor, "received_at");
         return page(sql, args, limit, JdbcDeviceInteropRepository::or, r -> cursorOf(r.receivedAt(), r.id()));
     }
@@ -173,9 +178,9 @@ public class JdbcDeviceInteropRepository implements DeviceInteropRepository {
     }
 
     @Override
-    public boolean insertObservation(String t, StoredObservation o, String by) {
-        return jdbc.update("insert into patient_engagement.rpm_observation (tenant_id, id, patient_id, device_id, source_system, source_value, status, loinc_code, value_num, value_num2, unit, effective_at, received_at, received_by_actor) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
-                + "on conflict (tenant_id, device_id, source_system, source_value) do nothing", t, o.id(), o.patientId(), o.deviceId(), o.sourceSystem(), o.sourceValue(), o.status(), o.loinc(), o.value(), o.value2(), o.unit(), ts(o.effectiveAt()), ts(o.receivedAt()), by) == 1;
+    public boolean insertObservation(String t, StoredObservation o, String by, String bindingId) {
+        return jdbc.update("insert into patient_engagement.rpm_observation (tenant_id, id, patient_id, device_id, source_system, source_value, status, loinc_code, value_num, value_num2, unit, effective_at, received_at, received_by_actor, partner_binding_id) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                + "on conflict (tenant_id, device_id, source_system, source_value) do nothing", t, o.id(), o.patientId(), o.deviceId(), o.sourceSystem(), o.sourceValue(), o.status(), o.loinc(), o.value(), o.value2(), o.unit(), ts(o.effectiveAt()), ts(o.receivedAt()), by, bindingId) == 1;
     }
 
     @Override
@@ -198,5 +203,37 @@ public class JdbcDeviceInteropRepository implements DeviceInteropRepository {
         if (to != null) { sql.insert(sql.indexOf("order by"), " and effective_at < ? "); args.add(ts(to)); }
         keyset(sql, args, cursor, "effective_at");
         return page(sql, args, limit, JdbcDeviceInteropRepository::obs, o -> cursorOf(o.effectiveAt(), o.id()));
+    }
+
+    // ---- partner bindings ----
+    private static final String BND = "id, partner_id, channel, actor_id, facility_id, active, created_by_actor, created_at, updated_by_actor, updated_at, version";
+    private static Binding bnd(ResultSet rs, int i) throws SQLException {
+        return new Binding(rs.getString("id"), rs.getLong("partner_id"), rs.getString("channel"), rs.getString("actor_id"), rs.getString("facility_id"), rs.getBoolean("active"),
+                rs.getString("created_by_actor"), inst(rs.getTimestamp("created_at")), rs.getString("updated_by_actor"), inst(rs.getTimestamp("updated_at")), rs.getLong("version"));
+    }
+
+    @Override
+    public void insertBinding(String t, Binding b) {
+        jdbc.update("insert into diagnostics.device_interop_partner_binding (tenant_id, id, partner_id, channel, actor_id, facility_id, active, created_by_actor, created_at, updated_by_actor, updated_at, version) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                t, b.id(), b.partnerId(), b.channel(), b.actorId(), b.facilityId(), b.active(), b.createdBy(), ts(b.createdAt()), b.updatedBy(), ts(b.updatedAt()), b.version());
+    }
+
+    @Override public Optional<Binding> findBinding(String t, String id, boolean u) { return jdbc.query("select " + BND + " from diagnostics.device_interop_partner_binding where tenant_id = ? and id = ?" + (u ? " for update" : ""), JdbcDeviceInteropRepository::bnd, t, id).stream().findFirst(); }
+    @Override public Optional<Binding> findActiveBinding(String t, String channel, String actor) { return jdbc.query("select " + BND + " from diagnostics.device_interop_partner_binding where tenant_id = ? and channel = ? and actor_id = ? and active", JdbcDeviceInteropRepository::bnd, t, channel, actor).stream().findFirst(); }
+    @Override public List<Binding> activeBindings(String t, String channel) { return jdbc.query("select " + BND + " from diagnostics.device_interop_partner_binding where tenant_id = ? and channel = ? and active order by created_at, id limit 500", JdbcDeviceInteropRepository::bnd, t, channel); }
+
+    @Override
+    public boolean saveBinding(String t, Binding b, Binding a) {
+        return jdbc.update("update diagnostics.device_interop_partner_binding set active = ?, updated_by_actor = ?, updated_at = ?, version = version + 1 where tenant_id = ? and id = ? and version = ?",
+                a.active(), a.updatedBy(), ts(a.updatedAt()), t, a.id(), b.version()) == 1;
+    }
+
+    @Override
+    public Page<Binding> bindings(String t, String channel, String cursor, int limit) {
+        StringBuilder sql = new StringBuilder("select " + BND + " from diagnostics.device_interop_partner_binding where tenant_id = ? order by created_at desc, id desc");
+        List<Object> args = new ArrayList<>(List.of(t));
+        if (channel != null) { sql.insert(sql.indexOf("order by"), " and channel = ? "); args.add(channel); }
+        keyset(sql, args, cursor, "created_at");
+        return page(sql, args, limit, JdbcDeviceInteropRepository::bnd, b -> cursorOf(b.createdAt(), b.id()));
     }
 }

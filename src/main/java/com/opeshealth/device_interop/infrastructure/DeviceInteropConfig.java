@@ -3,6 +3,8 @@ package com.opeshealth.device_interop.infrastructure;
 import com.opeshealth.device_interop.application.DeviceInteropRepository;
 import com.opeshealth.device_interop.application.ImagingRegistryService;
 import com.opeshealth.device_interop.application.LabInterfaceService;
+import com.opeshealth.device_interop.application.PartnerBindingService;
+import com.opeshealth.research_ctms.application.InteropPartnerRepository;
 import com.opeshealth.device_interop.application.Ports;
 import com.opeshealth.device_interop.application.RemoteMonitoringService;
 import com.opeshealth.diagnostics.application.LabService;
@@ -28,22 +30,27 @@ public class DeviceInteropConfig {
     @Bean(name = "deviceInteropPatients") Ports.PatientDirectory deviceInteropPatients(PatientService p) { return new Adapters.Patients(p); }
 
     @Bean
+    PartnerBindingService partnerBindingService(TenantScopedTransactions tx, DeviceInteropRepository repo, InteropPartnerRepository partners, IdempotencyKeys idem, Clock clock) {
+        return new PartnerBindingService(tx, repo, new Adapters.Partners(partners), idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
     LabInterfaceService labInterfaceService(TenantScopedTransactions tx, DeviceInteropRepository repo, JdbcTemplate jdbc, LabService labs, @org.springframework.beans.factory.annotation.Qualifier("deviceInteropEvents") Ports.Events ev,
-                                            IdempotencyKeys idem, Clock clock) {
-        return new LabInterfaceService(tx, repo, new Adapters.Labs(jdbc, labs), ev, idem, clock).withAudit(auditRecorder);
+                                            IdempotencyKeys idem, Clock clock, PartnerBindingService bindings) {
+        return new LabInterfaceService(tx, repo, new Adapters.Labs(jdbc, labs), ev, idem, clock, bindings).withAudit(auditRecorder);
     }
 
     @Bean
     ImagingRegistryService imagingRegistryService(TenantScopedTransactions tx, DeviceInteropRepository repo, @org.springframework.beans.factory.annotation.Qualifier("deviceInteropPatients") Ports.PatientDirectory pd,
-                                                  @org.springframework.beans.factory.annotation.Qualifier("deviceInteropEvents") Ports.Events ev, IdempotencyKeys idem, Clock clock) {
-        return new ImagingRegistryService(tx, repo, pd, ev, idem, clock).withAudit(auditRecorder);
+                                                  @org.springframework.beans.factory.annotation.Qualifier("deviceInteropEvents") Ports.Events ev, IdempotencyKeys idem, Clock clock, PartnerBindingService bindings) {
+        return new ImagingRegistryService(tx, repo, pd, ev, idem, clock, bindings).withAudit(auditRecorder);
     }
 
     /** Bounded storage: observations kept per patient (rolling window); configurable, default 10 000. */
     @Bean
     RemoteMonitoringService remoteMonitoringService(TenantScopedTransactions tx, DeviceInteropRepository repo, @org.springframework.beans.factory.annotation.Qualifier("deviceInteropPatients") Ports.PatientDirectory pd,
                                                     @org.springframework.beans.factory.annotation.Qualifier("deviceInteropEvents") Ports.Events ev, IdempotencyKeys idem, Clock clock,
-                                                    @Value("${opes.device-interop.rpm.max-observations-per-patient:10000}") int cap) {
-        return new RemoteMonitoringService(tx, repo, pd, ev, idem, clock, cap).withAudit(auditRecorder);
+                                                    @Value("${opes.device-interop.rpm.max-observations-per-patient:10000}") int cap, PartnerBindingService bindings) {
+        return new RemoteMonitoringService(tx, repo, pd, ev, idem, clock, cap, bindings).withAudit(auditRecorder);
     }
 }

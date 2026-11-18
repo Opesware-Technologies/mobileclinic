@@ -18,7 +18,10 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Imaging study REFERENCE registry (DICOM PS3.18 DICOMweb QIDO-RS / WADO-RS addressing) with FHIR R4 ImagingStudy export. Pixel data is never stored or proxied:
- * a reference is the Study Instance UID plus the https DICOMweb service root where an authorised viewer retrieves it.
+ * a reference is the Study Instance UID plus the https DICOMweb service root where an authorised viewer retrieves it. The service root's host must be one of the
+ * tenant's allowed DICOMweb hosts (partners bound to the {@code dicomweb} channel, {@link PartnerBindingService}); with none configured nothing is accepted.
+ * The platform makes NO outbound call to any DICOMweb host. Audit uses the existing catalogue actions CREATE_LAB_ORDER / UPDATE_LAB_ORDER (imaging orders are lab
+ * orders in that catalogue); messages carry record ids only, never UIDs, URLs or patient data.
  */
 public class ImagingRegistryService {
     public static final Set<String> WRITE_ROLES = Set.of("admin", "clinician");
@@ -34,10 +37,17 @@ public class ImagingRegistryService {
     private final Ports.Events events;
     private final IdempotencyKeys idem;
     private final Clock clock;
+    private final PartnerBindingService bindings;
     private AuditRecorder audit = AuditRecorder.NONE;
 
-    public ImagingRegistryService(TenantScopedTransactions tx, DeviceInteropRepository repo, Ports.PatientDirectory patients, Ports.Events events, IdempotencyKeys idem, Clock clock) {
-        this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idem = idem; this.clock = clock;
+    public ImagingRegistryService(TenantScopedTransactions tx, DeviceInteropRepository repo, Ports.PatientDirectory patients, Ports.Events events, IdempotencyKeys idem, Clock clock, PartnerBindingService bindings) {
+        this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idem = idem; this.clock = clock; this.bindings = java.util.Objects.requireNonNull(bindings);
+    }
+
+    private void requireAllowedHost(TenantContext ctx, String base) {
+        String host = PartnerBindingService.httpsHost(base);
+        if (host == null || !bindings.allowedDicomWebHosts(ctx.tenantId()).contains(host))
+            throw new DeviceInteropException(Kind.INVALID, "dicomWebBaseUrl host is not an allowed DICOMweb host for this tenant (bind an interop partner to the dicomweb channel)");
     }
 
     public ImagingRegistryService withAudit(AuditRecorder a) { this.audit = java.util.Objects.requireNonNull(a); return this; }
@@ -63,6 +73,7 @@ public class ImagingRegistryService {
             String hash = IdempotencyKeys.sha256("imaging-ref|" + in);
             String prior = Support.replay(idem, ctx, key, hash);
             if (prior != null) return load(ctx, prior, false);
+            requireAllowedHost(ctx, url);
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new DeviceInteropException(Kind.NOT_FOUND, "patient not found"));
             if (!ctx.canAccessFacility(pt.facilityId())) throw new DeviceInteropException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             if (in.radiologyStudyId() != null) {
@@ -87,6 +98,7 @@ public class ImagingRegistryService {
         return tx.execute(ctx, () -> {
             ImagingRef b = load(ctx, id, true);
             if (b.version() != version) throw new DeviceInteropException(Kind.VERSION_CONFLICT, "version mismatch");
+            if (url != null) requireAllowedHost(ctx, url);
             if (in.studyInstanceUid() != null && !in.studyInstanceUid().equals(b.studyInstanceUid())) throw new DeviceInteropException(Kind.INVALID, "studyInstanceUid cannot change");
             List<String> mods = in.modalities() == null ? DicomWeb.splitModalities(b.modalities()) : in.modalities();
             Input merged = new Input(b.patientId(), b.radiologyStudyId(), b.studyInstanceUid(), in.accessionNumber() != null ? in.accessionNumber() : b.accessionNumber(), mods, in.startedAt() != null ? in.startedAt() : b.startedAt(),

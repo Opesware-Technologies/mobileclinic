@@ -1,6 +1,6 @@
 # Lab and imaging results
 
-Product slug: `lab-imaging-results`. 43 operations.
+Product slug: `lab-imaging-results`. 62 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -16,6 +16,12 @@ Product slug: `lab-imaging-results`. 43 operations.
 | GET | `/api/v1/device-interop/lab-interface/order-results/{id}` | getLabInterfaceOrderResult |
 | POST | `/api/v1/device-interop/lab-interface/order-results/{id}/assign` | assignLabInterfaceOrderResult |
 | POST | `/api/v1/device-interop/lab-interface/order-results/{id}/reject` | rejectLabInterfaceOrderResult |
+| POST | `/api/v1/device-interop/lab-interface/order-results/{id}/release` | releaseLabInterfaceOrderResult |
+| GET | `/api/v1/device-interop/partner-bindings` | listDeviceInteropPartnerBindings |
+| POST | `/api/v1/device-interop/partner-bindings` | createDeviceInteropPartnerBinding |
+| GET | `/api/v1/device-interop/partner-bindings/{id}` | getDeviceInteropPartnerBinding |
+| PUT | `/api/v1/device-interop/partner-bindings/{id}` | updateDeviceInteropPartnerBinding |
+| POST | `/api/v1/diagnostics/blood-bank/compatibility-evaluations` | evaluateBloodCompatibility |
 | GET | `/api/v1/diagnostics/blood-bank/form-records` | listBloodBankFormRecords |
 | POST | `/api/v1/diagnostics/blood-bank/form-records` | createBloodBankFormRecord |
 | GET | `/api/v1/diagnostics/blood-bank/form-records/{id}` | getBloodBankFormRecord |
@@ -47,6 +53,19 @@ Product slug: `lab-imaging-results`. 43 operations.
 | POST | `/api/v1/diagnostics/radiology-studies` | orderRadiologyStudy |
 | GET | `/api/v1/diagnostics/radiology-studies/{id}` | getRadiologyStudy |
 | POST | `/api/v1/diagnostics/radiology-studies/{id}/complete` | completeRadiologyStudy |
+| GET | `/api/v1/diagnostics/standards/anatomic-pathology/assessments` | listSpecialtyPackAnatomicPathologyAssessments |
+| POST | `/api/v1/diagnostics/standards/anatomic-pathology/assessments` | recordSpecialtyPackAnatomicPathologyAssessment |
+| GET | `/api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}` | getSpecialtyPackAnatomicPathologyAssessment |
+| POST | `/api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}/review` | reviewSpecialtyPackAnatomicPathologyAssessment |
+| PUT | `/api/v1/diagnostics/standards/anatomic-pathology/checklists/{code}` | importSpecialtyPackAnatomicPathologyChecklist |
+| PUT | `/api/v1/diagnostics/standards/anatomic-pathology/rule-config/{ruleCode}` | setSpecialtyPackAnatomicPathologyRuleConfig |
+| GET | `/api/v1/diagnostics/standards/anatomic-pathology/standards` | listSpecialtyPackAnatomicPathologyStandards |
+| GET | `/api/v1/diagnostics/standards/procedure-diagnostics/assessments` | listSpecialtyPackProcedureDiagnosticsAssessments |
+| POST | `/api/v1/diagnostics/standards/procedure-diagnostics/assessments` | recordSpecialtyPackProcedureDiagnosticsAssessment |
+| GET | `/api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}` | getSpecialtyPackProcedureDiagnosticsAssessment |
+| POST | `/api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}/review` | reviewSpecialtyPackProcedureDiagnosticsAssessment |
+| PUT | `/api/v1/diagnostics/standards/procedure-diagnostics/rule-config/{ruleCode}` | setSpecialtyPackProcedureDiagnosticsRuleConfig |
+| GET | `/api/v1/diagnostics/standards/procedure-diagnostics/standards` | listSpecialtyPackProcedureDiagnosticsStandards |
 
 ### `GET /api/v1/device-interop/imaging/study-references`
 
@@ -73,7 +92,7 @@ admin, clinician, radiographer, saas_admin.
 Operation: `createImagingStudyReference`  
 Tag: device_interop
 
-admin or clinician. Registers a DICOM study by Study Instance UID and DICOMweb service root.
+admin or clinician. Registers a DICOM study by Study Instance UID and DICOMweb service root. The service root host must be an allowed DICOMweb host of the tenant (an active interop partner bound to the dicomweb channel); none are allowed by default. The platform never calls the host.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -206,7 +225,7 @@ admin, lab_technician, clinician.
 Operation: `ingestLabInterfaceMessage`  
 Tag: device_interop
 
-CLINICAL-RISK. admin or lab_technician. HL7 v2.5.1 ORU^R01 or ASTM E1394 / LIS2-A2 result message; results are matched to lab orders by accession number, unmatched results are parked for review.
+CLINICAL-RISK. admin or lab_technician, AND the caller must have an active lab_results partner binding (403 otherwise). HL7 v2.5.1 ORU^R01 or ASTM E1394 / LIS2-A2 result message; results are matched to lab orders of the binding's facility by accession number and land as PRELIMINARY (never written to the order here); unmatched results are parked. Idempotent per (partner, message control id): same id and content = replay, different content = 409.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -234,7 +253,7 @@ Tag: device_interop
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
-| `state` | query | no | string (applied, parked, resolved, rejected) |
+| `state` | query | no | string (preliminary, parked, released, rejected) |
 | `cursor` | query | no | string |
 | `limit` | query | no | integer |
 
@@ -264,7 +283,7 @@ Tag: device_interop
 Operation: `assignLabInterfaceOrderResult`  
 Tag: device_interop
 
-CLINICAL-RISK. Parked results only; the same safety rules re-run against the accession given.
+CLINICAL-RISK. Parked results only; the same safety rules re-run against the accession given. The result becomes preliminary (it still needs release).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -291,7 +310,7 @@ Request body: `LabInterfaceAssignRequest`
 Operation: `rejectLabInterfaceOrderResult`  
 Tag: device_interop
 
-Parked results only.
+Parked or preliminary results only.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -313,6 +332,135 @@ Request body: `LabInterfaceRejectRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/device-interop/lab-interface/order-results/{id}/release`
+
+Operation: `releaseLabInterfaceOrderResult`  
+Tag: device_interop
+
+CLINICAL-RISK. admin or lab_technician; not the account that sent the message (403). Preliminary results only: the match is re-checked and the results are written to the lab order through the diagnostics lab rules (the releasing actor is the verifier).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Released | LabInterfaceOrderResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/partner-bindings`
+
+Operation: `listDeviceInteropPartnerBindings`  
+Tag: device_interop
+
+admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `channel` | query | no | string (lab_results, vitals, dicomweb) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DeviceInteropPartnerBindingPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/device-interop/partner-bindings`
+
+Operation: `createDeviceInteropPartnerBinding`  
+Tag: device_interop
+
+admin. Binds a caller to an active interop partner for lab_results or vitals ingest, or allows a partner's https host as a DICOMweb host (dicomweb).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `DeviceInteropPartnerBindingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `actorId` | string or null | no |
+| `channel` | string (lab_results, vitals, dicomweb) | yes |
+| `facilityId` | string or null | no |
+| `partnerId` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DeviceInteropPartnerBinding |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/device-interop/partner-bindings/{id}`
+
+Operation: `getDeviceInteropPartnerBinding`  
+Tag: device_interop
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DeviceInteropPartnerBinding |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/device-interop/partner-bindings/{id}`
+
+Operation: `updateDeviceInteropPartnerBinding`  
+Tag: device_interop
+
+admin. Activate or deactivate (bindings are never deleted).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `DeviceInteropPartnerBindingUpdate`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DeviceInteropPartnerBinding |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/blood-bank/compatibility-evaluations`
+
+Operation: `evaluateBloodCompatibility`  
+Tag: diagnostics
+
+Flag api.blood_bank. Admin or clinician. CLINICAL-RISK. Role first, then per-tenant gate blood_compatibility (default OFF, 403 FEATURE_NOT_ENABLED). Standard: AABB Technical Manual 21st ed. 2023; AABB Standards for Blood Banks and Transfusion Services 33rd ed. 2022. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required. The decision is recorded by staff as a form record of kind crossmatch_decision.
+
+Request body: `object`
+
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | BloodCompatibilityEvaluation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/diagnostics/blood-bank/form-records`
 
 Operation: `listBloodBankFormRecords`  
@@ -322,7 +470,7 @@ Flag api.blood_bank (default OFF => 404). Read: admin|clinician; write: clinicia
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
-| `kind` | query | no | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log) |
+| `kind` | query | no | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log, crossmatch_decision) |
 | `patientId` | query | no | string |
 | `cursor` | query | no | string |
 | `limit` | query | no | integer |
@@ -352,7 +500,7 @@ Request body: `BloodBankFormRecordRequest`
 |---|---|---|
 | `answers` | object | no |
 | `facilityId` | string or null | no |
-| `kind` | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log) | yes |
+| `kind` | string (donor_health_screening, donor_deferral_notice, group_crossmatch_slip, cold_chain_issue_voucher, transfusion_reaction_investigation, unit_discard_log, crossmatch_decision) | yes |
 | `notes` | string or null | no |
 | `patientId` | string or null | no |
 | `reference` | string or null | no |
@@ -1058,4 +1206,330 @@ Request body: `RadiologyCompleteRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/standards/anatomic-pathology/assessments`
+
+Operation: `listSpecialtyPackAnatomicPathologyAssessments`  
+Tag: anatomic_pathology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SpecialtyPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/standards/anatomic-pathology/assessments`
+
+Operation: `recordSpecialtyPackAnatomicPathologyAssessment`  
+Tag: anatomic_pathology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SpecialtyPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}`
+
+Operation: `getSpecialtyPackAnatomicPathologyAssessment`  
+Tag: anatomic_pathology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}/review`
+
+Operation: `reviewSpecialtyPackAnatomicPathologyAssessment`  
+Tag: anatomic_pathology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/diagnostics/standards/anatomic-pathology/checklists/{code}`
+
+Operation: `importSpecialtyPackAnatomicPathologyChecklist`  
+Tag: anatomic_pathology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Imports (or replaces) a CAP cancer protocol checklist definition the clinic is licensed to use; If-Match is the current version, 0 when new. Synoptic reports (rule cap_synoptic) record the checklist code and protocol version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackChecklistDefinition`
+
+| Field | Type | Required |
+|---|---|---|
+| `protocol` | string | yes |
+| `sections` | array of object | yes |
+| `version` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Imported | SpecialtyPackChecklist |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/diagnostics/standards/anatomic-pathology/rule-config/{ruleCode}`
+
+Operation: `setSpecialtyPackAnatomicPathologyRuleConfig`  
+Tag: anatomic_pathology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | SpecialtyPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/standards/anatomic-pathology/standards`
+
+Operation: `listSpecialtyPackAnatomicPathologyStandards`  
+Tag: anatomic_pathology
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/standards/procedure-diagnostics/assessments`
+
+Operation: `listSpecialtyPackProcedureDiagnosticsAssessments`  
+Tag: procedure_diagnostics
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Newest first; facility-scoped. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SpecialtyPackAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments`
+
+Operation: `recordSpecialtyPackProcedureDiagnosticsAssessment`  
+Tag: procedure_diagnostics
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SpecialtyPackAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `ruleCode` | string | yes |
+| `subjectRef` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}`
+
+Operation: `getSpecialtyPackProcedureDiagnosticsAssessment`  
+Tag: procedure_diagnostics
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Roles admin, clinician, saas_admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments/{id}/review`
+
+Operation: `reviewSpecialtyPackProcedureDiagnosticsAssessment`  
+Tag: procedure_diagnostics
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | SpecialtyPackAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/diagnostics/standards/procedure-diagnostics/rule-config/{ruleCode}`
+
+Operation: `setSpecialtyPackProcedureDiagnosticsRuleConfig`  
+Tag: procedure_diagnostics
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `ruleCode` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `SpecialtyPackConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `params` | object | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | SpecialtyPackRuleConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/diagnostics/standards/procedure-diagnostics/standards`
+
+Operation: `listSpecialtyPackProcedureDiagnosticsStandards`  
+Tag: procedure_diagnostics
+
+Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SpecialtyPackStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

@@ -66,6 +66,11 @@ public class ControlPlaneConfig {
     }
 
     @Bean
+    com.opeshealth.control_plane.application.SubscriptionPaymentService subscriptionPaymentService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit) {
+        return new com.opeshealth.control_plane.application.SubscriptionPaymentService(tx, repo, audit);
+    }
+
+    @Bean
     ControlPlaneService controlPlaneService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit, Clock clock, ImpersonationPolicy policy,
             com.opeshealth.control_plane.application.PlatformChargeEngine engine) {
         return new ControlPlaneService(tx, repo, audit, clock, policy, engine);

@@ -72,4 +72,10 @@ final class Adapters {
             catch (DiagnosticsException e) { throw new DeviceInteropException(DeviceInteropException.Kind.INVALID, "lab order refused the results: " + e.getMessage()); }
         }
     }
+
+    static class Partners implements Ports.PartnerRegistry {
+        private final com.opeshealth.research_ctms.application.InteropPartnerRepository repo;
+        Partners(com.opeshealth.research_ctms.application.InteropPartnerRepository repo) { this.repo = repo; }
+        @Override public Optional<PartnerRef> find(String tenantId, long id) { return repo.find(tenantId, id).map(p -> new PartnerRef(p.id(), p.protocol(), p.baseUrl(), p.active())); }
+    }
 }
