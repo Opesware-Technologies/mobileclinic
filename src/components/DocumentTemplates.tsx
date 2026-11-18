@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Official Health Document Templates Module
+ * Medicabria Official Health Document Templates Module
  * Standardized for Cameroon National Health System (MINSANTE)
  * Developed by Opes Health Systems
  */

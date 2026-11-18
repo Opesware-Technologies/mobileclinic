@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Patient Portal & Self-Intake Kiosk
+ * Medicabria Patient Portal & Self-Intake Kiosk
  * Opes Health Systems
  */
 

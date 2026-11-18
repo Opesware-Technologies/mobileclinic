@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Smart Inventory Dashboard
+ * Medicabria Smart Inventory Dashboard
  * Opes Health Systems
  */
 

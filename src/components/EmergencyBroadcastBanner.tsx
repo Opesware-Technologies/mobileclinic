@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Omnipresent Emergency Broadcast Banner & Overlay
+ * Medicabria Omnipresent Emergency Broadcast Banner & Overlay
  * Developed by Opes Health Systems
  */
 

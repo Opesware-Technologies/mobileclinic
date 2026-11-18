@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Payment Gateway Manager
+ * Medicabria Payment Gateway Manager
  * Integrates MTN Mobile Money & Orange Money API Endpoints
  * Supports Hospital Patient Collections & Platform SaaS Subscription Billing
  * Developed by Opes Health Systems

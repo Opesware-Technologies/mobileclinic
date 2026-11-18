@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Secure Authentication & Role-Based Access Control
+ * Medicabria Secure Authentication & Role-Based Access Control
  * Developed for Cameroon National Health Architecture & Opes Health Systems
  */
 
@@ -158,7 +158,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="font-display font-black text-lg tracking-tight text-slate-900 dark:text-white uppercase">
-                MobileEMR
+                Medicabria
               </span>
               <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-200">
                 Cameroon National Health Architecture
@@ -275,7 +275,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
           <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
             <div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                Sign in to MobileEMR
+                Sign in to Medicabria
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Enter your credentials or choose a pre-configured Cameroon health profile
@@ -541,7 +541,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
               <span className="text-[11px] text-slate-400 font-mono">
-                MobileEMR v3.2 · Health Data Privacy & Protection Law Compliant
+                Medicabria v3.2 · Health Data Privacy & Protection Law Compliant
               </span>
             </div>
           </div>
@@ -550,7 +550,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
       {/* Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-8 py-3 text-center text-xs text-slate-500">
-        <span>© 2026 MobileEMR — Developed by Opes Health Systems. All rights reserved.</span>
+        <span>© 2026 Medicabria — Developed by Opes Health Systems. All rights reserved.</span>
       </footer>
     </div>
   );

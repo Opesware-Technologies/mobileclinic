@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Hospital Revenue & Billing Hub
+ * Medicabria Hospital Revenue & Billing Hub
  * Supports Dual-Channel Billing: Hospital Patient Collections & Platform SaaS Subscriptions
  * Multi-Line MINSANTE Tariff Invoicing, Insurance Co-Pay Auto-Deduction & Printable Receipts
  * With Recharts Volume Visualizations & PaymentGatewayManager Integration

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Triage Station Unit Tests
+ * Medicabria Triage Station Unit Tests
  * React Testing Library & Vitest
  * Location: src/components/TriageStation.test.tsx
  */

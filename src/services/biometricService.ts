@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Biometric Verification Service (WebAuthn & High-Security Zone Hardware Sensors)
+ * Medicabria Biometric Verification Service (WebAuthn & High-Security Zone Hardware Sensors)
  * Developed for Cameroon National Health Architecture & Opes Health Systems
  */
 
@@ -57,7 +57,7 @@ export const biometricService = {
           const options: PublicKeyCredentialCreationOptions = {
             challenge,
             rp: {
-              name: 'MobileEMR Cameroon',
+              name: 'Medicabria',
               id: window.location.hostname || 'localhost',
             },
             user: {

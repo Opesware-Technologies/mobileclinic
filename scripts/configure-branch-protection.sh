@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OPES Health Platform — GitHub Branch Protection & Environment Gate Setup
+# Medicabria — GitHub Branch Protection & Environment Gate Setup
 # Enforces PR review by CODEOWNERS (@exerateanalytical), enforce_admins: true,
 # required CI status checks (backend-verify, frontend-and-parity-verify),
 # linear history, no force pushes, no deletions, and manual approval on the

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Pharmacy Restock Manifest
+ * Medicabria Pharmacy Restock Manifest
  * Opes Health Systems
  */
 

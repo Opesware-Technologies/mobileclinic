@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic SaaS EMR Readiness & Progress Auditor
+ * Medicabria SaaS EMR Readiness & Progress Auditor
  * Industry-Standard EMR Launch Plan, Module Inventory & Phase 1-4 Certification Console
  * Opes Health Systems
  */

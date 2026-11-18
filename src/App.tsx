@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic — Field Health Platform
+ * Medicabria — Field Health Platform
  * Developed by Opes Health Systems
  */
 

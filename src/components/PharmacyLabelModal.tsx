@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Trilingual Pharmacy Dosing Label
+ * Medicabria Trilingual Pharmacy Dosing Label
  * Opes Health Systems
  */
 

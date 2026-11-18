@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Remote Consultation & Tele-Health Module
+ * Medicabria Remote Consultation & Tele-Health Module
  * Developed for Cameroon National Health Architecture & Opes Health Systems
  */
 

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Trilingual Engine (English, French, Spanish)
+ * Medicabria Trilingual Engine (English, French, Spanish)
  * Opes Health Systems
  */
 
@@ -9,7 +9,7 @@ import { Language } from '../types/index.ts';
 
 const en = {
   // Brand & Header
-  brandTitle: 'MobileEMR',
+  brandTitle: 'Medicabria',
   brandSubtitle: 'Cameroon Health Network · Opes',
     clinicianMode: 'Doctor & Nurse Console',
     patientMode: 'Patient Portal & Kiosk',
@@ -255,13 +255,13 @@ const en = {
     lookup: 'Look Up Records',
     myCarePlan: 'My Active Treatment & Prescriptions',
     howToTake: 'How to take your medication:',
-    nextVanVisit: 'Next Mobile Clinic Stop in your Area:',
+    nextVanVisit: 'Next Medicabria Clinic Stop in your Area:',
     selfIntakePrompt: 'Starting a new visit? Tap below to fill in your symptoms before seeing the nurse.',
     startSelfIntake: 'Start Self-Intake Pre-Consult',
     alertsHeader: 'Automated Health Alerts & Reminders',
     overdueFollowUpTitle: 'Overdue Follow-Up Appointment',
     overdueFollowUpDesc: 'Your scheduled clinic revisit was due on',
-    upcomingFollowUpTitle: 'Upcoming Mobile Clinic Revisit',
+    upcomingFollowUpTitle: 'Upcoming Medicabria Clinic Revisit',
     upcomingFollowUpDesc: 'Scheduled review with mobile medical team on',
     overdueRefillTitle: 'Medication Supply Depleted / Refill Overdue',
     upcomingRefillTitle: 'Medication Refill Needed Soon',
@@ -323,7 +323,7 @@ const en = {
 
 const fr = {
   // Brand & Header
-  brandTitle: 'MobileEMR',
+  brandTitle: 'Medicabria',
     brandSubtitle: 'Réseau Santé Cameroun · Opes',
     clinicianMode: 'Console Médecin & Infirmier',
     patientMode: 'Portail Patient & Kiosque',
@@ -575,7 +575,7 @@ const fr = {
     alertsHeader: 'Alertes Médicales & Rappels Automatisés',
     overdueFollowUpTitle: 'Rendez-vous de Contrôle en Retard',
     overdueFollowUpDesc: 'Votre visite de suivi était prévue le',
-    upcomingFollowUpTitle: 'Prochain Passage de la Clinique Mobile',
+    upcomingFollowUpTitle: 'Prochain passage de la clinique Medicabria',
     upcomingFollowUpDesc: 'Consultation programmée avec l’équipe mobile le',
     overdueRefillTitle: 'Traitement Terminé / Renouvellement Urgent',
     upcomingRefillTitle: 'Renouvellement d’Ordonnance Proche',
@@ -637,7 +637,7 @@ const fr = {
 
 const es = {
   // Brand & Header
-  brandTitle: 'MobileEMR',
+  brandTitle: 'Medicabria',
     brandSubtitle: 'Red de Salud Camerún · Opes',
     clinicianMode: 'Consola Médicos y Enfermeros',
     patientMode: 'Portal del Paciente y Kiosco',
@@ -883,13 +883,13 @@ const es = {
     lookup: 'Consultar Expediente',
     myCarePlan: 'Mi Tratamiento y Medicamentos Activos',
     howToTake: 'Cómo tomar su medicación:',
-    nextVanVisit: 'Próxima parada de la Clínica Móvil en su comunidad:',
+    nextVanVisit: 'Próxima parada de la clínica Medicabria en su comunidad:',
     selfIntakePrompt: '¿Nueva consulta? Complete sus síntomas antes de pasar a triaje con enfermería.',
     startSelfIntake: 'Iniciar Pre-Consulta',
     alertsHeader: 'Alertas Médicas y Recordatorios Automáticos',
     overdueFollowUpTitle: 'Cita de Seguimiento Vencida',
     overdueFollowUpDesc: 'Su consulta de control estaba programada para el',
-    upcomingFollowUpTitle: 'Próxima Visita de la Clínica Móvil',
+    upcomingFollowUpTitle: 'Próxima visita de la clínica Medicabria',
     upcomingFollowUpDesc: 'Consulta programada con el equipo médico el',
     overdueRefillTitle: 'Tratamiento Agotado / Renovación Urgente',
     upcomingRefillTitle: 'Renovación de Medicamentos Próxima',
@@ -951,7 +951,7 @@ const es = {
 
 const pidgin = {
   ...en,
-  brandTitle: 'MobileEMR',
+  brandTitle: 'Medicabria',
     brandSubtitle: 'Cameroun Health - Opes',
     clinicianMode: 'Doctor & Nosh Console',
     patientMode: 'Patient Portal',
@@ -990,7 +990,7 @@ const pidgin = {
 
 const fulfulde = {
   ...en,
-  brandTitle: 'MobileEMR',
+  brandTitle: 'Medicabria',
     brandSubtitle: 'Yamnude Cameroon - Opes',
     clinicianMode: 'Doctor & Nurse Console',
     patientMode: 'Patient Portal',

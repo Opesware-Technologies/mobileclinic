@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Pharmacy & Supply Inventory
+ * Medicabria Pharmacy & Supply Inventory
  * Opes Health Systems
  */
 

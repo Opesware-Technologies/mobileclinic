@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Navigation Sidebar (Desktop Pinned + Mobile/Tablet Slide-Over Drawer)
+ * Medicabria Navigation Sidebar (Desktop Pinned + Mobile/Tablet Slide-Over Drawer)
  * Developed by Opes Health Systems
  */
 

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * OPES Health Platform — Wave 1 Core Platform Multipliers Hub
+ * Medicabria — Wave 1 Core Platform Multipliers Hub
  * Module 91: Versioned Form Builder & Workflow / Rules Engine
  * Module 90: Centralized Terminology Service (ICD-10/11, SNOMED-CT, LOINC, ATC, CENAME)
  * Module 92: Omnichannel Bilingual (FR/EN) Notification Engine (All 34 Part 4 Templates)

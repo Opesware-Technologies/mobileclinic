@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Clinical Intake Wizard
+ * Medicabria Clinical Intake Wizard
  * Standardized 5-step patient registration/lookup, MEWS/ETAT vital signs, CDS assessment, ICD-10 diagnosis & IPD admission workflow
  * Developed by Opes Health Systems
  */

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Patient QR Health Pass Modal
+ * Medicabria Patient QR Health Pass Modal
  * Opes Health Systems
  */
 
@@ -66,7 +66,7 @@ export const PatientQRCodeModal: React.FC<PatientQRCodeModalProps> = ({
             <div className="flex items-center gap-1.5">
               <HeartPulse className="w-4 h-4 text-teal-600" />
               <span className="font-bold text-xs uppercase tracking-tight text-slate-900">
-                Mobileclinic Pass
+                Medicabria Pass
               </span>
             </div>
             <span className="text-[10px] text-slate-500 font-mono">

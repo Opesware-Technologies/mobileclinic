@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Authentication & Role-Based Access Control Context
+ * Medicabria Authentication & Role-Based Access Control Context
  * Developed by Opes Health Systems
  */
 

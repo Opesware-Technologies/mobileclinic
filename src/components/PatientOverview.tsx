@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Patient Overview Hub & Medical History Timeline
+ * Medicabria Patient Overview Hub & Medical History Timeline
  * Opes Health Systems
  */
 

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Lab (LIS) & Radiology (Imaging) Workflow
+ * Medicabria Lab (LIS) & Radiology (Imaging) Workflow
  * Developed by Opes Health Systems
  */
 

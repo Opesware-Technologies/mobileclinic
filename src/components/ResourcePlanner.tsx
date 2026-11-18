@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Hospital Resource & Staff Roster Planner
+ * Medicabria Hospital Resource & Staff Roster Planner
  * Developed by Opes Health Systems
  */
 

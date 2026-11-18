@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Daily Field Outreach Audit Report
+ * Medicabria Daily Field Outreach Audit Report
  * Opes Health Systems
  */
 
@@ -85,7 +85,7 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
   const handleDownloadReportJson = () => {
     const reportData = {
       reportType: 'Daily Mobile Clinic Outreach Audit',
-      generatedBy: 'Opes Health Systems Mobileclinic',
+      generatedBy: 'Medicabria',
       timestamp: new Date().toISOString(),
       summary: {
         totalPatientsSeen,
@@ -189,7 +189,7 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
             </div>
             <div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                Mobileclinic Outreach Mission Audit
+                Medicabria Outreach Mission Audit
               </h2>
               <div className="text-xs text-slate-500">
                 <span>Platform developed by <strong>Opes Health Systems</strong></span>

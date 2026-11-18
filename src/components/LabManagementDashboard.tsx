@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Laboratory Management Dashboard & Specimen Tracking System (LIS)
+ * Medicabria Laboratory Management Dashboard & Specimen Tracking System (LIS)
  * Developed for Cameroon National Health Architecture & Opes Health Systems
  */
 

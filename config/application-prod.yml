@@ -65,7 +65,7 @@ opes:
   legacy:
     enabled: false        # the H2-era com.opeshealth.mobileclinic controllers (/api/v1/domain-*, CORS *, ddl-auto tables) must not run on PostgreSQL (BLOCKERS E2E-1, D233)
   cors:
-    allowed-origins: ${OPES_CORS_ALLOWED_ORIGINS:}   # D311: comma-separated exact origins (https://app.example.org); empty = same-origin only; '*' refuses to start
+    allowed-origins: ${OPES_CORS_ALLOWED_ORIGINS:}   # D311: comma-separated exact origins (https://app.medicabria.com); empty = same-origin only; '*' refuses to start
   security:
     headers:
       hsts-enabled: true          # D313: Strict-Transport-Security on every response (TLS terminates at the load balancer)

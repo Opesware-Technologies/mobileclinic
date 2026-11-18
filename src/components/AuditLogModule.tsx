@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Audit & Compliance Log Module
+ * Medicabria Audit & Compliance Log Module
  * Developed by Opes Health Systems
  */
 

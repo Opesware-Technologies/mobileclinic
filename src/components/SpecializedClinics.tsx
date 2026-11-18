@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Specialized Clinics Hub (ANC / CPN, HIV/ART CNLS, TB DOTS PNLT)
+ * Medicabria Specialized Clinics Hub (ANC / CPN, HIV/ART CNLS, TB DOTS PNLT)
  * Developed by Opes Health Systems
  */
 

@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR System Recovery, Snapshot & Database Integrity Module
+ * Medicabria System Recovery, Snapshot & Database Integrity Module
  * Zero window.confirm dependency · Cryptographic Integrity Checksum Verifier
  * Opes Health Systems
  */
@@ -380,7 +380,7 @@ export const SystemRecoveryModule: React.FC = () => {
                 ISO-27001 Disaster Recovery & WAL Retention Policy
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                MobileEMR retains rolling point-in-time snapshots in isolated storage alongside Write-Ahead Logging (WAL) deltas, enabling instant recovery during rural power interruptions.
+                Medicabria retains rolling point-in-time snapshots in isolated storage alongside Write-Ahead Logging (WAL) deltas, enabling instant recovery during rural power interruptions.
               </p>
             </div>
           </div>

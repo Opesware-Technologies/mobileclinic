@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Historical Vitals Trend Line Chart (Recharts)
+ * Medicabria Historical Vitals Trend Line Chart (Recharts)
  * Opes Health Systems
  */
 

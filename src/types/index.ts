@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic — Field Health Platform by Opes Health Systems
+ * Medicabria — Field Health Platform by Opes Health Systems
  */
 
 export type Language = 'en' | 'fr' | 'es' | 'pidgin' | 'fulfulde';

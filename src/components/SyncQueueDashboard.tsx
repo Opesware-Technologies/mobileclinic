@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic PostgreSQL Edge Sync Queue Dashboard
+ * Medicabria PostgreSQL Edge Sync Queue Dashboard
  * Opes Health Systems
  */
 

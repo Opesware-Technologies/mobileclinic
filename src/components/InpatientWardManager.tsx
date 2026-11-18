@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Inpatient Department (IPD) & Electronic Nursing Rounds Manager
+ * Medicabria Inpatient Department (IPD) & Electronic Nursing Rounds Manager
  * Developed by Opes Health Systems
  */
 

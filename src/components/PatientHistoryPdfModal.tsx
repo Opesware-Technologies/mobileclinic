@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Patient History PDF & Comprehensive Medical Summary
+ * Medicabria Patient History PDF & Comprehensive Medical Summary
  * Developed by Opes Health Systems
  */
 
