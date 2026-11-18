@@ -236,10 +236,10 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
     if (!pat) return;
 
     if (api && activeProgram === 'tb') {
-      if (!tbPhaseApi || !tbGeneXpertApi) { setWriteError('Choose the DOTS phase and the GeneXpert result. / Choisissez la phase DOTS et le résultat GeneXpert.'); return; }
+      if (!tbPhaseApi || !tbGeneXpertApi) { setWriteError(language === 'fr' ? 'Choisissez la phase DOTS et le résultat GeneXpert.' : 'Choose the DOTS phase and the GeneXpert result.'); return; }
       try {
         setWriteError(null);
-        const input = { patientId: pat.id, phase: tbPhaseApi, geneXpertStatus: tbGeneXpertApi, adherencePct: 100, status: 'active' as const }; // the contract's own defaults for a new enrolment
+        const input = { patientId: pat.id, phase: tbPhaseApi, geneXpertStatus: tbGeneXpertApi, status: 'active' as const }; // adherencePct is NOT sent: the server applies its own configured default
         await idemWrite(input, (key) => api.createTbDotsRecord(input, key));
         tbRead.reload();
       } catch (err) {

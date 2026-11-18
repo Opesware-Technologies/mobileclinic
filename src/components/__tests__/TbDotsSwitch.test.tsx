@@ -65,6 +65,7 @@ describe('TB DOTS switch', () => {
     expect(p.body.phase).toBe('Continuation (4HR)');
     expect(p.body.geneXpertStatus).toBe('Smear Negative / Clinical TB');
     expect(p.headers['Idempotency-Key']).toMatch(/\S{8,}/);
+    expect('adherencePct' in p.body).toBe(false); // never an invented clinical number: the server default applies
     expect(window.localStorage.getItem('mobileemr_tb_dots_v1')).toBeNull();
   });
 
