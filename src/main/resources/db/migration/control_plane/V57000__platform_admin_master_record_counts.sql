@@ -1,3 +1,4 @@
+-- Lives in its own folder (not platform/) because it reads five clinical module schemas: platform-only migrations (tests, tools) must not depend on them.
 -- Facility admin parity (TypeScript getOmniscientMasterRecords): the platform administrator's cross-tenant observatory, reduced to AGGREGATE COUNTS.
 -- Tenant isolation is NOT weakened: opes_app gets no cross-tenant SELECT. The read happens only inside one SECURITY DEFINER function owned by
 -- opes_platform_admin (V1770 pattern), which fails closed without app.platform_actor (cp_guard) and returns tenant, facility, kind and a count only

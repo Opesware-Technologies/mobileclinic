@@ -936,6 +936,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/control-plane/changes/{id}/approve` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/changes/{id}/reject` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/impersonations/{id}/end` | platform | api.platform_admin | platform_admin | never |  |
+| `GET /api/v1/platform/control-plane/master-records` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/metrics` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/plans` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/plans/{id}/entitlements` | platform | api.platform_admin | platform_admin | never |  |
@@ -1504,16 +1505,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 451 of 1486
-- research_officer: 24 of 1486
-- admin: 1317 of 1486
-- clinician: 1008 of 1486
-- patient: 9 of 1486
-- fhir_partner: 9 of 1486
-- platform_admin: 64 of 1486
-- triage_nurse: 99 of 1486
-- pharmacist: 48 of 1486
-- cashier: 36 of 1486
-- lab_technician: 30 of 1486
-- radiographer: 24 of 1486
-- hr_payroll: 20 of 1486
+- saas_admin: 451 of 1487
+- research_officer: 24 of 1487
+- admin: 1317 of 1487
+- clinician: 1008 of 1487
+- patient: 9 of 1487
+- fhir_partner: 9 of 1487
+- platform_admin: 65 of 1487
+- triage_nurse: 99 of 1487
+- pharmacist: 48 of 1487
+- cashier: 36 of 1487
+- lab_technician: 30 of 1487
+- radiographer: 24 of 1487
+- hr_payroll: 20 of 1487
