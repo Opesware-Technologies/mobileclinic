@@ -49,7 +49,7 @@ public class AnalyticsAiConfig {
 
     /** Module 82 population health read model (flag api.analytics_bi). */
     @Bean
-    com.opeshealth.analytics_ai.application.PopulationReadModelService populationReadModelService(TenantScopedTransactions tx, JdbcTemplate jdbc) {
-        return new com.opeshealth.analytics_ai.application.PopulationReadModelService(tx, new JdbcPopulationReadModel(jdbc));
+    com.opeshealth.analytics_ai.application.PopulationReadModelService populationReadModelService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.platform.application.AuditRecorder audit) {
+        return new com.opeshealth.analytics_ai.application.PopulationReadModelService(tx, new JdbcPopulationReadModel(jdbc), audit);
     }
 }

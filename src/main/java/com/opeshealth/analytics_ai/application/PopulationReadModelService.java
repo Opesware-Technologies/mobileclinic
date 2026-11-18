@@ -2,6 +2,7 @@ package com.opeshealth.analytics_ai.application;
 
 import com.opeshealth.analytics_ai.domain.Population;
 import com.opeshealth.analytics_ai.domain.Population.*;
+import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.application.forms.FormRegister.Failure;
 import com.opeshealth.platform.application.forms.FormRegister.Failure.Kind;
@@ -21,8 +22,11 @@ public class PopulationReadModelService {
 
     private final TenantScopedTransactions tx;
     private final PopulationReadModel model;
+    private final AuditRecorder audit;
 
-    public PopulationReadModelService(TenantScopedTransactions tx, PopulationReadModel model) { this.tx = tx; this.model = model; }
+    public PopulationReadModelService(TenantScopedTransactions tx, PopulationReadModel model) { this(tx, model, AuditRecorder.NONE); }
+
+    public PopulationReadModelService(TenantScopedTransactions tx, PopulationReadModel model, AuditRecorder audit) { this.tx = tx; this.model = model; this.audit = audit; }
 
     public void authorize(TenantContext ctx) {
         if (ctx.roles().stream().noneMatch(READ_ROLES::contains)) throw new Failure(Kind.FORBIDDEN, "role not permitted");
@@ -36,6 +40,39 @@ public class PopulationReadModelService {
         return tx.execute(ctx, () -> {
             List<Cell> cells = model.registrationCounts(ctx.tenantId(), ctx.allowedFacilityIds(), from, to, bandWidthYears).stream().map(c -> Population.apply(c, bandWidthYears, minCellSize)).toList();
             return new Registrations(bandWidthYears, minCellSize, cells);
+        });
+    }
+
+    /**
+     * TS getCoverageClusters (FieldCoverageMap, PrivacyExposureMap) as an aggregate: patient counts per region / health district / village, suppressed below the clinic's configured
+     * minimum cell size. Unset configuration => STATE_CONFLICT (409): there is no default. The TS fixed coordinates, invented encounter counts and diagnoses are not ported.
+     */
+    public Coverage coverage(TenantContext ctx, Instant from, Instant to) {
+        authorize(ctx);
+        if (from != null && to != null && !from.isBefore(to)) throw new Failure(Kind.INVALID, "from must be before to");
+        return tx.execute(ctx, () -> {
+            Integer min = model.config(ctx.tenantId()).minCellSize();
+            if (min == null) throw new Failure(Kind.STATE_CONFLICT, "minimum cell size is not configured for this clinic (PUT /api/v1/population-health/reporting-config)");
+            return new Coverage(min, model.coverageCounts(ctx.tenantId(), ctx.allowedFacilityIds(), from, to).stream().map(c -> Population.apply(c, min)).toList());
+        });
+    }
+
+    public ReportingConfig config(TenantContext ctx) {
+        authorize(ctx);
+        return tx.execute(ctx, () -> model.config(ctx.tenantId()));
+    }
+
+    /** If-Match = current version (0 when never set); a reason is required and goes to the audit trail. */
+    public ReportingConfig setConfig(TenantContext ctx, Long ifMatch, Integer minCellSize, String reason) {
+        authorize(ctx);
+        if (ifMatch == null || ifMatch < 0) throw new Failure(Kind.INVALID, "If-Match (current version, 0 when never set) is required");
+        if (minCellSize == null || minCellSize < 1 || minCellSize > 1000) throw new Failure(Kind.INVALID, "minCellSize is required (1 to 1000)");
+        if (reason == null || reason.isBlank() || reason.length() > 300) throw new Failure(Kind.INVALID, "reason is required (at most 300 characters)");
+        return tx.execute(ctx, () -> {
+            if (!model.saveConfig(ctx.tenantId(), minCellSize, ifMatch, ctx.actorId())) throw new Failure(Kind.VERSION_CONFLICT, "version mismatch");
+            ReportingConfig now = model.config(ctx.tenantId());
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", "reporting-config", "Reporting minimum cell size set to " + minCellSize + " (version " + now.version() + "); reason: " + reason.strip());
+            return now;
         });
     }
 }

@@ -56477,6 +56477,152 @@
         "summary": "getPopulationRegistrations"
       }
     },
+    "/api/v1/population-health/coverage-clusters": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getCoverageClusters",
+        "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size; 409 when that size is not configured. No identifiers or coordinates.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageClusters"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCoverageClusters"
+      }
+    },
+    "/api/v1/population-health/reporting-config": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getReportingConfig",
+        "description": "Flag api.analytics_bi. Admin only. Clinic reporting configuration (minimum cell size).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportingConfig"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getReportingConfig"
+      },
+      "put": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "putReportingConfig",
+        "description": "Flag api.analytics_bi. Admin only. Sets the minimum cell size; reason required; audited (UPDATE_SYSTEM_CONFIG).",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Current version (0 when never set); 412 on mismatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportingConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportingConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putReportingConfig"
+      }
+    },
     "/api/v1/standards-pack/charity-donor-grants/standards": {
       "get": {
         "tags": [
@@ -119197,6 +119343,91 @@
             "items": {
               "$ref": "#/components/schemas/PopulationCell"
             }
+          }
+        }
+      },
+      "CoverageCluster": {
+        "type": "object",
+        "required": [
+          "region",
+          "healthDistrict",
+          "village",
+          "suppressed"
+        ],
+        "properties": {
+          "region": {
+            "type": "string"
+          },
+          "healthDistrict": {
+            "type": "string"
+          },
+          "village": {
+            "type": "string"
+          },
+          "patientCount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null when suppressed"
+          },
+          "suppressed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CoverageClusters": {
+        "type": "object",
+        "required": [
+          "minCellSize",
+          "clusters"
+        ],
+        "properties": {
+          "minCellSize": {
+            "type": "integer"
+          },
+          "clusters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverageCluster"
+            }
+          }
+        }
+      },
+      "ReportingConfig": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "minCellSize": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null when never set"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ReportingConfigRequest": {
+        "type": "object",
+        "required": [
+          "minCellSize",
+          "reason"
+        ],
+        "properties": {
+          "minCellSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
           }
         }
       },
