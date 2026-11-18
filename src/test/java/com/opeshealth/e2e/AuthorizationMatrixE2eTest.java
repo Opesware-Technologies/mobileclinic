@@ -56,7 +56,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     static final Map<String, String> ALLOWED_BUT_GATED = Map.of(
             "POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant",
             "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "",
-            "POST /api/v1/revenue-cycle/refunds/{id}/decision", "dual control");   // the probe's admin also requested the refund (W4 dual control), not a role refusal
+            "POST /api/v1/revenue-cycle/refunds/{id}/decision", "dual control",   // the probe's admin also requested the refund (W4 dual control), not a role refusal
+            "POST /api/v1/diagnostics/radiology-studies/{id}/final-report", "authorised radiologist or responsible doctor");   // W3 D1058: a clinician must also be in the clinic's signer list (empty by default)
     /** DESK roles (D760) pass the route gate but may meet a 403 on an item of ANOTHER desk's queue: the text such a refusal must carry (the same table row still asserts the role gate for everyone else). */
     static final Map<String, String> OWN_QUEUE_ONLY = Map.of(
             "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",
@@ -99,6 +100,9 @@ class AuthorizationMatrixE2eTest extends E2eBase {
         }
     }
 
+    /** The matrix itself calls PUT /platform/w3-gates with generated bodies (which can switch a gate OFF); every test starts with both tenants' gates ON again. */
+    @org.junit.jupiter.api.BeforeEach void w3GatesOn() { enableW3Gates(X); enableW3Gates(Y); }
+
     static final JsonNode SPEC;
     static final List<Op> OPS = new ArrayList<>();
     static final Map<String, List<String>> TABLE_ROLES = new TreeMap<>();
@@ -115,7 +119,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             OWNER.update("insert into platform.tenants (tenant_id, display_name) values ('ten_x','Tenant X'),('ten_y','Tenant Y') on conflict do nothing");
             for (String t : List.of(X, Y)) for (String f : java.util.stream.Stream.concat(MODULE_FLAGS.stream(), java.util.stream.Stream.of("api.platform_admin")).toList())
                 OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values (?,?,true) on conflict (tenant_id, flag) do update set enabled = true", t, f);
-            for (String t : List.of(X, Y)) enableClinicalGates(t);   // W1: the owner tenant and the attacker tenant both have the clinical gates ON, so a gate is not what keeps X's data away
+            for (String t : List.of(X, Y)) { enableW3Gates(t); enableClinicalGates(t); OWNER.update("insert into diagnostics.site_code (tenant_id, facility_id, code, set_by, set_at) values (?, 'fac_x', 'AZX', 'e2e', now()) on conflict do nothing", t); }   // W3: both tenants have the record-control gates ON, so a gate is not what keeps X's data away
         } catch (Exception e) { throw new ExceptionInInitializerError(e); }
     }
 
@@ -299,6 +303,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             post("/api/v1/revenue-cycle/invoices/" + id(inv) + "/payments", admin, "{\"amount\":2000,\"method\":\"cash\"}", "azs-pay").andExpect(status().isCreated());
             String ward = id(json(post("/api/v1/inpatient-acute/wards", admin, "{\"facilityId\":\"fac_x\",\"name\":\"" + MARK + " Ward\",\"category\":\"general\",\"capacity\":2}", null).andExpect(status().isCreated())));
             String bed = id(json(post("/api/v1/inpatient-acute/wards/" + ward + "/beds", admin, "{\"label\":\"AZ-01\"}", null).andExpect(status().isCreated())));
+            post("/api/v1/inpatient-acute/census-signoffs", admin, "{\"facilityId\":\"fac_x\",\"reference\":\"AZ-CENSUS\"}", "azs-census").andExpect(status().isCreated());   // W3 D1063: the gate is ON for X, so the census is signed before the first admission
             post("/api/v1/inpatient-acute/admissions", clin, "{\"patientId\":\"" + pid + "\",\"bedId\":\"" + bed + "\",\"provisionalDiagnosis\":\"" + MARK + " Malaria\"}", "azs-adm").andExpect(status().isCreated());
             String res = id(json(post("/api/v1/hospital-operations/resources", admin, "{\"facilityId\":\"fac_x\",\"name\":\"" + MARK + " Room\",\"category\":\"ROOM\",\"description\":\"d\",\"status\":\"AVAILABLE\",\"location\":\"L\"}", "azs-res").andExpect(status().isCreated())));
             post("/api/v1/hospital-operations/bookings", clin, "{\"resourceId\":\"" + res + "\",\"purpose\":\"" + MARK + " booking\",\"patientId\":\"" + pid + "\",\"startsAt\":\"2030-01-15T09:00:00Z\",\"endsAt\":\"2030-01-15T10:00:00Z\"}", "azs-bk");
@@ -616,6 +621,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             StringBuilder st = new StringBuilder();
             for (String role : ROLES) {
                 MockHttpServletResponse r = run(req(op, url(op, realIds(op))).with(login(X, role)));
+                if (op.key().equals("PUT /api/v1/platform/w3-gates")) enableW3Gates(X);   // a generated body may switch a gate OFF; the next route needs it ON
                 if (r.getStatus() >= 500) bad.add(op.key() + " as " + role + " -> " + r.getStatus() + " " + r.getContentAsString());
                 if (r.getStatus() != 401 && r.getStatus() != 403) seen.add(role);
                 st.append(r.getStatus()).append(' ');
