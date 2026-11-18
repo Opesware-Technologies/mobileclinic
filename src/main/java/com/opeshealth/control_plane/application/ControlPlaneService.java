@@ -69,6 +69,16 @@ public class ControlPlaneService {
         this.tx = tx; this.repo = repo; this.audit = audit; this.clock = clock; this.policy = policy; this.engine = engine;
     }
 
+    /** Minimum published cell size of the master-record counts (small-cell suppression); null = not configured, and the read is refused. */
+    private volatile Integer masterRecordMinCellSize;
+
+    /** Set from {@code opes.control-plane.master-records.min-cell-size}; no default on purpose (owner/legal value). */
+    public ControlPlaneService withMasterRecordMinCellSize(Integer minCellSize) {
+        if (minCellSize != null && minCellSize < 1) throw new IllegalArgumentException("opes.control-plane.master-records.min-cell-size must be at least 1");
+        this.masterRecordMinCellSize = minCellSize;
+        return this;
+    }
+
     // ---- plumbing -------------------------------------------------------------------------------------------------------------
     private static void requirePlatformAdmin(TenantContext ctx) {
         if (!ctx.hasRole(ControlPlane.PLATFORM_ADMIN_ROLE)) throw new ControlPlaneException(Kind.FORBIDDEN, "role not permitted");
@@ -175,6 +185,33 @@ public class ControlPlaneService {
             Long age = h.outboxOldestUnpublishedAt() == null ? null : Math.max(0, java.time.Duration.between(h.outboxOldestUnpublishedAt(), Instant.now(clock)).getSeconds());
             List<ChainCheck> chains = h.chains().stream().map(c -> new ChainCheck(c.chain(), c.outcome(), c.intact(), c.entriesChecked(), c.firstBrokenSeq(), c.verifiedAt())).toList();
             return new HealthView(t, h.lastSyncPushAt(), h.outboxUnpublished(), h.outboxOldestUnpublishedAt(), age, chains, row.planId(), row.status(), trialOf(t));
+        });
+    }
+
+    /**
+     * TypeScript getOmniscientMasterRecords as AGGREGATE COUNTS (owner/legal default: no cross-tenant row read). platform_admin only (role before anything else),
+     * read through the dedicated SECURITY DEFINER function (V57000), never through the app role. The read and its CLINICAL_ACCESS platform-audit entry commit
+     * together: no audit row, no result. Scope: all tenants, one tenant, or one facility of a tenant (facilityId needs tenantId).
+     */
+    public MasterRecords masterRecords(TenantContext ctx, String tenantId, String facilityId) {
+        if (!ctx.hasRole(ControlPlane.PLATFORM_ADMIN_ROLE)) {
+            // a refused attempt is itself an access event: written to the platform chain (status FAILURE) in its own transaction, then 403. The query
+            // parameters are NOT echoed (unvalidated input); the actor and roles come from the verified context.
+            audit.recordPlatformRefused(auditContext(ctx), "CLINICAL_ACCESS", null, null,
+                    "Cross-tenant record counts read REFUSED (403): caller lacks " + ControlPlane.PLATFORM_ADMIN_ROLE);
+            throw new ControlPlaneException(Kind.FORBIDDEN, "role not permitted");
+        }
+        Integer minCell = masterRecordMinCellSize;
+        if (minCell == null) throw new ControlPlaneException(Kind.NOT_CONFIGURED, "master-record counts are disabled until opes.control-plane.master-records.min-cell-size is configured");
+        String t = valid(() -> tenantId == null || tenantId.isBlank() ? null : ControlPlane.tenantId(tenantId));
+        String f = valid(() -> facilityId == null || facilityId.isBlank() ? null : ControlPlane.facilityId(facilityId));
+        if (f != null && t == null) throw new ControlPlaneException(Kind.INVALID, "facilityId requires tenantId");
+        return run(ctx, () -> {
+            if (t != null) requireTenant(t);
+            MasterRecords out = MasterRecords.suppressed(t, f, repo.masterRecordCounts(t, f), minCell);
+            audit.recordPlatform(auditContext(ctx), "CLINICAL_ACCESS", f, t, "Cross-tenant record counts read (scope " + out.scope() + (t == null ? "" : ", tenant " + t)
+                    + (f == null ? "" : ", facility " + f) + "); counts only, demo tenants excluded, cells below " + minCell + " suppressed (" + out.suppressedCells() + ")");
+            return out;
         });
     }
 

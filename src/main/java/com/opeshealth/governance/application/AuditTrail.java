@@ -16,4 +16,9 @@ public interface AuditTrail {
 
     /** Platform chain (SaaS administration, TypeScript {@code PlatformGlobalAuditEntry}); the actor must hold {@code saas_admin}. */
     Entry recordPlatform(TenantContext ctx, String action, String facilityId, String facilityName, String details);
+
+    /** Platform chain, status FAILURE: a refused attempt (e.g. 403). Implementations that cannot record it must fail, never drop it silently. */
+    default Entry recordPlatformRefused(TenantContext ctx, String action, String facilityId, String facilityName, String details) {
+        throw new UnsupportedOperationException("this audit trail cannot record a refused platform attempt");
+    }
 }

@@ -124,7 +124,7 @@ class AuditTrailTest {
 
     @Test
     void vocabulariesAreExactlyTheTypeScriptOnes() {
-        assertThat(AuditEntries.TENANT_ACTIONS).hasSize(44).contains("LOGIN", "CREATE_CHANGE_REQUEST", "DISPATCH_NOTIFICATION_TEMPLATE");
+        assertThat(AuditEntries.TENANT_ACTIONS).hasSize(46).contains("LOGIN", "CREATE_CHANGE_REQUEST", "DISPATCH_NOTIFICATION_TEMPLATE", "RETRY_SYNC_OPERATION", "DISCARD_SYNC_OPERATION");
         assertThat(AuditEntries.PLATFORM_ACTIONS).containsExactlyInAnyOrder("FACILITY_PROVISIONED", "CONFIG_UPDATED", "ADMIN_LOGIN", "SUBSCRIPTION_CHANGE", "STATUS_TOGGLED", "CLINICAL_ACCESS",
                 "SCHEMA_MIGRATION", "DISPENSATION_AUDIT");
     }

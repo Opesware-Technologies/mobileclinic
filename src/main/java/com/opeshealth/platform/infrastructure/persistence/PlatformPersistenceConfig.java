@@ -24,8 +24,11 @@ public class PlatformPersistenceConfig {
     /** Recovery of rejected sync operations (manual retry once / discard) and per-device listing. */
     @Bean
     @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.sync.enabled", havingValue = "true")
-    com.opeshealth.platform.application.SyncRecoveryService syncRecoveryService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate, com.opeshealth.platform.application.SyncService sync) {
-        return new com.opeshealth.platform.application.SyncRecoveryService(tx, jdbcTemplate, sync, new JdbcIdempotencyKeys(jdbcTemplate));
+    com.opeshealth.platform.application.SyncRecoveryService syncRecoveryService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate, com.opeshealth.platform.application.SyncService sync,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit) {
+        // the governance recorder exists whenever the v1 API (and so the recovery endpoints) is enabled
+        return new com.opeshealth.platform.application.SyncRecoveryService(tx, jdbcTemplate, sync, new JdbcIdempotencyKeys(jdbcTemplate),
+                audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
     }
 
     @Bean
@@ -58,8 +61,11 @@ public class PlatformPersistenceConfig {
 
     @Bean
     com.opeshealth.platform.application.RoleCatalogueService roleCatalogueService(TenantScopedTransactions tx, JdbcTemplate jdbcTemplate,
-            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock) {
-        return new com.opeshealth.platform.application.RoleCatalogueService(tx, new JdbcRoleRepository(jdbcTemplate), clock.getIfAvailable(java.time.Clock::systemUTC));
+            org.springframework.beans.factory.ObjectProvider<java.time.Clock> clock,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.AuditRecorder> audit) {
+        // the governance recorder exists whenever the v1 API (and so the roles endpoints) is enabled
+        return new com.opeshealth.platform.application.RoleCatalogueService(tx, new JdbcRoleRepository(jdbcTemplate), clock.getIfAvailable(java.time.Clock::systemUTC),
+                audit.getIfAvailable(() -> com.opeshealth.platform.application.AuditRecorder.NONE));
     }
 
     /** Per-tenant clinical gates (W1), default OFF; the same bean is the {@link com.opeshealth.platform.application.ClinicalGates} every clinical service consults. */

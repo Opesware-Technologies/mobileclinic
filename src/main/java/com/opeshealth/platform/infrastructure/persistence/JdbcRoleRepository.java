@@ -46,6 +46,11 @@ public class JdbcRoleRepository implements RoleRepository {
     }
 
     @Override
+    public void lockRolePermissions(String roleKey) {
+        jdbc.query("select 1 from platform.role_permissions where role_key = ? order by permission_code for update", rs -> { }, roleKey);
+    }
+
+    @Override
     public boolean setPermission(String roleKey, String code, boolean allowed, Instant now, String by) {
         return jdbc.update("update platform.role_permissions set allowed = ?, updated_at = ?, updated_by = ? where role_key = ? and permission_code = ? and allowed <> ?",
                 allowed, Timestamp.from(now), by, roleKey, code, allowed) > 0;

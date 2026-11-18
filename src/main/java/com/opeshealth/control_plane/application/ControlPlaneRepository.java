@@ -127,6 +127,9 @@ public interface ControlPlaneRepository {
 
     HealthRow health(String tenantId);
 
+    /** Aggregate counts only (V57000, SECURITY DEFINER, fail closed without the platform actor); tenant null = all tenants, facility only with a tenant. */
+    List<com.opeshealth.control_plane.domain.ControlPlane.MasterRecordCount> masterRecordCounts(String tenantId, String facilityId);
+
     class DuplicateException extends RuntimeException { public DuplicateException(String m) { super(m); } }
 
     class DeprovisionedException extends RuntimeException { public DeprovisionedException(String m) { super(m); } }

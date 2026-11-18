@@ -18,6 +18,7 @@ public class ControlPlaneProblemAdvice {
             case CONFLICT, SEPARATION_OF_DUTIES -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
             case PRICE_BAND -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case NOT_CONFIGURED -> HttpStatus.UNPROCESSABLE_ENTITY;   // a required setting is missing; never defaulted (no 5xx, as specialties NOT_CONFIGURED)
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));

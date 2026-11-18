@@ -2253,6 +2253,9 @@
  "GET /api/v1/platform/control-plane/changes/{id}": [
   "platform_admin"
  ],
+ "GET /api/v1/platform/control-plane/master-records": [
+  "platform_admin"
+ ],
  "GET /api/v1/platform/control-plane/metrics": [
   "platform_admin"
  ],

@@ -143,4 +143,46 @@ public final class ControlPlane {
             return new Metrics(total, active, trial, pastDue, beds, mrr);
         }
     }
+
+    /** Record kinds of the cross-tenant observatory (TypeScript getOmniscientMasterRecords: patients, encounters, prescriptions, lab orders, admissions). */
+    public static final List<String> MASTER_RECORD_KINDS = List.of("patients", "encounters", "prescriptions", "lab_orders", "admissions");
+
+    /** One cell. {@code count} is null and {@code suppressed} true when the cell is below the minimum cell size (small-cell suppression). */
+    public record MasterRecordCount(String tenantId, String facilityId, String kind, Long count, boolean suppressed) {
+        public MasterRecordCount(String tenantId, String facilityId, String kind, long count) { this(tenantId, facilityId, kind, count, false); }
+    }
+
+    /**
+     * {@code totals} has every kind (0 when absent), in the fixed order of {@link #MASTER_RECORD_KINDS}. Totals sum the PUBLISHED cells only, so a suppressed
+     * cell cannot be recovered by subtracting the visible cells from a total (no complementary disclosure); {@code suppressedCells} says how many were withheld.
+     */
+    public record MasterRecords(String scope, String tenantId, String facilityId, java.util.Map<String, Long> totals, List<MasterRecordCount> items,
+                                int minCellSize, int suppressedCells) {
+        /** No suppression (every cell of 1 or more is published). */
+        public static MasterRecords of(String tenantId, String facilityId, List<MasterRecordCount> rows) { return suppressed(tenantId, facilityId, rows, 1); }
+
+        /**
+         * Small-cell suppression: a cell with 0 &lt; count &lt; {@code minCellSize} is withheld (count null). Counts come from the stored tenant and facility;
+         * the TypeScript's round-robin attribution of demo rows to tenants is NOT reproduced, and demo tenants are excluded upstream (V60261).
+         */
+        public static MasterRecords suppressed(String tenantId, String facilityId, List<MasterRecordCount> rows, int minCellSize) {
+            if (minCellSize < 1) throw new IllegalArgumentException("minimum cell size must be at least 1");
+            java.util.Map<String, Long> totals = new java.util.LinkedHashMap<>();
+            for (String k : MASTER_RECORD_KINDS) totals.put(k, 0L);
+            List<MasterRecordCount> out = new java.util.ArrayList<>(rows.size());
+            int hidden = 0;
+            for (MasterRecordCount r : rows) {
+                long n = r.count() == null ? 0 : r.count();
+                if (r.suppressed() || (n > 0 && n < minCellSize)) {
+                    hidden++;
+                    out.add(new MasterRecordCount(r.tenantId(), r.facilityId(), r.kind(), null, true));
+                } else {
+                    totals.merge(r.kind(), n, Math::addExact);
+                    out.add(new MasterRecordCount(r.tenantId(), r.facilityId(), r.kind(), n, false));
+                }
+            }
+            String scope = tenantId == null ? "all_tenants" : facilityId == null ? "tenant" : "facility";
+            return new MasterRecords(scope, tenantId, facilityId, java.util.Collections.unmodifiableMap(totals), List.copyOf(out), minCellSize, hidden);
+        }
+    }
 }

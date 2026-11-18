@@ -15,8 +15,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Recovery of sync operations the server REJECTED, and per-device operation listing. {@link SyncService} records a rejected change (payload as received, reason,
  * device, facility) in {@code platform.sync_rejected_op}. An admin lists them and either retries one ONCE, manually, or discards it. There is no automatic retry and
  * no retry policy: retry re-submits the stored change through {@link SyncService#push} (same entity handler, role, facility and version rules) under the fixed
- * operation id {@code retry:<id>}, so a repeat can never apply twice, and the outcome is stored on the row. The row itself (actor, time, note, outcome) is the audit
- * record of the step, like the sync review resolution (D260): the governance AuditAction list has no sync recovery action and none is invented.
+ * operation id {@code retry:<id>}, so a repeat can never apply twice, and the outcome is stored on the row (actor, time, note, outcome). Each retry or discard is
+ * ALSO written to the governance tenant hash chain ({@code RETRY_SYNC_OPERATION} / {@code DISCARD_SYNC_OPERATION}, added by governance/V60260 under D6026, which
+ * supersedes the "none is invented" note of D260 for these two) in the same transaction as the row change; an idempotent replay writes nothing. The free-text
+ * note is not copied into the chain.
  * Every call checks the admin role first, before any header or body is judged. Facility scope is applied in SQL.
  */
 public class SyncRecoveryService {
@@ -40,9 +42,11 @@ public class SyncRecoveryService {
     private final JdbcTemplate jdbc;
     private final SyncService sync;
     private final IdempotencyKeys idempotency;
+    private final AuditRecorder audit;
 
-    public SyncRecoveryService(TenantScopedTransactions tx, JdbcTemplate jdbc, SyncService sync, IdempotencyKeys idempotency) {
+    public SyncRecoveryService(TenantScopedTransactions tx, JdbcTemplate jdbc, SyncService sync, IdempotencyKeys idempotency, AuditRecorder audit) {
         this.tx = tx; this.jdbc = jdbc; this.sync = sync; this.idempotency = idempotency;
+        this.audit = java.util.Objects.requireNonNull(audit, "audit");
     }
 
     private static void requireAdmin(TenantContext ctx) {
@@ -131,6 +135,8 @@ public class SyncRecoveryService {
             if (!"pending".equals(cur)) throw new SyncReviewException(Kind.CONFLICT, "operation handled concurrently");
             jdbc.update("update platform.sync_rejected_op set status = ?, handled_by = ?, handled_at = now(), handled_note = ?, retry_status = ?, retry_version = ?, retry_detail = ? "
                     + "where rejected_id = ?::uuid", retry ? "retried" : "discarded", ctx.actorId(), note == null || note.isBlank() ? null : note.trim(), rs, rv, rd, rid);
+            audit.record(ctx, before.facilityId(), retry ? "RETRY_SYNC_OPERATION" : "DISCARD_SYNC_OPERATION", rid,
+                    "Rejected sync operation " + (retry ? "retried, outcome " + rs : "discarded"));
             idempotency.remember(ctx.tenantId(), idemKey, hash, rid);
             return load(rid);
         });

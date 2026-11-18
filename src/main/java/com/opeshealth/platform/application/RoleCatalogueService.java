@@ -26,18 +26,39 @@ public class RoleCatalogueService implements PermissionChecker {
 
     public record PermissionState(String code, String label, boolean allowed) {}
 
-    public record RoleView(String roleKey, String name, String badge, String description, List<PermissionState> permissions) {}
+    public record RoleView(String roleKey, String name, String badge, String description, List<PermissionState> permissions, String etag) {}
+
+    /** Strong validator of a role's permission state (SHA-256 over roleKey and the ordered code:allowed pairs), quoted for ETag / If-Match. Pure, golden-vector tested. */
+    public static String etagOf(String roleKey, List<PermissionState> permissions) {
+        StringBuilder b = new StringBuilder(roleKey);
+        for (PermissionState p : permissions) b.append('|').append(p.code()).append(':').append(p.allowed());
+        return "\"" + IdempotencyKeys.sha256(b.toString()).substring(0, 32) + "\"";
+    }
+
+    /** True when the If-Match header value matches (a list of quoted or bare validators, or {@code *}). */
+    public static boolean ifMatchSatisfied(String ifMatch, String currentEtag) {
+        for (String t : ifMatch.split(",")) {
+            String v = t.trim();
+            if (v.equals("*") || v.equals(currentEtag) || ("\"" + v + "\"").equals(currentEtag)) return true;
+        }
+        return false;
+    }
 
     private record Held(Set<String> roles, Set<String> permissions) {}
 
     private final TenantScopedTransactions tx;
     private final RoleRepository repo;
     private final Clock clock;
+    private final AuditRecorder audit;
 
-    public RoleCatalogueService(TenantScopedTransactions tx, RoleRepository repo, Clock clock) {
+    public RoleCatalogueService(TenantScopedTransactions tx, RoleRepository repo, Clock clock) { this(tx, repo, clock, AuditRecorder.NONE); }
+
+    /** {@code audit}: the governance tenant chain; every effective permission change is ALSO written there (UPDATE_RBAC) in the same transaction. */
+    public RoleCatalogueService(TenantScopedTransactions tx, RoleRepository repo, Clock clock, AuditRecorder audit) {
         this.tx = tx;
         this.repo = repo;
         this.clock = clock;
+        this.audit = audit == null ? AuditRecorder.NONE : audit;
     }
 
     // ---- PermissionChecker -------------------------------------------------------------------------------------------------------------
@@ -102,10 +123,14 @@ public class RoleCatalogueService implements PermissionChecker {
     // ---- writes ------------------------------------------------------------------------------------------------------------------------
 
     /** The TypeScript toggleRbacPermission, but explicit (allowed true/false), audited and escalation-checked. */
-    public RoleView setPermission(TenantContext ctx, String roleKey, String code, boolean allowed, String reason) {
+    public RoleView setPermission(TenantContext ctx, String roleKey, String code, boolean allowed, String reason) { return setPermission(ctx, roleKey, code, allowed, reason, null); }
+
+    /** Role check first. {@code ifMatch} (null = unconditional, as before) must match the role's current etag, else 412 (lost update on the permission matrix). */
+    public RoleView setPermission(TenantContext ctx, String roleKey, String code, boolean allowed, String reason, String ifMatch) {
         requireAdmin(ctx);
         return tx.execute(ctx, () -> {
             seed(ctx);
+            repo.lockRolePermissions(roleKey);   // serialises changes of one role: the escalation check and If-Match below see committed state, not a stale snapshot
             Map<String, Map<String, Boolean>> matrix = repo.permissionMatrix();
             Map<String, Boolean> role = matrix.get(roleKey);
             if (role == null) throw new RoleException(Kind.NOT_FOUND, "unknown role");
@@ -113,10 +138,18 @@ public class RoleCatalogueService implements PermissionChecker {
             Held mine = held(ctx, ctx.actorId());
             Set<String> effective = effectiveOf(ctx, mine);
             requireManageable(roleKey, role, mine, effective);
+            if (ifMatch != null) {
+                String current = views().stream().filter(v -> v.roleKey().equals(roleKey)).findFirst().orElseThrow().etag();
+                if (!ifMatchSatisfied(ifMatch, current)) throw new RoleException(Kind.PRECONDITION_FAILED, "the role changed since it was read (If-Match)");
+            }
             if (allowed && !effective.contains(code)) throw new RoleException(Kind.FORBIDDEN, "cannot grant a permission you do not hold");
             Instant now = now();
-            if (repo.setPermission(roleKey, code, allowed, now, ctx.actorId()))
+            if (repo.setPermission(roleKey, code, allowed, now, ctx.actorId())) {
                 repo.insertPermissionEvent(ctx.tenantId(), new PermissionEvent(UUID.randomUUID().toString(), roleKey, code, allowed, ctx.actorId(), blank(reason), now));
+                // governance hash chain too (same transaction: no chain entry, no change). The free-text reason stays in the permission event only.
+                audit.record(ctx, null, "UPDATE_RBAC", roleKey, "Role " + roleKey + ": permission " + code + (allowed ? " granted" : " revoked")
+                        + (ifMatch == null ? " (unconditional: no If-Match, deprecated)" : " (If-Match)"));
+            }
             return views().stream().filter(v -> v.roleKey().equals(roleKey)).findFirst().orElseThrow();
         });
     }
@@ -161,7 +194,7 @@ public class RoleCatalogueService implements PermissionChecker {
                 Boolean a = matrix.getOrDefault(r.roleKey(), Map.of()).get(d.code());
                 if (a != null) ps.add(new PermissionState(d.code(), d.label(), a));
             }
-            out.add(new RoleView(r.roleKey(), r.name(), r.badge(), r.description(), ps));
+            out.add(new RoleView(r.roleKey(), r.name(), r.badge(), r.description(), ps, etagOf(r.roleKey(), ps)));
         }
         return out;
     }
@@ -177,6 +210,9 @@ public class RoleCatalogueService implements PermissionChecker {
                 repo.insertRolePermission(ctx.tenantId(), r.roleKey(), p.code(), r.allowed().contains(p.code()), now, "seed");
         }
     }
+
+    /** Lets a controller refuse a non-admin BEFORE reading the body. */
+    public static void requireAdminRole(TenantContext ctx) { requireAdmin(ctx); }
 
     private static void requireAdmin(TenantContext ctx) {
         if (!ctx.hasRole(ADMIN_ROLE)) throw new RoleException(Kind.FORBIDDEN, "role not permitted");

@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 162 operations.
+Product slug: `platform`. 163 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -66,6 +66,7 @@ Product slug: `platform`. 162 operations.
 | POST | `/api/v1/platform/control-plane/changes/{id}/approve` | approveCpChange |
 | POST | `/api/v1/platform/control-plane/changes/{id}/reject` | rejectCpChange |
 | POST | `/api/v1/platform/control-plane/impersonations/{id}/end` | endCpImpersonation |
+| GET | `/api/v1/platform/control-plane/master-records` | getCpMasterRecordCounts |
 | GET | `/api/v1/platform/control-plane/metrics` | getCpMetrics |
 | GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
 | PUT | `/api/v1/platform/control-plane/plans/{id}/entitlements` | setCpPlanEntitlements |
@@ -1589,6 +1590,27 @@ platform_admin only (placeholder role); MFA step-up needed to impersonate. Idemp
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/control-plane/master-records`
+
+Operation: `getCpMasterRecordCounts`  
+Tag: platform
+
+platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call, including a refused one (403, status FAILURE), is written to the platform audit chain (CLINICAL_ACCESS). Demo tenants are excluded and small cells are suppressed; 422 until opes.control-plane.master-records.min-cell-size is configured. facilityId requires tenantId.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `tenantId` | query | no | string |
+| `facilityId` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | CpMasterRecords |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/control-plane/metrics`
 
 Operation: `getCpMetrics`  
@@ -2661,12 +2683,13 @@ Tenant admin only (default deny); cannot escalate: only a role the caller holds,
 Operation: `setRolePermission`  
 Tag: platform
 
-Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event.
+Tenant admin only (default deny); cannot escalate: only a role the caller holds, or whose every permission the caller holds. Appends a permission-history event. Optional If-Match = the role's etag (from listRoles / the previous ETag); 412 when the role changed since. Role is checked before the body.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `roleKey` | path | yes | string |
 | `code` | path | yes | string |
+| `If-Match` | header | no | string |
 
 Request body: `RolePermissionChange`
 
@@ -2681,6 +2704,7 @@ Request body: `RolePermissionChange`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/rule-policies`

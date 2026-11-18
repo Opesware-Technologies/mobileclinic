@@ -32,6 +32,7 @@ class SyncRecoveryServiceTest {
     private static RlsTenantScopedTransactions tx;
     private static SyncService sync;
     private static SyncRecoveryService rec;
+    private static JdbcTemplate owner;
 
     @BeforeAll
     static void start() throws Exception {
@@ -42,13 +43,15 @@ class SyncRecoveryServiceTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE rc_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_c1','C1'),('ten_c2','C2')");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_c1','C1'),('ten_c2','C2'),('ten_c3','C3')");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("rc_login", "postgres"), "rc_login", "x");
         app = new JdbcTemplate(ds);
         tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
         sync = new SyncService(tx, app, SyncService.DEFAULT_REVIEW_ENTITIES, 100);
-        rec = new SyncRecoveryService(tx, app, sync, new JdbcIdempotencyKeys(app));
+        owner = new JdbcTemplate(pg.getPostgresDatabase());
+        var trail = new com.opeshealth.governance.application.AuditService(tx, new com.opeshealth.governance.infrastructure.JdbcAuditRepository(app), java.time.Clock.systemUTC());
+        rec = new SyncRecoveryService(tx, app, sync, new JdbcIdempotencyKeys(app), new com.opeshealth.governance.infrastructure.audit.GovernanceAuditRecorder(trail));
     }
 
     @AfterAll
@@ -61,6 +64,27 @@ class SyncRecoveryServiceTest {
         var r = sync.push(ctx(tenant, "clinician", "fac_1"), List.of(new Change(op, "note", record, "fac_2", 0, "UPSERT", "{\"k\":\"" + record + "\"}")), device, true).get(0);
         assertThat(r.status()).isEqualTo(Status.REJECTED);
         return rec.list(ctx(tenant, "admin"), "pending", null, null, null, 200).items().stream().filter(o -> o.opId().equals(op)).findFirst().orElseThrow().rejectedId();
+    }
+
+    @Test
+    void retryAndDiscardEachWriteExactlyOneGovernanceEntryAndAReplayWritesNone() {
+        var admin = ctx("ten_c3", "admin");
+        String q = "select count(*) from governance.audit_entry where tenant_id = 'ten_c3' and chain = 'tenant' and action = ?";
+        String r = reject("ten_c3", "op-g1", "rec-g1", "dev-g");
+        String d = reject("ten_c3", "op-g2", "rec-g2", "dev-g");
+        var or = rec.get(admin, r);
+        var od = rec.get(admin, d);
+        rec.retry(admin, r, SyncRecoveryService.etag(or), "g-r", "Patient X private note");
+        rec.discard(admin, d, SyncRecoveryService.etag(od), "g-d", null);
+        assertThat(owner.queryForObject(q, Long.class, "RETRY_SYNC_OPERATION")).isEqualTo(1L);
+        assertThat(owner.queryForObject(q, Long.class, "DISCARD_SYNC_OPERATION")).isEqualTo(1L);
+        rec.retry(admin, r, SyncRecoveryService.etag(or), "g-r", "Patient X private note");    // idempotent replays
+        rec.discard(admin, d, SyncRecoveryService.etag(od), "g-d", null);
+        assertThat(owner.queryForObject(q, Long.class, "RETRY_SYNC_OPERATION")).isEqualTo(1L);
+        assertThat(owner.queryForObject(q, Long.class, "DISCARD_SYNC_OPERATION")).isEqualTo(1L);
+        var e = owner.queryForMap("select actor_id, entity_id, facility_id, details, status from governance.audit_entry where tenant_id = 'ten_c3' and action = 'RETRY_SYNC_OPERATION'");
+        assertThat(e).containsEntry("actor_id", "dev-admin").containsEntry("entity_id", r).containsEntry("facility_id", "fac_2").containsEntry("status", "success");
+        assertThat((String) e.get("details")).contains("retried, outcome APPLIED").doesNotContain("Patient X");
     }
 
     @Test
