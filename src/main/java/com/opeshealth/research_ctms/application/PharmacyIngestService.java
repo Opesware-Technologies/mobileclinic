@@ -41,19 +41,21 @@ public class PharmacyIngestService {
         this.tx = tx; this.repo = repo; this.events = events; this.idempotency = idempotency; this.clock = clock; this.masterKey = masterKey; this.unitPrice = unitPrice;
     }
 
+    public static final int MAX_DISPENSES = 5_000;
+
     /**
      * The facility every record of this call is written to, authorised BEFORE any write. An explicit facilityId must be accessible to the actor. When omitted: a facility-scoped actor
-     * with exactly one facility gets that one; with several (or none) the call is rejected (400 / 403), never defaulted to a hard-coded facility. Only a tenant-wide actor ("*") falls
-     * back to the gateway default facility (null here = parser default).
+     * with exactly one facility gets that one; in every other case the call is rejected (400 / 403). There is no default facility (D1658): a tenant-wide actor must name one.
      */
     static String effectiveFacility(TenantContext ctx, String requested) {
         if (requested != null && !requested.isBlank()) {
             String f = requested.trim();
+            if (f.length() > 64) throw new ResearchException(Kind.INVALID, "facilityId must be at most 64 characters");
             if (!ctx.canAccessFacility(f)) throw new ResearchException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             return f;
         }
         var allowed = ctx.allowedFacilityIds();
-        if (allowed.contains(TenantContext.ALL_FACILITIES)) return null;
+        if (allowed.contains(TenantContext.ALL_FACILITIES)) throw new ResearchException(Kind.INVALID, "facilityId is required");
         if (allowed.isEmpty()) throw new ResearchException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
         if (allowed.size() == 1) return allowed.iterator().next();
         throw new ResearchException(Kind.INVALID, "facilityId is required for an actor with access to several facilities");
@@ -66,8 +68,8 @@ public class PharmacyIngestService {
             String material = "ingest|" + facilityId + "|" + bundle;
             var prior = replay(ctx, key, material);
             if (prior != null) return decode(prior);
-            PharmacyIngest.Facility fac = facilityId == null ? null : new PharmacyIngest.Facility(facilityId, facilityId, facilityId, "unspecified");
-            var parsed = PharmacyIngest.parse(bundle, fac, unitPrice, () -> "fhir-pt-" + UUID.randomUUID());
+            var parsed = PharmacyIngest.parse(bundle, facilityId, unitPrice);
+            if (parsed.records().size() > MAX_DISPENSES) throw new ResearchException(Kind.INVALID, "a bundle may carry at most " + MAX_DISPENSES + " MedicationDispense resources");
             Set<String> keys = parsed.records().stream().map(PharmacyIngest.Record::fhirExternalKey).filter(k -> k != null).collect(Collectors.toSet());
             var result = PharmacyIngest.ingest(parsed, repo.knownIngestKeys(ctx.tenantId(), keys));
             int ingested = result.ingestedCount(), skipped = result.skippedDuplicatesCount();

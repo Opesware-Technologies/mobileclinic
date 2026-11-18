@@ -2492,7 +2492,7 @@ def typed_research(paths, schemas):
     schemas["PharmacyIngestResult"] = {"type": "object", "required": ["ingestedCount", "skippedDuplicatesCount", "deadLettered", "errors"], "properties": {"ingestedCount": s_("integer", minimum=0), "skippedDuplicatesCount": s_("integer", minimum=0),
         "deadLettered": s_("boolean", description="A rejected bundle is dead-lettered (digest only) and ingests nothing"), "errors": arr(s_("string"))}}
     schemas["StudySaltRotation"] = {"type": "object", "required": ["protocolId", "keyVersion", "rotatedAt"], "properties": {"protocolId": s_("string"), "keyVersion": s_("integer", minimum=2, description="Never returns the salt value"), "rotatedAt": s_("string", format="date-time")}}
-    paths[base + "/pharmacy-dispensations/ingest"] = {"post": {"tags": tag, "operationId": "ingestPharmacyDispensations", "x-opes-product": prod, "description": "Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.",
+    paths[base + "/pharmacy-dispensations/ingest"] = {"post": {"tags": tag, "operationId": "ingestPharmacyDispensations", "x-opes-product": prod, "description": "Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured. The bundle is validated strictly against FHIR R4 JSON typing (object Bundle, string elements as JSON strings, decimals as JSON numbers, required subject / medication code and name / quantity > 0, bounded lengths); nothing is defaulted or coerced. facilityId is required unless the caller is scoped to exactly one facility.",
         "parameters": [idp], "requestBody": jbody("PharmacyIngestRequest"), "responses": {**jok("200", "Ingested", ref("PharmacyIngestResult")), **bad, **forb, **err}}}
     paths[base + "/study-salts/{protocolId}/rotation"] = {"post": {"tags": tag, "operationId": "rotateStudySalt", "x-opes-product": prod, "description": "Admin only. Starts a new salt version: new pseudonyms are unlinkable to earlier versions by design; issued pseudonyms stay tied to their version. The salt value is never returned.",
         "parameters": [idp, {"name": "protocolId", "in": "path", "required": True, "schema": s_("string")}], "responses": {**jok("200", "Rotated", ref("StudySaltRotation")), **bad, **forb, **err}}}
@@ -2765,6 +2765,92 @@ def typed_interop_partners(paths, schemas):
                 "responses": {"200": ok("Updated", "InteropPartnerView"), "403": prob, "default": prob}}}
     paths[base + "/fhir-dry-run"] = {"post": {**common, "operationId": "dryRunFhirBundle", "description": "Admin only. DRY RUN: validates the structure of a FHIR R4 Bundle; stores nothing, calls nothing.",
         "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": True}}}}, "responses": {"200": ok("Validation result", "FhirDryRunResult"), "403": prob, "default": prob}}}
+
+
+def typed_fhir_ingest(paths, schemas):
+    """Module 86 FHIR R4 Bundle ingest with dead-letter queue and replay (BR-021, D1650). Flag api.interop_partners (default OFF). Role FHIR_INGEST (saas_admin, admin, fhir_partner) before the body."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    st = s_("string", enum=["pending_replay", "replayed", "dismissed"])
+    schemas["FhirIngestRequest"] = {"type": "object", "required": ["facilityId", "bundle"], "properties": {"facilityId": s_("string", minLength=1, description="The facility the dispenses belong to; the caller must have access to it"),
+        "facilityRegion": nul("string", description="Region used when a Patient carries no address.state"), "bundle": {"type": "object", "additionalProperties": True, "description": "HL7 FHIR R4 Bundle with at least one MedicationDispense. Validated strictly: string elements must be JSON strings, quantity.value a JSON number > 0 (at most 9 integer and 3 decimal digits), daysSupply.value a whole number, each dispense must reference a Patient of the bundle; nothing is defaulted or coerced. Any error refuses the whole bundle (dead-lettered with the reasons)."}}}
+    schemas["FhirIngestResult"] = {"type": "object", "required": ["resourceType", "ingestedCount", "skippedDuplicatesCount", "recordIds"], "properties": {"resourceType": s_("string", enum=["OperationOutcome"]), "ingestedCount": s_("integer"),
+        "skippedDuplicatesCount": s_("integer", description="Dispenses whose facility::id key was already ingested (idempotent skip)"), "recordIds": arr(s_("string"))}}
+    schemas["FhirOperationOutcome"] = {"type": "object", "required": ["resourceType", "issue"], "description": "A rejected bundle: stored whole in the dead-letter queue, nothing ingested.", "properties": {"resourceType": s_("string", enum=["OperationOutcome"]),
+        "deadLetterId": nul("string", description="Absent when a replay of a still-invalid bundle left the entry pending"), "issue": arr({"type": "object", "required": ["severity", "code", "diagnostics"], "properties": {"severity": s_("string"), "code": s_("string"), "diagnostics": s_("string")}})}}
+    schemas["FhirDeadLetter"] = {"type": "object", "required": ["id", "facilityId", "receivedAt", "sourceActor", "errors", "payloadBytes", "status", "version"], "description": "The stored payload is never returned.", "properties": {"id": s_("string"), "facilityId": s_("string"),
+        "receivedAt": s_("string", format="date-time"), "sourceActor": s_("string"), "errors": arr(s_("string")), "payloadBytes": s_("integer"), "status": st, "resolvedAt": nul("string", format="date-time"), "resolvedBy": nul("string"), "version": s_("integer", format="int64")}}
+    schemas["FhirDeadLetterPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("FhirDeadLetter")), "nextCursor": nul("string")}}
+    schemas["FhirReplayRequest"] = {"type": "object", "properties": {"bundle": {"type": "object", "additionalProperties": True, "description": "A corrected bundle; omit to replay the stored one"}}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["interop_partners"], "de-identified-research-data"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    rej = {"400": {"description": "Rejected bundle (OperationOutcome); kept in the dead-letter queue", "content": {"application/json": {"schema": ref("FhirOperationOutcome")}}}}
+    base = "/api/v1/research-ctms/fhir"
+    paths[base + "/ingest"] = {"post": {"tags": tag, "operationId": "ingestFhirBundle", "x-opes-product": prod, "description": "CLINICAL-RISK. FHIR_INGEST role. Ingests MedicationDispense resources idempotently (key facility::id). A bundle that fails validation is stored whole in the dead-letter queue and answers 400 with an OperationOutcome; nothing is invented for missing fields.",
+        "parameters": [idp], "requestBody": jbody("FhirIngestRequest"), "responses": {**jok("201", "Ingested", ref("FhirIngestResult")), **rej, **forb, **err}}}
+    paths[base + "/dead-letters"] = {"get": {"tags": tag, "operationId": "listFhirDeadLetters", "x-opes-product": prod, "description": "FHIR_INGEST role. Newest first; facility-scoped.",
+        "parameters": [{"name": "status", "in": "query", "schema": st}] + cl, "responses": {**jok("200", "Page", ref("FhirDeadLetterPage")), **bad, **err}}}
+    paths[base + "/dead-letters/{id}"] = {"get": {"tags": tag, "operationId": "getFhirDeadLetter", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("FhirDeadLetter")), **nf, **err}}}
+    paths[base + "/dead-letters/{id}/replay"] = {"post": {"tags": tag, "operationId": "replayFhirDeadLetter", "x-opes-product": prod, "description": "FHIR_INGEST role. Replays a pending entry (stored or corrected bundle). Success clears the stored payload; a still-invalid bundle leaves the entry pending (400).",
+        "parameters": [pid, idp], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("FhirReplayRequest")}}}, "responses": {**jok("200", "Replayed", ref("FhirIngestResult")), **rej, **forb, **nf, **err}}}
+    paths[base + "/dead-letters/{id}/dismissal"] = {"post": {"tags": tag, "operationId": "dismissFhirDeadLetter", "x-opes-product": prod, "description": "FHIR_INGEST role. Dismisses a pending entry and clears its stored payload.",
+        "parameters": [pid], "responses": {**jok("200", "Dismissed", ref("FhirDeadLetter")), **forb, **nf, **err}}}
+
+
+def typed_pharmacy_exports(paths, schemas):
+    """Pharmacy category exports over FHIR-ingested dispensations (D1651-D1655). Flag api.research_ctms (default OFF). Role RESEARCH_DEID_EXPORT before the body. No payload, download or release route (D139)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    cat = s_("string", enum=["drug_betterment_pharmacology", "epidemiological_surveillance"])
+    allcat = s_("string", enum=["clinical_medicine_research", "ai_machine_learning_training", "drug_betterment_pharmacology", "epidemiological_surveillance", "health_economics_supply_chain"])
+    fac = {**arr(s_("string", minLength=1)), "minItems": 1, "maxItems": 100}
+    schemas["PharmacyExportRequest"] = {"type": "object", "required": ["exportCategory", "irbProtocol", "intendedUse", "kAnonymityThreshold", "facilityIds"], "properties": {
+        "exportCategory": cat, "irbProtocol": s_("string", minLength=1, maxLength=120, description="Study protocol whose salt (research_ctms.study_protocol_salts) pseudonymises the records; must exist, there is no default"),
+        "intendedUse": s_("string", minLength=1, maxLength=300), "kAnonymityThreshold": s_("integer", minimum=5, description="Required, at least 5"),
+        "facilityIds": {**fac, "description": "More than one facility needs a research role and only facilities with an active licensing agreement are included."}}}
+    schemas["PharmacyExportJob"] = {"type": "object", "required": ["id", "status", "exportCategory", "irbProtocol", "studySaltKeyVersion", "intendedUse", "kAnonymityThreshold", "requestedFacilityIds", "includedFacilityIds", "excludedFacilityIds", "requestedBy", "requestedAt",
+        "recordCount", "sourceRecordCount", "removedByKAnonymity", "zeroPhiAttested"], "description": "The artefact RECORD. The payload is never returned and there is no download or release route (owner decision D139).", "properties": {
+        "id": s_("string"), "status": s_("string", enum=["completed", "failed"]), "exportCategory": cat, "irbProtocol": s_("string"), "studySaltKeyVersion": s_("integer"), "intendedUse": s_("string"), "kAnonymityThreshold": s_("integer"),
+        "requestedFacilityIds": arr(s_("string")), "includedFacilityIds": arr(s_("string")), "excludedFacilityIds": arr(s_("string")), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"),
+        "errorCode": nul("string", enum=["NO_ELIGIBLE_FACILITY", "NO_RECORDS", "K_ANONYMITY_REMOVED_ALL", "PHI_RESIDUAL_DETECTED", None]), "errorMessage": nul("string"), "recordCount": s_("integer", format="int64"), "sourceRecordCount": s_("integer", format="int64"),
+        "removedByKAnonymity": s_("integer", format="int64"), "checksumSha256": nul("string", pattern="^[0-9a-f]{64}$"), "byteSize": nul("integer", format="int64"), "zeroPhiAttested": s_("boolean", description="True only when the residual identifier scan found nothing"),
+        "certificateId": nul("string"), "scrubbingLogId": nul("string")}}
+    schemas["PharmacyExportJobPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PharmacyExportJob")), "nextCursor": nul("string")}}
+    schemas["PharmacyPrivacyAuditRequest"] = {"type": "object", "required": ["exportCategory", "irbProtocol", "facilityIds"], "properties": {"exportCategory": allcat, "outputFormat": s_("string", enum=["csv", "json", "jsonl", "sql", "fhir_json"]), "irbProtocol": s_("string", minLength=1, maxLength=120), "facilityIds": fac}}
+    schemas["PharmacyPrivacyAuditField"] = {"type": "object", "required": ["hipaaIdentifierCategory", "rawPiiFields", "scrubbingMethod", "removalAction", "recordsAffectedCount", "beforeExample", "afterExample"], "properties": {"hipaaIdentifierCategory": s_("string"),
+        "rawPiiFields": arr(s_("string")), "scrubbingMethod": s_("string"), "removalAction": s_("string"), "recordsAffectedCount": s_("integer", format="int64"), "beforeExample": s_("string"), "afterExample": s_("string")}}
+    schemas["PharmacyPrivacyAudit"] = {"type": "object", "required": ["auditId", "generatedAt", "exportCategory", "categoryLabel", "recordsAuditedCount", "totalPiiFieldsRemovedCount", "sha256AuditDigest", "zeroPhiAttestation", "piiFieldsRemoved"],
+        "description": "Lists the transformations of a category with counts from the real data. It never attests zero PHI: only an export job's residual identifier scan does.", "properties": {"auditId": s_("string"), "generatedAt": s_("string", format="date-time"), "auditorActor": s_("string"),
+        "exportCategory": allcat, "categoryLabel": s_("string"), "outputFormat": s_("string"), "facilityIds": arr(s_("string")), "irbProtocol": s_("string"), "recordsAuditedCount": s_("integer", format="int64"), "totalPiiFieldsRemovedCount": s_("integer", format="int64"),
+        "sha256AuditDigest": s_("string"), "categorySummaryNote": s_("string"), "zeroPhiAttestation": s_("string"), "piiFieldsRemoved": arr(ref("PharmacyPrivacyAuditField"))}}
+    cnt = {"type": "object", "additionalProperties": s_("integer", format="int64"), "description": "Counts per value; a cell below 5 is reported as -1 (suppressed)"}
+    schemas["PharmacyExportPreview"] = {"type": "object", "required": ["recordCount", "kThreshold", "byDrugCategory", "byAgeBand", "byGender"], "description": "Aggregates only: no row-level record is returned.", "properties": {"recordCount": s_("integer", format="int64"), "kThreshold": s_("integer"),
+        "byDrugCategory": cnt, "byAgeBand": cnt, "byGender": cnt}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["research_ctms"], "de-identified-research-data"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/research-ctms/pharmacy-exports"
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listPharmacyExports", "x-opes-product": prod, "description": "Holders of RESEARCH_DEID_EXPORT. Newest first; only jobs whose facilities the caller may access.", "parameters": cl, "responses": {**jok("200", "Page", ref("PharmacyExportJobPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createPharmacyExport", "x-opes-product": prod, "description": "CLINICAL-RISK. Generates a drug-betterment or epidemiological dataset from FHIR-ingested dispensations with the study-protocol salt, k-anonymity and a residual identifier scan, in one transaction; records the artefact, the scrubbing-log entry and the audit trail. Never returns, downloads or releases the payload. AI-training and clinical-research datasets need encounters (no Java source) and are refused.",
+                 "parameters": [idp], "requestBody": jbody("PharmacyExportRequest"), "responses": {**jok("201", "Created (completed or failed)", ref("PharmacyExportJob")), **bad, **forb, **nf, **err}}}
+    paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getPharmacyExport", "x-opes-product": prod, "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}], "responses": {**jok("200", "OK", ref("PharmacyExportJob")), **nf, **err}}}
+    paths[base + "/privacy-audit"] = {"post": {"tags": tag, "operationId": "generatePharmacyPrivacyAudit", "x-opes-product": prod, "description": "Holders of RESEARCH_DEID_EXPORT. Category privacy audit with counts from the real dispensations; audited.",
+        "requestBody": jbody("PharmacyPrivacyAuditRequest"), "responses": {**jok("200", "Audit report", ref("PharmacyPrivacyAudit")), **bad, **forb, **err}}}
+    paths[base + "/preview"] = {"get": {"tags": tag, "operationId": "previewPharmacyExport", "x-opes-product": prod, "description": "Holders of RESEARCH_DEID_EXPORT. Aggregate counts only (cells below 5 suppressed); the TypeScript row-level preview stream is not ported (D139).",
+        "parameters": [{"name": "facilityIds", "in": "query", "required": True, "schema": s_("string"), "description": "Comma-separated facility ids"}, {"name": "drugCategory", "in": "query", "schema": s_("string")}], "responses": {**jok("200", "Aggregates", ref("PharmacyExportPreview")), **bad, **forb, **err}}}
 
 
 def typed_remote_consults(paths, schemas):
@@ -6828,6 +6914,8 @@ def build():
     typed_migrations_6e_admin(paths, schemas)
     typed_migrations_6j_research(paths, schemas)
     typed_interop_partners(paths, schemas)
+    typed_fhir_ingest(paths, schemas)
+    typed_pharmacy_exports(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_roles(paths, schemas)
     typed_sync_review(paths, schemas)

@@ -4049,7 +4049,7 @@ export interface paths {
         put?: never;
         /**
          * ingestPharmacyDispensations
-         * @description Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.
+         * @description Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured. The bundle is validated strictly against FHIR R4 JSON typing (object Bundle, string elements as JSON strings, decimals as JSON numbers, required subject / medication code and name / quantity > 0, bounded lengths); nothing is defaulted or coerced. facilityId is required unless the caller is scoped to exactly one facility.
          */
         post: operations["ingestPharmacyDispensations"];
         delete?: never;
@@ -4661,6 +4661,184 @@ export interface paths {
          * @description Admin only. DRY RUN: validates the structure of a FHIR R4 Bundle; stores nothing, calls nothing.
          */
         post: operations["dryRunFhirBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/fhir/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * ingestFhirBundle
+         * @description CLINICAL-RISK. FHIR_INGEST role. Ingests MedicationDispense resources idempotently (key facility::id). A bundle that fails validation is stored whole in the dead-letter queue and answers 400 with an OperationOutcome; nothing is invented for missing fields.
+         */
+        post: operations["ingestFhirBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/fhir/dead-letters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listFhirDeadLetters
+         * @description FHIR_INGEST role. Newest first; facility-scoped.
+         */
+        get: operations["listFhirDeadLetters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/fhir/dead-letters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getFhirDeadLetter */
+        get: operations["getFhirDeadLetter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/fhir/dead-letters/{id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * replayFhirDeadLetter
+         * @description FHIR_INGEST role. Replays a pending entry (stored or corrected bundle). Success clears the stored payload; a still-invalid bundle leaves the entry pending (400).
+         */
+        post: operations["replayFhirDeadLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/fhir/dead-letters/{id}/dismissal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * dismissFhirDeadLetter
+         * @description FHIR_INGEST role. Dismisses a pending entry and clears its stored payload.
+         */
+        post: operations["dismissFhirDeadLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pharmacy-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPharmacyExports
+         * @description Holders of RESEARCH_DEID_EXPORT. Newest first; only jobs whose facilities the caller may access.
+         */
+        get: operations["listPharmacyExports"];
+        put?: never;
+        /**
+         * createPharmacyExport
+         * @description CLINICAL-RISK. Generates a drug-betterment or epidemiological dataset from FHIR-ingested dispensations with the study-protocol salt, k-anonymity and a residual identifier scan, in one transaction; records the artefact, the scrubbing-log entry and the audit trail. Never returns, downloads or releases the payload. AI-training and clinical-research datasets need encounters (no Java source) and are refused.
+         */
+        post: operations["createPharmacyExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pharmacy-exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPharmacyExport */
+        get: operations["getPharmacyExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pharmacy-exports/privacy-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * generatePharmacyPrivacyAudit
+         * @description Holders of RESEARCH_DEID_EXPORT. Category privacy audit with counts from the real dispensations; audited.
+         */
+        post: operations["generatePharmacyPrivacyAudit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pharmacy-exports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * previewPharmacyExport
+         * @description Holders of RESEARCH_DEID_EXPORT. Aggregate counts only (cells below 5 suppressed); the TypeScript row-level preview stream is not ported (D139).
+         */
+        get: operations["previewPharmacyExport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -26186,6 +26364,169 @@ export interface components {
             errors: string[];
             medicationDispenseCount: number;
         };
+        FhirIngestRequest: {
+            /** @description The facility the dispenses belong to; the caller must have access to it */
+            facilityId: string;
+            /** @description Region used when a Patient carries no address.state */
+            facilityRegion?: string | null;
+            /** @description HL7 FHIR R4 Bundle with at least one MedicationDispense. Validated strictly: string elements must be JSON strings, quantity.value a JSON number > 0 (at most 9 integer and 3 decimal digits), daysSupply.value a whole number, each dispense must reference a Patient of the bundle; nothing is defaulted or coerced. Any error refuses the whole bundle (dead-lettered with the reasons). */
+            bundle: {
+                [key: string]: unknown;
+            };
+        };
+        FhirIngestResult: {
+            /** @enum {string} */
+            resourceType: "OperationOutcome";
+            ingestedCount: number;
+            /** @description Dispenses whose facility::id key was already ingested (idempotent skip) */
+            skippedDuplicatesCount: number;
+            recordIds: string[];
+        };
+        /** @description A rejected bundle: stored whole in the dead-letter queue, nothing ingested. */
+        FhirOperationOutcome: {
+            /** @enum {string} */
+            resourceType: "OperationOutcome";
+            /** @description Absent when a replay of a still-invalid bundle left the entry pending */
+            deadLetterId?: string | null;
+            issue: {
+                severity: string;
+                code: string;
+                diagnostics: string;
+            }[];
+        };
+        /** @description The stored payload is never returned. */
+        FhirDeadLetter: {
+            id: string;
+            facilityId: string;
+            /** Format: date-time */
+            receivedAt: string;
+            sourceActor: string;
+            errors: string[];
+            payloadBytes: number;
+            /** @enum {string} */
+            status: "pending_replay" | "replayed" | "dismissed";
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            resolvedBy?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        FhirDeadLetterPage: {
+            items: components["schemas"]["FhirDeadLetter"][];
+            nextCursor?: string | null;
+        };
+        FhirReplayRequest: {
+            /** @description A corrected bundle; omit to replay the stored one */
+            bundle?: {
+                [key: string]: unknown;
+            };
+        };
+        PharmacyExportRequest: {
+            /** @enum {string} */
+            exportCategory: "drug_betterment_pharmacology" | "epidemiological_surveillance";
+            /** @description Study protocol whose salt (research_ctms.study_protocol_salts) pseudonymises the records; must exist, there is no default */
+            irbProtocol: string;
+            intendedUse: string;
+            /** @description Required, at least 5 */
+            kAnonymityThreshold: number;
+            /** @description More than one facility needs a research role and only facilities with an active licensing agreement are included. */
+            facilityIds: string[];
+        };
+        /** @description The artefact RECORD. The payload is never returned and there is no download or release route (owner decision D139). */
+        PharmacyExportJob: {
+            id: string;
+            /** @enum {string} */
+            status: "completed" | "failed";
+            /** @enum {string} */
+            exportCategory: "drug_betterment_pharmacology" | "epidemiological_surveillance";
+            irbProtocol: string;
+            studySaltKeyVersion: number;
+            intendedUse: string;
+            kAnonymityThreshold: number;
+            requestedFacilityIds: string[];
+            includedFacilityIds: string[];
+            excludedFacilityIds: string[];
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** @enum {string|null} */
+            errorCode?: "NO_ELIGIBLE_FACILITY" | "NO_RECORDS" | "K_ANONYMITY_REMOVED_ALL" | "PHI_RESIDUAL_DETECTED" | null;
+            errorMessage?: string | null;
+            /** Format: int64 */
+            recordCount: number;
+            /** Format: int64 */
+            sourceRecordCount: number;
+            /** Format: int64 */
+            removedByKAnonymity: number;
+            checksumSha256?: string | null;
+            /** Format: int64 */
+            byteSize?: number | null;
+            /** @description True only when the residual identifier scan found nothing */
+            zeroPhiAttested: boolean;
+            certificateId?: string | null;
+            scrubbingLogId?: string | null;
+        };
+        PharmacyExportJobPage: {
+            items: components["schemas"]["PharmacyExportJob"][];
+            nextCursor?: string | null;
+        };
+        PharmacyPrivacyAuditRequest: {
+            /** @enum {string} */
+            exportCategory: "clinical_medicine_research" | "ai_machine_learning_training" | "drug_betterment_pharmacology" | "epidemiological_surveillance" | "health_economics_supply_chain";
+            /** @enum {string} */
+            outputFormat?: "csv" | "json" | "jsonl" | "sql" | "fhir_json";
+            irbProtocol: string;
+            facilityIds: string[];
+        };
+        PharmacyPrivacyAuditField: {
+            hipaaIdentifierCategory: string;
+            rawPiiFields: string[];
+            scrubbingMethod: string;
+            removalAction: string;
+            /** Format: int64 */
+            recordsAffectedCount: number;
+            beforeExample: string;
+            afterExample: string;
+        };
+        /** @description Lists the transformations of a category with counts from the real data. It never attests zero PHI: only an export job's residual identifier scan does. */
+        PharmacyPrivacyAudit: {
+            auditId: string;
+            /** Format: date-time */
+            generatedAt: string;
+            auditorActor?: string;
+            /** @enum {string} */
+            exportCategory: "clinical_medicine_research" | "ai_machine_learning_training" | "drug_betterment_pharmacology" | "epidemiological_surveillance" | "health_economics_supply_chain";
+            categoryLabel: string;
+            outputFormat?: string;
+            facilityIds?: string[];
+            irbProtocol?: string;
+            /** Format: int64 */
+            recordsAuditedCount: number;
+            /** Format: int64 */
+            totalPiiFieldsRemovedCount: number;
+            sha256AuditDigest: string;
+            categorySummaryNote?: string;
+            zeroPhiAttestation: string;
+            piiFieldsRemoved: components["schemas"]["PharmacyPrivacyAuditField"][];
+        };
+        /** @description Aggregates only: no row-level record is returned. */
+        PharmacyExportPreview: {
+            /** Format: int64 */
+            recordCount: number;
+            kThreshold: number;
+            /** @description Counts per value; a cell below 5 is reported as -1 (suppressed) */
+            byDrugCategory: {
+                [key: string]: number;
+            };
+            /** @description Counts per value; a cell below 5 is reported as -1 (suppressed) */
+            byAgeBand: {
+                [key: string]: number;
+            };
+            /** @description Counts per value; a cell below 5 is reported as -1 (suppressed) */
+            byGender: {
+                [key: string]: number;
+            };
+        };
         ApiClientRequest: {
             /** @description Unique among active clients (case-insensitive) */
             name: string;
@@ -44466,6 +44807,297 @@ export interface operations {
                 };
             };
             403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    ingestFhirBundle: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FhirIngestRequest"];
+            };
+        };
+        responses: {
+            /** @description Ingested */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirIngestResult"];
+                };
+            };
+            /** @description Rejected bundle (OperationOutcome); kept in the dead-letter queue */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirOperationOutcome"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listFhirDeadLetters: {
+        parameters: {
+            query?: {
+                status?: "pending_replay" | "replayed" | "dismissed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirDeadLetterPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFhirDeadLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirDeadLetter"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    replayFhirDeadLetter: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FhirReplayRequest"];
+            };
+        };
+        responses: {
+            /** @description Replayed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirIngestResult"];
+                };
+            };
+            /** @description Rejected bundle (OperationOutcome); kept in the dead-letter queue */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirOperationOutcome"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dismissFhirDeadLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismissed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirDeadLetter"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPharmacyExports: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyExportJobPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPharmacyExport: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PharmacyExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Created (completed or failed) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyExportJob"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPharmacyExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyExportJob"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    generatePharmacyPrivacyAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PharmacyPrivacyAuditRequest"];
+            };
+        };
+        responses: {
+            /** @description Audit report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyPrivacyAudit"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewPharmacyExport: {
+        parameters: {
+            query: {
+                /** @description Comma-separated facility ids */
+                facilityIds: string;
+                drugCategory?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aggregates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyExportPreview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

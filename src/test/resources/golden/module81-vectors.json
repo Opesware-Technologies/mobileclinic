@@ -264,9 +264,9 @@
       "errors": [],
       "records": [
         {
-          "facilityId": "th-hgy-001",
-          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
-          "facilityCode": "MIN-FHIR-GW01",
+          "facilityId": "fac-g1",
+          "facilityName": "Golden Facility",
+          "facilityCode": "G-1",
           "facilityRegion": "Littoral",
           "patientName": "Aline Marie Test",
           "dateOfBirth": "1985-03-09",
@@ -296,13 +296,13 @@
           "adverseReactionObserved": false,
           "therapeuticOutcome": "ongoing",
           "paymentMethod": "momo",
-          "fhirExternalKey": "th-hgy-001::d1",
+          "fhirExternalKey": "fac-g1::d1",
           "patientIdGiven": "pt-1"
         },
         {
-          "facilityId": "th-hgy-001",
-          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
-          "facilityCode": "MIN-FHIR-GW01",
+          "facilityId": "fac-g1",
+          "facilityName": "Golden Facility",
+          "facilityCode": "G-1",
           "facilityRegion": "Littoral",
           "patientName": "Aline Marie Test",
           "dateOfBirth": "1985-03-09",
@@ -332,13 +332,13 @@
           "adverseReactionObserved": false,
           "therapeuticOutcome": "ongoing",
           "paymentMethod": "momo",
-          "fhirExternalKey": "th-hgy-001::d2",
+          "fhirExternalKey": "fac-g1::d2",
           "patientIdGiven": "pt-1"
         },
         {
-          "facilityId": "th-hgy-001",
-          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
-          "facilityCode": "MIN-FHIR-GW01",
+          "facilityId": "fac-g1",
+          "facilityName": "Golden Facility",
+          "facilityCode": "G-1",
           "facilityRegion": "Littoral",
           "patientName": "Aline Marie Test",
           "dateOfBirth": "1985-03-09",
@@ -368,13 +368,13 @@
           "adverseReactionObserved": false,
           "therapeuticOutcome": "ongoing",
           "paymentMethod": "momo",
-          "fhirExternalKey": "th-hgy-001::d3",
+          "fhirExternalKey": "fac-g1::d3",
           "patientIdGiven": "pt-1"
         },
         {
-          "facilityId": "th-hgy-001",
-          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
-          "facilityCode": "MIN-FHIR-GW01",
+          "facilityId": "fac-g1",
+          "facilityName": "Golden Facility",
+          "facilityCode": "G-1",
           "facilityRegion": "Littoral",
           "patientName": "Aline Marie Test",
           "dateOfBirth": "1985-03-09",
@@ -404,13 +404,13 @@
           "adverseReactionObserved": false,
           "therapeuticOutcome": "ongoing",
           "paymentMethod": "momo",
-          "fhirExternalKey": "th-hgy-001::d4",
+          "fhirExternalKey": "fac-g1::d4",
           "patientIdGiven": "pt-1"
         },
         {
-          "facilityId": "th-hgy-001",
-          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
-          "facilityCode": "MIN-FHIR-GW01",
+          "facilityId": "fac-g1",
+          "facilityName": "Golden Facility",
+          "facilityCode": "G-1",
           "facilityRegion": "Littoral",
           "patientName": "Aline Marie Test",
           "dateOfBirth": "1985-03-09",
@@ -440,13 +440,13 @@
           "adverseReactionObserved": false,
           "therapeuticOutcome": "ongoing",
           "paymentMethod": "momo",
-          "fhirExternalKey": "th-hgy-001::d5",
+          "fhirExternalKey": "fac-g1::d5",
           "patientIdGiven": "pt-1"
         },
         {
-          "facilityId": "th-hgy-001",
-          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
-          "facilityCode": "MIN-FHIR-GW01",
+          "facilityId": "fac-g1",
+          "facilityName": "Golden Facility",
+          "facilityCode": "G-1",
           "facilityRegion": "Littoral",
           "patientName": "Aline Marie Test",
           "dateOfBirth": "1985-03-09",
@@ -476,13 +476,13 @@
           "adverseReactionObserved": false,
           "therapeuticOutcome": "ongoing",
           "paymentMethod": "momo",
-          "fhirExternalKey": "th-hgy-001::d6",
+          "fhirExternalKey": "fac-g1::d6",
           "patientIdGiven": "pt-1"
         },
         {
-          "facilityId": "th-hgy-001",
-          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
-          "facilityCode": "MIN-FHIR-GW01",
+          "facilityId": "fac-g1",
+          "facilityName": "Golden Facility",
+          "facilityCode": "G-1",
           "facilityRegion": "Littoral",
           "patientName": "Aline Marie Test",
           "dateOfBirth": "1985-03-09",
@@ -512,7 +512,7 @@
           "adverseReactionObserved": false,
           "therapeuticOutcome": "ongoing",
           "paymentMethod": "momo",
-          "fhirExternalKey": "th-hgy-001::d1",
+          "fhirExternalKey": "fac-g1::d1",
           "patientIdGiven": "pt-1"
         }
       ]
@@ -552,6 +552,22 @@
           },
           {
             "resource": {
+              "resourceType": "Condition",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "code": {
+                "coding": [
+                  {
+                    "code": "B54",
+                    "display": "Malaria"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "resource": {
               "resourceType": "MedicationDispense",
               "subject": {
                 "reference": "Patient/pt-1"
@@ -584,9 +600,9 @@
       "errors": [],
       "records": [
         {
-          "facilityId": "th-hgy-001",
-          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
-          "facilityCode": "MIN-FHIR-GW01",
+          "facilityId": "fac-g1",
+          "facilityName": "Golden Facility",
+          "facilityCode": "G-1",
           "facilityRegion": "Littoral",
           "patientName": "Aline Marie Test",
           "dateOfBirth": "1985-03-09",
@@ -611,8 +627,8 @@
           "quantityDispensed": 12,
           "unit": "caps",
           "expiryDate": "2028-12-31",
-          "indicationIcd10": "R69",
-          "indicationDescription": "FHIR Imported Clinical Indication",
+          "indicationIcd10": "B54",
+          "indicationDescription": "Malaria",
           "adverseReactionObserved": false,
           "therapeuticOutcome": "ongoing",
           "paymentMethod": "momo",
@@ -655,6 +671,22 @@
           },
           {
             "resource": {
+              "resourceType": "Condition",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "code": {
+                "coding": [
+                  {
+                    "code": "B54",
+                    "display": "Malaria"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "resource": {
               "resourceType": "MedicationDispense",
               "subject": {
                 "reference": "Patient/pt-1"
@@ -692,9 +724,9 @@
       "errors": [],
       "records": [
         {
-          "facilityId": "th-hgy-001",
-          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
-          "facilityCode": "MIN-FHIR-GW01",
+          "facilityId": "fac-g1",
+          "facilityName": "Golden Facility",
+          "facilityCode": "G-1",
           "facilityRegion": "Littoral",
           "patientName": "Aline Marie Test",
           "dateOfBirth": "1985-03-09",
@@ -719,12 +751,12 @@
           "quantityDispensed": 12,
           "unit": "caps",
           "expiryDate": "2028-12-31",
-          "indicationIcd10": "R69",
-          "indicationDescription": "FHIR Imported Clinical Indication",
+          "indicationIcd10": "B54",
+          "indicationDescription": "Malaria",
           "adverseReactionObserved": false,
           "therapeuticOutcome": "ongoing",
           "paymentMethod": "momo",
-          "fhirExternalKey": "th-hgy-001::EXT-9",
+          "fhirExternalKey": "fac-g1::EXT-9",
           "patientIdGiven": "pt-1"
         }
       ]

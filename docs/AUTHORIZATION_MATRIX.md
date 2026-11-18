@@ -965,6 +965,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write | body validated before the role (BLOCKERS AUTHZ-2) |
 | `GET /api/v1/research-ctms/deid-exports/{id}` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
+| `GET /api/v1/research-ctms/fhir/dead-letters` | de-identified-research-data | api.interop_partners | saas_admin, admin, fhir_partner | scope de-identified-research-data:read |  |
+| `GET /api/v1/research-ctms/fhir/dead-letters/{id}` | de-identified-research-data | api.interop_partners | saas_admin, admin, fhir_partner | scope de-identified-research-data:read |  |
+| `POST /api/v1/research-ctms/fhir/dead-letters/{id}/dismissal` | de-identified-research-data | api.interop_partners | saas_admin, admin, fhir_partner | scope de-identified-research-data:write |  |
+| `POST /api/v1/research-ctms/fhir/dead-letters/{id}/replay` | de-identified-research-data | api.interop_partners | saas_admin, admin, fhir_partner | scope de-identified-research-data:write |  |
+| `POST /api/v1/research-ctms/fhir/ingest` | de-identified-research-data | api.interop_partners | saas_admin, admin, fhir_partner | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/interop-partners` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/interop-partners` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:write |  |
 | `POST /api/v1/research-ctms/interop-partners/fhir-dry-run` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:write |  |
@@ -980,6 +985,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/signature` | de-identified-research-data | api.research_ctms | admin | scope de-identified-research-data:write |  |
 | `POST /api/v1/research-ctms/migrations` | de-identified-research-data | api.research_ctms | admin | scope de-identified-research-data:write |  |
 | `POST /api/v1/research-ctms/pharmacy-dispensations/ingest` | de-identified-research-data | api.research_ctms | research_officer, admin | scope de-identified-research-data:write |  |
+| `GET /api/v1/research-ctms/pharmacy-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
+| `POST /api/v1/research-ctms/pharmacy-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write |  |
+| `GET /api/v1/research-ctms/pharmacy-exports/preview` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
+| `POST /api/v1/research-ctms/pharmacy-exports/privacy-audit` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write |  |
+| `GET /api/v1/research-ctms/pharmacy-exports/{id}` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `GET /api/v1/research-ctms/pipelines` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/pipelines` | de-identified-research-data | api.research_ctms | research_officer, admin | scope de-identified-research-data:write |  |
 | `GET /api/v1/research-ctms/pipelines/{id}` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin | scope de-identified-research-data:read |  |
@@ -1144,7 +1154,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/specialties/maternity/form-records/{id}` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `POST /api/v1/specialties/migrations` | specialty-programs | api.specialties | admin | scope specialty-programs:write |  |
 | `POST /api/v1/specialties/migrations/tb-dots` | specialty-programs | api.specialties | admin | scope specialty-programs:write |  |
-| `POST /api/v1/specialties/nephrology-scores/ckd-classification` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/nephrology/records` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/nephrology/records` | specialty-programs | api.nephrology | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/nephrology/records/{id}` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:read |  |
@@ -1387,16 +1396,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1369
-- research_officer: 19 of 1369
-- admin: 1216 of 1369
-- clinician: 920 of 1369
-- patient: 6 of 1369
-- fhir_partner: 4 of 1369
-- platform_admin: 61 of 1369
-- triage_nurse: 87 of 1369
-- pharmacist: 48 of 1369
-- cashier: 36 of 1369
-- lab_technician: 20 of 1369
-- radiographer: 19 of 1369
-- hr_payroll: 20 of 1369
+- saas_admin: 415 of 1378
+- research_officer: 24 of 1378
+- admin: 1225 of 1378
+- clinician: 924 of 1378
+- patient: 6 of 1378
+- fhir_partner: 9 of 1378
+- platform_admin: 61 of 1378
+- triage_nurse: 87 of 1378
+- pharmacist: 48 of 1378
+- cashier: 36 of 1378
+- lab_technician: 20 of 1378
+- radiographer: 19 of 1378
+- hr_payroll: 20 of 1378
