@@ -2164,7 +2164,13 @@
  "GET /api/v1/policy-control/policy-documents/{id}/acknowledgements": [
   "admin"
  ],
+ "GET /api/v1/population-health/coverage-clusters": [
+  "admin"
+ ],
  "GET /api/v1/population-health/registrations": [
+  "admin"
+ ],
+ "GET /api/v1/population-health/reporting-config": [
   "admin"
  ],
  "GET /api/v1/public-health/public-health-alerts": [
@@ -5479,6 +5485,9 @@
   "admin"
  ],
  "PUT /api/v1/platform/webhooks/subscriptions/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/population-health/reporting-config": [
   "admin"
  ],
  "PUT /api/v1/research-ctms/interop-partners/{id}": [

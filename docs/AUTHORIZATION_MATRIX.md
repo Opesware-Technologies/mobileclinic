@@ -947,7 +947,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/policy-control/policy-documents/{id}/publication` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
 | `POST /api/v1/policy-control/policy-documents/{id}/retirement` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
 | `POST /api/v1/policy-control/policy-documents/{id}/revision` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
+| `GET /api/v1/population-health/coverage-clusters` | analytics-ai | api.analytics_bi | admin | scope analytics-ai:read |  |
 | `GET /api/v1/population-health/registrations` | analytics-ai | api.analytics_bi | admin | scope analytics-ai:read |  |
+| `GET /api/v1/population-health/reporting-config` | analytics-ai | api.analytics_bi | admin | scope analytics-ai:read |  |
+| `PUT /api/v1/population-health/reporting-config` | analytics-ai | api.analytics_bi | admin | scope analytics-ai:write |  |
 | `POST /api/v1/public-health/migrations` | public-health-surveillance | api.public_health | admin | scope public-health-surveillance:write |  |
 | `GET /api/v1/public-health/public-health-alerts` | public-health-surveillance | api.public_health | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
 | `POST /api/v1/public-health/public-health-alerts` | public-health-surveillance | api.public_health | admin | scope public-health-surveillance:write |  |
@@ -1386,16 +1389,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1368
-- research_officer: 19 of 1368
-- admin: 1215 of 1368
-- clinician: 919 of 1368
-- patient: 6 of 1368
-- fhir_partner: 4 of 1368
-- platform_admin: 61 of 1368
-- triage_nurse: 87 of 1368
-- pharmacist: 48 of 1368
-- cashier: 36 of 1368
-- lab_technician: 20 of 1368
-- radiographer: 19 of 1368
-- hr_payroll: 20 of 1368
+- saas_admin: 405 of 1371
+- research_officer: 19 of 1371
+- admin: 1218 of 1371
+- clinician: 919 of 1371
+- patient: 6 of 1371
+- fhir_partner: 4 of 1371
+- platform_admin: 61 of 1371
+- triage_nurse: 87 of 1371
+- pharmacist: 48 of 1371
+- cashier: 36 of 1371
+- lab_technician: 20 of 1371
+- radiographer: 19 of 1371
+- hr_payroll: 20 of 1371

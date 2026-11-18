@@ -14735,6 +14735,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/population-health/coverage-clusters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getCoverageClusters
+         * @description Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size; 409 when that size is not configured. No identifiers or coordinates.
+         */
+        get: operations["getCoverageClusters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/population-health/reporting-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getReportingConfig
+         * @description Flag api.analytics_bi. Admin only. Clinic reporting configuration (minimum cell size).
+         */
+        get: operations["getReportingConfig"];
+        /**
+         * putReportingConfig
+         * @description Flag api.analytics_bi. Admin only. Sets the minimum cell size; reason required; audited (UPDATE_SYSTEM_CONFIG).
+         */
+        put: operations["putReportingConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/standards-pack/charity-donor-grants/standards": {
         parameters: {
             query?: never;
@@ -30957,6 +31001,28 @@ export interface components {
             bandWidthYears: number;
             minCellSize: number;
             cells: components["schemas"]["PopulationCell"][];
+        };
+        CoverageCluster: {
+            region: string;
+            healthDistrict: string;
+            village: string;
+            /** @description null when suppressed */
+            patientCount?: number | null;
+            suppressed: boolean;
+        };
+        CoverageClusters: {
+            minCellSize: number;
+            clusters: components["schemas"]["CoverageCluster"][];
+        };
+        ReportingConfig: {
+            /** @description null when never set */
+            minCellSize?: number | null;
+            /** Format: int64 */
+            version: number;
+        };
+        ReportingConfigRequest: {
+            minCellSize: number;
+            reason: string;
         };
         CharityDonorGrantsAssessmentRequest: {
             facilityId: string;
@@ -61485,6 +61551,89 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCoverageClusters: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageClusters"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getReportingConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingConfig"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putReportingConfig: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (0 when never set); 412 on mismatch */
+                "If-Match": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportingConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

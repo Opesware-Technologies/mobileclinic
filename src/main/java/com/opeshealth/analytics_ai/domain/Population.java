@@ -19,7 +19,27 @@ public final class Population {
 
     /** Applies the minimum cell size: a count below it becomes suppressed with no number. Zero cells never appear. */
     public static Cell apply(RawCell c, int bandWidthYears, int minCellSize) {
-        boolean suppress = c.count() < minCellSize;
-        return new Cell(c.facilityId(), c.gender(), c.bandStartYears(), bandWidthYears, suppress ? null : (int) c.count(), suppress);
+        Integer n = suppressed(c.count(), minCellSize);
+        return new Cell(c.facilityId(), c.gender(), c.bandStartYears(), bandWidthYears, n, n == null);
     }
+
+    /** The one small-cell rule: a count below the minimum cell size is returned as null (suppressed). */
+    public static Integer suppressed(long count, int minCellSize) {
+        return count < minCellSize ? null : (int) count;
+    }
+
+    /** Coverage cluster (TS getCoverageClusters): patients per region / health district / village. No coordinates, diagnoses or identifiers. */
+    public record RawCluster(String region, String healthDistrict, String village, long patients) {}
+
+    public record Cluster(String region, String healthDistrict, String village, Integer patientCount, boolean suppressed) {}
+
+    public record Coverage(int minCellSize, List<Cluster> clusters) {}
+
+    public static Cluster apply(RawCluster c, int minCellSize) {
+        Integer n = suppressed(c.patients(), minCellSize);
+        return new Cluster(c.region(), c.healthDistrict(), c.village(), n, n == null);
+    }
+
+    /** Clinic reporting configuration; {@code minCellSize} null = never set (version 0). */
+    public record ReportingConfig(Integer minCellSize, long version) {}
 }
