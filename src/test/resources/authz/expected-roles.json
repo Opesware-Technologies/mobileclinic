@@ -2366,6 +2366,11 @@
   "clinician",
   "cashier"
  ],
+ "GET /api/v1/revenue-cycle/invoices/by-patient/{patientId}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/revenue-cycle/invoices/{id}": [
   "saas_admin",
   "admin",

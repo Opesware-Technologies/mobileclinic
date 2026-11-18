@@ -870,6 +870,7 @@ export const OPERATIONS = {
   listPartnerEcosystemTypes: { method: "get", path: "/api/v1/partner-ecosystem/catalogue", product: "resource-scheduling", idempotencyRequired: false },
   listPathologyRecords: { method: "get", path: "/api/v1/diagnostics/pathology-records", product: "lab-imaging-results", idempotencyRequired: false },
   listPatientEncounters: { method: "get", path: "/api/v1/outpatient-clinical/encounters", product: "clinical-records", idempotencyRequired: false },
+  listPatientInvoices: { method: "get", path: "/api/v1/revenue-cycle/invoices/by-patient/{patientId}", product: "billing-payments", idempotencyRequired: false },
   listPatientQueueSettings: { method: "get", path: "/api/v1/outpatient-clinical/patient-queue/settings", product: "clinical-records", idempotencyRequired: false },
   listPatientRelationsCatalogueEntries: { method: "get", path: "/api/v1/patient-relations/catalogue-entries", product: "clinical-records", idempotencyRequired: false },
   listPatientRelationsRecords: { method: "get", path: "/api/v1/patient-relations/records", product: "clinical-records", idempotencyRequired: false },

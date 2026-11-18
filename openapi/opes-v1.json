@@ -4679,6 +4679,60 @@
         "summary": "listPayments"
       }
     },
+    "/api/v1/revenue-cycle/invoices/by-patient/{patientId}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listPatientInvoices",
+        "x-opes-product": "billing-payments",
+        "description": "Invoices of one patient, newest first (patient chart use; staff roles only). The patient must exist in the caller's facility scope.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoicePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientInvoices"
+      }
+    },
     "/api/v1/revenue-cycle/payments/{id}": {
       "get": {
         "tags": [
