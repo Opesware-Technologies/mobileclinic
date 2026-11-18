@@ -80,7 +80,8 @@ public class DeliveryService {
         });
     }
 
-    public static final Set<String> RECEIPT_ROLES = Set.of("admin", "system");
+    /** Admin only until the owner decides whether the internal "system" role may also record receipts (D1480). */
+    public static final Set<String> RECEIPT_ROLES = Set.of("admin");
 
     private com.opeshealth.platform.application.AuditRecorder audit = com.opeshealth.platform.application.AuditRecorder.NONE;
 

@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 82 operations.
+Product slug: `platform-governance`. 163 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -18,6 +18,16 @@ Product slug: `platform-governance`. 82 operations.
 | GET | `/api/v1/charity-donor-grants/records/{id}` | getCharityDonorGrantsRecord |
 | PATCH | `/api/v1/charity-donor-grants/records/{id}` | updateCharityDonorGrantsRecord |
 | GET | `/api/v1/charity-donor-grants/reports/counts` | getCharityDonorGrantsCounts |
+| GET | `/api/v1/chart-tracking/charts` | listHimCharts |
+| POST | `/api/v1/chart-tracking/charts` | registerHimChart |
+| GET | `/api/v1/chart-tracking/charts/destruction-due` | listHimChartsDestructionDue |
+| GET | `/api/v1/chart-tracking/charts/{id}` | getHimChart |
+| POST | `/api/v1/chart-tracking/charts/{id}/check-in` | checkInHimChart |
+| POST | `/api/v1/chart-tracking/charts/{id}/check-out` | checkOutHimChart |
+| POST | `/api/v1/chart-tracking/charts/{id}/destruction` | destroyHimChart |
+| GET | `/api/v1/chart-tracking/charts/{id}/movements` | listHimChartMovements |
+| GET | `/api/v1/chart-tracking/retention-rules` | listHimRetentionRules |
+| PUT | `/api/v1/chart-tracking/retention-rules/{recordClass}` | putHimRetentionRule |
 | GET | `/api/v1/clinical-coding-cdi/catalogue-entries` | listClinicalCodingCdiCatalogueEntries |
 | POST | `/api/v1/clinical-coding-cdi/catalogue-entries` | createClinicalCodingCdiCatalogueEntry |
 | GET | `/api/v1/clinical-coding-cdi/records` | listClinicalCodingCdiRecords |
@@ -46,6 +56,14 @@ Product slug: `platform-governance`. 82 operations.
 | GET | `/api/v1/document-services/records/{id}` | getDocumentServicesRecord |
 | PATCH | `/api/v1/document-services/records/{id}` | updateDocumentServicesRecord |
 | GET | `/api/v1/document-services/reports/counts` | getDocumentServicesCounts |
+| GET | `/api/v1/document-verification/rendered-documents` | listRenderedDocuments |
+| POST | `/api/v1/document-verification/rendered-documents` | issueRenderedDocument |
+| GET | `/api/v1/document-verification/rendered-documents/{id}` | getRenderedDocument |
+| POST | `/api/v1/document-verification/rendered-documents/{id}/revocation` | revokeRenderedDocument |
+| POST | `/api/v1/document-verification/verifications` | verifyRenderedDocument |
+| GET | `/api/v1/governance/access-reviews/attestations` | listAccessReviewAttestations |
+| POST | `/api/v1/governance/access-reviews/attestations` | attestAccessReview |
+| GET | `/api/v1/governance/access-reviews/report` | getAccessReviewReport |
 | GET | `/api/v1/governance/audit-log-entries` | listAuditLogEntries |
 | POST | `/api/v1/governance/audit-log-entries/verifications` | verifyAuditLogChain |
 | GET | `/api/v1/governance/audit-log-entries/{id}` | getAuditLogEntry |
@@ -53,6 +71,16 @@ Product slug: `platform-governance`. 82 operations.
 | POST | `/api/v1/governance/change-requests` | logChangeRequest |
 | GET | `/api/v1/governance/change-requests/{id}` | getChangeRequest |
 | POST | `/api/v1/governance/change-requests/{id}/transitions` | transitionChangeRequest |
+| GET | `/api/v1/governance/document-templates` | listDocumentTemplates |
+| POST | `/api/v1/governance/document-templates` | createDocumentTemplate |
+| GET | `/api/v1/governance/document-templates/{id}` | getDocumentTemplate |
+| PUT | `/api/v1/governance/document-templates/{id}` | updateDocumentTemplate |
+| GET | `/api/v1/governance/document-templates/{id}/versions` | listDocumentTemplateVersions |
+| GET | `/api/v1/governance/e-signatures` | listESignatures |
+| POST | `/api/v1/governance/e-signatures` | signDocument |
+| GET | `/api/v1/governance/e-signatures/chain-verification` | verifyESignatureChain |
+| GET | `/api/v1/governance/e-signatures/{id}` | getESignature |
+| GET | `/api/v1/governance/e-signatures/{id}/verification` | verifyESignature |
 | GET | `/api/v1/governance/form-submissions/{id}` | getFormSubmission |
 | GET | `/api/v1/governance/forms` | listForms |
 | POST | `/api/v1/governance/forms` | createForm |
@@ -71,10 +99,34 @@ Product slug: `platform-governance`. 82 operations.
 | GET | `/api/v1/governance/platform-audit-entries` | listPlatformAuditEntries |
 | POST | `/api/v1/governance/platform-audit-entries/verifications` | verifyPlatformAuditChain |
 | GET | `/api/v1/governance/platform-audit-entries/{id}` | getPlatformAuditEntry |
+| POST | `/api/v1/governance/quality-capas/{capaId}/status` | updateQualityCapaStatus |
+| GET | `/api/v1/governance/quality-incidents` | listQualityIncidents |
+| POST | `/api/v1/governance/quality-incidents` | reportQualityIncident |
+| GET | `/api/v1/governance/quality-incidents/{id}` | getQualityIncident |
+| GET | `/api/v1/governance/quality-incidents/{id}/capas` | listQualityCapas |
+| POST | `/api/v1/governance/quality-incidents/{id}/capas` | addQualityCapa |
+| POST | `/api/v1/governance/quality-incidents/{id}/closure` | closeQualityIncident |
+| POST | `/api/v1/governance/quality-incidents/{id}/investigation` | startQualityInvestigation |
+| POST | `/api/v1/governance/quality-incidents/{id}/lessons` | shareQualityLessons |
+| GET | `/api/v1/governance/quality-incidents/{id}/rca` | getQualityRca |
+| PUT | `/api/v1/governance/quality-incidents/{id}/rca` | saveQualityRca |
+| POST | `/api/v1/governance/quality-incidents/{id}/triage` | triageQualityIncident |
+| GET | `/api/v1/governance/quality-severity-levels` | listQualitySeverityLevels |
+| PUT | `/api/v1/governance/quality-severity-levels/{code}` | putQualitySeverityLevel |
 | GET | `/api/v1/governance/terminology-concepts` | listTerminologyConcepts |
 | POST | `/api/v1/governance/terminology-concepts` | addTerminologyConcept |
 | GET | `/api/v1/governance/terminology-concepts/{id}` | getTerminologyConcept |
 | POST | `/api/v1/governance/terminology-imports` | importTerminologyCodes |
+| GET | `/api/v1/governance/terminology/code-systems` | listCodeSystems |
+| POST | `/api/v1/governance/terminology/code-systems` | createCodeSystem |
+| POST | `/api/v1/governance/terminology/code-systems/{id}/concepts` | addCatalogConcept |
+| POST | `/api/v1/governance/terminology/code-systems/{id}/status` | setCodeSystemStatus |
+| GET | `/api/v1/governance/terminology/concept-maps` | listConceptMaps |
+| POST | `/api/v1/governance/terminology/concept-maps` | createConceptMap |
+| GET | `/api/v1/governance/terminology/concept-maps/{id}/elements` | listConceptMapElements |
+| POST | `/api/v1/governance/terminology/concept-maps/{id}/elements` | proposeConceptMapElement |
+| POST | `/api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision` | decideConceptMapElement |
+| GET | `/api/v1/governance/terminology/concepts/search` | searchCatalogConcepts |
 | GET | `/api/v1/governance/workflow-rules` | listWorkflowRules |
 | POST | `/api/v1/governance/workflow-rules` | registerWorkflowRule |
 | GET | `/api/v1/governance/workflow-rules/{id}` | getWorkflowRule |
@@ -86,6 +138,35 @@ Product slug: `platform-governance`. 82 operations.
 | GET | `/api/v1/health-information-mgmt/records/{id}` | getHealthInformationMgmtRecord |
 | PATCH | `/api/v1/health-information-mgmt/records/{id}` | updateHealthInformationMgmtRecord |
 | GET | `/api/v1/health-information-mgmt/reports/counts` | getHealthInformationMgmtCounts |
+| GET | `/api/v1/master-data-items/items` | listMasterDataItem |
+| POST | `/api/v1/master-data-items/items` | createMasterDataItem |
+| GET | `/api/v1/master-data-items/items/{id}` | getMasterDataItem |
+| POST | `/api/v1/master-data-items/items/{id}/approval` | approvalMasterDataItem |
+| POST | `/api/v1/master-data-items/items/{id}/retirement` | retirementMasterDataItem |
+| GET | `/api/v1/policy-control/policy-documents` | listPolicyDocuments |
+| POST | `/api/v1/policy-control/policy-documents` | createPolicyDocument |
+| GET | `/api/v1/policy-control/policy-documents/review-due` | listPolicyDocumentsReviewDue |
+| GET | `/api/v1/policy-control/policy-documents/{id}` | getPolicyDocument |
+| GET | `/api/v1/policy-control/policy-documents/{id}/acknowledgements` | listPolicyAcknowledgements |
+| POST | `/api/v1/policy-control/policy-documents/{id}/acknowledgements` | acknowledgePolicyDocument |
+| POST | `/api/v1/policy-control/policy-documents/{id}/publication` | publishPolicyDocument |
+| POST | `/api/v1/policy-control/policy-documents/{id}/retirement` | retirePolicyDocument |
+| POST | `/api/v1/policy-control/policy-documents/{id}/revision` | revisePolicyDocument |
+| GET | `/api/v1/standards-pack/budgeting-treasury-assets/assessments` | listBudgetingTreasuryAssetsAssessments |
+| POST | `/api/v1/standards-pack/budgeting-treasury-assets/assessments` | recordBudgetingTreasuryAssetsAssessment |
+| GET | `/api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}` | getBudgetingTreasuryAssetsAssessment |
+| POST | `/api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}/review` | reviewBudgetingTreasuryAssetsAssessment |
+| GET | `/api/v1/standards-pack/budgeting-treasury-assets/standards` | listBudgetingTreasuryAssetsStandards |
+| GET | `/api/v1/standards-pack/charity-donor-grants/assessments` | listCharityDonorGrantsAssessments |
+| POST | `/api/v1/standards-pack/charity-donor-grants/assessments` | recordCharityDonorGrantsAssessment |
+| GET | `/api/v1/standards-pack/charity-donor-grants/assessments/{id}` | getCharityDonorGrantsAssessment |
+| POST | `/api/v1/standards-pack/charity-donor-grants/assessments/{id}/review` | reviewCharityDonorGrantsAssessment |
+| GET | `/api/v1/standards-pack/charity-donor-grants/standards` | listCharityDonorGrantsStandards |
+| GET | `/api/v1/standards-pack/clinical-coding-cdi/assessments` | listClinicalCodingCdiAssessments |
+| POST | `/api/v1/standards-pack/clinical-coding-cdi/assessments` | recordClinicalCodingCdiAssessment |
+| GET | `/api/v1/standards-pack/clinical-coding-cdi/assessments/{id}` | getClinicalCodingCdiAssessment |
+| POST | `/api/v1/standards-pack/clinical-coding-cdi/assessments/{id}/review` | reviewClinicalCodingCdiAssessment |
+| GET | `/api/v1/standards-pack/clinical-coding-cdi/standards` | listClinicalCodingCdiStandards |
 
 ### `GET /api/v1/budgeting-treasury-assets/catalogue-entries`
 
@@ -389,6 +470,258 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | CharityDonorGrantsCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/charts`
+
+Operation: `listHimCharts`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (filed, checked_out, destroyed) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | HimChartPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/chart-tracking/charts`
+
+Operation: `registerHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Registers a chart; the retention due date is closure + the configured years (refused when the class has no active rule).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `HimChartRegisterRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `closedOn` | string (date) | yes |
+| `facilityId` | string | yes |
+| `location` | string | yes |
+| `patientId` | string | yes |
+| `recordClass` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/charts/destruction-due`
+
+Operation: `listHimChartsDestructionDue`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Filed charts past their retention due date (asOf default today, UTC); admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChartList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/charts/{id}`
+
+Operation: `getHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/chart-tracking/charts/{id}/check-in`
+
+Operation: `checkInHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. checked_out -> filed at the stated location.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HimCheckInRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `location` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/chart-tracking/charts/{id}/check-out`
+
+Operation: `checkOutHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. filed -> checked_out.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HimCheckOutRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `borrower` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/chart-tracking/charts/{id}/destruction`
+
+Operation: `destroyHimChart`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Only after the retention due date; needs the authorising person and certificate reference.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `HimDestroyRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `authorisedBy` | string | yes |
+| `certificateRef` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Destroyed | HimChart |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/charts/{id}/movements`
+
+Operation: `listHimChartMovements`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Insert-only movement log.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimMovementList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/chart-tracking/retention-rules`
+
+Operation: `listHimRetentionRules`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. The clinic's retention schedule (ships empty).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | HimRetentionRuleList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/chart-tracking/retention-rules/{recordClass}`
+
+Operation: `putHimRetentionRule`  
+Tag: health_information_mgmt
+
+Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. Create (no If-Match) or replace (If-Match = current version) a rule; versioned and audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `recordClass` | path | yes | string |
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `HimRetentionRuleRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `authorityRef` | string | yes |
+| `labelEn` | string | yes |
+| `labelFr` | string | yes |
+| `retentionYears` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | HimRetentionRule |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/clinical-coding-cdi/catalogue-entries`
@@ -999,6 +1332,201 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | DocumentServicesCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/document-verification/rendered-documents`
+
+Operation: `listRenderedDocuments`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | IssuedDocumentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-verification/rendered-documents`
+
+Operation: `issueRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Renders the clinic's template with the values (a missing value is a 400) and issues a verification code.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `IssuedDocumentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `kind` | string | yes |
+| `templateRef` | string | yes |
+| `templateText` | string | yes |
+| `values` | object | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Issued | IssuedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/document-verification/rendered-documents/{id}`
+
+Operation: `getRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | IssuedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-verification/rendered-documents/{id}/revocation`
+
+Operation: `revokeRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Revokes; never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `IssuedDocumentRevokeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revoked | IssuedDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/document-verification/verifications`
+
+Operation: `verifyRenderedDocument`  
+Tag: document_services
+
+Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. Checks a code (and optionally the content digest) in the caller's tenant; every attempt is logged; the text is never returned.
+
+Request body: `DocumentVerificationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `contentSha256` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | DocumentVerification |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/access-reviews/attestations`
+
+Operation: `listAccessReviewAttestations`  
+Tag: access_review
+
+Standard: ISO/IEC 27001:2022 Annex A control 5.18 (access rights) and ISO/IEC 27002:2022 5.18. Admin only. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AccessReviewAttestationPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/access-reviews/attestations`
+
+Operation: `attestAccessReview`  
+Tag: access_review
+
+Standard: ISO/IEC 27001:2022 Annex A control 5.18 (access rights) and ISO/IEC 27002:2022 5.18. Admin only. Reviewer attestation freezing the SHA-256 of the report seen; 409 when assignments changed since. Append-only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AccessReviewAttestationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `comment` | string or null | no |
+| `decision` | string (approved, changes_required) | yes |
+| `reportHash` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Attested | AccessReviewAttestation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/access-reviews/report`
+
+Operation: `getAccessReviewReport`  
+Tag: access_review
+
+Standard: ISO/IEC 27001:2022 Annex A control 5.18 (access rights) and ISO/IEC 27002:2022 5.18. Admin only. Read-only: who holds which role and which permissions it grants (current state of the append-only assignment history). format=csv exports RFC 4180 CSV (formula-injection safe) as text/csv.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/governance/audit-log-entries`
 
 Operation: `listAuditLogEntries`  
@@ -1138,6 +1666,220 @@ Request body: `ChangeRequestTransition`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Moved | ChangeRequest |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/document-templates`
+
+Operation: `listDocumentTemplates`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | DocumentTemplatePage |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/document-templates`
+
+Operation: `createDocumentTemplate`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | no | string |
+
+Request body: `DocumentTemplate`
+
+| Field | Type | Required |
+|---|---|---|
+| `createdAt` | string (date-time) | no |
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `id` | string | yes |
+| `tenantId` | string | yes |
+| `updatedAt` | string (date-time) | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | DocumentTemplate |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/document-templates/{id}`
+
+Operation: `getDocumentTemplate`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DocumentTemplate |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/governance/document-templates/{id}`
+
+Operation: `updateDocumentTemplate`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `DocumentTemplate`
+
+| Field | Type | Required |
+|---|---|---|
+| `createdAt` | string (date-time) | no |
+| `data` | object | no |
+| `facilityId` | string or null | no |
+| `id` | string | yes |
+| `tenantId` | string | yes |
+| `updatedAt` | string (date-time) | no |
+| `version` | integer (int64) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | DocumentTemplate |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/document-templates/{id}/versions`
+
+Operation: `listDocumentTemplateVersions`  
+Tag: governance
+
+Immutable version history of a document template, newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | object |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/e-signatures`
+
+Operation: `listESignatures`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. Append-only; newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `documentRef` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ESignaturePage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/e-signatures`
+
+Operation: `signDocument`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. Appends a signature record to the tenant hash chain. There is no update or delete.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ESignatureRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `consentElectronic` | boolean | yes |
+| `documentHash` | string | yes |
+| `documentRef` | string | yes |
+| `documentType` | string | yes |
+| `intentText` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Signed | ESignature |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/e-signatures/chain-verification`
+
+Operation: `verifyESignatureChain`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. Recomputes the whole hash chain.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | ESignatureChainVerification |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/e-signatures/{id}`
+
+Operation: `getESignature`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ESignature |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/e-signatures/{id}/verification`
+
+Operation: `verifyESignature`  
+Tag: e_signature
+
+Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. Recomputes the record hash, checks the chain link and optionally that a presented document hash equals the signed one.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `documentHash` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Result | ESignatureVerification |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -1531,6 +2273,370 @@ Tag: governance
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/governance/quality-capas/{capaId}/status`
+
+Operation: `updateQualityCapaStatus`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). open -> in_progress -> done; cancel allowed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `capaId` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `QualityCapaStatusRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `completionNote` | string or null | no |
+| `status` | string (open, in_progress, done, cancelled) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityCapa |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-incidents`
+
+Operation: `listQualityIncidents`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (reported, triaged, investigating, actions, closed) |
+| `type` | query | no | string (adverse_event, near_miss, medication_error, other) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | QualityIncidentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents`
+
+Operation: `reportQualityIncident`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Anonymous reports store no reporter.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `QualityReportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `anonymous` | boolean | no |
+| `description` | string | yes |
+| `facilityId` | string | yes |
+| `location` | string or null | no |
+| `occurredAt` | string (date-time) | yes |
+| `patientId` | string or null | no |
+| `type` | string (adverse_event, near_miss, medication_error, other) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-incidents/{id}`
+
+Operation: `getQualityIncident`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-incidents/{id}/capas`
+
+Operation: `listQualityCapas`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityCapaList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/capas`
+
+Operation: `addQualityCapa`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Moves investigating -> actions.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `QualityCapaRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `description` | string | yes |
+| `dueDate` | string (date) | yes |
+| `kind` | string (corrective, preventive) | yes |
+| `ownerId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | QualityCapa |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/closure`
+
+Operation: `closeQualityIncident`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Needs every action finished, and an RCA when the level requires it.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `QualityCloseRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `closureSummary` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Closed | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/investigation`
+
+Operation: `startQualityInvestigation`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). triaged -> investigating.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/lessons`
+
+Operation: `shareQualityLessons`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). After closure, once.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `QualityLessonsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `lessons` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Shared | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-incidents/{id}/rca`
+
+Operation: `getQualityRca`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualityRca |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/governance/quality-incidents/{id}/rca`
+
+Operation: `saveQualityRca`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). While investigating or in actions.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `QualityRcaRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `findings` | string | yes |
+| `method` | string or null | no |
+| `rootCauses` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | QualityRca |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/quality-incidents/{id}/triage`
+
+Operation: `triageQualityIncident`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Needs a configured, active severity level.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `QualityTriageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `severityCode` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Triaged | QualityIncident |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/quality-severity-levels`
+
+Operation: `listQualitySeverityLevels`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). The clinic's configured severity scale (ships empty).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | QualitySeverityLevelList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/governance/quality-severity-levels/{code}`
+
+Operation: `putQualitySeverityLevel`  
+Tag: governance
+
+Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). Create (no If-Match) or replace (If-Match = current version) a level; versioned and audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `code` | path | yes | string |
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `QualitySeverityLevelRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `labelEn` | string | yes |
+| `labelFr` | string | yes |
+| `rank` | integer | yes |
+| `requiresRca` | boolean | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | QualitySeverityLevel |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/governance/terminology-concepts`
 
 Operation: `listTerminologyConcepts`  
@@ -1621,6 +2727,235 @@ Request body: `TerminologyImportRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Import result | TerminologyImportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/code-systems`
+
+Operation: `listCodeSystems`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CodeSystemList |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/code-systems`
+
+Operation: `createCodeSystem`  
+Tag: governance
+
+Admin only. Registers a code system (name, uri, version) as draft; no licensed content is shipped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CodeSystemRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+| `uri` | string | yes |
+| `version` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CodeSystem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/code-systems/{id}/concepts`
+
+Operation: `addCatalogConcept`  
+Tag: governance
+
+Admin only. Adds a tenant-supplied concept.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `CatalogConceptRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `display` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | CatalogConcept |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/code-systems/{id}/status`
+
+Operation: `setCodeSystemStatus`  
+Tag: governance
+
+Admin only. draft to active to retired; If-Match carries rowVersion.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `CodeSystemStatusRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `status` | string (active, retired) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | CodeSystem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/concept-maps`
+
+Operation: `listConceptMaps`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | ConceptMapList |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/concept-maps`
+
+Operation: `createConceptMap`  
+Tag: governance
+
+Admin only. Creates the next version of a named map.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ConceptMapRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `name` | string | yes |
+| `sourceSystemId` | string | yes |
+| `targetSystemId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ConceptMap |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/concept-maps/{id}/elements`
+
+Operation: `listConceptMapElements`  
+Tag: governance
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | ConceptMapElementList |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/concept-maps/{id}/elements`
+
+Operation: `proposeConceptMapElement`  
+Tag: governance
+
+Maker: proposes source to target as a draft.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ConceptMapElementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `sourceCode` | string | yes |
+| `targetCode` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Proposed | ConceptMapElement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/governance/terminology/concept-maps/{id}/elements/{elementId}/decision`
+
+Operation: `decideConceptMapElement`  
+Tag: governance
+
+Checker (not the maker): approve or reject; a rejection needs a note. Decided rows are final.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `elementId` | path | yes | string |
+
+Request body: `ConceptMapDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `approve` | boolean | yes |
+| `note` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Decided | ConceptMapElement |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/governance/terminology/concepts/search`
+
+Operation: `searchCatalogConcepts`  
+Tag: governance
+
+Case-insensitive prefix search on code or display, tenant-scoped; at most 50 results.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `q` | query | yes | string |
+| `systemId` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Items | CatalogConceptList |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
@@ -1860,4 +3195,711 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | HealthInformationMgmtCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/master-data-items/items`
+
+Operation: `listMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, approved, retired) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | MasterDataItemPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/master-data-items/items`
+
+Operation: `createMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). Creates a record in state draft.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `MasterDataItemCreateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `code` | string | yes |
+| `domain` | string | yes |
+| `nameEn` | string | yes |
+| `nameFr` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/master-data-items/items/{id}`
+
+Operation: `getMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/master-data-items/items/{id}/approval`
+
+Operation: `approvalMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). draft -> approved.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `MasterDataItemApprovalRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `approvalNote` | string | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/master-data-items/items/{id}/retirement`
+
+Operation: `retirementMasterDataItem`  
+Tag: data_master
+
+Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). approved -> retired.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `MasterDataItemRetirementRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `retirementReason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | MasterDataItem |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/policy-control/policy-documents`
+
+Operation: `listPolicyDocuments`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (draft, published, retired) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | PolicyDocumentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/policy-control/policy-documents`
+
+Operation: `createPolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Creates a draft (version 1).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PolicyDocumentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | yes |
+| `ownerId` | string | yes |
+| `reviewIntervalDays` | integer | yes |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/policy-control/policy-documents/review-due`
+
+Operation: `listPolicyDocumentsReviewDue`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Published documents whose next review date is on or before asOf (default today, UTC).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PolicyDocumentList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/policy-control/policy-documents/{id}`
+
+Operation: `getPolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/policy-control/policy-documents/{id}/acknowledgements`
+
+Operation: `listPolicyAcknowledgements`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Receipts for a version (default the current one); admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `docVersion` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PolicyAcknowledgementList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/policy-control/policy-documents/{id}/acknowledgements`
+
+Operation: `acknowledgePolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. The caller acknowledges the current published version; repeating is harmless.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Acknowledged | PolicyReadReceipt |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/policy-control/policy-documents/{id}/publication`
+
+Operation: `publishPolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. draft -> published; next review date = publication date + the owner's interval.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Published | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/policy-control/policy-documents/{id}/retirement`
+
+Operation: `retirePolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. Retires a document; never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Retired | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/policy-control/policy-documents/{id}/revision`
+
+Operation: `revisePolicyDocument`  
+Tag: committees_policies
+
+Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. published -> draft with version + 1; staff must acknowledge the new version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `PolicyDocumentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | yes |
+| `ownerId` | string | yes |
+| `reviewIntervalDays` | integer | yes |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Revised | PolicyDocument |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/budgeting-treasury-assets/assessments`
+
+Operation: `listBudgetingTreasuryAssetsAssessments`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | BudgetingTreasuryAssetsAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/budgeting-treasury-assets/assessments`
+
+Operation: `recordBudgetingTreasuryAssetsAssessment`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BudgetingTreasuryAssetsAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | BudgetingTreasuryAssetsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}`
+
+Operation: `getBudgetingTreasuryAssetsAssessment`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BudgetingTreasuryAssetsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/budgeting-treasury-assets/assessments/{id}/review`
+
+Operation: `reviewBudgetingTreasuryAssetsAssessment`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `BudgetingTreasuryAssetsReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | BudgetingTreasuryAssetsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/budgeting-treasury-assets/standards`
+
+Operation: `listBudgetingTreasuryAssetsStandards`  
+Tag: budgeting_treasury_assets
+
+Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BudgetingTreasuryAssetsStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/charity-donor-grants/assessments`
+
+Operation: `listCharityDonorGrantsAssessments`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CharityDonorGrantsAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/charity-donor-grants/assessments`
+
+Operation: `recordCharityDonorGrantsAssessment`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CharityDonorGrantsAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CharityDonorGrantsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/charity-donor-grants/assessments/{id}`
+
+Operation: `getCharityDonorGrantsAssessment`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CharityDonorGrantsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/charity-donor-grants/assessments/{id}/review`
+
+Operation: `reviewCharityDonorGrantsAssessment`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `CharityDonorGrantsReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | CharityDonorGrantsAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/charity-donor-grants/standards`
+
+Operation: `listCharityDonorGrantsStandards`  
+Tag: charity_donor_grants
+
+Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CharityDonorGrantsStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/clinical-coding-cdi/assessments`
+
+Operation: `listClinicalCodingCdiAssessments`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalCodingCdiAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/clinical-coding-cdi/assessments`
+
+Operation: `recordClinicalCodingCdiAssessment`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ClinicalCodingCdiAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalCodingCdiAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}`
+
+Operation: `getClinicalCodingCdiAssessment`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalCodingCdiAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/clinical-coding-cdi/assessments/{id}/review`
+
+Operation: `reviewClinicalCodingCdiAssessment`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ClinicalCodingCdiReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ClinicalCodingCdiAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/clinical-coding-cdi/standards`
+
+Operation: `listClinicalCodingCdiStandards`  
+Tag: clinical_coding_cdi
+
+Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalCodingCdiStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

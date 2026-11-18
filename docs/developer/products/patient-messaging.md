@@ -1,6 +1,6 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 16 operations.
+Product slug: `patient-messaging`. 29 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -20,6 +20,19 @@ Product slug: `patient-messaging`. 16 operations.
 | GET | `/api/v1/patient-engagement/notifications/{id}` | getNotification |
 | GET | `/api/v1/patient-engagement/notifications/{id}/delivery` | getNotificationDelivery |
 | POST | `/api/v1/patient-engagement/notifications/{id}/receipt` | recordNotificationReceipt |
+| GET | `/api/v1/patient-engagement/secure-comms/escalations` | listEscalations |
+| POST | `/api/v1/patient-engagement/secure-comms/escalations` | recordEscalation |
+| GET | `/api/v1/patient-engagement/secure-comms/escalations/{id}` | getEscalation |
+| POST | `/api/v1/patient-engagement/secure-comms/escalations/{id}/acknowledgements` | acknowledgeEscalation |
+| GET | `/api/v1/patient-engagement/secure-comms/on-call` | lookupOnCall |
+| POST | `/api/v1/patient-engagement/secure-comms/on-call` | addOnCallEntry |
+| POST | `/api/v1/patient-engagement/secure-comms/on-call/{id}/retirements` | retireOnCallEntry |
+| GET | `/api/v1/patient-engagement/secure-comms/threads` | listSecureThreads |
+| POST | `/api/v1/patient-engagement/secure-comms/threads` | createSecureThread |
+| GET | `/api/v1/patient-engagement/secure-comms/threads/{id}` | getSecureThread |
+| POST | `/api/v1/patient-engagement/secure-comms/threads/{id}/closures` | closeSecureThread |
+| GET | `/api/v1/patient-engagement/secure-comms/threads/{id}/messages` | listSecureThreadMessages |
+| POST | `/api/v1/patient-engagement/secure-comms/threads/{id}/messages` | postSecureThreadMessage |
 
 ### `GET /api/v1/patient-engagement/contact-opt-outs`
 
@@ -346,7 +359,7 @@ Admin only. Delivery state of a dispatch. No messaging provider ships: until the
 Operation: `recordNotificationReceipt`  
 Tag: patient_engagement
 
-Admin or system; flag api.patient_engagement and gate messaging. Records a provider delivery receipt for a SENT message (sent -> delivered | failed). The receipt must quote the stored provider reference (400 otherwise). Replaying the same outcome returns the stored state; a different outcome after a final one is 409. Audited; outbox event patient_engagement.notification.delivered|failed.
+Admin only; flag api.patient_engagement and gate messaging. Records a provider delivery receipt for a SENT message (sent -> delivered | failed). The receipt must quote the stored provider reference (400 otherwise). Replaying the same outcome returns the stored state; a different outcome after a final one is 409. Audited; outbox event patient_engagement.notification.delivered|failed.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -364,6 +377,309 @@ Request body: `NotificationReceiptRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Receipt recorded | NotificationDelivery |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/secure-comms/escalations`
+
+Operation: `listEscalations`  
+Tag: patient_engagement
+
+Flag api.secure_comms (default OFF => 404); messaging gate applies. Admin or clinician. Nothing is sent externally.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `acknowledged` | query | no | boolean |
+| `pagedActor` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | EscalationPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/secure-comms/escalations`
+
+Operation: `recordEscalation`  
+Tag: patient_engagement
+
+Flag api.secure_comms (default OFF => 404); messaging gate applies. Admin or clinician. Nothing is sent externally. Records who was paged and when; it does not page anyone.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EscalationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `escalatedFrom` | string or null | no |
+| `onCallEntryId` | string or null | no |
+| `pagedActor` | string or null | no |
+| `pagedName` | string or null | no |
+| `subject` | string | yes |
+| `threadId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | Escalation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/secure-comms/escalations/{id}`
+
+Operation: `getEscalation`  
+Tag: patient_engagement
+
+ETag carries the version for If-Match.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Escalation |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/secure-comms/escalations/{id}/acknowledgements`
+
+Operation: `acknowledgeEscalation`  
+Tag: patient_engagement
+
+The paged person or an admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `AcknowledgeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Acknowledged | Escalation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/secure-comms/on-call`
+
+Operation: `lookupOnCall`  
+Tag: patient_engagement
+
+Flag api.secure_comms (default OFF => 404); messaging gate applies. Admin or clinician. Nothing is sent externally. Returns only what the clinic entered as covering at the instant (default now); empty when nothing was entered.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `at` | query | no | string (date-time) |
+| `roleLabel` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | OnCallLookup |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/secure-comms/on-call`
+
+Operation: `addOnCallEntry`  
+Tag: patient_engagement
+
+Admin only. Clinic-entered roster line; no schedule is ever generated.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `OnCallRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `contactNote` | string or null | no |
+| `endsAt` | string (date-time) | yes |
+| `facilityId` | string or null | no |
+| `roleLabel` | string | yes |
+| `staffActor` | string | yes |
+| `staffName` | string | yes |
+| `startsAt` | string (date-time) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | OnCallEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/secure-comms/on-call/{id}/retirements`
+
+Operation: `retireOnCallEntry`  
+Tag: patient_engagement
+
+Admin only. Entries are retired, never deleted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Retired | OnCallEntry |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/secure-comms/threads`
+
+Operation: `listSecureThreads`  
+Tag: patient_engagement
+
+Flag api.secure_comms (default OFF => 404); messaging gate applies. Admin or clinician. Nothing is sent externally. Members see their threads; admins see all.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SecureThreadPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/secure-comms/threads`
+
+Operation: `createSecureThread`  
+Tag: patient_engagement
+
+Flag api.secure_comms (default OFF => 404); messaging gate applies. Admin or clinician. Nothing is sent externally.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SecureThreadRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `members` | array of ThreadMember | no |
+| `title` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | SecureThread |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/secure-comms/threads/{id}`
+
+Operation: `getSecureThread`  
+Tag: patient_engagement
+
+Members and admins. ETag carries the version for If-Match.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | SecureThread |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures`
+
+Operation: `closeSecureThread`  
+Tag: patient_engagement
+
+Creator or admin.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Closed | SecureThread |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages`
+
+Operation: `listSecureThreadMessages`  
+Tag: patient_engagement
+
+Members and admins. Messages are rows of the existing staff chat.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | SecureThreadPostPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages`
+
+Operation: `postSecureThreadMessage`  
+Tag: patient_engagement
+
+Members only; the thread must be open.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SecureThreadPostRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `text` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Posted | SecureThreadPost |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

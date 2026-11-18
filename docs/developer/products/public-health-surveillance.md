@@ -1,6 +1,6 @@
 # Public health reporting
 
-Product slug: `public-health-surveillance`. 18 operations.
+Product slug: `public-health-surveillance`. 23 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -22,6 +22,11 @@ Product slug: `public-health-surveillance`. 18 operations.
 | GET | `/api/v1/public-health/public-health-alerts` | listPublicHealthAlerts |
 | POST | `/api/v1/public-health/public-health-alerts` | createPublicHealthAlert |
 | GET | `/api/v1/public-health/public-health-alerts/{id}` | getPublicHealthAlert |
+| GET | `/api/v1/standards-pack/chw-mobile/assessments` | listChwMobileAssessments |
+| POST | `/api/v1/standards-pack/chw-mobile/assessments` | recordChwMobileAssessment |
+| GET | `/api/v1/standards-pack/chw-mobile/assessments/{id}` | getChwMobileAssessment |
+| POST | `/api/v1/standards-pack/chw-mobile/assessments/{id}/review` | reviewChwMobileAssessment |
+| GET | `/api/v1/standards-pack/chw-mobile/standards` | listChwMobileStandards |
 
 ### `GET /api/v1/chw-mobile/catalogue-entries`
 
@@ -412,4 +417,125 @@ Tag: public_health
 |---|---|---|
 | 200 | OK | PublicHealthAlert |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/chw-mobile/assessments`
+
+Operation: `listChwMobileAssessments`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ChwMobileAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/chw-mobile/assessments`
+
+Operation: `recordChwMobileAssessment`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ChwMobileAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ChwMobileAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/chw-mobile/assessments/{id}`
+
+Operation: `getChwMobileAssessment`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ChwMobileAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/chw-mobile/assessments/{id}/review`
+
+Operation: `reviewChwMobileAssessment`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ChwMobileReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ChwMobileAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/chw-mobile/standards`
+
+Operation: `listChwMobileStandards`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ChwMobileStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

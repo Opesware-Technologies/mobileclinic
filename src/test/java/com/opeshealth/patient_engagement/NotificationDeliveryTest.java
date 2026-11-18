@@ -272,6 +272,9 @@ class NotificationDeliveryTest {
         withProvider.run(admin, 50);
         assertThat(fail(() -> withProvider.receipt(admin, id, "other-ref", ReceiptOutcome.DELIVERED, null)).kind()).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> withProvider.receipt(ctx("ten_d11", "clinician"), id, "prov-7", ReceiptOutcome.DELIVERED, null)).kind()).isEqualTo(Kind.FORBIDDEN);
+        // owner decision pending (D1480): the internal system role is NOT allowed yet; admin only
+        assertThat(fail(() -> withProvider.receipt(ctx("ten_d11", "system"), id, "prov-7", ReceiptOutcome.DELIVERED, null)).kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> withProvider.receipt(ctx("ten_d11", "system"), "missing", "x", ReceiptOutcome.DELIVERED, null)).kind()).isEqualTo(Kind.FORBIDDEN);
         CLOCK.now = CLOCK.now.plusSeconds(5);
         var st = withProvider.receipt(admin, id, "prov-7", ReceiptOutcome.DELIVERED, null);
         assertThat(st.status()).isEqualTo(Status.DELIVERED);

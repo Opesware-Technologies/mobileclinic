@@ -239,6 +239,7 @@ test('platform_admin ON: tenant onboarding wizard (provision, plan flags, first 
     await page.getByLabel('Administrator name').fill('Synthetic Admin');
     await page.getByLabel('Administrator email').fill('admin@synthetic.invalid');
     await page.getByLabel('Plan', { exact: true }).selectOption('district');
+    await page.getByLabel('Billing cycle', { exact: true }).selectOption('monthly'); // required since the contract-cycle rule (#182)
     // refusal first: a fee outside the configured band never leaves the browser
     await page.getByLabel('Monthly fee in XAF').fill('999999');
     await page.getByRole('button', { name: 'Provision tenant', exact: true }).click();

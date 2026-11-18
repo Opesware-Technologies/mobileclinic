@@ -10,17 +10,17 @@ public final class RevenueDtos {
     public record LineDto(String description, int quantity, long unitPrice, String category) {}
     public record LineView(String description, int quantity, long unitPrice, long total, String category, boolean unpriced, String tariffCode) {}
 
-    public record InvoiceRequest(String patientId, String dueDate, String status, List<LineDto> lines, Long tax, Long discount, String insurancePolicyId) {}
+    public record InvoiceRequest(String patientId, String dueDate, String status, List<LineDto> lines, Long tax, Long discount, String insurancePolicyId, String priceOverrideReason) {}
 
     public record InvoiceView(String id, String facilityId, String invoiceNumber, String patientId, String patientName, String issuedAt, String dueDate, String status, List<LineView> lines, long subtotal,
                               long tax, long discount, long totalAmount, long balanceDue, String insurancePolicyId, long version) {}
 
     /** Price an unpriced charge line (D764): the unit price is supplied by the caller, whole XAF; the server never guesses one. */
-    public record PriceLineRequest(tools.jackson.databind.JsonNode unitPrice) {}   // a JsonNode so that 12.5 or "12" is refused instead of silently truncated
+    public record PriceLineRequest(tools.jackson.databind.JsonNode unitPrice, String overrideReason) {}   // a JsonNode so that 12.5 or "12" is refused instead of silently truncated
     public record PricedLineView(InvoiceView invoice, int position, boolean replay) {}
     public record InvoicePage(List<InvoiceView> items, String nextCursor) {}
 
-    public record PaymentRequest(long amount, String method, String provider, String reference) {}
+    public record PaymentRequest(long amount, String method, String provider, String reference, String proofReference) {}
 
     public record PaymentView(String id, String facilityId, String paymentNumber, String invoiceId, long amount, String method, String provider, String reference, String paidAt, String shiftId) {}
 

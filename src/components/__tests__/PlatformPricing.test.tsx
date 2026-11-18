@@ -23,6 +23,7 @@ describe('PlatformPricing', () => {
     const reqs = installMockApi({ platform_admin: true }, {
       [`GET ${CP}/plans`]: () => ({ status: 200, body: plans }),
       [`GET ${CP}/pricing-settings`]: () => ({ status: 200, body: settings }),
+      [`GET ${CP}/price-catalogue`]: () => ({ status: 200, body: { items: [] } }),
       [`PUT ${CP}/plans/p1/price`]: () => ({ status: 200, body: { ...plans[0], monthlyFeeXaf: 77 } }),
     });
     render(<PlatformPricing role="saas_admin" />);
@@ -41,6 +42,7 @@ describe('PlatformPricing', () => {
     const reqs = installMockApi({ platform_admin: true }, {
       [`GET ${CP}/plans`]: () => ({ status: 200, body: [] }),
       [`GET ${CP}/pricing-settings`]: () => ({ status: 200, body: settings }),
+      [`GET ${CP}/price-catalogue`]: () => ({ status: 200, body: { items: [] } }),
       [`PUT ${CP}/pricing-settings`]: () => ({ status: 200, body: settings }),
     });
     render(<PlatformPricing role="saas_admin" />);
