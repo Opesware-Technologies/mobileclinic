@@ -149,7 +149,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
     e.preventDefault();
     if (!newPatientName.trim() || !newPatientVillage.trim()) return;
     // API mode: never create a patient in the offline store (registration happens in the Patient Directory on the server).
-    if (pickerSource.mode === 'api') { setFeedbackMsg('Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
+    if (pickerSource.mode === 'api') { setFeedbackMsg(language === 'fr' ? 'Enregistrez les nouveaux patients dans le Répertoire des patients (enregistrement serveur) ; l\'enregistrement sans rendez-vous ici est uniquement hors ligne.' : 'Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
 
     const created = offlineDb.createPatient({
       fullName: newPatientName.trim(),

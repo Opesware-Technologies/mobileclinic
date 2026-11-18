@@ -150,29 +150,10 @@ export interface PatientPickerSource {
 }
 
 /**
- * READ-ONLY patient list for pickers, lists and scanners. Flag api.patient_access OFF (or no runtime) => no request, patients null.
- * It never writes; callers must not create patients offline while mode is 'api'.
+ * READ-ONLY patient list for pickers, lists and scanners: the read half of usePatientDirectorySource (one hook, one request path).
+ * Flag api.patient_access OFF (or no runtime) => no request, patients null. Callers must not create patients offline while mode is 'api'.
  */
 export function usePatientPickerSource(): PatientPickerSource {
-  const flagOn = useApiFlag('patient_access');
-  const [version, setVersion] = useState(getApiRuntimeVersion());
-  useEffect(() => subscribeApiRuntime(() => setVersion(getApiRuntimeVersion())), []);
-  const api = useMemo<PatientAccessApi | null>(() => {
-    const rt = getApiRuntime();
-    return flagOn && rt ? createPatientAccessApi(rt.client) : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flagOn, version]);
-  const [patients, setPatients] = useState<UiPatient[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!api) { setPatients(null); setLoadError(null); return; }
-    let live = true;
-    loadAllPatients(api).then(
-      (list) => { if (live) { setPatients(list); setLoadError(null); } },
-      (e) => { if (live) { setPatients(null); setLoadError(toProblemInfo(e).message); } },
-    );
-    return () => { live = false; };
-  }, [api]);
-  const shown = api && !loadError && patients === null ? [] : patients;
-  return { mode: api ? 'api' : 'offline', patients: shown, loadError };
+  const { mode, patients, loadError } = usePatientDirectorySource();
+  return { mode, patients, loadError };
 }

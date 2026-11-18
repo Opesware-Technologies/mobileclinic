@@ -162,7 +162,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   ];
 
   const handleCreateWalkInPatient = (e: React.FormEvent) => {
-    if (apiMode) { e.preventDefault(); setApiError('Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
+    if (apiMode || pickerSource.mode === 'api') { e.preventDefault(); setApiError('Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
     e.preventDefault();
     if (!newFullName.trim()) return;
 
