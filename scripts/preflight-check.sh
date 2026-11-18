@@ -173,8 +173,9 @@ if os.path.isfile(guard) and os.path.isfile(chain):
     else:
         ok(f"startup guard refuses permit-all under profile '{profile}'")
     legacy_branch = c.split("if (!props.jwt())", 1)[-1].split("}", 1)[0] if "if (!props.jwt())" in c else ""
-    if c.count("anyRequest().permitAll()") != 1 or "anyRequest().permitAll()" not in legacy_branch or c.count("permitAll()") != 4:
-        fail("SecurityConfig: the permitAll() rules changed (expected exactly: the legacy non-keycloak branch, health x2, the option-B token-exchange route); review before deploying")
+    if c.count("anyRequest().permitAll()") != 1 or "anyRequest().permitAll()" not in legacy_branch or c.count("permitAll()") != 6 \
+            or c.count("requestMatchers(PROVIDER_CALLBACKS).permitAll()") != 2 or 'PROVIDER_CALLBACKS = "/api/v1/provider-callbacks/**"' not in c:
+        fail("SecurityConfig: the permitAll() rules changed (expected exactly: the legacy non-keycloak branch, health x2, the option-B token-exchange route, provider-callbacks x2 (signature-verified webhooks)); review before deploying")
     else:
         ok("SecurityConfig: anyRequest().permitAll() exists only inside the non-keycloak branch")
 else:
