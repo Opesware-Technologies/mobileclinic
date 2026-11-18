@@ -26,20 +26,33 @@ public class DiagnosticsConfig {
     @Bean @ConditionalOnMissingBean Clock diagnosticsClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys diagnosticsIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean DiagnosticsRepository diagnosticsRepository(JdbcTemplate jdbc) { return new JdbcDiagnosticsRepository(jdbc); }
+    @Bean com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3DiagnosticsRepository(JdbcTemplate jdbc) { return new JdbcW3DiagnosticsRepository(jdbc); }
+    @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.W3Gates w3Gates;
     @Bean DiagnosticsEvents diagnosticsEvents(JdbcTemplate jdbc) { return new OutboxDiagnosticsEvents(jdbc); }
     @Bean(name = "diagnosticsPatientDirectory") PatientDirectory diagnosticsPatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
 
     /** Accession/study numbering starts are configurable placeholders (TypeScript seeded at 81 / 41); see D34. */
     @Bean
     LabService labService(TenantScopedTransactions tx, DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir, DiagnosticsEvents events,
-                          IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.accession-start:81}") long start) {
-        return new LabService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder);
+                          IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.accession-start:81}") long start, com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3) {
+        return new LabService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder).withControls(w3Gates, w3);
+    }
+
+    @Bean
+    com.opeshealth.diagnostics.application.DiagnosticsControlsService diagnosticsControlsService(TenantScopedTransactions tx, com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.diagnostics.application.DiagnosticsControlsService(tx, w3, idem, clock).withAudit(auditRecorder);
+    }
+
+    @Bean
+    com.opeshealth.diagnostics.application.LabWorkflowService labWorkflowService(TenantScopedTransactions tx, DiagnosticsRepository repo, com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3, LabService labs,
+                                                                                 DiagnosticsEvents events, IdempotencyKeys idem, Clock clock) {
+        return new com.opeshealth.diagnostics.application.LabWorkflowService(tx, repo, w3, labs, events, idem, w3Gates, clock).withAudit(auditRecorder);
     }
 
     @Bean
     RadiologyService radiologyService(TenantScopedTransactions tx, DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir,
-                                      DiagnosticsEvents events, IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.study-start:41}") long start) {
-        return new RadiologyService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder);
+                                      DiagnosticsEvents events, IdempotencyKeys idem, Clock clock, @Value("${opes.diagnostics.study-start:41}") long start, com.opeshealth.diagnostics.application.W3DiagnosticsRepository w3) {
+        return new RadiologyService(tx, repo, dir, events, idem, clock, start).withAudit(auditRecorder).withControls(w3Gates, w3);
     }
 
     @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
@@ -56,7 +69,7 @@ public class DiagnosticsConfig {
     private java.util.List<com.opeshealth.platform.application.EntitySyncHandler> syncSet(DiagnosticsRepository repo, PatientDirectory dir, DiagnosticsEvents events, IdempotencyKeys idem, Clock clock,
                                                                                                 long accession, long study, tools.jackson.databind.json.JsonMapper mapper, JdbcTemplate jdbc) {
         var joined = new com.opeshealth.platform.infrastructure.persistence.CallerTransaction();
-        return com.opeshealth.diagnostics.infrastructure.sync.DiagnosticsSyncHandlers.of(new LabService(joined, repo, dir, events, idem, clock, accession).withAudit(auditRecorder), new RadiologyService(joined, repo, dir, events, idem, clock, study).withAudit(auditRecorder), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
+        return com.opeshealth.diagnostics.infrastructure.sync.DiagnosticsSyncHandlers.of(new LabService(joined, repo, dir, events, idem, clock, accession).withAudit(auditRecorder).withControls(w3Gates, new JdbcW3DiagnosticsRepository(jdbc)), new RadiologyService(joined, repo, dir, events, idem, clock, study).withAudit(auditRecorder).withControls(w3Gates, new JdbcW3DiagnosticsRepository(jdbc)), mapper, new com.opeshealth.platform.infrastructure.persistence.JdbcTenantFeatureFlags(joined, jdbc));
     }
 
     @Bean com.opeshealth.platform.application.EntitySyncHandler labOrderSyncHandler(DiagnosticsRepository repo, @org.springframework.beans.factory.annotation.Qualifier("diagnosticsPatientDirectory") PatientDirectory dir,

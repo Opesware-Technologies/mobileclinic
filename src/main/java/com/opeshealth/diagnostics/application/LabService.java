@@ -33,6 +33,21 @@ public class LabService {
         return this;
     }
 
+    /** W3 (D1052): the gate and the clinic data of the release workflow; OFF and absent until wired (a hand-built service behaves exactly as before). */
+    private com.opeshealth.platform.application.W3Gates gates = com.opeshealth.platform.application.W3Gates.ALL_OFF;
+    private W3DiagnosticsRepository w3;
+
+    /** Wires the W3 release workflow controls (D1050-D1056). Returns this service. */
+    public LabService withControls(com.opeshealth.platform.application.W3Gates gates, W3DiagnosticsRepository w3) {
+        this.gates = java.util.Objects.requireNonNull(gates, "gates"); this.w3 = w3;
+        return this;
+    }
+
+    boolean workflowOn(TenantContext ctx) { return w3 != null && gates.isOn(ctx, com.opeshealth.platform.domain.W3Gate.LAB_RELEASE_WORKFLOW); }
+
+    /** Under the release workflow lab staff and clinicians enter results; an administrator never does (D1052). */
+    public static final Set<String> ENTRY_ROLES = Set.of("lab_technician", "clinician");
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> ORDER_ROLES = Set.of("clinician");
     public static final Set<String> WORK_ROLES = Set.of("clinician", "admin");
@@ -75,8 +90,16 @@ public class LabService {
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new DiagnosticsException(Kind.NOT_FOUND, "patient not found"));
             Instant now = now();
             int year = now.atZone(ZoneOffset.UTC).getYear();
-            long seq = repo.nextSequence(ctx.tenantId(), pt.facilityId(), "accession", year, accessionStart);
-            String accession = "ACC-" + year + "-" + String.format("%03d", seq);        // TypeScript: padStart(3, '0')
+            String accession;
+            if (workflowOn(ctx)) {                                                       // D1056: ACC-{SITE}-{YYYY}-{NNNNNN}, never invented: a facility without a site code cannot issue one
+                String site = w3.siteCode(ctx.tenantId(), pt.facilityId()).orElseThrow(() -> new DiagnosticsException(Kind.NOT_CONFIGURED, "the facility has no site code yet (UNSET); an administrator sets it before lab orders are accepted"));
+                long n = repo.nextSequence(ctx.tenantId(), pt.facilityId(), "accession_site", year, 1);
+                accession = "ACC-" + site + "-" + year + "-" + String.format("%06d", n);
+                if (w3.accessionTaken(ctx.tenantId(), accession)) throw new DiagnosticsException(Kind.VERSION_CONFLICT, "accession number collision; nothing was written");
+            } else {
+                long seq = repo.nextSequence(ctx.tenantId(), pt.facilityId(), "accession", year, accessionStart);
+                accession = "ACC-" + year + "-" + String.format("%03d", seq);        // TypeScript: padStart(3, '0')
+            }
             LabOrder o;
             try {
                 o = new LabOrder(UUID.randomUUID().toString(), pt.facilityId(), accession, pt.id(), pt.fullName(), pt.clinicNumber(), in.category(), in.testName(), in.specimenType(),
@@ -117,20 +140,61 @@ public class LabService {
         });
     }
 
-    /** Records the results; the authenticated actor is the verifier. {@code performedBy} is the technician's display name as entered. */
+    /**
+     * Records the results; the authenticated actor is the verifier (workflow OFF, as before). With the lab release workflow ON this is result ENTRY (D1052): the order
+     * stays in progress until a separate verifier releases it, and a result beyond a clinic-configured critical limit is flagged critical (D1054).
+     * {@code performedBy} is the technician's display name as entered.
+     */
     public LabOrder recordResults(TenantContext ctx, String id, List<LabOrder.Result> results, String interpretation, String performedBy) {
         requireRole(ctx, LAB_BENCH_ROLES);
         return tx.execute(ctx, () -> {
+            boolean workflow = workflowOn(ctx);
+            if (workflow) requireRole(ctx, ENTRY_ROLES);
             LabOrder before = load(ctx, id, true);
-            LabOrder after = transition(() -> before.withResults(results, interpretation, performedBy == null || performedBy.isBlank() ? ctx.actorId() : performedBy, ctx.actorId(), ctx.actorId(), now()));
+            String by = performedBy == null || performedBy.isBlank() ? ctx.actorId() : performedBy;
+            LabOrder after = workflow
+                    ? transition(() -> before.withEnteredResults(withClinicCriticalLimits(ctx, before, results), interpretation, by, ctx.actorId(), now()))
+                    : transition(() -> before.withResults(results, interpretation, by, ctx.actorId(), ctx.actorId(), now()));
             save(ctx, before, after);
-            events.publish(ctx, after.facilityId(), id, "lab_order", "diagnostics.lab_result.recorded", "{\"labOrderId\":\"" + id + "\",\"accession\":\"" + after.accessionNumber() + "\",\"critical\":" + after.hasCritical() + ",\"patientId\":\"" + after.patientId() + "\",\"testName\":\"" + com.opeshealth.platform.application.JsonText.esc(after.testName()) + "\"}");
-            audit.record(ctx, after.facilityId(), "UPDATE_LAB_ORDER", id, "Recorded lab results for lab order " + id);
+            events.publish(ctx, after.facilityId(), id, "lab_order", workflow ? "diagnostics.lab_result.entered" : "diagnostics.lab_result.recorded", "{\"labOrderId\":\"" + id + "\",\"accession\":\"" + after.accessionNumber() + "\",\"critical\":" + after.hasCritical() + ",\"patientId\":\"" + after.patientId() + "\",\"testName\":\"" + com.opeshealth.platform.application.JsonText.esc(after.testName()) + "\"}");
+            audit.record(ctx, after.facilityId(), "UPDATE_LAB_ORDER", id, (workflow ? "Entered lab results for lab order " : "Recorded lab results for lab order ") + id);
             if (after.hasCritical()) {
+                // an internal event is NOT an escalation (D1055): the direct call is recorded through POST .../critical-escalations
                 events.publish(ctx, after.facilityId(), id, "lab_order", "diagnostics.lab_result.critical", "{\"labOrderId\":\"" + id + "\",\"accession\":\"" + after.accessionNumber() + "\",\"patientId\":\"" + after.patientId() + "\"}");
             }
             return load(ctx, id, false);
         });
+    }
+
+    /** Clinic-configured critical limits (D1054): a numeric value beyond an applicable limit is flagged CRITICAL; a flag the technician set is never lowered. Nothing is configured by default. */
+    List<LabOrder.Result> withClinicCriticalLimits(TenantContext ctx, LabOrder order, List<LabOrder.Result> in) {
+        if (in == null || in.isEmpty() || w3 == null) return in;
+        // only age and sex are read, for the applicability of a clinic reference; the lab desk has no patient-register role of its own, so the lookup uses the same tenant and facilities with a read role. Nothing of it is returned.
+        PatientSummary pt = patients.find(new TenantContext(ctx.tenantId(), ctx.allowedFacilityIds(), ctx.actorId(), Set.of("clinician"), ctx.mfaVerified()), order.patientId()).orElse(null);
+        List<LabOrder.Result> out = new java.util.ArrayList<>();
+        for (LabOrder.Result r : in) {
+            LabOrder.Flag flag = r.flag();
+            java.math.BigDecimal v = numeric(r.value());
+            if (v != null && flag != LabOrder.Flag.CRITICAL) {
+                for (var ref : w3.activeReferences(ctx.tenantId(), order.testName(), r.parameter())) {
+                    if (!applies(ref, pt)) continue;
+                    if (ref.criticalLow() != null && v.compareTo(ref.criticalLow()) < 0 || ref.criticalHigh() != null && v.compareTo(ref.criticalHigh()) > 0) { flag = LabOrder.Flag.CRITICAL; break; }
+                }
+            }
+            out.add(flag == r.flag() ? r : new LabOrder.Result(r.parameter(), r.value(), r.unit(), r.referenceRange(), flag));
+        }
+        return out;
+    }
+
+    static boolean applies(W3DiagnosticsRepository.Reference ref, PatientSummary pt) {
+        if (pt == null) return "any".equals(ref.sex()) && ref.ageMinYears() == null && ref.ageMaxYears() == null;     // applicability unknown: only an unrestricted reference applies
+        if (!"any".equals(ref.sex()) && !ref.sex().equalsIgnoreCase(pt.gender())) return false;
+        return (ref.ageMinYears() == null || pt.ageYears() >= ref.ageMinYears()) && (ref.ageMaxYears() == null || pt.ageYears() <= ref.ageMaxYears());
+    }
+
+    static java.math.BigDecimal numeric(String v) {
+        if (v == null) return null;
+        try { return new java.math.BigDecimal(v.trim().replace(',', '.')); } catch (NumberFormatException e) { return null; }
     }
 
     public LabOrder cancel(TenantContext ctx, String id, String reason) {
