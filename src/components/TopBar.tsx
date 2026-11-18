@@ -10,8 +10,6 @@ import {
   Database,
   Download,
   Upload,
-  Sun,
-  Moon,
   HeartPulse,
   HardDriveDownload,
   CloudUpload,
@@ -427,14 +425,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               ))}
             </div>
 
-            {/* Dark Mode Toggle */}
-            <button
-              onClick={onToggleDarkMode}
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            >
-              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-            </button>
+            {/* Light mode only: the dark-mode toggle was removed (owner design rule). */}
 
             {/* User Profile Badge */}
             {currentUser && (
