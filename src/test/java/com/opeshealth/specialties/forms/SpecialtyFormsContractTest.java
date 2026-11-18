@@ -22,7 +22,8 @@ public class SpecialtyFormsContractTest {
     static final List<Class<?>> CONTROLLERS = List.of(EntRecordsController.class, com.opeshealth.specialties.api.ophthalmology.OphthalmologyRecordsController.class,
             com.opeshealth.specialties.api.dental.DentalRecordsController.class,
             com.opeshealth.specialties.api.oncology.OncologyRecordsController.class,
-            com.opeshealth.specialties.api.oncology.OncologyRegimensController.class);
+            com.opeshealth.specialties.api.oncology.OncologyRegimensController.class,
+            com.opeshealth.specialties.api.oncology.OncologyReferenceController.class);
     static final Set<String> KEYS = Set.of("ent", "ophthalmology", "dental", "oncology");
 
     public static boolean isClinicModulePath(String path) {
@@ -59,6 +60,6 @@ public class SpecialtyFormsContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(5 * KEYS.size() + (KEYS.contains("oncology") ? 4 : 0));
+        assertThat(declared).hasSize(5 * KEYS.size() + (KEYS.contains("oncology") ? 4 + 12 : 0));   // oncology: + regimens 4; + module 28 reference data and records 12 (TNM/CTCAE imports and lists, terms, ICD-O, staging 3, adverse events 3)
     }
 }

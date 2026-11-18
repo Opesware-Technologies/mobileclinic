@@ -167,4 +167,19 @@ class SyncRecoveryServiceTest {
         assertThatThrownBy(() -> tx.execute(a2, () -> app.update("delete from platform.sync_rejected_op"))).rootCause().hasMessageContaining("permission denied");
         assertThat(rec.get(ctx("ten_c1", "admin"), foreign).reason()).isEqualTo("facility not allowed");
     }
+
+    @Test
+    void onlineOnlyEntityIsRejectedButItsPayloadIsNeverKeptForRecovery() {
+        var r = sync.push(ctx("ten_c1", "clinician"), List.of(new Change("op-hiv", "hiv_program_record", "rec-hiv", "fac_1", 0, "UPSERT", "{}")), "dev-h", true).get(0);
+        assertThat(r.status()).isEqualTo(Status.REJECTED);
+        assertThat(rec.list(ctx("ten_c1", "admin"), null, null, "dev-h", null, 200).items()).isEmpty();
+    }
+
+    @Test
+    void pushWithoutDeviceIdKeepsThePreviousBehaviour() {
+        var c = ctx("ten_c1", "clinician");
+        var first = sync.push(c, List.of(new Change("op-nodev", "note", "rec-nodev", "fac_1", 0, "UPSERT", "{}"))).get(0);
+        assertThat(first.status()).isNotEqualTo(Status.DUPLICATE);
+        assertThat(sync.push(c, List.of(new Change("op-nodev", "note", "rec-nodev", "fac_1", 0, "UPSERT", "{}"))).get(0).status()).isEqualTo(Status.DUPLICATE);
+    }
 }

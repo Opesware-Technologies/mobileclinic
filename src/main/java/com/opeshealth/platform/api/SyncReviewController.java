@@ -32,11 +32,13 @@ public class SyncReviewController {
     }
 
     @PostMapping("/{reviewId}/resolution")
-    public org.springframework.http.ResponseEntity<SyncReviewService.Item> resolve(@PathVariable String reviewId, @RequestBody ResolveRequest in,
+    public org.springframework.http.ResponseEntity<SyncReviewService.Item> resolve(@PathVariable String reviewId, @RequestBody(required = false) ResolveRequest in,
             @RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestHeader(value = "Idempotency-Key", required = false) String idemKey) {
+        var ctx = TenantContextHolder.require();
+        // role BEFORE any body/header validation, so a refused role always gets 403
+        if (SyncReviewService.ROLES.stream().noneMatch(ctx::hasRole)) throw new com.opeshealth.platform.application.SyncReviewException(com.opeshealth.platform.application.SyncReviewException.Kind.FORBIDDEN, "role not permitted");
         if (in == null || in.decision() == null) throw new com.opeshealth.platform.application.SyncReviewException(com.opeshealth.platform.application.SyncReviewException.Kind.INVALID, "decision is required");
         if (idemKey != null && (idemKey.isBlank() || idemKey.length() > 128)) throw new com.opeshealth.platform.application.SyncReviewException(com.opeshealth.platform.application.SyncReviewException.Kind.INVALID, "Idempotency-Key must be 1-128 characters");
-        var ctx = TenantContextHolder.require();
         if (ifMatch != null) {
             SyncReviewService.Item cur = service.get(ctx, reviewId);
             // a repeat of an already-resolved item is answered idempotently by the service, so only a stale tag on a still-pending item is refused here

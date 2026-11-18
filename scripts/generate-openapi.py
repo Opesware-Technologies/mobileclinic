@@ -17,7 +17,7 @@ MODULES = {
     "revenue_cycle": ["invoices", "payments"],
     "hospital_operations": ["resources", "bookings", "inventory-items"],
     "workforce": ["staff-shifts"],
-    "governance": ["audit-log-entries"],
+    "governance": ["audit-log-entries", "document-templates"],
     "research_ctms": ["pipelines", "licensing-agreements", "scrubbing-logs"],
     "analytics_ai": ["ner-scrub-requests", "ai-decisions"],
 }
@@ -25,7 +25,7 @@ MODULES = {
 IDEMPOTENT = {"payments", "invoices", "dispensations", "medication-orders"}
 READ_ONLY = {"audit-log-entries", "ai-decisions"}
 # Resources with hand-typed contracts (see typed_patient_access); the generic placeholder is not generated for them.
-TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("governance", "audit-log-entries"), ("analytics_ai", "ner-scrub-requests"), ("analytics_ai", "ai-decisions"), ("research_ctms", "licensing-agreements"), ("research_ctms", "pipelines"), ("research_ctms", "scrubbing-logs"), ("workforce", "staff-shifts")}
+TYPED = {("patient_access", "patients"), ("patient_access", "insurance-policies"), ("outpatient_clinical", "encounters"), ("outpatient_clinical", "preconsults"), ("outpatient_clinical", "follow-ups"), ("diagnostics", "lab-orders"), ("diagnostics", "radiology-studies"), ("inpatient_acute", "admissions"), ("inpatient_acute", "beds"), ("inpatient_acute", "nursing-notes"), ("revenue_cycle", "invoices"), ("revenue_cycle", "payments"), ("specialties", "pregnancy-records"), ("specialties", "hiv-program-records"), ("public_health", "public-health-alerts"), ("patient_engagement", "messages"), ("patient_engagement", "sms-logs"), ("hospital_operations", "bookings"), ("hospital_operations", "resources"), ("governance", "audit-log-entries"), ("analytics_ai", "ner-scrub-requests"), ("analytics_ai", "ai-decisions"), ("research_ctms", "licensing-agreements"), ("research_ctms", "pipelines"), ("research_ctms", "scrubbing-logs"), ("workforce", "staff-shifts"), ("workforce", "staff-credentials")}
 
 
 
@@ -49,6 +49,8 @@ REGISTER_MODULES = [
 
 # MODC-BEGIN
 MODULES_C = [
+    ("biomedical_equipment", 59, "biomedical-equipment", "resource-scheduling", [("equipment_registry_record", None), ("preventive_maintenance_schedule", None), ("calibration_record", None), ("breakdown_ticket", ["reported", "triaged", "repaired", "back_in_service"])]),
+    ("inventory_procurement", 58, "inventory-procurement", "resource-scheduling", [("supplier_record", None), ("requisition", ["requested", "approved", "quoted", "ordered", "goods_received"]), ("purchase_order", ["draft", "approved", "sent", "received", "closed"]), ("reorder_level", None)]),
     ("linen_laundry", 63, "linen-laundry", "resource-scheduling", [("linen_count_sheet", ["collected", "counted", "washed", "returned", "stock_updated"])]),
     ("housekeeping", 61, "housekeeping", "resource-scheduling", [("cleaning_request", ["requested", "assigned", "cleaned", "inspected", "available"]), ("terminal_cleaning_signoff", None)]),
     ("cssd", 60, "cssd", "resource-scheduling", [("sterilisation_cycle_log", None), ("tray_count_defect_tag", None)]),
@@ -112,6 +114,8 @@ def typed_patient_access(paths, schemas):
     schemas["Patient"] = {"type": "object", "required": ["id", "clinicNumber", "fullName", "age", "gender", "phone", "village", "registeredAt", "version"],
                           "properties": {"id": s_("string"), "clinicNumber": s_("string", description="Starts with the facility prefix (default MC); admin-editable"),
                                          "registeredAt": s_("string", format="date-time"), "version": s_("integer", format="int64"), **{k: v for k, v in pat_props.items()}}}
+    schemas["AgeBracketStats"] = {"type": "object", "required": ["total", "pediatric", "adult", "geriatric"], "description": "Counts per age bracket, as offlineSqlEngine.getAgeBracketStats (D1540); total = pediatric + adult + geriatric", "properties": {
+        "total": s_("integer"), "pediatric": s_("integer", description="age < 15"), "adult": s_("integer", description="age 15-64"), "geriatric": s_("integer", description="age >= 65")}}
     schemas["PatientPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("Patient")}, "nextCursor": nul("string")}}
     schemas["ArchiveRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500)}}
     schemas["ClinicNumberRequest"] = {"type": "object", "required": ["clinicNumber", "reason"], "properties": {
@@ -152,6 +156,10 @@ def typed_patient_access(paths, schemas):
         "get": {"tags": tag, "operationId": "getPatientNumbering", "x-opes-product": prod, "parameters": [nid], "responses": {**jok("200", "Numbering", ref("Numbering")), **err}},
         "put": {"tags": tag, "operationId": "updatePatientNumbering", "x-opes-product": prod, "description": "Admin only.", "parameters": [nid], "requestBody": jbody("NumberingRequest"),
                 "responses": {**jok("200", "Updated", ref("Numbering")), "403": {"$ref": "#/components/responses/Problem"}, **err}}}
+    paths[base + "/age-bracket-stats"] = {"get": {"tags": tag, "operationId": "getPatientAgeBracketStats", "x-opes-product": prod,
+        "description": "Patient counts per age bracket over the caller's facility scope (the patient directory header numbers).",
+        "parameters": [{"name": "includeArchived", "in": "query", "schema": s_("boolean", default=False)}],
+        "responses": {**jok("200", "Counts", ref("AgeBracketStats")), **err}}}
     paths[base + "/{id}"] = {
         "get": {"tags": tag, "operationId": "getPatient", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Patient")), "404": {"$ref": "#/components/responses/Problem"}, **err}},
         "put": {"tags": tag, "operationId": "updatePatient", "x-opes-product": prod, "parameters": [pid, ifm], "requestBody": jbody("PatientInput"),
@@ -269,6 +277,15 @@ def typed_outpatient_clinical(paths, schemas):
                 "responses": {**jok("200", "Newest first", ref("EncounterPage")), **err}},
         "post": {"tags": tag, "operationId": "recordEncounter", "x-opes-product": prod, "description": "CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).",
                  "parameters": [idp], "requestBody": jbody("EncounterRequest"), "responses": {**jok("201", "Recorded", ref("EncounterRecorded")), **bad, "403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, **err}}}
+    schemas["VitalsHistoryPoint"] = {"type": "object", "required": ["source", "id", "patientId", "recordedAt", "vitals"], "properties": {
+        "source": s_("string", enum=["triage", "encounter"], description="triage = pre-consult triage vitals; encounter = vitals taken at the consultation (nurse or doctor, see recordedByRole)"),
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "recordedBy": s_("string"), "recordedByRole": s_("string", description="triage, doctor or nurse"),
+        "recordedAt": s_("string", format="date-time"), "vitals": ref("Vitals")}}
+    schemas["VitalsHistoryPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("VitalsHistoryPoint")), "nextCursor": nul("string")}}
+    paths[base + "/patients/{patientId}/vitals-history"] = {"get": {"tags": tag, "operationId": "listPatientVitalsHistory", "x-opes-product": prod,
+        "description": "Read-only (D1570). Triage and encounter vitals of one patient as recorded, newest first (recordedAt desc, id desc), cursor-paged. A value that was not recorded is null; nothing is defaulted or interpolated. Rows with no value at all are not returned. Facility-scoped.",
+        "parameters": [{"name": "patientId", "in": "path", "required": True, "schema": s_("string")}] + cl,
+        "responses": {**jok("200", "Newest first", ref("VitalsHistoryPage")), "403": {"$ref": "#/components/responses/Problem"}, "404": {"$ref": "#/components/responses/Problem"}, **err}}}
     paths[base + "/fhir-bundle"] = {"get": {"tags": tag, "operationId": "exportFhirBundle", "x-opes-product": prod,
         "description": "FHIR R4 transaction bundle (D592), exact port of the TypeScript generateFhirBundle (golden-vector tested). Read-only, facility-scoped. Exactly one of encounterId or patientId; no fallback to another record. CLINICAL-RISK constants kept from the TypeScript are listed in docs/CLINICAL_REVIEW_TODO.md.",
         "parameters": [{"name": "encounterId", "in": "query", "schema": {"type": "string"}}, {"name": "patientId", "in": "query", "schema": {"type": "string"}}],
@@ -377,6 +394,48 @@ def typed_stock_fefo(paths, schemas):
         "description": "Pharmacist only. Dispenses from the earliest-expiring valid lot (spilling to the next). A chosen lot that is not the first-expiring one needs overrideReason (recorded on the ledger and audited); an expired, recalled or quarantined lot is refused with 409 whoever asks. Idempotent on the key.",
         "parameters": [idp], "requestBody": jbody("StockDispenseRequest"),
         "responses": {**jok("200", "Dispensed", ref("StockDispense")), "400": prob, "403": prob, "409": prob, "default": prob}}}
+
+
+def typed_standards_pack(paths, schemas):
+    """Published-standards pack: stateless scores, medication safety engine, ABO/Rh compatibility. Every rule cites its standard in docs/CERTIFICATION_REGISTER.md (status pending); gates default OFF."""
+    s_ = lambda t, **k: {"type": t, **k}
+    prob = {"$ref": "#/components/responses/Problem"}
+    obj = lambda d, **k: {"type": "object", "additionalProperties": True, "description": d, **k}
+    schemas["ClinicalScoreResult"] = obj("Score with components, interpretation, the cited standard and version, and the notice 'Clinician review required'. Nothing is stored.")
+    schemas["RenalFunctionResult"] = obj("Estimated renal function (value, unit, cited standard and version) with the clinician review notice. Nothing is stored.")
+    schemas["MedicationSafetyDatasetView"] = obj("Metadata of an imported medication safety dataset version (source, licence, entry count, content hash, active flag).")
+    schemas["MedicationSafetyCheckResult"] = obj("Findings (allergy, interaction, duplicate therapy, maximum daily dose, renal adjustment), the list of checks that could not be made, and the clinician review notice.")
+    schemas["BloodCompatibilityEvaluation"] = obj("ABO/Rh decision for a red cell or plasma unit (AABB tables), reasons, the cited standard and the clinician review notice. Nothing is stored.")
+    gate = lambda g, std: f"CLINICAL-RISK. Role first, then per-tenant gate {g} (default OFF, 403 FEATURE_NOT_ENABLED). Standard: {std}. Certification status: pending (docs/CERTIFICATION_REGISTER.md). Clinician review required."
+    body = lambda d: {"required": True, "content": {"application/json": {"schema": obj(d)}}}
+    def post(path, op, tag, prod, desc, req, res, extra=None):
+        paths[path] = {"post": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": desc, "parameters": extra or [],
+            "requestBody": body(req), "responses": {**jok("200", "Result", ref(res)), "400": prob, "403": prob, "404": prob, "default": prob}}}
+    base = "/api/v1/outpatient-clinical/clinical-scores"
+    sc = "Gate clinical_scores. Admin or clinician. "
+    post(base + "/gcs", "calculateGcs", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "Glasgow Coma Scale, Teasdale and Jennett, Lancet 1974"), "eye 1-4, verbal 1-5, motor 1-6", "ClinicalScoreResult")
+    post(base + "/qsofa", "calculateQsofa", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "qSOFA, Seymour et al., JAMA 2016 (Sepsis-3)"), "respiratoryRate, systolicBp, gcsTotal or alteredMentation", "ClinicalScoreResult")
+    post(base + "/curb-65", "calculateCurb65", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "CURB-65, Lim et al., Thorax 2003; BTS 2009 grouping"), "confusion, ureaMmolL, respiratoryRate, systolicBp, diastolicBp, ageYears", "ClinicalScoreResult")
+    post(base + "/sofa", "calculateSofa", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "SOFA, Vincent et al., 1996; Singer et al., JAMA 2016 Table 1"), "paO2FiO2, respiratorySupport, plateletsK, bilirubinMgDl, meanArterialPressure, vasopressor, vasopressorDose, gcsTotal, creatinineMgDl, urineOutputMlDay (any organ system may be omitted)", "ClinicalScoreResult")
+    post(base + "/apache-ii", "calculateApacheIi", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "APACHE II, Knaus et al., Crit Care Med 1985"), "the twelve physiology values, ageYears, chronicHealthCondition, admissionType", "ClinicalScoreResult")
+    post(base + "/egfr/cockcroft-gault", "calculateCockcroftGault", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "Cockcroft and Gault, Nephron 1976"), "ageYears, weightKg, creatinineMgDl, female", "RenalFunctionResult")
+    post(base + "/egfr/ckd-epi-2021", "calculateCkdEpi2021", "outpatient_clinical", "clinical-records", sc + gate("clinical_scores", "CKD-EPI 2021 race-free creatinine equation, Inker et al., NEJM 2021"), "ageYears, creatinineMgDl, female", "RenalFunctionResult")
+    ms = "/api/v1/orders-medication/medication-safety"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    paths[ms + "/datasets"] = {
+        "post": {"tags": ["orders_medication"], "operationId": "importMedicationSafetyDataset", "x-opes-product": "e-prescribing-pharmacy",
+            "description": "Admin or pharmacist. Imports a clinic-licensed dataset in the interchange shape opes.medication-safety.dataset/1 (codes: RxNorm, ATC, UNII, SNOMED CT; severity contraindicated|major|moderate|minor; optional NCC MERP harmCategory A-I). Validated completely before anything is written (400 lists the errors), versioned, append-only, audited, Idempotency-Key required. No pharmacology ships with the product. " + gate("medication_safety", "interchange shape; severity per FDA labelling classes and NCC MERP index"),
+            "parameters": [idp], "requestBody": body("opes.medication-safety.dataset/1 document"),
+            "responses": {**jok("201", "Imported", ref("MedicationSafetyDatasetView")), "400": prob, "403": prob, "404": prob, "409": prob, "default": prob}},
+        "get": {"tags": ["orders_medication"], "operationId": "listMedicationSafetyDatasets", "x-opes-product": "e-prescribing-pharmacy", "description": "Dataset versions, newest first. Admin, clinician or pharmacist. Gate medication_safety.",
+            "responses": {**jok("200", "Versions", obj("items: MedicationSafetyDatasetView[]")), "403": prob, "404": prob, "default": prob}}}
+    paths[ms + "/datasets/active"] = {"get": {"tags": ["orders_medication"], "operationId": "getActiveMedicationSafetyDataset", "x-opes-product": "e-prescribing-pharmacy", "description": "The active dataset version (404 when none imported). Gate medication_safety.",
+        "responses": {**jok("200", "Active dataset", ref("MedicationSafetyDatasetView")), "403": prob, "404": prob, "default": prob}}}
+    post(ms + "/checks", "checkMedicationSafety", "orders_medication", "e-prescribing-pharmacy", "Admin, clinician or pharmacist. Checks proposed drugs against recorded allergies and current medications using the ACTIVE imported dataset (422 NOT_CONFIGURED while none exists). Absence of a finding never means safe: unchecked items are listed. " + gate("medication_safety", "clinic-imported dataset"),
+         "proposed[{drug{system,code},dailyDose,unit}], current[], allergies[{system,code}], egfr, ageGroup", "MedicationSafetyCheckResult")
+    paths[ms + "/checks"]["post"]["responses"]["422"] = prob
+    post("/api/v1/diagnostics/blood-bank/compatibility-evaluations", "evaluateBloodCompatibility", "diagnostics", "lab-imaging-results", "Flag api.blood_bank. Admin or clinician. " + gate("blood_compatibility", "AABB Technical Manual 21st ed. 2023; AABB Standards for Blood Banks and Transfusion Services 33rd ed. 2022") + " The decision is recorded by staff as a form record of kind crossmatch_decision.",
+         "component RED_CELLS|PLASMA, recipientAbo, recipientRh, unitAbo, unitRh, antibodyScreen NEGATIVE|POSITIVE|NOT_DONE, recipientGroupConfirmedTwice", "BloodCompatibilityEvaluation")
 
 
 def typed_stock_control(paths, schemas):
@@ -982,6 +1041,29 @@ def typed_tariff_ledger(paths, schemas):
         "get": {"tags": tag, "operationId": "listJournalEntries", "x-opes-product": prod, "description": "Admin or saas_admin (placeholder).", "parameters": [{"name": "transactionType", "in": "query", "schema": s_("string", enum=types)}] + cl, "responses": {**jok("200", "Page", ref("JournalEntryPage")), **bad, **forb, **err}},
         "post": {"tags": tag, "operationId": "recordJournalEntry", "x-opes-product": prod, "description": "CLINICAL-RISK (billing amounts). Append-only: entries are never edited or deleted. Voucher number assigned by the server.", "parameters": [idp], "requestBody": jbody("JournalEntryRequest"), "responses": {**jok("201", "Recorded", ref("JournalEntry")), **bad, **forb, **err}}}
     paths[base + "/journal-entries/{id}"] = {"get": {"tags": tag, "operationId": "getJournalEntry", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("JournalEntry")), **forb, **nf, **err}}}
+    # Module 55 minimal general ledger (flag api.general_ledger). Clinic-entered chart of accounts; maker-checker journal entries.
+    gtag = ["general_ledger"]
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string")}
+    schemas["GlAccountRequest"] = {"type": "object", "required": ["code", "name", "accountType"], "properties": {"code": s_("string"), "name": s_("string"), "accountType": s_("string", enum=["asset", "liability", "equity", "revenue", "expense"])}}
+    schemas["GlAccount"] = {"type": "object", "required": ["id", "code", "name", "accountType", "createdBy", "createdAt"], "properties": {"id": s_("string"), "code": s_("string"), "name": s_("string"), "accountType": s_("string"), "createdBy": s_("string"), "createdAt": s_("string")}}
+    page("GlAccountPage", "GlAccount")
+    schemas["GlLine"] = {"type": "object", "required": ["accountCode", "side", "amount"], "properties": {"accountCode": s_("string"), "side": s_("string", enum=["debit", "credit"]), "amount": s_("integer")}}
+    schemas["GlEntryRequest"] = {"type": "object", "required": ["entryDate", "description", "lines"], "properties": {"entryDate": s_("string"), "description": s_("string"), "lines": {"type": "array", "items": ref("GlLine")}}}
+    schemas["GlEntry"] = {"type": "object", "required": ["id", "entryDate", "description", "lines", "status", "maker", "madeAt"], "properties": {"id": s_("string"), "entryDate": s_("string"), "description": s_("string"), "lines": {"type": "array", "items": ref("GlLine")}, "status": s_("string", enum=["draft", "approved", "rejected"]), "maker": s_("string"), "madeAt": s_("string"), "checker": s_("string"), "decidedAt": s_("string"), "decisionNote": s_("string")}}
+    page("GlEntryPage", "GlEntry")
+    schemas["GlDecisionRequest"] = {"type": "object", "properties": {"note": s_("string")}}
+    gl = base + "/general-ledger"
+    paths[gl + "/accounts"] = {
+        "get": {"tags": gtag, "operationId": "listGlAccounts", "x-opes-product": prod, "description": "Admin or saas_admin. The clinic's own chart of accounts (nothing is seeded).", "parameters": cl, "responses": {**jok("200", "Page", ref("GlAccountPage")), **bad, **forb, **err}},
+        "post": {"tags": gtag, "operationId": "createGlAccount", "x-opes-product": prod, "description": "Admin. Clinic-entered account; the code is unique per tenant. Audited.", "parameters": [idp], "requestBody": jbody("GlAccountRequest"), "responses": {**jok("201", "Created", ref("GlAccount")), **bad, **forb, **err}}}
+    paths[gl + "/entries"] = {
+        "get": {"tags": gtag, "operationId": "listGlEntries", "x-opes-product": prod, "description": "Admin or saas_admin. Newest first.", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["draft", "approved", "rejected"])}] + cl, "responses": {**jok("200", "Page", ref("GlEntryPage")), **bad, **forb, **err}},
+        "post": {"tags": gtag, "operationId": "proposeGlEntry", "x-opes-product": prod, "description": "Admin. Records a DRAFT journal entry (maker). Debits must equal credits (400 otherwise); nothing is posted until a DIFFERENT admin approves. Audited.", "parameters": [idp], "requestBody": jbody("GlEntryRequest"), "responses": {**jok("201", "Draft recorded", ref("GlEntry")), **bad, **forb, **err}}}
+    paths[gl + "/entries/{id}"] = {"get": {"tags": gtag, "operationId": "getGlEntry", "x-opes-product": prod, "description": "Admin or saas_admin. Returns an ETag for If-Match on approve/reject.", "parameters": [pid], "responses": {**jok("200", "OK", ref("GlEntry")), **forb, **nf, **err}}}
+    paths[gl + "/entries/{id}/approve"] = {"post": {"tags": gtag, "operationId": "approveGlEntry", "x-opes-product": prod, "description": "Admin, a DIFFERENT user than the maker (409 SEPARATION_OF_DUTIES; the database refuses it too). Posts the entry; posted entries are append-only. Period close is an owner decision and not built. Audited.",
+        "parameters": [pid, ifm], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("GlDecisionRequest")}}}, "responses": {**jok("200", "Posted", ref("GlEntry")), **bad, **forb, **nf, **err}}}
+    paths[gl + "/entries/{id}/reject"] = {"post": {"tags": gtag, "operationId": "rejectGlEntry", "x-opes-product": prod, "description": "Admin, not the maker. A reason is required. Audited.",
+        "parameters": [pid, ifm], "requestBody": jbody("GlDecisionRequest"), "responses": {**jok("200", "Rejected", ref("GlEntry")), **bad, **forb, **nf, **err}}}
 
 
 def typed_patient_engagement(paths, schemas):
@@ -1047,6 +1129,222 @@ def typed_patient_engagement(paths, schemas):
     paths[base + "/contact-opt-outs/{id}"] = {"get": {"tags": tag, "operationId": "getContactOptOut", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("ContactOptOut")), **nf, **err}}}
     paths[base + "/contact-opt-outs/{id}/revocations"] = {"post": {"tags": tag, "operationId": "revokeContactOptOut", "x-opes-product": prod, "description": "Opt-outs are revoked, never deleted.", "parameters": [pid],
         "responses": {**jok("200", "Revoked", ref("ContactOptOut")), **bad, **forb, **nf, **err}}}
+    # module 74 (D1600-D1609): secure clinical communication. Flag api.secure_comms (default OFF). Nothing is sent externally.
+    sc_tag, sc_prod = ["patient_engagement"], "patient-messaging"
+    sc_ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency)"}
+    sc_base = base + "/secure-comms"
+    schemas["OnCallRequest"] = {"type": "object", "required": ["roleLabel", "staffActor", "staffName", "startsAt", "endsAt"], "properties": {"facilityId": nul("string"), "roleLabel": s_("string", maxLength=120), "staffActor": s_("string"), "staffName": s_("string"),
+        "contactNote": nul("string", maxLength=300), "startsAt": s_("string", format="date-time"), "endsAt": s_("string", format="date-time")}}
+    schemas["OnCallEntry"] = {"type": "object", "required": ["id", "roleLabel", "staffActor", "staffName", "startsAt", "endsAt", "recordedBy", "recordedAt", "active"], "properties": {"id": s_("string"), "facilityId": nul("string"), "roleLabel": s_("string"), "staffActor": s_("string"), "staffName": s_("string"),
+        "contactNote": nul("string"), "startsAt": s_("string", format="date-time"), "endsAt": s_("string", format="date-time"), "recordedBy": s_("string"), "recordedAt": s_("string", format="date-time"), "active": s_("boolean"), "retiredBy": nul("string"), "retiredAt": nul("string", format="date-time")}}
+    schemas["OnCallLookup"] = {"type": "object", "required": ["items"], "properties": {"at": nul("string", format="date-time"), "items": arr(ref("OnCallEntry"))}}
+    schemas["ThreadMember"] = {"type": "object", "required": ["actorId"], "properties": {"actorId": s_("string"), "displayName": nul("string")}}
+    schemas["SecureThreadRequest"] = {"type": "object", "required": ["title"], "properties": {"facilityId": nul("string"), "title": s_("string", maxLength=200), "members": arr(ref("ThreadMember"))}}
+    schemas["SecureThread"] = {"type": "object", "required": ["id", "title", "channelId", "createdBy", "createdAt", "open", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "title": s_("string"), "channelId": s_("string", description="Messages live in the staff chat under this channel"),
+        "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "open": s_("boolean"), "closedBy": nul("string"), "closedAt": nul("string", format="date-time"), "version": s_("integer"), "members": {"type": ["array", "null"], "items": ref("ThreadMember")}}}
+    page("SecureThreadPage", "SecureThread")
+    schemas["SecureThreadPostRequest"] = {"type": "object", "required": ["text"], "properties": {"text": s_("string", maxLength=4000)}}
+    schemas["SecureThreadPost"] = {"type": "object", "required": ["id", "threadId", "senderActor", "senderName", "text", "sentAt"], "properties": {"id": s_("string"), "threadId": s_("string"), "senderActor": s_("string"), "senderName": s_("string"), "text": s_("string"), "sentAt": s_("string", format="date-time")}}
+    page("SecureThreadPostPage", "SecureThreadPost")
+    schemas["EscalationRequest"] = {"type": "object", "required": ["subject"], "properties": {"threadId": nul("string"), "onCallEntryId": nul("string", description="When given, the paged person is taken from this roster entry"), "escalatedFrom": nul("string", description="An earlier, unacknowledged escalation"),
+        "subject": s_("string", maxLength=300), "pagedActor": nul("string"), "pagedName": nul("string")}}
+    schemas["AcknowledgeRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=300)}}
+    schemas["Escalation"] = {"type": "object", "required": ["id", "subject", "pagedActor", "pagedName", "pagedBy", "pagedAt", "acknowledged", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "threadId": nul("string"), "onCallEntryId": nul("string"), "escalatedFrom": nul("string"),
+        "subject": s_("string"), "pagedActor": s_("string"), "pagedName": s_("string"), "pagedBy": s_("string"), "pagedAt": s_("string", format="date-time"), "acknowledged": s_("boolean"), "ackBy": nul("string"), "ackAt": nul("string", format="date-time"), "ackNote": nul("string"), "version": s_("integer")}}
+    page("EscalationPage", "Escalation")
+    sc_desc = "Flag api.secure_comms (default OFF => 404); messaging gate applies. Admin or clinician. Nothing is sent externally."
+    paths[sc_base + "/on-call"] = {
+        "get": {"tags": sc_tag, "operationId": "lookupOnCall", "x-opes-product": sc_prod, "description": sc_desc + " Returns only what the clinic entered as covering at the instant (default now); empty when nothing was entered.",
+                "parameters": [{"name": "at", "in": "query", "schema": s_("string", format="date-time")}, {"name": "roleLabel", "in": "query", "schema": s_("string")}], "responses": {**jok("200", "OK", ref("OnCallLookup")), **bad, **forb, **err}},
+        "post": {"tags": sc_tag, "operationId": "addOnCallEntry", "x-opes-product": sc_prod, "description": "Admin only. Clinic-entered roster line; no schedule is ever generated.", "parameters": [idp], "requestBody": jbody("OnCallRequest"), "responses": {**jok("201", "Recorded", ref("OnCallEntry")), **bad, **forb, **err}}}
+    paths[sc_base + "/on-call/{id}/retirements"] = {"post": {"tags": sc_tag, "operationId": "retireOnCallEntry", "x-opes-product": sc_prod, "description": "Admin only. Entries are retired, never deleted.", "parameters": [pid], "responses": {**jok("200", "Retired", ref("OnCallEntry")), **bad, **forb, **nf, **err}}}
+    paths[sc_base + "/threads"] = {
+        "get": {"tags": sc_tag, "operationId": "listSecureThreads", "x-opes-product": sc_prod, "description": sc_desc + " Members see their threads; admins see all.", "parameters": cl, "responses": {**jok("200", "Page", ref("SecureThreadPage")), **forb, **err}},
+        "post": {"tags": sc_tag, "operationId": "createSecureThread", "x-opes-product": sc_prod, "description": sc_desc, "parameters": [idp], "requestBody": jbody("SecureThreadRequest"), "responses": {**jok("201", "Created", ref("SecureThread")), **bad, **forb, **err}}}
+    paths[sc_base + "/threads/{id}"] = {"get": {"tags": sc_tag, "operationId": "getSecureThread", "x-opes-product": sc_prod, "description": "Members and admins. ETag carries the version for If-Match.", "parameters": [pid], "responses": {**jok("200", "OK", ref("SecureThread")), **forb, **nf, **err}}}
+    paths[sc_base + "/threads/{id}/closures"] = {"post": {"tags": sc_tag, "operationId": "closeSecureThread", "x-opes-product": sc_prod, "description": "Creator or admin.", "parameters": [pid, sc_ifm], "responses": {**jok("200", "Closed", ref("SecureThread")), **bad, **forb, **nf, **err}}}
+    paths[sc_base + "/threads/{id}/messages"] = {
+        "get": {"tags": sc_tag, "operationId": "listSecureThreadMessages", "x-opes-product": sc_prod, "description": "Members and admins. Messages are rows of the existing staff chat.", "parameters": [pid] + cl, "responses": {**jok("200", "Page", ref("SecureThreadPostPage")), **forb, **nf, **err}},
+        "post": {"tags": sc_tag, "operationId": "postSecureThreadMessage", "x-opes-product": sc_prod, "description": "Members only; the thread must be open.", "parameters": [pid, idp], "requestBody": jbody("SecureThreadPostRequest"), "responses": {**jok("201", "Posted", ref("SecureThreadPost")), **bad, **forb, **nf, **err}}}
+    paths[sc_base + "/escalations"] = {
+        "get": {"tags": sc_tag, "operationId": "listEscalations", "x-opes-product": sc_prod, "description": sc_desc, "parameters": [{"name": "acknowledged", "in": "query", "schema": s_("boolean")}, {"name": "pagedActor", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("EscalationPage")), **forb, **err}},
+        "post": {"tags": sc_tag, "operationId": "recordEscalation", "x-opes-product": sc_prod, "description": sc_desc + " Records who was paged and when; it does not page anyone.", "parameters": [idp], "requestBody": jbody("EscalationRequest"), "responses": {**jok("201", "Recorded", ref("Escalation")), **bad, **forb, **nf, **err}}}
+    paths[sc_base + "/escalations/{id}"] = {"get": {"tags": sc_tag, "operationId": "getEscalation", "x-opes-product": sc_prod, "description": "ETag carries the version for If-Match.", "parameters": [pid], "responses": {**jok("200", "OK", ref("Escalation")), **forb, **nf, **err}}}
+    paths[sc_base + "/escalations/{id}/acknowledgements"] = {"post": {"tags": sc_tag, "operationId": "acknowledgeEscalation", "x-opes-product": sc_prod, "description": "The paged person or an admin.", "parameters": [pid, sc_ifm], "requestBody": jbody("AcknowledgeRequest"), "responses": {**jok("200", "Acknowledged", ref("Escalation")), **bad, **forb, **nf, **err}}}
+
+
+def typed_modules_pack(paths, schemas, tags):
+    """Typed modules pack: e-signature (4), access review (87), eMAR (19), referrals (7), credit notes (51), claims register (52). Each has its own flag api.<module> (default OFF => 404).
+    Standards are cited in each description and in docs/CERTIFICATION_REGISTER.md."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    err = {"default": pr}
+    bad = {"400": pr}
+    nf = {"404": pr}
+    forb = {"403": pr, "409": pr}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    lim = [{"name": "limit", "in": "query", "schema": s_("integer", minimum=1, maximum=200, default=50)}]
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    def op(tag, prod, oid, desc, params=None, body=None, ok=("200", "OK", None), extra=None):
+        o = {"tags": [tag], "operationId": oid, "x-opes-product": prod, "description": desc}
+        if params: o["parameters"] = params
+        if body: o["requestBody"] = jbody(body)
+        code, d, sch = ok
+        o["responses"] = {**(jok(code, d, sch) if sch else {code: {"description": d}}), **bad, **forb, **nf, **err, **(extra or {})}
+        return o
+    for m in ("e_signature", "access_review", "emar", "referrals", "credit_notes", "claims_register"):
+        tags.append({"name": m})
+
+    # ---- module 4: electronic signature ----
+    t, prod, base = "e_signature", "platform-governance", "/api/v1/governance/e-signatures"
+    desc = "Standards: US ESIGN Act 15 U.S.C. 7001 (intent, consent, association with the record, attribution), UETA s.2(8), s.5, s.9; eIDAS Regulation (EU) 910/2014 Art.3(10) simple and Art.26 advanced (advanced only when the session was MFA-verified; qualified is never claimed); SHA-256 per FIPS 180-4. Admin or clinician. "
+    schemas["ESignatureRequest"] = {"type": "object", "required": ["documentType", "documentRef", "documentHash", "intentText", "consentElectronic"], "properties": {"documentType": s_("string", maxLength=60), "documentRef": s_("string", maxLength=200),
+        "documentHash": s_("string", pattern="^[0-9a-f]{64}$", description="SHA-256 of the document, lowercase hex"), "intentText": s_("string", minLength=10, maxLength=500, description="What the signer intends to sign (ESIGN/UETA intent to sign)"),
+        "consentElectronic": s_("boolean", description="Consent to sign electronically; must be true")}}
+    schemas["ESignature"] = {"type": "object", "required": ["id", "sequence", "documentHash", "signerId", "intentText", "signatureLevel", "signedAt", "prevHash", "recordHash"], "properties": {"id": s_("string"), "sequence": s_("integer", format="int64"),
+        "documentType": s_("string"), "documentRef": s_("string"), "documentHash": s_("string"), "signerId": s_("string", description="The authenticated user; never client-supplied"), "signerRoles": s_("string"), "intentText": s_("string"),
+        "signatureLevel": s_("string", enum=["simple", "advanced"]), "signedAt": s_("string", format="date-time"), "prevHash": s_("string"), "recordHash": s_("string", description="SHA-256 over prevHash and every signed field (hash chain)")}}
+    schemas["ESignaturePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ESignature")), "nextCursor": nul("string")}}
+    schemas["ESignatureVerification"] = {"type": "object", "required": ["id", "valid", "chainLinked", "documentMatches"], "properties": {"id": s_("string"), "valid": s_("boolean"), "chainLinked": s_("boolean"), "documentMatches": s_("boolean"), "reason": nul("string")}}
+    schemas["ESignatureChainVerification"] = {"type": "object", "required": ["intact", "checked"], "properties": {"intact": s_("boolean"), "checked": s_("integer", format="int64"), "firstBrokenId": nul("string"), "headHash": nul("string")}}
+    paths[base] = {"get": op(t, prod, "listESignatures", desc + "Append-only; newest first.", [q("documentRef"), {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}], ok=("200", "Page", ref("ESignaturePage"))),
+                   "post": op(t, prod, "signDocument", desc + "Appends a signature record to the tenant hash chain. There is no update or delete.", [idp], "ESignatureRequest", ("201", "Signed", ref("ESignature")))}
+    paths[base + "/chain-verification"] = {"get": op(t, prod, "verifyESignatureChain", desc + "Recomputes the whole hash chain.", ok=("200", "Result", ref("ESignatureChainVerification")))}
+    paths[base + "/{id}"] = {"get": op(t, prod, "getESignature", desc, [pid], ok=("200", "OK", ref("ESignature")))}
+    paths[base + "/{id}/verification"] = {"get": op(t, prod, "verifyESignature", desc + "Recomputes the record hash, checks the chain link and optionally that a presented document hash equals the signed one.", [pid, q("documentHash", pattern="^[0-9a-fA-F]{64}$")], ok=("200", "Result", ref("ESignatureVerification")))}
+
+    # ---- module 87: access review ----
+    t, base = "access_review", "/api/v1/governance/access-reviews"
+    desc = "Standard: ISO/IEC 27001:2022 Annex A control 5.18 (access rights) and ISO/IEC 27002:2022 5.18. Admin only. "
+    schemas["AccessReviewRow"] = {"type": "object", "required": ["subjectId", "roleKey", "roleName", "grantedAt", "grantedBy", "permissions"], "properties": {"subjectId": s_("string"), "roleKey": s_("string"), "roleName": s_("string"), "grantedAt": s_("string", format="date-time"), "grantedBy": s_("string"), "permissions": arr(s_("string"))}}
+    schemas["AccessReviewReport"] = {"type": "object", "required": ["generatedAt", "subjectCount", "assignmentCount", "reportHash", "rows"], "properties": {"generatedAt": s_("string", format="date-time"), "subjectCount": s_("integer"), "assignmentCount": s_("integer"),
+        "reportHash": s_("string", description="SHA-256 of the report content; quote it when attesting"), "rows": arr(ref("AccessReviewRow"))}}
+    schemas["AccessReviewAttestationRequest"] = {"type": "object", "required": ["decision", "reportHash"], "properties": {"decision": s_("string", enum=["approved", "changes_required"]), "comment": nul("string", maxLength=1000, description="Required for changes_required"), "reportHash": s_("string", pattern="^[0-9a-f]{64}$")}}
+    schemas["AccessReviewAttestation"] = {"type": "object", "required": ["id", "sequence", "reviewerId", "decision", "reportHash", "attestedAt"], "properties": {"id": s_("string"), "sequence": s_("integer", format="int64"), "reviewerId": s_("string"), "decision": s_("string", enum=["approved", "changes_required"]),
+        "comment": nul("string"), "reportHash": s_("string"), "subjectCount": s_("integer"), "assignmentCount": s_("integer"), "attestedAt": s_("string", format="date-time")}}
+    schemas["AccessReviewAttestationPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("AccessReviewAttestation")), "nextCursor": nul("string")}}
+    paths[base + "/report"] = {"get": {**op(t, "platform-governance", "getAccessReviewReport", desc + "Read-only: who holds which role and which permissions it grants (current state of the append-only assignment history). format=csv exports RFC 4180 CSV (formula-injection safe) as text/csv.", [q("format", enum=["json", "csv"])], ok=("200", "Report", ref("AccessReviewReport")))}}
+    paths[base + "/report"]["get"]["responses"]["200"]["content"]["text/csv"] = {"schema": s_("string")}
+    paths[base + "/attestations"] = {"get": op(t, "platform-governance", "listAccessReviewAttestations", desc, [q("cursor")] + lim, ok=("200", "Page", ref("AccessReviewAttestationPage"))),
+                                     "post": op(t, "platform-governance", "attestAccessReview", desc + "Reviewer attestation freezing the SHA-256 of the report seen; 409 when assignments changed since. Append-only.", [idp], "AccessReviewAttestationRequest", ("201", "Attested", ref("AccessReviewAttestation")))}
+
+    # ---- module 19: eMAR ----
+    t, prod, base = "emar", "e-prescribing-pharmacy", "/api/v1/orders-medication/emar"
+    desc = "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. "
+    schemas["EmarOrderRequest"] = {"type": "object", "required": ["patientId", "drugCode", "drugName", "doseValue", "doseUnit", "route", "scheduledTimes"], "properties": {"patientId": s_("string"), "drugCode": s_("string"), "drugName": s_("string"), "drugClass": nul("string"),
+        "doseValue": s_("number"), "doseUnit": s_("string"), "route": s_("string"), "timeCritical": s_("boolean", default=False), "scheduledTimes": {**arr(s_("string", format="date-time")), "minItems": 1, "maxItems": 200}}}
+    schemas["EmarOrder"] = {"type": "object", "required": ["id", "patientId", "drugCode", "doseValue", "doseUnit", "route"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "drugCode": s_("string"), "drugName": s_("string"), "drugClass": nul("string"),
+        "doseValue": s_("number"), "doseUnit": s_("string"), "route": s_("string"), "timeCritical": s_("boolean"), "orderedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    schemas["EmarTask"] = {"type": "object", "required": ["id", "orderId", "patientId", "scheduledAt", "status"], "properties": {"id": s_("string"), "orderId": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "scheduledAt": s_("string", format="date-time"),
+        "status": s_("string", enum=["scheduled", "given", "held", "refused", "omitted"]), "reasonCode": nul("string"), "reasonNote": nul("string"), "administeredAt": nul("string", format="date-time"), "administeredBy": nul("string"), "secondChecker": nul("string"),
+        "withinWindow": nul("boolean"), "lateReason": nul("string")}}
+    schemas["EmarOrderWithTasks"] = {"type": "object", "required": ["order", "tasks"], "properties": {"order": ref("EmarOrder"), "tasks": arr(ref("EmarTask"))}}
+    schemas["EmarAdministerRequest"] = {"type": "object", "required": ["patientId", "drugCode", "doseValue", "doseUnit", "route"], "properties": {"patientId": s_("string", description="What was scanned/read at the bedside (right patient)"), "drugCode": s_("string"), "doseValue": s_("number"), "doseUnit": s_("string"), "route": s_("string"),
+        "secondCheckerId": nul("string", description="Required for a high-alert drug; must differ from the administering user"), "lateReason": nul("string", description="Required when outside the administration window")}}
+    rc = ["clinical_hold", "patient_npo", "adverse_reaction_suspected", "patient_refused", "drug_unavailable", "patient_off_unit", "other"]
+    schemas["EmarNotGivenRequest"] = {"type": "object", "required": ["status", "reasonCode"], "properties": {"status": s_("string", enum=["held", "refused", "omitted"]), "reasonCode": s_("string", enum=rc), "note": nul("string", maxLength=500, description="Required when reasonCode is other")}}
+    schemas["EmarConfigRequest"] = {"type": "object", "required": ["windowMinutes", "timeCriticalWindowMinutes"], "properties": {"windowMinutes": s_("integer", minimum=0, maximum=720), "timeCriticalWindowMinutes": s_("integer", minimum=0, maximum=720)}}
+    schemas["EmarConfig"] = {"type": "object", "required": ["version", "windowMinutes", "timeCriticalWindowMinutes", "configured"], "properties": {"version": s_("integer", format="int64"), "windowMinutes": s_("integer"), "timeCriticalWindowMinutes": s_("integer"), "configured": s_("boolean"), "source": s_("string")}}
+    schemas["EmarHighAlertRequest"] = {"type": "object", "required": ["drugKey"], "properties": {"drugKey": s_("string", maxLength=120, description="Drug code or drug class, case-insensitive"), "label": nul("string"), "source": nul("string")}}
+    schemas["EmarHighAlert"] = {"type": "object", "required": ["drugKey", "label", "source"], "properties": {"drugKey": s_("string"), "label": s_("string"), "source": s_("string")}}
+    schemas["EmarIsmpImport"] = {"type": "object", "required": ["added", "source"], "properties": {"added": s_("integer"), "source": s_("string")}}
+    ro = "Nurse, clinician or admin. "
+    paths[base + "/orders"] = {"get": op(t, prod, "listEmarOrders", desc + ro, [q("patientId")] + lim, ok=("200", "List", arr(ref("EmarOrder")))),
+                               "post": op(t, prod, "createEmarOrder", desc + "Clinician or admin. Creates the order and its scheduled administration tasks.", [idp], "EmarOrderRequest", ("201", "Created", ref("EmarOrderWithTasks")))}
+    paths[base + "/orders/{id}"] = {"get": op(t, prod, "getEmarOrder", desc + ro, [pid], ok=("200", "OK", ref("EmarOrderWithTasks")))}
+    paths[base + "/administrations"] = {"get": op(t, prod, "listEmarAdministrations", desc + ro, [q("patientId"), q("status", enum=["scheduled", "given", "held", "refused", "omitted"]), q("dueBefore", format="date-time")] + lim, ok=("200", "List", arr(ref("EmarTask"))))}
+    paths[base + "/administrations/{id}/administer"] = {"post": op(t, prod, "administerEmarTask", desc + ro + "The server verifies the five rights against the order; a mismatch is refused with 422 naming the failed rights and nothing is recorded as given. Outside the window a lateReason is required; a high-alert drug needs a different second checker.",
+        [pid, idp], "EmarAdministerRequest", ("200", "Given", ref("EmarTask")), {"422": pr})}
+    paths[base + "/administrations/{id}/not-given"] = {"post": op(t, prod, "markEmarTaskNotGiven", desc + ro + "Hold, refuse or omit with a mandatory reason code.", [pid, idp], "EmarNotGivenRequest", ("200", "Recorded", ref("EmarTask")))}
+    paths[base + "/config"] = {"get": op(t, prod, "getEmarConfig", desc + ro + "Defaults (60 and 30 minutes) apply until the clinic configures its own.", ok=("200", "OK", ref("EmarConfig"))),
+                               "put": op(t, prod, "putEmarConfig", desc + "Admin only. Optimistic concurrency by If-Match (0 on first set); 412 on mismatch.", [ifm], "EmarConfigRequest", ("200", "Saved", ref("EmarConfig")), {"412": pr})}
+    paths[base + "/high-alert-drugs"] = {"get": op(t, prod, "listEmarHighAlertDrugs", desc + ro, ok=("200", "List", arr(ref("EmarHighAlert")))),
+                                         "post": op(t, prod, "addEmarHighAlertDrug", desc + "Admin only.", [idp], "EmarHighAlertRequest", ("201", "Added", ref("EmarHighAlert")))}
+    paths[base + "/high-alert-drugs/ismp-import"] = {"post": op(t, prod, "importEmarIsmpHighAlertList", desc + "Admin only. Loads the ISMP 2024 high-alert classes as clinic data (idempotent; the clinic may then edit it).", [idp], None, ("200", "Imported", ref("EmarIsmpImport")))}
+    paths[base + "/high-alert-drugs/{drugKey}"] = {"delete": op(t, prod, "removeEmarHighAlertDrug", desc + "Admin only.", [{"name": "drugKey", "in": "path", "required": True, "schema": s_("string")}], ok=("204", "Removed", None))}
+
+    # ---- module 7: referrals ----
+    t, prod, base = "referrals", "clinical-records", "/api/v1/outpatient-clinical"
+    desc = "Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. "
+    intents = ["proposal", "plan", "directive", "order", "original-order", "reflex-order", "filler-order", "instance-order", "option"]
+    schemas["ReferralRequest"] = {"type": "object", "required": ["patientId", "reason"], "properties": {"patientId": s_("string"), "intent": s_("string", enum=intents, default="order"), "priority": s_("string", enum=["routine", "urgent", "asap", "stat"], default="routine"),
+        "reason": s_("string", maxLength=500), "directoryId": nul("string"), "recipientName": nul("string", description="Required when no directoryId")}}
+    schemas["Referral"] = {"type": "object", "required": ["id", "patientId", "status", "intent", "priority", "workflowStatus", "reason", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"),
+        "status": s_("string", enum=["draft", "active", "on-hold", "revoked", "completed", "entered-in-error", "unknown"]), "intent": s_("string", enum=intents), "priority": s_("string", enum=["routine", "urgent", "asap", "stat"]),
+        "workflowStatus": s_("string", enum=["requested", "accepted", "declined", "cancelled", "completed"]), "reason": s_("string"), "directoryId": nul("string"), "recipientName": nul("string"), "requestedBy": s_("string"),
+        "decisionReason": nul("string"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time")}}
+    schemas["ReferralTransitionRequest"] = {"type": "object", "properties": {"reason": nul("string", maxLength=500, description="Required to decline or cancel")}}
+    schemas["ReferralDirectoryRequest"] = {"type": "object", "required": ["name"], "properties": {"name": s_("string", maxLength=200), "specialty": nul("string"), "phone": nul("string"), "email": nul("string"), "address": nul("string")}}
+    schemas["ReferralDirectoryEntry"] = {"type": "object", "required": ["id", "name", "active"], "properties": {"id": s_("string"), "name": s_("string"), "specialty": nul("string"), "phone": nul("string"), "email": nul("string"), "address": nul("string"), "active": s_("boolean")}}
+    schemas["ReferralActiveRequest"] = {"type": "object", "required": ["active"], "properties": {"active": s_("boolean")}}
+    paths[base + "/referrals"] = {"get": op(t, prod, "listReferrals", desc, [q("patientId"), q("workflowStatus", enum=["requested", "accepted", "declined", "cancelled", "completed"])] + lim, ok=("200", "List", arr(ref("Referral")))),
+                                  "post": op(t, prod, "createReferral", desc, [idp], "ReferralRequest", ("201", "Created", ref("Referral")))}
+    paths[base + "/referrals/{id}"] = {"get": op(t, prod, "getReferral", desc, [pid], ok=("200", "OK", ref("Referral")))}
+    for a, oid, body in (("accept", "acceptReferral", None), ("decline", "declineReferral", "ReferralTransitionRequest"), ("cancel", "cancelReferral", "ReferralTransitionRequest"), ("complete", "completeReferral", "ReferralTransitionRequest")):
+        paths[base + f"/referrals/{{id}}/{a}"] = {"post": op(t, prod, oid, desc + f"Transition: {a}. If-Match is the referral version; 412 on mismatch, 409 when the state does not allow it.", [pid, ifm], body, ("200", "Updated", ref("Referral")), {"412": pr})}
+    paths[base + "/referral-directory"] = {"get": op(t, prod, "listReferralDirectory", desc + "Clinic-entered directory.", [{"name": "active", "in": "query", "schema": s_("boolean")}] + lim, ok=("200", "List", arr(ref("ReferralDirectoryEntry")))),
+                                           "post": op(t, prod, "addReferralDirectoryEntry", desc + "Admin only.", [idp], "ReferralDirectoryRequest", ("201", "Created", ref("ReferralDirectoryEntry")))}
+    paths[base + "/referral-directory/{id}/active"] = {"put": op(t, prod, "setReferralDirectoryEntryActive", desc + "Admin only.", [pid], "ReferralActiveRequest", ("200", "Updated", ref("ReferralDirectoryEntry")))}
+
+    # ---- module 51: credit notes ----
+    t, prod, base = "credit_notes", "billing-payments", "/api/v1/revenue-cycle/credit-notes"
+    desc = "Standard accounting practice (an issued invoice is never edited or deleted; a linked credit note with a reason reverses it; OHADA SYSCOHADA revised 2017). Maker-checker via the database approval guard: the proposer cannot approve. Approval posts the reversing journal entry through the journal API. "
+    schemas["CreditNoteRequest"] = {"type": "object", "required": ["invoiceId", "kind", "reason", "debitCode", "debitName", "creditCode", "creditName"], "properties": {"invoiceId": s_("string"), "kind": s_("string", enum=["credit", "void"], description="void = the whole credit still available on the invoice"),
+        "amountXaf": nul("integer", format="int64", description="Required for kind credit"), "reason": s_("string", maxLength=500), "debitCode": s_("string"), "debitName": s_("string"), "creditCode": s_("string"), "creditName": s_("string")}}
+    schemas["CreditNote"] = {"type": "object", "required": ["id", "invoiceId", "noteNumber", "kind", "amountXaf", "reason", "status", "maker"], "properties": {"id": s_("string"), "facilityId": nul("string"), "invoiceId": s_("string"), "noteNumber": s_("string"), "kind": s_("string", enum=["credit", "void"]),
+        "amountXaf": s_("integer", format="int64"), "reason": s_("string"), "debitCode": s_("string"), "debitName": s_("string"), "creditCode": s_("string"), "creditName": s_("string"), "invoiceSnapshot": s_("string", description="Frozen JSON copy of the invoice and its lines at proposal time"),
+        "status": s_("string", enum=["draft", "approved", "rejected"]), "maker": s_("string"), "madeAt": s_("string", format="date-time"), "checker": nul("string"), "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string"), "journalEntryId": nul("string")}}
+    schemas["CreditNoteDecisionRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=500, description="Required to reject")}}
+    paths[base] = {"get": op(t, prod, "listCreditNotes", desc + "Admin, cashier or saas_admin.", [q("invoiceId"), q("status", enum=["draft", "approved", "rejected"])] + lim, ok=("200", "List", arr(ref("CreditNote")))),
+                   "post": op(t, prod, "proposeCreditNote", desc + "Admin or cashier (maker).", [idp], "CreditNoteRequest", ("201", "Proposed", ref("CreditNote")))}
+    paths[base + "/{id}"] = {"get": op(t, prod, "getCreditNote", desc, [pid], ok=("200", "OK", ref("CreditNote")))}
+    paths[base + "/{id}/approve"] = {"post": op(t, prod, "approveCreditNote", desc + "Admin (checker) other than the maker.", [pid], "CreditNoteDecisionRequest", ("200", "Approved", ref("CreditNote")))}
+    paths[base + "/{id}/reject"] = {"post": op(t, prod, "rejectCreditNote", desc + "Admin (checker) other than the maker; a reason is required.", [pid], "CreditNoteDecisionRequest", ("200", "Rejected", ref("CreditNote")))}
+
+    # ---- module 52: claims register ----
+    t, prod, base = "claims_register", "billing-payments", "/api/v1/revenue-cycle/claims"
+    desc = "Modelled on HL7 FHIR R4 (4.0.1) Claim and ClaimResponse (status, type, use, priority, diagnosis, item, total Money in XAF; outcome, disposition, payment). Payer connectors are interfaces; only a deterministic mock adapter exists. Create: admin; submit and close: admin or cashier; read: admin, cashier or saas_admin. "
+    ctype = ["institutional", "oral", "pharmacy", "professional", "vision"]
+    schemas["ClaimRequest"] = {"type": "object", "required": ["patientId", "type", "insurerName", "diagnoses", "items"], "properties": {"patientId": s_("string"), "invoiceId": nul("string"), "type": s_("string", enum=ctype), "use": s_("string", enum=["claim", "preauthorization", "predetermination"], default="claim"),
+        "priority": s_("string", enum=["stat", "normal", "deferred"], default="normal"), "insurerName": s_("string"), "policyId": nul("string"),
+        "diagnoses": {**arr({"type": "object", "required": ["code"], "properties": {"code": s_("string"), "system": nul("string", description="Default http://hl7.org/fhir/sid/icd-10")}}), "minItems": 1},
+        "items": {**arr({"type": "object", "required": ["code", "quantity", "unitPriceXaf"], "properties": {"code": s_("string"), "system": nul("string"), "display": nul("string"), "quantity": s_("integer", minimum=1), "unitPriceXaf": s_("integer", format="int64", minimum=0)}}), "minItems": 1, "maxItems": 200}}}
+    schemas["Claim"] = {"type": "object", "required": ["id", "claimNumber", "patientId", "status", "type", "use", "priority", "insurerName", "totalXaf", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "claimNumber": s_("string"), "patientId": s_("string"), "invoiceId": nul("string"),
+        "status": s_("string", enum=["active", "cancelled", "draft", "entered-in-error"]), "type": s_("string", enum=ctype), "use": s_("string"), "priority": s_("string"), "insurerName": s_("string"), "policyId": nul("string"), "totalXaf": s_("integer", format="int64"),
+        "diagnoses": {}, "items": {}, "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ClaimResponseRecord"] = {"type": "object", "required": ["id", "claimId", "status", "outcome", "paymentXaf"], "properties": {"id": s_("string"), "claimId": s_("string"), "status": s_("string"), "outcome": s_("string", enum=["queued", "complete", "error", "partial"]), "disposition": nul("string"),
+        "paymentXaf": s_("integer", format="int64"), "adjudication": {}, "source": s_("string"), "recordedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    schemas["ClaimCloseRequest"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=["cancelled", "entered-in-error"])}}
+    fhir = lambda rt: {"application/fhir+json": {"schema": {"type": "object", "required": ["resourceType"], "properties": {"resourceType": s_("string", enum=[rt])}, "additionalProperties": True}}}
+    paths[base] = {"get": op(t, prod, "listClaims", desc, [q("patientId")] + lim, ok=("200", "List", arr(ref("Claim")))),
+                   "post": op(t, prod, "createClaim", desc + "Creates a draft claim.", [idp], "ClaimRequest", ("201", "Created", ref("Claim")))}
+    paths[base + "/{id}"] = {"get": op(t, prod, "getClaim", desc, [pid], ok=("200", "OK", ref("Claim")))}
+    paths[base + "/{id}/submissions"] = {"post": op(t, prod, "submitClaim", desc + "draft -> active through the payer connector (mock adapter); records the ClaimResponse. Submitted content is frozen. If-Match = claim version.", [pid, ifm], None, ("201", "Submitted", ref("ClaimResponseRecord")), {"412": pr})}
+    paths[base + "/{id}/closure"] = {"post": op(t, prod, "closeClaim", desc + "Cancel or mark entered-in-error; final.", [pid, ifm], "ClaimCloseRequest", ("200", "Closed", ref("Claim")), {"412": pr})}
+    paths[base + "/{id}/responses"] = {"get": op(t, prod, "listClaimResponses", desc, [pid], ok=("200", "List", arr(ref("ClaimResponseRecord"))))}
+    paths[base + "/{id}/fhir"] = {"get": {**op(t, prod, "exportClaimFhir", desc + "Exports the claim as a FHIR R4 Claim resource.", [pid], ok=("200", "FHIR Claim", None))}}
+    paths[base + "/{id}/fhir"]["get"]["responses"]["200"] = {"description": "FHIR R4 Claim", "content": fhir("Claim")}
+    paths[base + "/{id}/response/fhir"] = {"get": {**op(t, prod, "exportClaimResponseFhir", desc + "Exports the latest response as a FHIR R4 ClaimResponse resource; 404 when none yet.", [pid], ok=("200", "FHIR ClaimResponse", None))}}
+    paths[base + "/{id}/response/fhir"]["get"]["responses"]["200"] = {"description": "FHIR R4 ClaimResponse", "content": fhir("ClaimResponse")}
+
+    # the fixed api.<module> flag list grows with these modules (ApiModules.ALL, platform.cp_flag_modules())
+    new_modules = ["e_signature", "access_review", "emar", "referrals", "credit_notes", "claims_register"]
+    def extend(node):
+        if isinstance(node, dict):
+            for v in node.values(): extend(v)
+        elif isinstance(node, list):
+            if node and node[-1] != node[0] and "platform_admin" in node and "webhooks" in node and all(isinstance(x, str) for x in node):
+                for m in new_modules:
+                    if m not in node: node.append(m)
+            else:
+                for v in node: extend(v)
+    extend(schemas)
+    extend(paths)
 
 
 def typed_governance(paths, schemas):
@@ -1130,6 +1428,43 @@ def typed_governance(paths, schemas):
     paths[base + "/generated-documents/{id}/void"] = {"post": {"tags": tag, "operationId": "voidGeneratedDocument", "x-opes-product": prod,
         "description": "The TypeScript delete, as a void (D593): the document is kept with voidedAt/voidedBy/voidReason for retention. 409 if already voided or stale.",
         "parameters": [pid], "requestBody": jbody("GeneratedDocumentVoidRequest"), "responses": {**jok("200", "Voided", ref("GeneratedDocument")), **bad, **forb, **nf, **err}}}
+    # Module 90 terminology catalogue (D1630-D1639): no licensed content is shipped; tenants register their own systems and concepts.
+    tb = base + "/terminology"
+    obj = lambda req, props: {"type": "object", "required": req, "properties": props}
+    schemas["CodeSystem"] = obj(["id", "name", "uri", "version", "status", "rowVersion"], {"id": s_("string"), "name": s_("string"), "uri": s_("string"), "version": s_("string"), "status": s_("string", enum=["draft", "active", "retired"]),
+        "createdAt": s_("string", format="date-time"), "createdBy": s_("string"), "rowVersion": s_("integer", format="int64")})
+    schemas["CodeSystemRequest"] = obj(["name", "uri", "version"], {"name": s_("string"), "uri": s_("string"), "version": s_("string")})
+    schemas["CodeSystemStatusRequest"] = obj(["status"], {"status": s_("string", enum=["active", "retired"])})
+    schemas["CodeSystemList"] = obj(["items"], {"items": {"type": "array", "items": ref("CodeSystem")}})
+    schemas["CatalogConceptRequest"] = obj(["code", "display"], {"code": s_("string"), "display": s_("string")})
+    schemas["CatalogConcept"] = obj(["codeSystemId", "code", "display"], {"codeSystemId": s_("string"), "code": s_("string"), "display": s_("string")})
+    schemas["CatalogConceptList"] = obj(["items"], {"items": {"type": "array", "items": ref("CatalogConcept")}})
+    schemas["ConceptMap"] = obj(["id", "name", "mapVersion", "sourceSystemId", "targetSystemId"], {"id": s_("string"), "name": s_("string"), "mapVersion": s_("integer"), "sourceSystemId": s_("string"), "targetSystemId": s_("string"),
+        "createdAt": s_("string", format="date-time"), "createdBy": s_("string")})
+    schemas["ConceptMapRequest"] = obj(["name", "sourceSystemId", "targetSystemId"], {"name": s_("string"), "sourceSystemId": s_("string"), "targetSystemId": s_("string")})
+    schemas["ConceptMapList"] = obj(["items"], {"items": {"type": "array", "items": ref("ConceptMap")}})
+    schemas["ConceptMapElement"] = obj(["id", "conceptMapId", "sourceCode", "targetCode", "status", "maker"], {"id": s_("string"), "conceptMapId": s_("string"), "sourceCode": s_("string"), "targetCode": s_("string"),
+        "status": s_("string", enum=["draft", "approved", "rejected"]), "maker": s_("string"), "madeAt": s_("string", format="date-time"), "checker": {"type": ["string", "null"]}, "decidedAt": {"type": ["string", "null"], "format": "date-time"}, "decisionNote": {"type": ["string", "null"]}})
+    schemas["ConceptMapElementRequest"] = obj(["sourceCode", "targetCode"], {"sourceCode": s_("string"), "targetCode": s_("string")})
+    schemas["ConceptMapElementList"] = obj(["items"], {"items": {"type": "array", "items": ref("ConceptMapElement")}})
+    schemas["ConceptMapDecisionRequest"] = obj(["approve"], {"approve": s_("boolean"), "note": s_("string")})
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "The code system rowVersion."}
+    lim = {"name": "limit", "in": "query", "schema": s_("integer")}
+    paths[tb + "/code-systems"] = {
+        "get": {"tags": tag, "operationId": "listCodeSystems", "x-opes-product": prod, "parameters": [lim], "responses": {**jok("200", "Items", ref("CodeSystemList")), **err}},
+        "post": {"tags": tag, "operationId": "createCodeSystem", "x-opes-product": prod, "description": "Admin only. Registers a code system (name, uri, version) as draft; no licensed content is shipped.", "parameters": [idp], "requestBody": jbody("CodeSystemRequest"), "responses": {**jok("201", "Created", ref("CodeSystem")), **bad, **forb, **err}}}
+    paths[tb + "/code-systems/{id}/status"] = {"post": {"tags": tag, "operationId": "setCodeSystemStatus", "x-opes-product": prod, "description": "Admin only. draft to active to retired; If-Match carries rowVersion.", "parameters": [pid, ifm], "requestBody": jbody("CodeSystemStatusRequest"), "responses": {**jok("200", "Updated", ref("CodeSystem")), **bad, **forb, **nf, **err}}}
+    paths[tb + "/code-systems/{id}/concepts"] = {"post": {"tags": tag, "operationId": "addCatalogConcept", "x-opes-product": prod, "description": "Admin only. Adds a tenant-supplied concept.", "parameters": [pid], "requestBody": jbody("CatalogConceptRequest"), "responses": {**jok("201", "Added", ref("CatalogConcept")), **bad, **forb, **nf, **err}}}
+    paths[tb + "/concepts/search"] = {"get": {"tags": tag, "operationId": "searchCatalogConcepts", "x-opes-product": prod, "description": "Case-insensitive prefix search on code or display, tenant-scoped; at most 50 results.",
+        "parameters": [{"name": "q", "in": "query", "required": True, "schema": s_("string")}, {"name": "systemId", "in": "query", "schema": s_("string")}, lim], "responses": {**jok("200", "Items", ref("CatalogConceptList")), **bad, **forb, **err}}}
+    paths[tb + "/concept-maps"] = {
+        "get": {"tags": tag, "operationId": "listConceptMaps", "x-opes-product": prod, "parameters": [lim], "responses": {**jok("200", "Items", ref("ConceptMapList")), **err}},
+        "post": {"tags": tag, "operationId": "createConceptMap", "x-opes-product": prod, "description": "Admin only. Creates the next version of a named map.", "parameters": [idp], "requestBody": jbody("ConceptMapRequest"), "responses": {**jok("201", "Created", ref("ConceptMap")), **bad, **forb, **nf, **err}}}
+    paths[tb + "/concept-maps/{id}/elements"] = {
+        "get": {"tags": tag, "operationId": "listConceptMapElements", "x-opes-product": prod, "parameters": [pid, lim], "responses": {**jok("200", "Items", ref("ConceptMapElementList")), **err}},
+        "post": {"tags": tag, "operationId": "proposeConceptMapElement", "x-opes-product": prod, "description": "Maker: proposes source to target as a draft.", "parameters": [pid, idp], "requestBody": jbody("ConceptMapElementRequest"), "responses": {**jok("201", "Proposed", ref("ConceptMapElement")), **bad, **forb, **nf, **err}}}
+    paths[tb + "/concept-maps/{id}/elements/{elementId}/decision"] = {"post": {"tags": tag, "operationId": "decideConceptMapElement", "x-opes-product": prod, "description": "Checker (not the maker): approve or reject; a rejection needs a note. Decided rows are final.",
+        "parameters": [pid, {"name": "elementId", "in": "path", "required": True, "schema": s_("string")}], "requestBody": jbody("ConceptMapDecisionRequest"), "responses": {**jok("200", "Decided", ref("ConceptMapElement")), **bad, **forb, **nf, **err}}}
     paths[base + "/forms"] = {
         "get": {"tags": tag, "operationId": "listForms", "x-opes-product": prod, "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["draft", "published", "archived"])}] + cl, "responses": {**jok("200", "Page", ref("FormPage")), **bad, **err}},
         "post": {"tags": tag, "operationId": "createForm", "x-opes-product": prod, "description": "Admin only. Publishes version 1.", "parameters": [idp], "requestBody": jbody("FormRequest"), "responses": {**jok("201", "Published", ref("Form")), **bad, **forb, **err}}}
@@ -1502,6 +1837,35 @@ def typed_audit_and_ai(paths, schemas):
         "put": {"tags": tag, "operationId": "recordAiDecision", "x-opes-product": prod, "description": "Records the human decision once; a second attempt is rejected (the database seals the row).", "parameters": [pid], "requestBody": jbody("AiDecisionRequest"),
                 "responses": {"204": {"description": "Recorded"}, **bad, **forb, **nf, **err}}}
 
+    # Module 84 AI services governance (D1620-D1629): flag api.ai_services (default OFF, 404 when OFF); insert-only logs; no model is called.
+    idem = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": s_("string", maxLength=120)}
+    sdec = ["ACCEPT", "EDIT", "REJECT"]
+    schemas["AiServicesDecisionRequest"] = {"type": "object", "required": ["suggestionRef", "decision", "signoffReference"], "properties": {"facilityId": nul("string"), "suggestionRef": s_("string", maxLength=200),
+        "decision": s_("string", enum=sdec), "editedText": nul("string", maxLength=4000, description="Required for EDIT, forbidden otherwise"), "reason": nul("string", maxLength=1000, description="Required for REJECT"),
+        "signoffReference": s_("string", maxLength=300)}}
+    schemas["AiServicesDecision"] = {"type": "object", "required": ["id", "suggestionRef", "decision", "signoffReference", "decidedBy", "createdAt"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"),
+        "suggestionRef": s_("string"), "decision": s_("string", enum=sdec), "editedText": nul("string"), "reason": nul("string"), "signoffReference": s_("string"), "decidedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    page("AiServicesDecisionPage", "AiServicesDecision")
+    schemas["AiServicesMonitoringRequest"] = {"type": "object", "required": ["modelName", "metricName", "metricValue", "periodStart", "periodEnd"], "properties": {"facilityId": nul("string"), "modelName": s_("string", maxLength=120),
+        "modelVersion": nul("string", maxLength=60), "metricName": s_("string", maxLength=80), "metricValue": s_("number"), "sampleSize": nul("integer", minimum=0), "periodStart": s_("string", format="date"),
+        "periodEnd": s_("string", format="date"), "notes": nul("string", maxLength=1000)}}
+    schemas["AiServicesMonitoringRecord"] = {"type": "object", "required": ["id", "modelName", "metricName", "metricValue", "periodStart", "periodEnd", "recordedBy", "createdAt"], "properties": {"id": s_("string", format="uuid"),
+        "facilityId": nul("string"), "modelName": s_("string"), "modelVersion": nul("string"), "metricName": s_("string"), "metricValue": s_("number"), "sampleSize": nul("integer"), "periodStart": s_("string", format="date"),
+        "periodEnd": s_("string", format="date"), "notes": nul("string"), "recordedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    page("AiServicesMonitoringPage", "AiServicesMonitoringRecord")
+    lim = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    sb = base + "/ai-services"
+    paths[sb + "/decisions"] = {
+        "post": {"tags": tag, "operationId": "recordAiServicesDecision", "x-opes-product": prod, "description": "Admin or clinician. Flag api.ai_services (404 when OFF). Logs a human ACCEPT / EDIT / REJECT of an AI suggestion with a sign-off reference; insert-only (no update, no If-Match). Idempotency-Key required.",
+                 "parameters": [idem], "requestBody": jbody("AiServicesDecisionRequest"), "responses": {**jok("201", "Recorded", ref("AiServicesDecision")), **bad, **forb, **nf, **err}},
+        "get": {"tags": tag, "operationId": "listAiServicesDecisions", "x-opes-product": prod, "description": "Admin only. Newest first.", "parameters": [{"name": "suggestionRef", "in": "query", "schema": s_("string")}] + lim,
+                "responses": {**jok("200", "Page", ref("AiServicesDecisionPage")), **bad, **forb, **nf, **err}}}
+    paths[sb + "/decisions/{id}"] = {"get": {"tags": tag, "operationId": "getAiServicesDecision", "x-opes-product": prod, "description": "Admin only.", "parameters": [pid], "responses": {**jok("200", "OK", ref("AiServicesDecision")), **forb, **nf, **err}}}
+    paths[sb + "/monitoring-records"] = {
+        "post": {"tags": tag, "operationId": "recordAiServicesMonitoring", "x-opes-product": prod, "description": "Admin only. Flag api.ai_services (404 when OFF). A clinic-entered model metric; insert-only. Idempotency-Key required.",
+                 "parameters": [idem], "requestBody": jbody("AiServicesMonitoringRequest"), "responses": {**jok("201", "Recorded", ref("AiServicesMonitoringRecord")), **bad, **forb, **nf, **err}},
+        "get": {"tags": tag, "operationId": "listAiServicesMonitoring", "x-opes-product": prod, "description": "Admin only. Newest first.", "parameters": lim, "responses": {**jok("200", "Page", ref("AiServicesMonitoringPage")), **bad, **forb, **nf, **err}}}
+
 
 def typed_migrations(paths, schemas):
     """Legacy-export importers (Pass 4C): outpatient_clinical, orders_medication (stock), revenue_cycle. Admin only, flag api.<module>, one shared reconciliation report."""
@@ -1618,6 +1982,146 @@ def typed_w1_rx(paths, schemas):
     wd["description"] += " W1 (D1018): dispensing goes through a PHARMACIST-VERIFIED prescription order of the same consultation (400 when there is none) and is narrowed to the pharmacist; the stock, dispensing record and invoice line are tied to that order."
 
 
+def typed_g1_ordering(paths, schemas):
+    """G1 modules 8, 9, 10 (D1330-D1344): order-set catalogue, verbal orders, ordering settings, medication reconciliation, refill worklist, CDS rule catalogue. Flag api.orders_medication (default OFF => 404).
+    Catalogues start empty and settings UNSET; nothing clinical is defined by the platform."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre, conf, unp = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}, {"409": P}, {"422": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version of the record (optimistic concurrency; 412 on mismatch)"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    tag, prod = ["orders_medication"], "platform"
+    root = "/api/v1/orders-medication"
+    dt = lambda: s_("string", format="date-time")
+    page = lambda name, item: schemas.__setitem__(name, {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}})
+    # ---- order sets ----
+    schemas["OrderSetItem"] = {"type": "object", "required": ["kind", "reference", "label"], "properties": {"kind": s_("string", enum=["medication", "lab", "imaging", "procedure", "consult", "other"]),
+        "reference": s_("string", maxLength=200), "label": s_("string", maxLength=200), "note": nul("string", maxLength=500)}}
+    schemas["OrderSetRequest"] = {"type": "object", "required": ["facilityId", "name"], "properties": {"facilityId": s_("string"), "name": s_("string", minLength=1, maxLength=200), "description": nul("string", maxLength=1000),
+        "items": {"type": "array", "maxItems": 100, "items": ref("OrderSetItem")}}}
+    schemas["OrderSet"] = {"type": "object", "required": ["id", "facilityId", "name", "status", "items", "contentRev", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "name": s_("string"), "description": s_("string"),
+        "status": s_("string", enum=["draft", "active", "retired"]), "items": arr(ref("OrderSetItem")), "contentRev": s_("integer"), "createdBy": s_("string"), "updatedBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("OrderSetPage", "OrderSet")
+    paths[root + "/order-sets"] = {
+        "get": {"tags": tag, "operationId": "listOrderSets", "x-opes-product": prod, "description": "Clinic-authored order sets (empty until the clinic writes one). Admin, clinician or saas_admin.", "parameters": [q("status", enum=["draft", "active", "retired"])] + cl,
+                "responses": {**jok("200", "Page", ref("OrderSetPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createOrderSet", "x-opes-product": prod, "description": "Admin only. Created as draft. The platform ships no order-set content. Idempotent.", "parameters": [idp],
+                 "requestBody": jbody("OrderSetRequest"), "responses": {**jok("201", "Created", ref("OrderSet")), **bad, **forb, **conf, **err}}}
+    paths[root + "/order-sets/{id}"] = {
+        "get": {"tags": tag, "operationId": "getOrderSet", "x-opes-product": prod, "description": "Admin, clinician or saas_admin.", "parameters": [pid], "responses": {**jok("200", "OK", ref("OrderSet")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateOrderSet", "x-opes-product": prod, "description": "Admin only. Keeps the earlier content as a revision; the set returns to draft.", "parameters": [pid, ifm],
+                "requestBody": jbody("OrderSetRequest"), "responses": {**jok("200", "Updated", ref("OrderSet")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    for act, op, d in (("activation", "activateOrderSet", "draft -> active; an empty set is refused (422)."), ("retirement", "retireOrderSet", "Retires the set.")):
+        paths[root + "/order-sets/{id}/" + act] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + d, "parameters": [pid, ifm],
+            "responses": {**jok("200", "OK", ref("OrderSet")), **forb, **nf, **conf, **pre, **unp, **err}}}
+    # ---- verbal orders ----
+    vstate = s_("string", enum=["recorded", "cosigned", "rejected"])
+    schemas["VerbalOrderRequest"] = {"type": "object", "required": ["facilityId", "patientId", "channel", "orderText", "prescriberId", "readBack"], "properties": {"facilityId": s_("string"), "patientId": s_("string"),
+        "encounterId": nul("string"), "channel": s_("string", enum=["verbal", "telephone"]), "orderText": s_("string", minLength=1, maxLength=2000), "prescriberId": s_("string", description="The prescriber who gave the order; must differ from the recorder"),
+        "readBack": s_("boolean", description="Must be true: the order was read back to the prescriber")}}
+    schemas["VerbalOrder"] = {"type": "object", "required": ["id", "facilityId", "patientId", "channel", "orderText", "prescriberId", "recordedBy", "readBack", "state", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"),
+        "patientId": s_("string"), "encounterId": nul("string"), "channel": s_("string"), "orderText": s_("string"), "prescriberId": s_("string"), "recordedBy": s_("string"), "readBack": s_("boolean"), "state": vstate,
+        "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "rejectReason": nul("string"), "overdue": nul("boolean", description="null while the clinic has not set verbal_order_cosign_hours (UNSET)"),
+        "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("VerbalOrderPage", "VerbalOrder")
+    schemas["OrderingReasonRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500)}}
+    paths[root + "/verbal-orders"] = {
+        "get": {"tags": tag, "operationId": "listVerbalOrders", "x-opes-product": prod, "description": "Admin, clinician or saas_admin.", "parameters": [q("patientId"), q("state", enum=["recorded", "cosigned", "rejected"])] + cl,
+                "responses": {**jok("200", "Page", ref("VerbalOrderPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "recordVerbalOrder", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician only. Needs readBack = true and a prescriber other than the recorder. Idempotent.", "parameters": [idp],
+                 "requestBody": jbody("VerbalOrderRequest"), "responses": {**jok("201", "Recorded", ref("VerbalOrder")), **bad, **forb, **conf, **err}}}
+    paths[root + "/verbal-orders/{id}"] = {"get": {"tags": tag, "operationId": "getVerbalOrder", "x-opes-product": prod, "description": "Admin, clinician or saas_admin.", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("VerbalOrder")), **forb, **nf, **err}}}
+    paths[root + "/verbal-orders/{id}/cosignature"] = {"post": {"tags": tag, "operationId": "cosignVerbalOrder", "x-opes-product": prod, "description": "Clinician only, and only the prescriber named on the order (never the recorder).",
+        "parameters": [pid, ifm], "responses": {**jok("200", "Co-signed", ref("VerbalOrder")), **forb, **nf, **conf, **pre, **err}}}
+    paths[root + "/verbal-orders/{id}/rejection"] = {"post": {"tags": tag, "operationId": "rejectVerbalOrder", "x-opes-product": prod, "description": "Clinician only, only the named prescriber, with a reason.",
+        "parameters": [pid, ifm], "requestBody": jbody("OrderingReasonRequest"), "responses": {**jok("200", "Rejected", ref("VerbalOrder")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    # ---- settings ----
+    skey = s_("string", enum=["verbal_order_cosign_hours", "refill_request_expiry_days"])
+    schemas["OrderingSetting"] = {"type": "object", "required": ["key", "value", "version"], "properties": {"key": skey, "value": s_("integer"), "setBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["OrderingSettingList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("OrderingSetting"))}}
+    schemas["OrderingSettingRequest"] = {"type": "object", "required": ["value"], "properties": {"value": s_("integer", minimum=1, maximum=100000)}}
+    paths[root + "/ordering-settings"] = {"get": {"tags": tag, "operationId": "listOrderingSettings", "x-opes-product": prod, "description": "Only the settings the clinic has set; a setting with no row is UNSET.",
+        "responses": {**jok("200", "Settings", ref("OrderingSettingList")), **forb, **err}}}
+    paths[root + "/ordering-settings/{key}"] = {"put": {"tags": tag, "operationId": "putOrderingSetting", "x-opes-product": prod, "description": "Admin only. If-Match is the current version, 0 while UNSET. Versioned and audited.",
+        "parameters": [{"name": "key", "in": "path", "required": True, "schema": skey}, ifm], "requestBody": jbody("OrderingSettingRequest"), "responses": {**jok("200", "Set", ref("OrderingSetting")), **bad, **forb, **pre, **err}}}
+    # ---- reconciliation ----
+    schemas["ReconciliationLineInput"] = {"type": "object", "required": ["medicationName", "source"], "properties": {"medicationName": s_("string", minLength=1, maxLength=200), "dose": nul("string"), "frequency": nul("string"),
+        "source": s_("string", enum=["patient_reported", "prescription", "pharmacy_record", "other"]), "decision": s_("string", enum=["unreviewed", "continue", "stop", "change"], default="unreviewed"), "note": nul("string", maxLength=500)}}
+    schemas["MedicationReconciliationRequest"] = {"type": "object", "required": ["facilityId", "patientId", "context"], "properties": {"facilityId": s_("string"), "patientId": s_("string"), "encounterId": nul("string"),
+        "context": s_("string", enum=["outpatient", "admission", "transfer", "discharge"]), "lines": {"type": "array", "maxItems": 100, "items": ref("ReconciliationLineInput")}}}
+    schemas["MedicationReconciliationLines"] = {"type": "object", "required": ["lines"], "properties": {"lines": {"type": "array", "maxItems": 100, "items": ref("ReconciliationLineInput")}}}
+    schemas["MedicationReconciliation"] = {"type": "object", "required": ["id", "facilityId", "patientId", "context", "state", "lines", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"),
+        "encounterId": nul("string"), "context": s_("string"), "state": s_("string", enum=["draft", "completed"]), "lines": arr(ref("ReconciliationLineInput")), "completedBy": nul("string"), "completedAt": nul("string", format="date-time"),
+        "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("MedicationReconciliationPage", "MedicationReconciliation")
+    paths[root + "/medication-reconciliations"] = {
+        "get": {"tags": tag, "operationId": "listMedicationReconciliations", "x-opes-product": prod, "description": "Admin, clinician, pharmacist or saas_admin.", "parameters": [q("patientId"), q("state", enum=["draft", "completed"])] + cl,
+                "responses": {**jok("200", "Page", ref("MedicationReconciliationPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createMedicationReconciliation", "x-opes-product": prod, "description": "Clinician only. The clinician decides every line; the platform suggests nothing. Idempotent.", "parameters": [idp],
+                 "requestBody": jbody("MedicationReconciliationRequest"), "responses": {**jok("201", "Created", ref("MedicationReconciliation")), **bad, **forb, **conf, **err}}}
+    paths[root + "/medication-reconciliations/{id}"] = {
+        "get": {"tags": tag, "operationId": "getMedicationReconciliation", "x-opes-product": prod, "description": "Admin, clinician, pharmacist or saas_admin.", "parameters": [pid], "responses": {**jok("200", "OK", ref("MedicationReconciliation")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateMedicationReconciliation", "x-opes-product": prod, "description": "Clinician only, draft only; replaces the lines.", "parameters": [pid, ifm],
+                "requestBody": jbody("MedicationReconciliationLines"), "responses": {**jok("200", "Updated", ref("MedicationReconciliation")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    paths[root + "/medication-reconciliations/{id}/completion"] = {"post": {"tags": tag, "operationId": "completeMedicationReconciliation", "x-opes-product": prod,
+        "description": "Clinician only. Needs at least one line and no unreviewed line.", "parameters": [pid, ifm], "responses": {**jok("200", "Completed", ref("MedicationReconciliation")), **forb, **nf, **conf, **pre, **err}}}
+    # ---- refill worklist ----
+    schemas["RefillRequestBody"] = {"type": "object", "required": ["facilityId", "patientId", "medicationName", "kind"], "properties": {"facilityId": s_("string"), "patientId": s_("string"), "prescriptionOrderId": nul("string"),
+        "medicationName": s_("string", minLength=1, maxLength=200), "kind": s_("string", enum=["refill", "renewal"]), "note": nul("string", maxLength=500)}}
+    schemas["RefillRequest"] = {"type": "object", "required": ["id", "facilityId", "patientId", "medicationName", "kind", "state", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"),
+        "prescriptionOrderId": nul("string"), "medicationName": s_("string"), "kind": s_("string"), "note": s_("string"), "state": s_("string", enum=["requested", "approved", "denied"]), "requestedBy": s_("string"),
+        "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "denyReason": nul("string"), "expired": nul("boolean", description="null while refill_request_expiry_days is UNSET"),
+        "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("RefillRequestPage", "RefillRequest")
+    paths[root + "/refill-requests"] = {
+        "get": {"tags": tag, "operationId": "listRefillRequests", "x-opes-product": prod, "description": "The refill / renewal worklist. Admin, clinician, pharmacist or saas_admin.", "parameters": [q("patientId"), q("state", enum=["requested", "approved", "denied"])] + cl,
+                "responses": {**jok("200", "Page", ref("RefillRequestPage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createRefillRequest", "x-opes-product": prod, "description": "Admin or clinician. Idempotent.", "parameters": [idp], "requestBody": jbody("RefillRequestBody"),
+                 "responses": {**jok("201", "Requested", ref("RefillRequest")), **bad, **forb, **conf, **err}}}
+    paths[root + "/refill-requests/{id}"] = {"get": {"tags": tag, "operationId": "getRefillRequest", "x-opes-product": prod, "description": "Admin, clinician, pharmacist or saas_admin.", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("RefillRequest")), **forb, **nf, **err}}}
+    paths[root + "/refill-requests/{id}/approval"] = {"post": {"tags": tag, "operationId": "approveRefillRequest", "x-opes-product": prod, "description": "Clinician only. Creates no prescription and moves no stock.",
+        "parameters": [pid, ifm], "responses": {**jok("200", "Approved", ref("RefillRequest")), **forb, **nf, **conf, **pre, **err}}}
+    paths[root + "/refill-requests/{id}/denial"] = {"post": {"tags": tag, "operationId": "denyRefillRequest", "x-opes-product": prod, "description": "Clinician only, with a reason.",
+        "parameters": [pid, ifm], "requestBody": jbody("OrderingReasonRequest"), "responses": {**jok("200", "Denied", ref("RefillRequest")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    # ---- CDS rules ----
+    kinds = ["drug_drug", "drug_allergy", "drug_condition", "critical_value", "preventive_reminder"]
+    params = {"type": "object", "additionalProperties": nul("string"), "description": "name -> value; null = UNSET. critical_value uses analyte, low, high (decimal strings)."}
+    schemas["CdsRuleRequest"] = {"type": "object", "required": ["facilityId", "kind", "name", "severity"], "properties": {"facilityId": s_("string"), "kind": s_("string", enum=kinds), "name": s_("string", minLength=1, maxLength=200),
+        "severity": s_("string", enum=["info", "warning", "critical"], description="A display label chosen by the clinic, not a clinical grading"), "message": nul("string", maxLength=1000), "params": params}}
+    schemas["CdsRuleUpdateRequest"] = {"type": "object", "required": ["name", "severity"], "properties": {"name": s_("string", minLength=1, maxLength=200), "severity": s_("string", enum=["info", "warning", "critical"]),
+        "message": nul("string", maxLength=1000), "params": params}}
+    schemas["CdsRule"] = {"type": "object", "required": ["id", "facilityId", "kind", "name", "severity", "params", "status", "contentRev", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "kind": s_("string", enum=kinds),
+        "name": s_("string"), "severity": s_("string"), "message": s_("string"), "params": params, "status": s_("string", enum=["draft", "active", "retired"]), "contentRev": s_("integer"), "createdBy": s_("string"), "updatedBy": s_("string"),
+        "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    page("CdsRulePage", "CdsRule")
+    schemas["CdsEvaluationRequest"] = {"type": "object", "required": ["facilityId", "analyte", "value"], "properties": {"facilityId": s_("string"), "analyte": s_("string"), "value": s_("number")}}
+    schemas["CdsEvaluation"] = {"type": "object", "required": ["configured", "alerts"], "properties": {"configured": s_("boolean", description="false when the clinic has no active critical-value rule for the analyte: nothing was checked and nothing is implied"),
+        "alerts": arr({"type": "object", "required": ["ruleId", "name", "severity", "direction"], "properties": {"ruleId": s_("string"), "name": s_("string"), "severity": s_("string"), "message": s_("string"),
+            "direction": s_("string", enum=["below_low", "above_high"])}})}}
+    cr = root + "/cds-rules"
+    paths[cr] = {
+        "get": {"tags": tag, "operationId": "listCdsRules", "x-opes-product": prod, "description": "Clinic-authored decision-support rules (empty until the clinic writes one). Admin, clinician or saas_admin.",
+                "parameters": [q("kind", enum=kinds), q("status", enum=["draft", "active", "retired"])] + cl, "responses": {**jok("200", "Page", ref("CdsRulePage")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "createCdsRule", "x-opes-product": prod, "description": "CLINICAL-RISK. Admin only. Created as draft; the platform defines no rule or threshold. Idempotent.", "parameters": [idp],
+                 "requestBody": jbody("CdsRuleRequest"), "responses": {**jok("201", "Created", ref("CdsRule")), **bad, **forb, **conf, **err}}}
+    paths[cr + "/{id}"] = {
+        "get": {"tags": tag, "operationId": "getCdsRule", "x-opes-product": prod, "description": "Admin, clinician or saas_admin.", "parameters": [pid], "responses": {**jok("200", "OK", ref("CdsRule")), **forb, **nf, **err}},
+        "put": {"tags": tag, "operationId": "updateCdsRule", "x-opes-product": prod, "description": "Admin only. Keeps the earlier version; the rule returns to draft.", "parameters": [pid, ifm],
+                "requestBody": jbody("CdsRuleUpdateRequest"), "responses": {**jok("200", "Updated", ref("CdsRule")), **bad, **forb, **nf, **conf, **pre, **err}}}
+    for act, op, d in (("activation", "activateCdsRule", "draft -> active. A critical_value rule with an UNSET analyte or both bounds UNSET is refused (422)."), ("retirement", "retireCdsRule", "Retires the rule.")):
+        paths[cr + "/{id}/" + act] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + d, "parameters": [pid, ifm], "responses": {**jok("200", "OK", ref("CdsRule")), **forb, **nf, **conf, **pre, **unp, **err}}}
+    paths[cr + "/evaluations"] = {"post": {"tags": tag, "operationId": "evaluateCdsCriticalValue", "x-opes-product": prod,
+        "description": "Admin or clinician. Compares a value with the clinic's OWN active critical-value bounds (strictly below low or above high). Writes nothing. configured=false means no rule exists: it never implies the value is safe.",
+        "requestBody": jbody("CdsEvaluationRequest"), "responses": {**jok("200", "Evaluation", ref("CdsEvaluation")), **bad, **forb, **err}}}
+
+
 def typed_research(paths, schemas):
     """Typed data-licensing agreements, scrubbing log and de-identification pipeline configuration (Pass 4A, D46-D48). Flag api.research_ctms (default OFF). FINANCE/LEGAL-RISK. Whole XAF. export-jobs stays generic (D49)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1731,6 +2235,18 @@ def typed_research(paths, schemas):
     paths[pl + "/{id}/retirement"] = {"post": {"tags": tag, "operationId": "retireDeidPipeline", "x-opes-product": prod, "description": "Replaces the TypeScript hard delete. Only custom pipelines can be retired.", "parameters": [pid],
         "responses": {**jok("200", "Retired", ref("DeidPipeline")), **bad, **forb, **nf, **err}}}
 
+    # Module 81 (D1610-D1616): pharmacy dispensation ingest, study-salt rotation, scrubbing-log export. Nothing licenses or pays out data.
+    schemas["PharmacyIngestRequest"] = {"type": "object", "required": ["bundle"], "properties": {"bundle": {"type": "object", "description": "HL7 FHIR R4 Bundle containing MedicationDispense resources", "additionalProperties": True}, "facilityId": nul("string")}}
+    schemas["PharmacyIngestResult"] = {"type": "object", "required": ["ingestedCount", "skippedDuplicatesCount", "deadLettered", "errors"], "properties": {"ingestedCount": s_("integer", minimum=0), "skippedDuplicatesCount": s_("integer", minimum=0),
+        "deadLettered": s_("boolean", description="A rejected bundle is dead-lettered (digest only) and ingests nothing"), "errors": arr(s_("string"))}}
+    schemas["StudySaltRotation"] = {"type": "object", "required": ["protocolId", "keyVersion", "rotatedAt"], "properties": {"protocolId": s_("string"), "keyVersion": s_("integer", minimum=2, description="Never returns the salt value"), "rotatedAt": s_("string", format="date-time")}}
+    paths[base + "/pharmacy-dispensations/ingest"] = {"post": {"tags": tag, "operationId": "ingestPharmacyDispensations", "x-opes-product": prod, "description": "Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.",
+        "parameters": [idp], "requestBody": jbody("PharmacyIngestRequest"), "responses": {**jok("200", "Ingested", ref("PharmacyIngestResult")), **bad, **forb, **err}}}
+    paths[base + "/study-salts/{protocolId}/rotation"] = {"post": {"tags": tag, "operationId": "rotateStudySalt", "x-opes-product": prod, "description": "Admin only. Starts a new salt version: new pseudonyms are unlinkable to earlier versions by design; issued pseudonyms stay tied to their version. The salt value is never returned.",
+        "parameters": [idp, {"name": "protocolId", "in": "path", "required": True, "schema": s_("string")}], "responses": {**jok("200", "Rotated", ref("StudySaltRotation")), **bad, **forb, **err}}}
+    paths[base + "/scrubbing-logs/export"] = {"get": {"tags": tag, "operationId": "exportScrubbingLogs", "x-opes-product": prod, "description": "Holders of the RESEARCH_DEID_EXPORT permission. Non-sensitive ledger metadata only (CSV or JSON).",
+        "parameters": [{"name": "format", "in": "query", "schema": s_("string", enum=["csv", "json"], default="csv")}], "responses": {"200": {"description": "Export", "content": {"text/csv": {"schema": s_("string")}, "application/json": {"schema": {"type": "object", "additionalProperties": True}}}}, **bad, **forb, **err}}}
+
 
 def typed_deid_exports(paths, schemas):
     """Typed de-identified export jobs (Pass 6C, D135-D139). Flag api.research_ctms (default OFF). CLINICAL-RISK. Produces the payload artefact RECORD and checksum only: no payload, download or release route exists."""
@@ -1773,6 +2289,43 @@ def typed_deid_exports(paths, schemas):
                  "parameters": [idp], "requestBody": jbody("DeidExportRequest"), "responses": {**jok("201", "Created (completed or failed)", ref("DeidExportJob")), **bad, **forb, **nf, **err}}}
     paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getDeidExport", "x-opes-product": prod, "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}],
         "responses": {**jok("200", "OK", ref("DeidExportJob")), **nf, **err}}}
+
+
+def typed_staff_credentials(paths, schemas):
+    """Staff licence and credential register (module 70, BUILDING, D1390). Flag api.workforce (default OFF). Reads: admin/clinician; writes: admin. No licence rules built in."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    sst = ["active", "suspended", "revoked"]
+    schemas["StaffCredentialRequest"] = {"type": "object", "required": ["staffId", "kind", "number", "issuer", "issuedOn"], "properties": {"facilityId": nul("string"), "staffId": s_("string", minLength=1), "kind": s_("string", minLength=1, description="Free text per clinic; no licence types are bundled"),
+        "number": s_("string", minLength=1), "issuer": s_("string", minLength=1), "issuedOn": s_("string", format="date"), "expiresOn": nul("string", format="date", description="Not before issuedOn"), "note": nul("string", maxLength=500)}}
+    schemas["StaffCredentialStatusRequest"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=sst)}}
+    schemas["StaffCredentialRenewalRequest"] = {"type": "object", "required": ["expiresOn"], "properties": {"expiresOn": s_("string", format="date")}}
+    schemas["StaffCredential"] = {"type": "object", "required": ["id", "staffId", "kind", "number", "issuer", "issuedOn", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "staffId": s_("string"), "kind": s_("string"), "number": s_("string"), "issuer": s_("string"),
+        "issuedOn": s_("string", format="date"), "expiresOn": nul("string", format="date"), "status": s_("string", enum=sst), "note": nul("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["StaffCredentialPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("StaffCredential")), "nextCursor": nul("string")}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["workforce"], "hr-payroll"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "The credential version being changed; 409 on mismatch"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/workforce/staff-credentials"
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listStaffCredentials", "x-opes-product": prod, "description": "Admin or clinician. Ordered by id.", "parameters": [{"name": "staffId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=sst)}] + cl,
+                "responses": {**jok("200", "Page", ref("StaffCredentialPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "registerStaffCredential", "x-opes-product": prod, "description": "Admin only. Created active. 400 when the same staff/kind/number exists.", "parameters": [idp], "requestBody": jbody("StaffCredentialRequest"),
+                 "responses": {**jok("201", "Registered", ref("StaffCredential")), **bad, **forb, **err}}}
+    paths[base + "/expiring"] = {"get": {"tags": tag, "operationId": "listExpiringStaffCredentials", "x-opes-product": prod, "description": "Admin or clinician. Active credentials expiring on or before today + withinDays (UTC), soonest first, already expired included. The window is the caller's choice; there is no default.",
+        "parameters": [{"name": "withinDays", "in": "query", "required": True, "schema": s_("integer", minimum=0, maximum=3660)}] + cl, "responses": {**jok("200", "Page", ref("StaffCredentialPage")), **bad, **err}}}
+    paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getStaffCredential", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("StaffCredential")), **nf, **err}}}
+    paths[base + "/{id}/status"] = {"post": {"tags": tag, "operationId": "changeStaffCredentialStatus", "x-opes-product": prod, "description": "Admin only. active <-> suspended, or revoked (terminal).", "parameters": [pid, ifm],
+        "requestBody": jbody("StaffCredentialStatusRequest"), "responses": {**jok("200", "Updated", ref("StaffCredential")), **bad, **forb, **nf, **err}}}
+    paths[base + "/{id}/renewal"] = {"post": {"tags": tag, "operationId": "renewStaffCredential", "x-opes-product": prod, "description": "Admin only. Sets a new expiry date; revoked credentials cannot be renewed.", "parameters": [pid, ifm],
+        "requestBody": jbody("StaffCredentialRenewalRequest"), "responses": {**jok("200", "Renewed", ref("StaffCredential")), **bad, **forb, **nf, **err}}}
 
 
 def typed_staff_shifts(paths, schemas):
@@ -1926,6 +2479,38 @@ def typed_migrations_6j_research(paths, schemas):
         "responses": {"200": {"description": "Reconciliation report", "content": {"application/json": {"schema": ref("ReconciliationReport")}}}, "403": {"$ref": "#/components/responses/Problem"}, "default": {"$ref": "#/components/responses/Problem"}}}}
 
 
+def typed_interop_partners(paths, schemas):
+    """Module 86: partner endpoint registry (clinic-entered, never called) and FHIR R4 dry-run validator (stores nothing). Flag api.interop_partners (default OFF). Admin only."""
+    s_ = lambda t, **k: {"type": t, **k}
+    prob = {"$ref": "#/components/responses/Problem"}
+    proto = s_("string", enum=["HL7-FHIR-R4", "DHIS2-REST", "MINSANTE-MPI-SOAP/REST"])
+    pprops = {"name": s_("string", maxLength=120), "baseUrl": s_("string", description="https:// URL, max 500"), "active": s_("boolean", description="Create: defaults to true. Update: defaults to true when omitted.")}
+    schemas["InteropPartnerCreateRequest"] = {"type": "object", "required": ["name", "protocol", "baseUrl"], "properties": {**pprops, "protocol": proto}}
+    schemas["InteropPartnerUpdateRequest"] = {"type": "object", "required": ["name", "baseUrl"], "properties": {**pprops, "protocol": {**proto, "description": "Optional; omitted keeps the current protocol, otherwise it is validated and persisted."}}}
+    schemas["InteropPartnerView"] = {"type": "object", "required": ["id", "name", "protocol", "baseUrl", "active", "version"], "properties": {"id": s_("string"), "name": s_("string"), "protocol": proto, "baseUrl": s_("string"), "active": s_("boolean"),
+        "version": s_("integer"), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time")}}
+    schemas["InteropPartnerPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("InteropPartnerView")}, "nextCursor": {"type": ["string", "null"]}}}
+    schemas["FhirDryRunResult"] = {"type": "object", "required": ["valid", "errors", "medicationDispenseCount"], "properties": {"valid": s_("boolean"), "errors": {"type": "array", "items": s_("string")}, "medicationDispenseCount": s_("integer")}}
+    base = "/api/v1/research-ctms/interop-partners"
+    common = {"tags": ["interop_partners"], "x-opes-product": "de-identified-research-data"}
+    idem = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Version from the ETag of the last read"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    body = lambda n: {"required": True, "content": {"application/json": {"schema": ref(n)}}}
+    ok = lambda d, n: {"description": d, "content": {"application/json": {"schema": ref(n)}}}
+    paths[base] = {
+        "get": {**common, "operationId": "listInteropPartners", "description": "Admin only; flag api.interop_partners.", "parameters": [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                "responses": {"200": ok("Page", "InteropPartnerPage"), "403": prob, "default": prob}},
+        "post": {**common, "operationId": "createInteropPartner", "description": "Admin only. Records a partner endpoint; nothing is called.", "parameters": [idem], "requestBody": body("InteropPartnerCreateRequest"),
+                 "responses": {"201": ok("Created", "InteropPartnerView"), "403": prob, "default": prob}}}
+    paths[base + "/{id}"] = {
+        "get": {**common, "operationId": "getInteropPartner", "description": "Admin only. ETag carries the version.", "parameters": [pid], "responses": {"200": ok("Partner", "InteropPartnerView"), "403": prob, "default": prob}},
+        "put": {**common, "operationId": "updateInteropPartner", "description": "Admin only; If-Match required (409 on mismatch).", "parameters": [pid, ifm], "requestBody": body("InteropPartnerUpdateRequest"),
+                "responses": {"200": ok("Updated", "InteropPartnerView"), "403": prob, "default": prob}}}
+    paths[base + "/fhir-dry-run"] = {"post": {**common, "operationId": "dryRunFhirBundle", "description": "Admin only. DRY RUN: validates the structure of a FHIR R4 Bundle; stores nothing, calls nothing.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": True}}}}, "responses": {"200": ok("Validation result", "FhirDryRunResult"), "403": prob, "default": prob}}}
+
+
 def typed_remote_consults(paths, schemas):
     """Typed remote (tele) consultations (Pass 5D, D80). Flag api.outpatient_clinical (default OFF). Status vocabulary and 'any status may follow any other' are exactly the TypeScript behaviour; no routing rules."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -2018,6 +2603,68 @@ def typed_api_keys(paths, schemas):
         "parameters": [{"name": "from", "in": "query", "schema": s_("string", format="date")}, {"name": "to", "in": "query", "schema": s_("string", format="date")},
                        {"name": "product", "in": "query", "schema": s_("string", enum=prods)}, {"name": "keyId", "in": "query", "schema": s_("string")}] + cl,
         "responses": {**jok("200", "Page", ref("ApiUsagePage")), **bad, **forb, **err}}}
+
+
+def typed_integration_gateway(paths, schemas):
+    """D1590: integration gateway contracts under patient-access. Admin only for nodes and test runs; flag api.integration_gateway (default OFF => 404). Metadata only, no secrets, no outbound calls."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre, conf = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}, {"409": P}
+    tag, prod = ["patient_access"], "patient-health-id"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=1), "description": "Current version of the node (412 on mismatch)"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    kinds = s_("string", enum=["mpi", "fhir", "hl7v2", "other"])
+    schemas["GatewayNodeInput"] = {"type": "object", "required": ["name", "kind", "endpointUrl"], "properties": {
+        "name": s_("string", maxLength=120), "kind": kinds, "endpointUrl": s_("string", maxLength=500, description="https only; no embedded credentials"),
+        "secretRef": nul("string", description="The NAME of a secret held elsewhere; never a secret value"), "enabled": s_("boolean", default=False)}}
+    schemas["GatewayNode"] = {"type": "object", "required": ["id", "name", "kind", "endpointUrl", "enabled", "version", "updatedAt"], "properties": {
+        "id": s_("string"), "name": s_("string"), "kind": kinds, "endpointUrl": s_("string"), "secretRef": nul("string"), "enabled": s_("boolean"), "version": s_("integer", format="int64"), "updatedAt": s_("string", format="date-time")}}
+    schemas["InteropTestRunInput"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": s_("string", enum=["passed", "failed", "skipped"]), "note": nul("string", maxLength=500)}}
+    schemas["InteropTestRun"] = {"type": "object", "required": ["id", "nodeId", "outcome", "recordedBy", "recordedAt"], "properties": {
+        "id": s_("string"), "nodeId": s_("string"), "outcome": s_("string"), "note": nul("string"), "recordedBy": s_("string"), "recordedAt": s_("string", format="date-time")}}
+    schemas["MpiQuery"] = {"type": "object", "properties": {"nationalHealthId": nul("string"), "phone": nul("string")}, "description": "At least one of the two is required"}
+    schemas["MpiMatch"] = {"type": "object", "required": ["patientId", "clinicNumber", "fullName", "matchedFields"], "properties": {
+        "patientId": s_("string"), "clinicNumber": s_("string"), "fullName": s_("string"), "matchedFields": arr(s_("string", enum=["nationalHealthId", "phone"]))}}
+    schemas["MpiImportCheck"] = {"type": "object", "required": ["status", "matches"], "properties": {"status": s_("string", enum=["new", "duplicate"]), "matches": arr(ref("MpiMatch"))}}
+    b = "/api/v1/patient-access/gateway"
+    paths[b + "/nodes"] = {
+        "get": {"tags": tag, "operationId": "listGatewayNodes", "x-opes-product": prod, "description": "Admin only.", "responses": {**jok("200", "Nodes", arr(ref("GatewayNode"))), **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "createGatewayNode", "x-opes-product": prod, "description": "Admin only. Metadata only; the server never calls the endpoint. Idempotent per Idempotency-Key.", "parameters": [idp], "requestBody": jbody("GatewayNodeInput"),
+                 "responses": {**jok("201", "Created", ref("GatewayNode")), **bad, **forb, **nf, **conf, **err}}}
+    paths[b + "/nodes/{id}"] = {
+        "put": {"tags": tag, "operationId": "updateGatewayNode", "x-opes-product": prod, "description": "Admin only.", "parameters": [pid, ifm], "requestBody": jbody("GatewayNodeInput"),
+                "responses": {**jok("200", "Updated", ref("GatewayNode")), **bad, **forb, **nf, **pre, **err}},
+        "delete": {"tags": tag, "operationId": "deleteGatewayNode", "x-opes-product": prod, "description": "Admin only. 412 when the version differs or runs reference the node (disable it instead).", "parameters": [pid, ifm],
+                   "responses": {"204": {"description": "Deleted"}, **forb, **nf, **pre, **err}}}
+    paths[b + "/nodes/{id}/test-runs"] = {
+        "get": {"tags": tag, "operationId": "listInteropTestRuns", "x-opes-product": prod, "description": "Admin only. Newest first, at most 100.", "parameters": [pid], "responses": {**jok("200", "Runs", arr(ref("InteropTestRun"))), **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "recordInteropTestRun", "x-opes-product": prod, "description": "Admin only. Insert-only log of an operator-supplied result; nothing is dispatched.", "parameters": [pid, idp], "requestBody": jbody("InteropTestRunInput"),
+                 "responses": {**jok("201", "Recorded", ref("InteropTestRun")), **bad, **forb, **nf, **conf, **err}}}
+    paths[b + "/mpi/search"] = {"post": {"tags": tag, "operationId": "searchMpiLocal", "x-opes-product": prod, "description": "Searches the LOCAL registry with the existing duplicate rule (national health id or phone). No external call.",
+        "requestBody": jbody("MpiQuery"), "responses": {**jok("200", "Matches", arr(ref("MpiMatch"))), **bad, **nf, **err}}}
+    paths[b + "/mpi/import-check"] = {"post": {"tags": tag, "operationId": "checkMpiImport", "x-opes-product": prod, "description": "Reports whether an MPI patient would duplicate a local one. Creates nothing; import dispatch is configuration only.",
+        "requestBody": jbody("MpiQuery"), "responses": {**jok("200", "Result", ref("MpiImportCheck")), **bad, **nf, **err}}}
+
+
+def typed_my_subscription(paths, schemas):
+    """D1580: the calling tenant's own platform subscription (read only). Admin only; flag api.platform_subscription (default OFF => 404). Unset values stay null and are listed in `unconfigured`."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    schemas["MySubscriptionEntitlements"] = {"type": "object", "properties": {
+        "maxBeds": nul("integer"), "maxActiveStaffUsers": nul("integer"), "maxFacilities": nul("integer"), "apiModules": arr(s_("string"))}}
+    schemas["MySubscription"] = {"type": "object", "required": ["planId", "planName", "status", "billingCycle", "currency", "entitlements", "unconfigured"], "properties": {
+        "planId": s_("string", description="UNCONFIGURED when the tenant has no subscription"), "planName": s_("string"), "status": s_("string"), "billingCycle": s_("string"),
+        "monthlyFeeXaf": nul("integer", format="int64", description="Whole XAF; null = UNCONFIGURED"), "currency": s_("string", enum=["XAF"]),
+        "trialStartedAt": nul("string", format="date-time"), "trialEndsAt": nul("string", format="date-time"), "entitlements": ref("MySubscriptionEntitlements"),
+        "unconfigured": arr(s_("string", description="Names of fields the platform admin has not configured"))}}
+    paths["/api/v1/platform/my-subscription"] = {"get": {"tags": ["platform"], "operationId": "getMySubscription", "x-opes-product": "platform", "security": [{"bearerAuth": []}],
+        "description": "Tenant admin only (own tenant). Read only; values are exactly what the platform admin configured. Billing standing is a separate endpoint (GET /api/v1/platform/billing-standing).",
+        "responses": {**jok("200", "The subscription", ref("MySubscription")), "403": P, "404": P, "default": P}}}
 
 
 def typed_sync_review(paths, schemas):
@@ -2196,7 +2843,7 @@ CLINICAL_RECORDS_11A_B = [
       "imci_sick_child", "perinatal_death_notification", "nicu_flow_sheet", "phototherapy_bilirubin_chart", "kangaroo_mother_care_log", "neonatal_feeding_chart"], [], [],
      "admin|clinician", "clinician", "Module 24 (blueprint 2.9 + NICU part of 2.6). Answers stored as entered: nothing is scored or plotted. linkedPatientId links a newborn to the mother."),
     ("/api/v1/diagnostics/blood-bank/form-records", "diagnostics", "lab-imaging-results", "api.blood_bank", "BloodBankFormRecord",
-     ["donor_health_screening", "donor_deferral_notice", "group_crossmatch_slip", "cold_chain_issue_voucher", "transfusion_reaction_investigation", "unit_discard_log"], [], [],
+     ["donor_health_screening", "donor_deferral_notice", "group_crossmatch_slip", "cold_chain_issue_voucher", "transfusion_reaction_investigation", "unit_discard_log", "crossmatch_decision"], [], [],
      "admin|clinician", "clinician", "Module 17 (blueprint 2.13). CLINICAL-RISK: no compatibility or cross-match rule is computed; the slip stores the result recorded by staff. patientId optional (donor forms)."),
     ("/api/v1/diagnostics/blood-bank/units", "diagnostics", "lab-imaging-results", "api.blood_bank", "BloodUnit", ["blood_unit"], [], [],
      "admin|clinician", "admin|clinician", "Module 17 blood unit (bag) register, records only: reference = unit number, unique per tenant (409 on duplicate); facilityId required."),
@@ -2214,6 +2861,19 @@ CLINICAL_RECORDS_11A_B = [
     ("/api/v1/outpatient-clinical/emergency/visits", "outpatient_clinical", "clinical-records", "api.emergency", "EmergencyVisit", ["emergency_visit"],
      ["arrival", "triage", "bay", "treatment", "disposition"], ["discharge", "admit", "theatre", "transfer", "death"],
      "admin|clinician", "clinician", "Module 20 ED visit (13.2): created in state arrival; audited CREATE_ENCOUNTER. Disposition records its time (outcomeAt, default now)."),
+    # G1 (D1360-D1362): modules 19, 21, 23 as generic records, on the existing module flags (no new flag)
+    ("/api/v1/inpatient-acute/nursing/form-records", "inpatient_acute", "inpatient-ward-management", "api.inpatient_acute", "NursingFormRecord",
+     ["inpatient_admission_assessment", "nursing_care_plan", "sbar_handover", "intake_output_chart", "blood_glucose_insulin_chart", "iv_infusion_cannula_chart", "patient_education_record",
+      "discharge_planning_checklist", "inpatient_discharge_summary", "braden_scale", "morse_fall_risk", "neuro_observation_gcs", "pain_assessment", "vte_risk_assessment",
+      "pressure_injury_wound", "medication_administration_record", "controlled_substance_count_log", "high_alert_double_check", "blood_transfusion_monitoring"], [], [],
+     "admin|clinician", "clinician", "Module 19 (blueprint 2.5). Answers stored as entered: no Braden, Morse, GCS, pain, VTE or high-alert rule is computed or enforced."),
+    ("/api/v1/inpatient-acute/critical-care/form-records", "inpatient_acute", "inpatient-ward-management", "api.inpatient_acute", "CriticalCareFormRecord",
+     ["sofa_apache_score_sheet", "sedation_delirium_chart", "ventilator_weaning_flow_sheet", "abg_log", "central_arterial_line_record", "tele_icu_escalation_log", "icu_admission_discharge_criteria"], [], [],
+     "admin|clinician", "clinician", "Module 21 (blueprint 2.6). SOFA, APACHE II, RASS and CAM-ICU are stored as entered: nothing is scored and no escalation is triggered."),
+    ("/api/v1/specialties/maternity/form-records", "specialties", "specialty-programs", "api.specialties", "MaternityFormRecord",
+     ["anc_card", "birth_preparedness_plan", "partograph", "labour_delivery_record", "caesarean_checklist", "postnatal_care_mother", "pmtct_pair_register", "family_planning_log",
+      "cervical_screening", "maternal_death_notification"], [], [],
+     "admin|clinician", "clinician", "Module 23 (blueprint 2.8). Answers stored as entered: no partograph alert line, ANC schedule or risk threshold is computed. linkedPatientId links the infant of a PMTCT pair."),
 ]
 
 
@@ -2609,6 +3269,7 @@ def typed_11a_a(paths, schemas):
 
     # module 6 clinician inbox (D505): typed from the TypeScript ClinicianInboxTask; sign = signClinicianInboxTaskRecord with the verified signer
     new_modules.append("clinician_inbox")
+    new_modules += ["quality_incidents", "clinical_comms", "ctms_studies", "ai_services"]
     ttypes, prios, sts = ["result_sign_off", "resident_cosign", "verbal_order", "shift_handoff"], ["critical", "high", "routine"], ["pending", "signed", "escalated"]
     schemas["ClinicianInboxTaskCreateRequest"] = {"type": "object", "required": ["patientId", "taskType", "priority", "assignedClinician", "summaryEn", "summaryFr"], "properties": {
         "patientId": s_("string"), "taskType": s_("string", enum=ttypes), "priority": s_("string", enum=prios), "assignedClinician": s_("string", minLength=1, maxLength=120, description="Assignee's actor id"),
@@ -2647,6 +3308,1330 @@ def typed_11a_a(paths, schemas):
                 for v in node: extend(v)
     extend(schemas)
     extend(paths)
+
+
+def typed_g3_quality(paths, schemas):
+    """G3 module 76 incident, risk and quality (D1421-D1424). Flag api.quality_incidents (default OFF => 404). Roles placeholders: any staff desk reports, admin manages."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    types, sts = ["adverse_event", "near_miss", "medication_error", "other"], ["reported", "triaged", "investigating", "actions", "closed"]
+    ck, cs = ["corrective", "preventive"], ["open", "in_progress", "done", "cancelled"]
+    dt = lambda: s_("string", format="date-time")
+    schemas["QualityReportRequest"] = {"type": "object", "required": ["facilityId", "type", "occurredAt", "description"], "properties": {"facilityId": s_("string"), "type": s_("string", enum=types),
+        "anonymous": s_("boolean", description="true: the reporter id is never stored"), "patientId": nul("string"), "occurredAt": dt(), "location": nul("string", maxLength=200), "description": s_("string", minLength=1, maxLength=4000)}}
+    schemas["QualityIncident"] = {"type": "object", "required": ["id", "facilityId", "type", "anonymous", "occurredAt", "description", "status", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "type": s_("string", enum=types), "anonymous": s_("boolean"), "reportedBy": nul("string"), "patientId": nul("string"), "occurredAt": dt(),
+        "location": nul("string"), "description": s_("string"), "status": s_("string", enum=sts), "severityCode": nul("string"), "severityVersion": nul("integer", format="int64"), "triagedBy": nul("string"),
+        "triagedAt": nul("string", format="date-time"), "closedBy": nul("string"), "closedAt": nul("string", format="date-time"), "closureSummary": nul("string"), "lessons": nul("string"),
+        "lessonsSharedBy": nul("string"), "lessonsSharedAt": nul("string", format="date-time"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["QualityIncidentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/QualityIncident"}), "nextCursor": nul("string")}}
+    schemas["QualitySeverityLevelRequest"] = {"type": "object", "required": ["labelEn", "labelFr", "rank"], "properties": {"labelEn": s_("string", maxLength=120), "labelFr": s_("string", maxLength=120), "rank": s_("integer", minimum=0),
+        "requiresRca": s_("boolean"), "active": s_("boolean")}}
+    schemas["QualitySeverityLevel"] = {"type": "object", "required": ["code", "labelEn", "labelFr", "rank", "requiresRca", "active", "updatedBy", "updatedAt", "version"], "properties": {"code": s_("string"),
+        "labelEn": s_("string"), "labelFr": s_("string"), "rank": s_("integer"), "requiresRca": s_("boolean"), "active": s_("boolean"), "updatedBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["QualitySeverityLevelList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/QualitySeverityLevel"})}}
+    schemas["QualityTriageRequest"] = {"type": "object", "required": ["severityCode"], "properties": {"severityCode": s_("string")}}
+    schemas["QualityCloseRequest"] = {"type": "object", "required": ["closureSummary"], "properties": {"closureSummary": s_("string", maxLength=2000)}}
+    schemas["QualityLessonsRequest"] = {"type": "object", "required": ["lessons"], "properties": {"lessons": s_("string", maxLength=4000)}}
+    schemas["QualityRcaRequest"] = {"type": "object", "required": ["findings", "rootCauses"], "properties": {"method": nul("string", maxLength=200), "findings": s_("string", maxLength=4000), "rootCauses": s_("string", maxLength=4000)}}
+    schemas["QualityRca"] = {"type": "object", "required": ["incidentId", "findings", "rootCauses", "completedBy", "completedAt", "updatedAt"], "properties": {"incidentId": s_("string"), "method": nul("string"),
+        "findings": s_("string"), "rootCauses": s_("string"), "completedBy": s_("string"), "completedAt": dt(), "updatedAt": dt()}}
+    schemas["QualityCapaRequest"] = {"type": "object", "required": ["kind", "description", "ownerId", "dueDate"], "properties": {"kind": s_("string", enum=ck), "description": s_("string", maxLength=2000), "ownerId": s_("string"),
+        "dueDate": s_("string", format="date", description="Typed by the quality lead; no default deadline")}}
+    schemas["QualityCapaStatusRequest"] = {"type": "object", "required": ["status"], "properties": {"status": s_("string", enum=cs), "completionNote": nul("string", maxLength=2000, description="Required for done")}}
+    schemas["QualityCapa"] = {"type": "object", "required": ["id", "incidentId", "kind", "description", "ownerId", "dueDate", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"),
+        "incidentId": s_("string"), "kind": s_("string", enum=ck), "description": s_("string"), "ownerId": s_("string"), "dueDate": s_("string", format="date"), "status": s_("string", enum=cs), "completionNote": nul("string"),
+        "completedAt": nul("string", format="date-time"), "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["QualityCapaList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/QualityCapa"})}}
+    c = {"tags": ["governance"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). "
+    code = {"name": "code", "in": "path", "required": True, "schema": s_("string")}
+    cid = {"name": "capaId", "in": "path", "required": True, "schema": s_("string")}
+    base = "/api/v1/governance/quality-incidents"
+    def op(oid, desc, params, body, okc, okd, okschema, extra=None):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths["/api/v1/governance/quality-severity-levels"] = {"get": op("listQualitySeverityLevels", "The clinic's configured severity scale (ships empty).", [], None, "200", "OK", "QualitySeverityLevelList")}
+    paths["/api/v1/governance/quality-severity-levels/{code}"] = {"put": op("putQualitySeverityLevel", "Create (no If-Match) or replace (If-Match = current version) a level; versioned and audited.",
+        [code, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "QualitySeverityLevelRequest", "200", "Saved", "QualitySeverityLevel")}
+    paths[base] = {"post": op("reportQualityIncident", "Anonymous reports store no reporter.", [idp], "QualityReportRequest", "201", "Created", "QualityIncident"),
+        "get": op("listQualityIncidents", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}, {"name": "type", "in": "query", "schema": s_("string", enum=types)}] + cl, None, "200", "Page", "QualityIncidentPage")}
+    paths[base + "/{id}"] = {"get": op("getQualityIncident", "", [pid], None, "200", "OK", "QualityIncident")}
+    paths[base + "/{id}/triage"] = {"post": op("triageQualityIncident", "Needs a configured, active severity level.", [pid, ifm], "QualityTriageRequest", "200", "Triaged", "QualityIncident")}
+    paths[base + "/{id}/investigation"] = {"post": op("startQualityInvestigation", "triaged -> investigating.", [pid, ifm], None, "200", "OK", "QualityIncident")}
+    paths[base + "/{id}/rca"] = {"put": op("saveQualityRca", "While investigating or in actions.", [pid], "QualityRcaRequest", "200", "Saved", "QualityRca"),
+        "get": op("getQualityRca", "", [pid], None, "200", "OK", "QualityRca")}
+    paths[base + "/{id}/capas"] = {"post": op("addQualityCapa", "Moves investigating -> actions.", [pid, idp], "QualityCapaRequest", "201", "Created", "QualityCapa"),
+        "get": op("listQualityCapas", "", [pid], None, "200", "OK", "QualityCapaList")}
+    paths[base + "/{id}/closure"] = {"post": op("closeQualityIncident", "Needs every action finished, and an RCA when the level requires it.", [pid, ifm], "QualityCloseRequest", "200", "Closed", "QualityIncident")}
+    paths[base + "/{id}/lessons"] = {"post": op("shareQualityLessons", "After closure, once.", [pid, ifm], "QualityLessonsRequest", "200", "Shared", "QualityIncident")}
+    paths["/api/v1/governance/quality-capas/{capaId}/status"] = {"post": op("updateQualityCapaStatus", "open -> in_progress -> done; cancel allowed.", [cid, ifm], "QualityCapaStatusRequest", "200", "OK", "QualityCapa")}
+
+
+def typed_g5_policy(paths, schemas):
+    """Module 77 policy document control: review dates and read-receipts (ISO 9001:2015 7.5, ISO 15189:2022 8.3; verification required). Flag api.committees_policies (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sts = ["draft", "published", "retired"]
+    schemas["PolicyDocumentRequest"] = {"type": "object", "required": ["title", "body", "ownerId", "reviewIntervalDays"], "properties": {"title": s_("string", maxLength=200), "body": s_("string", maxLength=20000),
+        "ownerId": s_("string"), "reviewIntervalDays": s_("integer", minimum=1, maximum=3660, description="Typed by the owner; no default interval")}}
+    schemas["PolicyDocument"] = {"type": "object", "required": ["id", "title", "body", "ownerId", "reviewIntervalDays", "docVersion", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "title": s_("string"), "body": s_("string"), "ownerId": s_("string"), "reviewIntervalDays": s_("integer"), "docVersion": s_("integer"), "status": s_("string", enum=sts),
+        "publishedAt": nul("string", format="date-time"), "publishedBy": nul("string"), "nextReviewDate": nul("string", format="date"), "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(),
+        "version": s_("integer", format="int64")}}
+    schemas["PolicyDocumentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/PolicyDocument"}), "nextCursor": nul("string")}}
+    schemas["PolicyDocumentList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/PolicyDocument"})}}
+    schemas["PolicyReadReceipt"] = {"type": "object", "required": ["policyId", "docVersion", "staffId", "acknowledgedAt"], "properties": {"policyId": s_("string"), "docVersion": s_("integer"), "staffId": s_("string"), "acknowledgedAt": dt()}}
+    schemas["PolicyAcknowledgementList"] = {"type": "object", "required": ["policyId", "docVersion", "count", "items"], "properties": {"policyId": s_("string"), "docVersion": s_("integer"), "count": s_("integer"),
+        "items": arr({"$ref": "#/components/schemas/PolicyReadReceipt"})}}
+    c = {"tags": ["committees_policies"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.committees_policies (default OFF => 404). Admin controls documents; every staff desk reads and acknowledges (placeholder roles). Verification required against ISO 9001:2015 7.5 / ISO 15189:2022 8.3. "
+    base = "/api/v1/policy-control/policy-documents"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("createPolicyDocument", "Creates a draft (version 1).", [idp], "PolicyDocumentRequest", "201", "Created", "PolicyDocument"),
+        "get": op("listPolicyDocuments", "Newest first.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "PolicyDocumentPage")}
+    paths[base + "/review-due"] = {"get": op("listPolicyDocumentsReviewDue", "Published documents whose next review date is on or before asOf (default today, UTC).", [{"name": "asOf", "in": "query", "schema": s_("string", format="date")}], None, "200", "OK", "PolicyDocumentList")}
+    paths[base + "/{id}"] = {"get": op("getPolicyDocument", "", [pid], None, "200", "OK", "PolicyDocument")}
+    paths[base + "/{id}/publication"] = {"post": op("publishPolicyDocument", "draft -> published; next review date = publication date + the owner's interval.", [pid, ifm], None, "200", "Published", "PolicyDocument")}
+    paths[base + "/{id}/revision"] = {"post": op("revisePolicyDocument", "published -> draft with version + 1; staff must acknowledge the new version.", [pid, ifm], "PolicyDocumentRequest", "200", "Revised", "PolicyDocument")}
+    paths[base + "/{id}/retirement"] = {"post": op("retirePolicyDocument", "Retires a document; never deleted.", [pid, ifm], None, "200", "Retired", "PolicyDocument")}
+    paths[base + "/{id}/acknowledgements"] = {"post": op("acknowledgePolicyDocument", "The caller acknowledges the current published version; repeating is harmless.", [pid, idp], None, "201", "Acknowledged", "PolicyReadReceipt"),
+        "get": op("listPolicyAcknowledgements", "Receipts for a version (default the current one); admin only.", [pid, {"name": "docVersion", "in": "query", "schema": s_("integer")}], None, "200", "OK", "PolicyAcknowledgementList")}
+
+
+def typed_g5_docservices(paths, schemas):
+    """Module 93 document rendering and verification (NIST FIPS 180-4, ISO/IEC 18004:2015; verification required). Flag api.document_services (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    schemas["IssuedDocumentRequest"] = {"type": "object", "required": ["facilityId", "kind", "templateRef", "templateText"], "properties": {"facilityId": s_("string"), "kind": s_("string", pattern="^[a-z][a-z0-9_]{0,59}$"),
+        "templateRef": s_("string", maxLength=120), "templateText": s_("string", maxLength=50000, description="Clinic-supplied text with {{name}} placeholders"), "values": {"type": "object", "additionalProperties": s_("string")}}}
+    schemas["IssuedDocument"] = {"type": "object", "required": ["id", "facilityId", "kind", "templateRef", "renderedText", "contentSha256", "verificationCode", "status", "issuedBy", "issuedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "kind": s_("string"), "templateRef": s_("string"), "renderedText": s_("string"), "contentSha256": s_("string", description="SHA-256 (FIPS 180-4) of the rendered text"),
+        "verificationCode": s_("string", description="128-bit random code; the client draws it as a QR Code (ISO/IEC 18004:2015)"), "status": s_("string", enum=["issued", "revoked"]), "issuedBy": s_("string"), "issuedAt": dt(),
+        "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time"), "revocationReason": nul("string"), "version": s_("integer", format="int64")}}
+    schemas["IssuedDocumentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/IssuedDocument"}), "nextCursor": nul("string")}}
+    schemas["IssuedDocumentRevokeRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", maxLength=500)}}
+    schemas["DocumentVerificationRequest"] = {"type": "object", "required": ["code"], "properties": {"code": s_("string"), "contentSha256": nul("string", description="Optional SHA-256 of the printed text to compare")}}
+    schemas["DocumentVerification"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": s_("string", enum=["valid", "revoked", "not_found", "mismatch"]), "documentId": nul("string"), "kind": nul("string"), "issuedAt": nul("string", format="date-time")}}
+    c = {"tags": ["document_services"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.document_services (default OFF => 404). Admin and clinician issue, admin revokes, every staff desk verifies (placeholder roles). Verification required against NIST FIPS 180-4 / ISO/IEC 18004:2015. "
+    base = "/api/v1/document-verification/rendered-documents"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("issueRenderedDocument", "Renders the clinic's template with the values (a missing value is a 400) and issues a verification code.", [idp], "IssuedDocumentRequest", "201", "Issued", "IssuedDocument"),
+        "get": op("listRenderedDocuments", "Newest first; facility-scoped.", cl, None, "200", "Page", "IssuedDocumentPage")}
+    paths[base + "/{id}"] = {"get": op("getRenderedDocument", "", [pid], None, "200", "OK", "IssuedDocument")}
+    paths[base + "/{id}/revocation"] = {"post": op("revokeRenderedDocument", "Revokes; never deleted.", [pid, ifm], "IssuedDocumentRevokeRequest", "200", "Revoked", "IssuedDocument")}
+    paths["/api/v1/document-verification/verifications"] = {"post": op("verifyRenderedDocument", "Checks a code (and optionally the content digest) in the caller's tenant; every attempt is logged; the text is never returned.", [], "DocumentVerificationRequest", "200", "Result", "DocumentVerification")}
+
+
+def typed_g5_roi(paths, schemas):
+    """Module 78 release of information and disclosure accounting (HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b); verification required). Flag api.medico_legal_roi (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    kinds, sts = ["patient", "representative", "insurer", "court", "authority", "other"], ["requested", "authority_checked", "approved", "released", "denied"]
+    schemas["RoiRequestCreate"] = {"type": "object", "required": ["facilityId", "patientId", "requesterName", "requesterKind", "purpose"], "properties": {"facilityId": s_("string"), "patientId": s_("string"),
+        "requesterName": s_("string", maxLength=200), "requesterKind": s_("string", enum=kinds), "purpose": s_("string", maxLength=1000)}}
+    schemas["RoiRequest"] = {"type": "object", "required": ["id", "facilityId", "patientId", "requesterName", "requesterKind", "purpose", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "requesterName": s_("string"), "requesterKind": s_("string", enum=kinds), "purpose": s_("string"), "status": s_("string", enum=sts),
+        "authorityBasis": nul("string"), "authorityCheckedBy": nul("string"), "authorityCheckedAt": nul("string", format="date-time"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"),
+        "denialReason": nul("string"), "releasedBy": nul("string"), "releasedAt": nul("string", format="date-time"), "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["RoiRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/RoiRequest"}), "nextCursor": nul("string")}}
+    schemas["RoiAuthorityRequest"] = {"type": "object", "required": ["authorityBasis"], "properties": {"authorityBasis": s_("string", maxLength=1000, description="How identity and authority were verified")}}
+    schemas["RoiRedactionRequest"] = {"type": "object", "required": ["itemRef", "reason"], "properties": {"itemRef": s_("string", maxLength=200), "reason": s_("string", maxLength=500)}}
+    schemas["RoiRedaction"] = {"type": "object", "required": ["id", "requestId", "itemRef", "reason", "createdBy", "createdAt"], "properties": {"id": s_("string"), "requestId": s_("string"), "itemRef": s_("string"),
+        "reason": s_("string"), "createdBy": s_("string"), "createdAt": dt()}}
+    schemas["RoiRedactionList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/RoiRedaction"})}}
+    schemas["RoiDenialRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", maxLength=1000)}}
+    schemas["RoiReleaseRequest"] = {"type": "object", "required": ["recipientName", "description"], "properties": {"recipientName": s_("string", maxLength=200), "recipientAddress": nul("string", maxLength=500),
+        "description": s_("string", maxLength=1000, description="Description of the information disclosed")}}
+    schemas["RoiDisclosure"] = {"type": "object", "required": ["id", "facilityId", "patientId", "requestId", "disclosedAt", "recipientName", "description", "purpose", "disclosedBy"], "properties": {"id": s_("string"),
+        "facilityId": s_("string"), "patientId": s_("string"), "requestId": s_("string"), "disclosedAt": dt(), "recipientName": s_("string"), "recipientAddress": nul("string"), "description": s_("string"),
+        "purpose": s_("string"), "disclosedBy": s_("string")}}
+    schemas["RoiDisclosureList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/RoiDisclosure"})}}
+    c = {"tags": ["medico_legal_roi"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.medico_legal_roi (default OFF => 404). Any staff desk logs a request; everything else admin only (placeholder roles). Verification required against HIPAA 45 CFR 164.528 / 164.514(h) / 164.508 / 164.502(b). "
+    base = "/api/v1/release-of-information/requests"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("createRoiRequest", "Logs a release-of-information request for a patient of the facility.", [idp], "RoiRequestCreate", "201", "Created", "RoiRequest"),
+        "get": op("listRoiRequests", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "RoiRequestPage")}
+    paths[base + "/{id}"] = {"get": op("getRoiRequest", "", [pid], None, "200", "OK", "RoiRequest")}
+    paths[base + "/{id}/authority-check"] = {"post": op("checkRoiAuthority", "requested -> authority_checked.", [pid, ifm], "RoiAuthorityRequest", "200", "Checked", "RoiRequest")}
+    paths[base + "/{id}/redactions"] = {"post": op("addRoiRedaction", "Records a part withheld or masked; not after release or denial.", [pid], "RoiRedactionRequest", "201", "Created", "RoiRedaction"),
+        "get": op("listRoiRedactions", "", [pid], None, "200", "OK", "RoiRedactionList")}
+    paths[base + "/{id}/approval"] = {"post": op("approveRoiRequest", "authority_checked -> approved.", [pid, ifm], None, "200", "Approved", "RoiRequest")}
+    paths[base + "/{id}/denial"] = {"post": op("denyRoiRequest", "Denies with a reason before release.", [pid, ifm], "RoiDenialRequest", "200", "Denied", "RoiRequest")}
+    paths[base + "/{id}/release"] = {"post": op("releaseRoiRequest", "approved -> released; writes the accounting-of-disclosures row.", [pid, ifm], "RoiReleaseRequest", "200", "Released", "RoiDisclosure")}
+    paths["/api/v1/release-of-information/disclosure-accounting"] = {"get": op("getRoiDisclosureAccounting", "Disclosures of one patient over [from, to); no built-in period.",
+        [{"name": "patientId", "in": "query", "required": True, "schema": s_("string")}, {"name": "from", "in": "query", "schema": s_("string", format="date-time")}, {"name": "to", "in": "query", "schema": s_("string", format="date-time")}],
+        None, "200", "OK", "RoiDisclosureList")}
+
+
+def typed_g5_him(paths, schemas):
+    """Module 79 chart tracking and retention schedules (ISO 15489-1:2016; verification required). Flag api.health_information_mgmt (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sts = ["filed", "checked_out", "destroyed"]
+    schemas["HimRetentionRuleRequest"] = {"type": "object", "required": ["labelEn", "labelFr", "retentionYears", "authorityRef"], "properties": {"labelEn": s_("string", maxLength=120), "labelFr": s_("string", maxLength=120),
+        "retentionYears": s_("integer", minimum=1, maximum=200, description="Typed by the clinic; no default"), "authorityRef": s_("string", maxLength=300, description="The law or policy that sets the period"), "active": s_("boolean")}}
+    schemas["HimRetentionRule"] = {"type": "object", "required": ["recordClass", "labelEn", "labelFr", "retentionYears", "authorityRef", "active", "updatedBy", "updatedAt", "version"], "properties": {"recordClass": s_("string"),
+        "labelEn": s_("string"), "labelFr": s_("string"), "retentionYears": s_("integer"), "authorityRef": s_("string"), "active": s_("boolean"), "updatedBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["HimRetentionRuleList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/HimRetentionRule"})}}
+    schemas["HimChartRegisterRequest"] = {"type": "object", "required": ["facilityId", "patientId", "recordClass", "closedOn", "location"], "properties": {"facilityId": s_("string"), "patientId": s_("string"),
+        "recordClass": s_("string"), "closedOn": s_("string", format="date"), "location": s_("string", maxLength=200)}}
+    schemas["HimChart"] = {"type": "object", "required": ["id", "facilityId", "patientId", "recordClass", "closedOn", "retentionDue", "ruleVersion", "location", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "recordClass": s_("string"), "closedOn": s_("string", format="date"), "retentionDue": s_("string", format="date"),
+        "ruleVersion": s_("integer", format="int64"), "location": s_("string"), "status": s_("string", enum=sts), "destroyedAt": nul("string", format="date-time"), "destroyedBy": nul("string"),
+        "authorisedBy": nul("string"), "certificateRef": nul("string"), "createdBy": s_("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas["HimChartPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/HimChart"}), "nextCursor": nul("string")}}
+    schemas["HimChartList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/HimChart"})}}
+    schemas["HimCheckOutRequest"] = {"type": "object", "required": ["borrower"], "properties": {"borrower": s_("string", maxLength=200), "reason": nul("string", maxLength=500)}}
+    schemas["HimCheckInRequest"] = {"type": "object", "required": ["location"], "properties": {"location": s_("string", maxLength=200)}}
+    schemas["HimDestroyRequest"] = {"type": "object", "required": ["authorisedBy", "certificateRef"], "properties": {"authorisedBy": s_("string", maxLength=120), "certificateRef": s_("string", maxLength=120)}}
+    schemas["HimMovement"] = {"type": "object", "required": ["id", "chartId", "movement", "party", "movedBy", "movedAt"], "properties": {"id": s_("string"), "chartId": s_("string"), "movement": s_("string", enum=["out", "in"]),
+        "party": s_("string"), "reason": nul("string"), "movedBy": s_("string"), "movedAt": dt()}}
+    schemas["HimMovementList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/HimMovement"})}}
+    c = {"tags": ["health_information_mgmt"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.health_information_mgmt (default OFF => 404). Admin configures and destroys; admin, clinician and triage_nurse track charts (placeholder roles). Verification required against ISO 15489-1:2016. "
+    base = "/api/v1/chart-tracking/charts"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths["/api/v1/chart-tracking/retention-rules"] = {"get": op("listHimRetentionRules", "The clinic's retention schedule (ships empty).", [], None, "200", "OK", "HimRetentionRuleList")}
+    paths["/api/v1/chart-tracking/retention-rules/{recordClass}"] = {"put": op("putHimRetentionRule", "Create (no If-Match) or replace (If-Match = current version) a rule; versioned and audited.",
+        [{"name": "recordClass", "in": "path", "required": True, "schema": s_("string")}, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "HimRetentionRuleRequest", "200", "Saved", "HimRetentionRule")}
+    paths[base] = {"post": op("registerHimChart", "Registers a chart; the retention due date is closure + the configured years (refused when the class has no active rule).", [idp], "HimChartRegisterRequest", "201", "Created", "HimChart"),
+        "get": op("listHimCharts", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "HimChartPage")}
+    paths[base + "/destruction-due"] = {"get": op("listHimChartsDestructionDue", "Filed charts past their retention due date (asOf default today, UTC); admin only.", [{"name": "asOf", "in": "query", "schema": s_("string", format="date")}], None, "200", "OK", "HimChartList")}
+    paths[base + "/{id}"] = {"get": op("getHimChart", "", [pid], None, "200", "OK", "HimChart")}
+    paths[base + "/{id}/movements"] = {"get": op("listHimChartMovements", "Insert-only movement log.", [pid], None, "200", "OK", "HimMovementList")}
+    paths[base + "/{id}/check-out"] = {"post": op("checkOutHimChart", "filed -> checked_out.", [pid, ifm], "HimCheckOutRequest", "200", "OK", "HimChart")}
+    paths[base + "/{id}/check-in"] = {"post": op("checkInHimChart", "checked_out -> filed at the stated location.", [pid, ifm], "HimCheckInRequest", "200", "OK", "HimChart")}
+    paths[base + "/{id}/destruction"] = {"post": op("destroyHimChart", "Only after the retention due date; needs the authorising person and certificate reference.", [pid, ifm], "HimDestroyRequest", "200", "Destroyed", "HimChart")}
+
+
+def typed_g5_sw(paths, schemas):
+    """Module 80 Social Work Case Flow (NASW Standards for Social Work Practice in Health Care Settings (2016); verification required). Flag api.patient_relations (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    sts = ["referred", "assessed", "planned", "closed"]
+    schemas["SocialWorkCaseCreateRequest"] = {"type": "object", "required": ["facilityId", "patientId", "referralReason", "urgency"], "properties": {"facilityId": {"type": "string"}, "patientId": {"type": "string"}, "referralReason": {"type": "string", "maxLength": 2000}, "urgency": {"type": "string", "enum": ["routine", "urgent"]}}}
+    schemas["SocialWorkCase"] = {"type": "object", "required": ["id", "facilityId", "patientId", "values", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "values": {"type": "object", "additionalProperties": s_("string"), "description": "Typed values as entered, plus <action>By / <action>At for each completed step"},
+        "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["SocialWorkCasePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SocialWorkCase"}), "nextCursor": nul("string")}}
+    schemas["SocialWorkCaseList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SocialWorkCase"})}}
+    schemas["SocialWorkCaseAssessmentRequest"] = {"type": "object", "required": ["assessmentSummary"], "properties": {"assessmentSummary": {"type": "string", "maxLength": 4000}, "needs": {"type": "string", "maxLength": 2000}}}
+    schemas["SocialWorkCasePlanRequest"] = {"type": "object", "required": ["goals", "planReviewDate"], "properties": {"goals": {"type": "string", "maxLength": 4000}, "planReviewDate": {"type": "string", "format": "date"}}}
+    schemas["SocialWorkCaseClosureRequest"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": {"type": "string", "maxLength": 2000}}}
+    c = {"tags": ["patient_relations"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.patient_relations (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against NASW Standards for Social Work Practice in Health Care Settings (2016). "
+    base = "/api/v1/social-work/social-work-cases"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("createSocialWorkCase", "Creates a record in state referred.", [idp], "SocialWorkCaseCreateRequest", "201", "Created", "SocialWorkCase"),
+        "get": op("listSocialWorkCase", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "SocialWorkCasePage")}
+    paths[base + "/plan-review-due"] = {"get": op("listSocialWorkCasePlanReviewDue", "Records in planned whose planReviewDate is on or before asOf (default today, UTC).", [{"name": "asOf", "in": "query", "schema": s_("string", format="date")}], None, "200", "OK", "SocialWorkCaseList")}
+    paths[base + "/{id}"] = {"get": op("getSocialWorkCase", "", [pid], None, "200", "OK", "SocialWorkCase")}
+    paths[base + "/{id}/assessment"] = {"post": op("assessmentSocialWorkCase", "referred -> assessed.", [pid, ifm], "SocialWorkCaseAssessmentRequest", "200", "OK", "SocialWorkCase")}
+    paths[base + "/{id}/plan"] = {"post": op("planSocialWorkCase", "assessed -> planned.", [pid, ifm], "SocialWorkCasePlanRequest", "200", "OK", "SocialWorkCase")}
+    paths[base + "/{id}/closure"] = {"post": op("closureSocialWorkCase", "assessed/planned -> closed.", [pid, ifm], "SocialWorkCaseClosureRequest", "200", "OK", "SocialWorkCase")}
+
+
+def typed_g5_ltc(paths, schemas):
+    """Module 96 Long-Term Care Resident Plan (US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019; verification required). Flag api.long_term_care (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    sts = ["admitted", "care_planned", "discharged"]
+    schemas["LtcResidentPlanCreateRequest"] = {"type": "object", "required": ["facilityId", "patientId", "admissionSummary"], "properties": {"facilityId": {"type": "string"}, "patientId": {"type": "string"}, "admissionSummary": {"type": "string", "maxLength": 2000}}}
+    schemas["LtcResidentPlan"] = {"type": "object", "required": ["id", "facilityId", "patientId", "values", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "values": {"type": "object", "additionalProperties": s_("string"), "description": "Typed values as entered, plus <action>By / <action>At for each completed step"},
+        "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["LtcResidentPlanPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/LtcResidentPlan"}), "nextCursor": nul("string")}}
+    schemas["LtcResidentPlanList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/LtcResidentPlan"})}}
+    schemas["LtcResidentPlanCarePlanRequest"] = {"type": "object", "required": ["carePlan", "nextReviewDate"], "properties": {"carePlan": {"type": "string", "maxLength": 4000}, "nextReviewDate": {"type": "string", "format": "date"}}}
+    schemas["LtcResidentPlanReviewRequest"] = {"type": "object", "required": ["reviewNote", "nextReviewDate"], "properties": {"reviewNote": {"type": "string", "maxLength": 4000}, "nextReviewDate": {"type": "string", "format": "date"}}}
+    schemas["LtcResidentPlanDischargeRequest"] = {"type": "object", "required": ["dischargeNote"], "properties": {"dischargeNote": {"type": "string", "maxLength": 2000}}}
+    c = {"tags": ["long_term_care"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.long_term_care (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against US 42 CFR 483.20 (resident assessment and comprehensive care plan, reviewed periodically) and WHO Integrated care for older people (ICOPE) 2019. "
+    base = "/api/v1/resident-care/resident-plans"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("createLtcResidentPlan", "Creates a record in state admitted.", [idp], "LtcResidentPlanCreateRequest", "201", "Created", "LtcResidentPlan"),
+        "get": op("listLtcResidentPlan", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "LtcResidentPlanPage")}
+    paths[base + "/review-due"] = {"get": op("listLtcResidentPlanReviewDue", "Records in care_planned whose nextReviewDate is on or before asOf (default today, UTC).", [{"name": "asOf", "in": "query", "schema": s_("string", format="date")}], None, "200", "OK", "LtcResidentPlanList")}
+    paths[base + "/{id}"] = {"get": op("getLtcResidentPlan", "", [pid], None, "200", "OK", "LtcResidentPlan")}
+    paths[base + "/{id}/care-plan"] = {"post": op("carePlanLtcResidentPlan", "admitted -> care_planned.", [pid, ifm], "LtcResidentPlanCarePlanRequest", "200", "OK", "LtcResidentPlan")}
+    paths[base + "/{id}/review"] = {"post": op("reviewLtcResidentPlan", "care_planned -> care_planned.", [pid, ifm], "LtcResidentPlanReviewRequest", "200", "OK", "LtcResidentPlan")}
+    paths[base + "/{id}/discharge"] = {"post": op("dischargeLtcResidentPlan", "admitted/care_planned -> discharged.", [pid, ifm], "LtcResidentPlanDischargeRequest", "200", "OK", "LtcResidentPlan")}
+
+
+def typed_g5_school(paths, schemas):
+    """Module 97 School Health Screening and Parent Notification (WHO and UNESCO Global standards for health-promoting schools (2021); verification required). Flag api.school_health (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    sts = ["screened", "assessed", "notified", "referred", "closed"]
+    schemas["SchoolScreeningCreateRequest"] = {"type": "object", "required": ["facilityId", "patientId", "schoolRef", "screeningReason"], "properties": {"facilityId": {"type": "string"}, "patientId": {"type": "string"}, "schoolRef": {"type": "string", "maxLength": 120}, "screeningReason": {"type": "string", "maxLength": 1000}}}
+    schemas["SchoolScreening"] = {"type": "object", "required": ["id", "facilityId", "patientId", "values", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "values": {"type": "object", "additionalProperties": s_("string"), "description": "Typed values as entered, plus <action>By / <action>At for each completed step"},
+        "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["SchoolScreeningPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SchoolScreening"}), "nextCursor": nul("string")}}
+    schemas["SchoolScreeningList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SchoolScreening"})}}
+    schemas["SchoolScreeningAssessmentRequest"] = {"type": "object", "required": ["findings", "referralNeeded"], "properties": {"findings": {"type": "string", "maxLength": 4000}, "referralNeeded": {"type": "boolean"}}}
+    schemas["SchoolScreeningParentNotificationRequest"] = {"type": "object", "required": ["notifiedOn", "notificationMethod"], "properties": {"notifiedOn": {"type": "string", "format": "date"}, "notificationMethod": {"type": "string", "enum": ["phone", "letter", "in_person", "sms"]}, "consentRef": {"type": "string", "maxLength": 120}}}
+    schemas["SchoolScreeningReferralRequest"] = {"type": "object", "required": ["referredTo"], "properties": {"referredTo": {"type": "string", "maxLength": 200}}}
+    schemas["SchoolScreeningClosureRequest"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": {"type": "string", "maxLength": 2000}}}
+    c = {"tags": ["school_health"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.school_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO and UNESCO Global standards for health-promoting schools (2021). "
+    base = "/api/v1/school-screening/screenings"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("createSchoolScreening", "Creates a record in state screened.", [idp], "SchoolScreeningCreateRequest", "201", "Created", "SchoolScreening"),
+        "get": op("listSchoolScreening", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "SchoolScreeningPage")}
+    paths[base + "/{id}"] = {"get": op("getSchoolScreening", "", [pid], None, "200", "OK", "SchoolScreening")}
+    paths[base + "/{id}/assessment"] = {"post": op("assessmentSchoolScreening", "screened -> assessed.", [pid, ifm], "SchoolScreeningAssessmentRequest", "200", "OK", "SchoolScreening")}
+    paths[base + "/{id}/parent-notification"] = {"post": op("parentNotificationSchoolScreening", "assessed -> notified.", [pid, ifm], "SchoolScreeningParentNotificationRequest", "200", "OK", "SchoolScreening")}
+    paths[base + "/{id}/referral"] = {"post": op("referralSchoolScreening", "notified -> referred.", [pid, ifm], "SchoolScreeningReferralRequest", "200", "OK", "SchoolScreening")}
+    paths[base + "/{id}/closure"] = {"post": op("closureSchoolScreening", "assessed/notified/referred -> closed.", [pid, ifm], "SchoolScreeningClosureRequest", "200", "OK", "SchoolScreening")}
+
+
+def typed_g5_corr(paths, schemas):
+    """Module 98 Correctional Sick-Call Requests (UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018); verification required). Flag api.correctional_health (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    sts = ["received", "triaged", "seen", "closed"]
+    schemas["SickCallRequestCreateRequest"] = {"type": "object", "required": ["facilityId", "patientId", "complaint"], "properties": {"facilityId": {"type": "string"}, "patientId": {"type": "string"}, "complaint": {"type": "string", "maxLength": 2000}}}
+    schemas["SickCallRequest"] = {"type": "object", "required": ["id", "facilityId", "patientId", "values", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "values": {"type": "object", "additionalProperties": s_("string"), "description": "Typed values as entered, plus <action>By / <action>At for each completed step"},
+        "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["SickCallRequestPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SickCallRequest"}), "nextCursor": nul("string")}}
+    schemas["SickCallRequestList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SickCallRequest"})}}
+    schemas["SickCallRequestTriageRequest"] = {"type": "object", "required": ["urgency", "triageNote"], "properties": {"urgency": {"type": "string", "enum": ["routine", "urgent", "emergency"]}, "triageNote": {"type": "string", "maxLength": 2000}, "followUpBy": {"type": "string", "format": "date"}}}
+    schemas["SickCallRequestConsultationRequest"] = {"type": "object", "required": ["clinicalNote"], "properties": {"clinicalNote": {"type": "string", "maxLength": 4000}}}
+    schemas["SickCallRequestClosureRequest"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": {"type": "string", "maxLength": 2000}}}
+    c = {"tags": ["correctional_health"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.correctional_health (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against UN Standard Minimum Rules for the Treatment of Prisoners (Mandela Rules, 2015) rules 24-35 and NCCHC Standards for Health Services in Jails (2018). "
+    base = "/api/v1/sick-call/sick-call-requests"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("createSickCallRequest", "Creates a record in state received.", [idp], "SickCallRequestCreateRequest", "201", "Created", "SickCallRequest"),
+        "get": op("listSickCallRequest", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "SickCallRequestPage")}
+    paths[base + "/follow-up-due"] = {"get": op("listSickCallRequestFollowUpDue", "Records in triaged whose followUpBy is on or before asOf (default today, UTC).", [{"name": "asOf", "in": "query", "schema": s_("string", format="date")}], None, "200", "OK", "SickCallRequestList")}
+    paths[base + "/{id}"] = {"get": op("getSickCallRequest", "", [pid], None, "200", "OK", "SickCallRequest")}
+    paths[base + "/{id}/triage"] = {"post": op("triageSickCallRequest", "received -> triaged.", [pid, ifm], "SickCallRequestTriageRequest", "200", "OK", "SickCallRequest")}
+    paths[base + "/{id}/consultation"] = {"post": op("consultationSickCallRequest", "triaged -> seen.", [pid, ifm], "SickCallRequestConsultationRequest", "200", "OK", "SickCallRequest")}
+    paths[base + "/{id}/closure"] = {"post": op("closureSickCallRequest", "seen -> closed.", [pid, ifm], "SickCallRequestClosureRequest", "200", "OK", "SickCallRequest")}
+
+
+def typed_g5_vig(paths, schemas):
+    """Module 99 Adverse Drug Reaction Reports (WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report; verification required). Flag api.vigilance (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    sts = ["reported", "assessed", "submitted", "closed"]
+    schemas["AdrReportCreateRequest"] = {"type": "object", "required": ["facilityId", "patientId", "suspectProduct", "reactionDescription", "onsetDate", "serious"], "properties": {"facilityId": {"type": "string"}, "patientId": {"type": "string"}, "suspectProduct": {"type": "string", "maxLength": 200}, "reactionDescription": {"type": "string", "maxLength": 2000}, "onsetDate": {"type": "string", "format": "date"}, "serious": {"type": "boolean"}, "seriousnessCriterion": {"type": "string", "enum": ["death", "life_threatening", "hospitalisation", "disability", "congenital_anomaly", "other_medically_important"]}}}
+    schemas["AdrReport"] = {"type": "object", "required": ["id", "facilityId", "patientId", "values", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"), "values": {"type": "object", "additionalProperties": s_("string"), "description": "Typed values as entered, plus <action>By / <action>At for each completed step"},
+        "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["AdrReportPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/AdrReport"}), "nextCursor": nul("string")}}
+    schemas["AdrReportList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/AdrReport"})}}
+    schemas["AdrReportCausalityAssessmentRequest"] = {"type": "object", "required": ["causality", "rationale"], "properties": {"causality": {"type": "string", "enum": ["certain", "probable", "possible", "unlikely", "conditional", "unassessable"]}, "rationale": {"type": "string", "maxLength": 2000}}}
+    schemas["AdrReportRegulatorSubmissionRequest"] = {"type": "object", "required": ["regulatorRef", "submittedOn"], "properties": {"regulatorRef": {"type": "string", "maxLength": 120}, "submittedOn": {"type": "string", "format": "date"}}}
+    schemas["AdrReportClosureRequest"] = {"type": "object", "required": ["outcome"], "properties": {"outcome": {"type": "string", "maxLength": 2000}}}
+    c = {"tags": ["vigilance"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.vigilance (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against WHO-UMC causality assessment system; ICH E2A (1994) seriousness criteria; ICH E2B(R3) individual case safety report. "
+    base = "/api/v1/adr-reporting/adr-reports"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("createAdrReport", "Creates a record in state reported.", [idp], "AdrReportCreateRequest", "201", "Created", "AdrReport"),
+        "get": op("listAdrReport", "Newest first; facility-scoped.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "AdrReportPage")}
+    paths[base + "/{id}"] = {"get": op("getAdrReport", "", [pid], None, "200", "OK", "AdrReport")}
+    paths[base + "/{id}/causality-assessment"] = {"post": op("causalityAssessmentAdrReport", "reported -> assessed.", [pid, ifm], "AdrReportCausalityAssessmentRequest", "200", "OK", "AdrReport")}
+    paths[base + "/{id}/regulator-submission"] = {"post": op("regulatorSubmissionAdrReport", "assessed -> submitted.", [pid, ifm], "AdrReportRegulatorSubmissionRequest", "200", "OK", "AdrReport")}
+    paths[base + "/{id}/closure"] = {"post": op("closureAdrReport", "assessed/submitted -> closed.", [pid, ifm], "AdrReportClosureRequest", "200", "OK", "AdrReport")}
+
+
+def typed_g5_mdm(paths, schemas):
+    """Module 83 Master Data Items (ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship); verification required). Flag api.data_master (default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    sts = ["draft", "approved", "retired"]
+    schemas["MasterDataItemCreateRequest"] = {"type": "object", "required": ["domain", "code", "nameEn", "nameFr"], "properties": {"domain": {"type": "string", "maxLength": 40}, "code": {"type": "string", "maxLength": 60}, "nameEn": {"type": "string", "maxLength": 200}, "nameFr": {"type": "string", "maxLength": 200}}}
+    schemas["MasterDataItem"] = {"type": "object", "required": ["id", "values", "status", "createdBy", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string"), "values": {"type": "object", "additionalProperties": s_("string"), "description": "Typed values as entered, plus <action>By / <action>At for each completed step"},
+        "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["MasterDataItemPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/MasterDataItem"}), "nextCursor": nul("string")}}
+    schemas["MasterDataItemList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/MasterDataItem"})}}
+    schemas["MasterDataItemApprovalRequest"] = {"type": "object", "required": [], "properties": {"approvalNote": {"type": "string", "maxLength": 500}}}
+    schemas["MasterDataItemRetirementRequest"] = {"type": "object", "required": ["retirementReason"], "properties": {"retirementReason": {"type": "string", "maxLength": 500}}}
+    c = {"tags": ["data_master"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.data_master (default OFF => 404). Roles are placeholders (docs/CLINICAL_REVIEW_TODO.md). Verification required against ISO 8000-110:2021 (master data quality, exchange of characteristic data) and DAMA-DMBOK 2 (data stewardship). "
+    base = "/api/v1/master-data-items/items"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base] = {"post": op("createMasterDataItem", "Creates a record in state draft.", [idp], "MasterDataItemCreateRequest", "201", "Created", "MasterDataItem"),
+        "get": op("listMasterDataItem", "Newest first.", [{"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl, None, "200", "Page", "MasterDataItemPage")}
+    paths[base + "/{id}"] = {"get": op("getMasterDataItem", "", [pid], None, "200", "OK", "MasterDataItem")}
+    paths[base + "/{id}/approval"] = {"post": op("approvalMasterDataItem", "draft -> approved.", [pid, ifm], "MasterDataItemApprovalRequest", "200", "OK", "MasterDataItem")}
+    paths[base + "/{id}/retirement"] = {"post": op("retirementMasterDataItem", "approved -> retired.", [pid, ifm], "MasterDataItemRetirementRequest", "200", "OK", "MasterDataItem")}
+
+
+def typed_g5_population(paths, schemas):
+    """Module 82 population health read model (CMS cell size suppression policy, HIPAA 45 CFR 164.514(b); verification required). Flag api.analytics_bi (default OFF => 404). Read-only."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    schemas["PopulationCell"] = {"type": "object", "required": ["facilityId", "gender", "bandStartYears", "bandWidthYears", "suppressed"], "properties": {"facilityId": s_("string"), "gender": s_("string"),
+        "bandStartYears": s_("integer"), "bandWidthYears": s_("integer"), "count": nul("integer", description="null when suppressed"), "suppressed": s_("boolean")}}
+    schemas["PopulationRegistrations"] = {"type": "object", "required": ["bandWidthYears", "minCellSize", "cells"], "properties": {"bandWidthYears": s_("integer"), "minCellSize": s_("integer"),
+        "cells": arr({"$ref": "#/components/schemas/PopulationCell"})}}
+    params = [{"name": "bandWidthYears", "in": "query", "required": True, "schema": s_("integer", minimum=1, maximum=150), "description": "Age band width; no default"},
+              {"name": "minCellSize", "in": "query", "required": True, "schema": s_("integer", minimum=1), "description": "Cells below this are suppressed; no default"},
+              {"name": "from", "in": "query", "schema": s_("string", format="date-time")}, {"name": "to", "in": "query", "schema": s_("string", format="date-time")}]
+    paths["/api/v1/population-health/registrations"] = {"get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "getPopulationRegistrations",
+        "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). Registration counts per facility, gender and age band with small-cell suppression; aggregates only, no complementary suppression. Verification required against the CMS cell size suppression policy and 45 CFR 164.514(b).",
+        "parameters": params, "responses": {**jok("200", "OK", ref("PopulationRegistrations")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+
+
+SPECIALTY_PACK_MODULES = [
+    # (flag module, path prefix, PascalCase, product): D5500 standards-based typed depth of modules 13, 15, 25, 26, 27, 30, 31
+    ("anatomic_pathology", "/api/v1/diagnostics/standards/anatomic-pathology", "AnatomicPathology", "lab-imaging-results"),
+    ("procedure_diagnostics", "/api/v1/diagnostics/standards/procedure-diagnostics", "ProcedureDiagnostics", "lab-imaging-results"),
+    ("dental", "/api/v1/specialties/standards/dental", "Dental", "specialty-programs"),
+    ("ophthalmology", "/api/v1/specialties/standards/ophthalmology", "Ophthalmology", "specialty-programs"),
+    ("ent", "/api/v1/specialties/standards/ent", "Ent", "specialty-programs"),
+    ("cardiology", "/api/v1/specialties/standards/cardiology", "Cardiology", "specialty-programs"),
+    ("neurology", "/api/v1/specialties/standards/neurology", "Neurology", "specialty-programs"),
+]
+
+
+def typed_specialty_pack(paths, schemas):
+    """Standards-based typed depth for modules 13, 15, 25, 26, 27, 30, 31 (D5500). Existing flags api.<module> (default OFF => 404). Roles are placeholders: read admin|clinician|saas_admin, write and review admin|clinician, parameters and checklist import admin."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "SpecialtyPack"
+    anyv = {"description": "number, boolean, text, a list or (CAP synoptic answers) an object"}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "ruleCode", "inputs"], "properties": {"facilityId": s_("string"), "ruleCode": s_("string"), "subjectRef": nul("string", maxLength=200, description="Free reference (a patient or case); not validated against another module"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen rule (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "module", "ruleCode", "inputs", "paramsUsed", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "module": s_("string"), "ruleCode": s_("string"), "subjectRef": nul("string"), "inputs": {"type": "object", "additionalProperties": anyv},
+        "paramsUsed": {"type": "object", "additionalProperties": s_("string"), "description": "The clinic parameters (and checklist code and version) in force when the rule ran"}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "ConfigRequest"] = {"type": "object", "required": ["params"], "properties": {"params": {"type": "object", "additionalProperties": s_("string", maxLength=60), "description": "Only the parameter names the rule declares; numbers as text"}}}
+    schemas[sc + "RuleConfig"] = {"type": "object", "required": ["module", "ruleCode", "params", "updatedBy", "updatedAt", "version"], "properties": {"module": s_("string"), "ruleCode": s_("string"),
+        "params": {"type": "object", "additionalProperties": s_("string")}, "updatedBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["module", "code", "title", "standard", "edition", "citation", "inputs", "params"], "properties": {"module": s_("string"), "code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string")), "params": arr(s_("string"))}}
+    schemas[sc + "ChecklistSummary"] = {"type": "object", "required": ["code", "protocol", "protocolVersion", "importedBy", "importedAt", "version"], "properties": {"code": s_("string"), "protocol": s_("string"), "protocolVersion": s_("string"),
+        "importedBy": s_("string"), "importedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "Checklist"] = {"type": "object", "required": ["code", "protocol", "protocolVersion", "definition", "importedBy", "importedAt", "version"], "properties": {"code": s_("string"), "protocol": s_("string"), "protocolVersion": s_("string"),
+        "definition": {"type": "object", "additionalProperties": True}, "importedBy": s_("string"), "importedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "ChecklistDefinition"] = {"type": "object", "required": ["protocol", "version", "sections"], "description": "A CAP cancer protocol checklist converted by the clinic to this shape (nothing is shipped): sections[].questions[] with id, text, type single|multi|text|number, required, choices, allowOther, requiredWhen{id,equals}, min, max",
+        "properties": {"protocol": s_("string", maxLength=200), "version": s_("string", maxLength=80), "sections": arr({"type": "object", "additionalProperties": True})}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items", "configs", "checklists"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"}),
+        "configs": arr({"$ref": "#/components/schemas/" + sc + "RuleConfig"}), "checklists": arr({"$ref": "#/components/schemas/" + sc + "ChecklistSummary"})}}
+    fl = "Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the clinic are clinic parameters, refused as not configured until set. "
+    for mod, base, P, prod in SPECIALTY_PACK_MODULES:
+        c = {"tags": [mod], "x-opes-product": prod}
+        def op(oid, desc, params, body, okc, okd, okschema, c=c):
+            d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+            if body: d["requestBody"] = jbody(body)
+            return d
+        paths[base + "/standards"] = {"get": op("listSpecialtyPack" + P + "Standards", "The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.", [], None, "200", "OK", sc + "Standards")}
+        paths[base + "/rule-config/{ruleCode}"] = {"put": op("setSpecialtyPack" + P + "RuleConfig", "Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.",
+            [{"name": "ruleCode", "in": "path", "required": True, "schema": s_("string")}, ifm], sc + "ConfigRequest", "200", "Saved", sc + "RuleConfig")}
+        paths[base + "/assessments"] = {"post": op("recordSpecialtyPack" + P + "Assessment", "Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+            "get": op("listSpecialtyPack" + P + "Assessments", "Newest first; facility-scoped. Roles admin, clinician, saas_admin.", [{"name": "ruleCode", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+        paths[base + "/assessments/{id}"] = {"get": op("getSpecialtyPack" + P + "Assessment", "Roles admin, clinician, saas_admin.", [pid], None, "200", "OK", sc + "Assessment")}
+        paths[base + "/assessments/{id}/review"] = {"post": op("reviewSpecialtyPack" + P + "Assessment", "Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+        if mod == "anatomic_pathology":
+            paths[base + "/checklists/{code}"] = {"put": op("importSpecialtyPack" + P + "Checklist", "Admin only. Imports (or replaces) a CAP cancer protocol checklist definition the clinic is licensed to use; If-Match is the current version, 0 when new. Synoptic reports (rule cap_synoptic) record the checklist code and protocol version.",
+                [{"name": "code", "in": "path", "required": True, "schema": s_("string", pattern="^[a-z][a-z0-9_]{0,79}$")}, ifm], sc + "ChecklistDefinition", "200", "Imported", sc + "Checklist")}
+
+
+
+def typed_std_behavioural_health(paths, schemas):
+    """Module 32 Behavioural health and psychiatry: standards-based typed assessments (D5320). Flag api.behavioural_health (default OFF => 404). Roles are placeholders: write clinician, read clinician, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "BehaviouralHealth"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["behavioural_health"], "x-opes-product": "specialty-programs"}
+    fl = "Flag api.behavioural_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/behavioural-health"
+    paths[base + "/standards"] = {"get": op("listBehaviouralHealthStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordBehaviouralHealthAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listBehaviouralHealthAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getBehaviouralHealthAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewBehaviouralHealthAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_rehabilitation(paths, schemas):
+    """Module 33 Rehabilitation and physiotherapy: standards-based typed assessments (D5330). Flag api.rehabilitation (default OFF => 404). Roles are placeholders: write clinician, read admin/clinician, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "Rehabilitation"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["rehabilitation"], "x-opes-product": "specialty-programs"}
+    fl = "Flag api.rehabilitation (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/rehabilitation"
+    paths[base + "/standards"] = {"get": op("listRehabilitationStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordRehabilitationAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listRehabilitationAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getRehabilitationAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewRehabilitationAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_clinical_nutrition(paths, schemas):
+    """Module 34 Clinical nutrition and dietetics: standards-based typed assessments (D5340). Flag api.clinical_nutrition (default OFF => 404). Roles are placeholders: write clinician, read admin/clinician, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "ClinicalNutrition"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["clinical_nutrition"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.clinical_nutrition (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/clinical-nutrition"
+    paths[base + "/standards"] = {"get": op("listClinicalNutritionStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordClinicalNutritionAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listClinicalNutritionAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getClinicalNutritionAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewClinicalNutritionAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_dermatology_wound_care(paths, schemas):
+    """Module 35 Dermatology and wound care: standards-based typed assessments (D5350). Flag api.dermatology_wound_care (default OFF => 404). Roles are placeholders: write clinician/triage_nurse, read admin/clinician/triage_nurse, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "DermatologyWoundCare"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["dermatology_wound_care"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.dermatology_wound_care (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/dermatology-wound-care"
+    paths[base + "/standards"] = {"get": op("listDermatologyWoundCareStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordDermatologyWoundCareAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listDermatologyWoundCareAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getDermatologyWoundCareAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewDermatologyWoundCareAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_fertility_ivf(paths, schemas):
+    """Module 36 Fertility, IVF and reproductive health: standards-based typed assessments (D5360). Flag api.fertility_ivf (default OFF => 404). Roles are placeholders: write clinician, read admin/clinician, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "FertilityIvf"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["fertility_ivf"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.fertility_ivf (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/fertility-ivf"
+    paths[base + "/standards"] = {"get": op("listFertilityIvfStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordFertilityIvfAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listFertilityIvfAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getFertilityIvfAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewFertilityIvfAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_sports_pain_integrative(paths, schemas):
+    """Module 37 Sports medicine, pain and integrative care: standards-based typed assessments (D5370). Flag api.sports_pain_integrative (default OFF => 404). Roles are placeholders: write clinician, read admin/clinician, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "SportsPainIntegrative"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["sports_pain_integrative"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.sports_pain_integrative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/sports-pain-integrative"
+    paths[base + "/standards"] = {"get": op("listSportsPainIntegrativeStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordSportsPainIntegrativeAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listSportsPainIntegrativeAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getSportsPainIntegrativeAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewSportsPainIntegrativeAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_transplant_management(paths, schemas):
+    """Module 38 Transplant management: standards-based typed assessments (D5380). Flag api.transplant_management (default OFF => 404). Roles are placeholders: write clinician, read admin/clinician, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "TransplantManagement"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["transplant_management"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.transplant_management (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/transplant-management"
+    paths[base + "/standards"] = {"get": op("listTransplantManagementStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordTransplantManagementAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listTransplantManagementAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getTransplantManagementAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewTransplantManagementAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_home_health_palliative(paths, schemas):
+    """Module 39 Home health and palliative care: standards-based typed assessments (D5390). Flag api.home_health_palliative (default OFF => 404). Roles are placeholders: write clinician/triage_nurse, read admin/clinician/triage_nurse, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "HomeHealthPalliative"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["home_health_palliative"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.home_health_palliative (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/home-health-palliative"
+    paths[base + "/standards"] = {"get": op("listHomeHealthPalliativeStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordHomeHealthPalliativeAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listHomeHealthPalliativeAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getHomeHealthPalliativeAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewHomeHealthPalliativeAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_occupational_health(paths, schemas):
+    """Module 40 Occupational health: standards-based typed assessments (D5400). Flag api.occupational_health (default OFF => 404). Roles are placeholders: write clinician, read admin/clinician, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "OccupationalHealth"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["occupational_health"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.occupational_health (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/occupational-health"
+    paths[base + "/standards"] = {"get": op("listOccupationalHealthStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordOccupationalHealthAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listOccupationalHealthAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getOccupationalHealthAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewOccupationalHealthAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_forensic_medico_legal(paths, schemas):
+    """Module 41 Forensic and medico-legal medicine: standards-based typed assessments (D5410). Flag api.forensic_medico_legal (default OFF => 404). Roles are placeholders: write clinician, read admin/clinician, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "ForensicMedicoLegal"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["forensic_medico_legal"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.forensic_medico_legal (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/forensic-medico-legal"
+    paths[base + "/standards"] = {"get": op("listForensicMedicoLegalStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordForensicMedicoLegalAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listForensicMedicoLegalAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getForensicMedicoLegalAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewForensicMedicoLegalAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_chw_mobile(paths, schemas):
+    """Module 44 Community health worker mobile: standards-based typed assessments (D5440). Flag api.chw_mobile (default OFF => 404). Roles are placeholders: write clinician/triage_nurse, read admin/clinician/triage_nurse, review clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "ChwMobile"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["chw_mobile"], "x-opes-product": "public-health-surveillance"}
+    fl = "Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/chw-mobile"
+    paths[base + "/standards"] = {"get": op("listChwMobileStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordChwMobileAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listChwMobileAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getChwMobileAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewChwMobileAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_contact_centre(paths, schemas):
+    """Module 49 Contact centre and tele-triage: standards-based typed assessments (D5490). Flag api.contact_centre (default OFF => 404). Roles are placeholders: write clinician/triage_nurse, read admin/clinician/triage_nurse, review clinician/triage_nurse."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "ContactCentre"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["contact_centre"], "x-opes-product": "clinical-records"}
+    fl = "Flag api.contact_centre (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/contact-centre"
+    paths[base + "/standards"] = {"get": op("listContactCentreStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordContactCentreAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listContactCentreAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getContactCentreAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewContactCentreAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_clinical_coding_cdi(paths, schemas):
+    """Module 54 Clinical coding and CDI: standards-based typed assessments (D5540). Flag api.clinical_coding_cdi (default OFF => 404). Roles are placeholders: write admin/clinician, read admin/clinician, review admin/clinician."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "ClinicalCodingCdi"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["clinical_coding_cdi"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.clinical_coding_cdi (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/clinical-coding-cdi"
+    paths[base + "/standards"] = {"get": op("listClinicalCodingCdiStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordClinicalCodingCdiAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listClinicalCodingCdiAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getClinicalCodingCdiAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewClinicalCodingCdiAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_budgeting_treasury_assets(paths, schemas):
+    """Module 56 Budgeting, treasury and fixed assets: standards-based typed assessments (D5560). Flag api.budgeting_treasury_assets (default OFF => 404). Roles are placeholders: write admin, read admin, review admin."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "BudgetingTreasuryAssets"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["budgeting_treasury_assets"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.budgeting_treasury_assets (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/budgeting-treasury-assets"
+    paths[base + "/standards"] = {"get": op("listBudgetingTreasuryAssetsStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordBudgetingTreasuryAssetsAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listBudgetingTreasuryAssetsAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getBudgetingTreasuryAssetsAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewBudgetingTreasuryAssetsAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_std_charity_donor_grants(paths, schemas):
+    """Module 57 Charity, donor and grant management: standards-based typed assessments (D5570). Flag api.charity_donor_grants (default OFF => 404). Roles are placeholders: write admin, read admin, review admin."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "CharityDonorGrants"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "instrument", "inputs"], "properties": {"facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen instrument (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "instrument", "inputs", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "patientId": nul("string"), "instrument": s_("string"), "inputs": {"type": "object", "additionalProperties": anyv}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["code", "title", "standard", "edition", "citation", "inputs"], "properties": {"code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"})}}
+    c = {"tags": ["charity_donor_grants"], "x-opes-product": "platform-governance"}
+    fl = "Flag api.charity_donor_grants (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). "
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    base = "/api/v1/standards-pack/charity-donor-grants"
+    paths[base + "/standards"] = {"get": op("listCharityDonorGrantsStandards", "The published rules applied, with standard, edition and citation.", [], None, "200", "OK", sc + "Standards")}
+    paths[base + "/assessments"] = {"post": op("recordCharityDonorGrantsAssessment", "Score and band are computed server side from the instrument; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+        "get": op("listCharityDonorGrantsAssessments", "Newest first; facility-scoped.", [{"name": "instrument", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}, {"name": "patientId", "in": "query", "schema": s_("string")}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+    paths[base + "/assessments/{id}"] = {"get": op("getCharityDonorGrantsAssessment", "", [pid], None, "200", "OK", sc + "Assessment")}
+    paths[base + "/assessments/{id}/review"] = {"post": op("reviewCharityDonorGrantsAssessment", "recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_m24_paediatrics(paths, schemas):
+    """Module 24 paediatrics: WHO LMS growth z-scores and the immunisation due/overdue logic over clinic-imported reference tables. Flag api.neonatal (the module's existing flag; default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    dt = lambda: s_("string", format="date-time")
+    inds = ["weight_for_age", "length_for_age", "height_for_age", "bmi_for_age", "head_circumference_for_age"]
+    sexes = ["female", "male"]
+    schemas["PaediatricGrowthRow"] = {"type": "object", "required": ["age", "l", "m", "s"], "properties": {"age": s_("number", minimum=0, description="Age in the table's unit (days or months)"), "l": s_("number"), "m": s_("number", exclusiveMinimum=0), "s": s_("number", exclusiveMinimum=0)}}
+    schemas["PaediatricGrowthImportRequest"] = {"type": "object", "required": ["indicator", "sex", "ageUnit", "source", "version", "rows"], "properties": {"indicator": s_("string", enum=inds), "sex": s_("string", enum=sexes),
+        "ageUnit": s_("string", enum=["days", "months"]), "tailAdjustment": s_("boolean", description="Apply the published restricted adjustment beyond +/-3 SD (set from the imported table's own documentation); default false"),
+        "source": s_("string", maxLength=300, description="Where the table comes from (publication, edition, URL)"), "version": s_("string", maxLength=60), "rows": arr({"$ref": "#/components/schemas/PaediatricGrowthRow"})}}
+    schemas["PaediatricDose"] = {"type": "object", "required": ["vaccineCode", "doseNumber", "label", "minAgeDays", "dueAgeDays"], "properties": {"vaccineCode": s_("string", maxLength=40), "doseNumber": s_("integer", minimum=1, maximum=20), "label": s_("string", maxLength=200),
+        "minAgeDays": s_("integer", minimum=0), "dueAgeDays": s_("integer", minimum=0), "overdueAfterDays": nul("integer", minimum=0, description="Age in days after which the dose is overdue; null = never overdue"), "minIntervalDays": nul("integer", minimum=0, description="Minimum days after the previous dose of the same vaccine")}}
+    schemas["PaediatricScheduleImportRequest"] = {"type": "object", "required": ["source", "version", "doses"], "properties": {"source": s_("string", maxLength=300), "version": s_("string", maxLength=60), "doses": arr({"$ref": "#/components/schemas/PaediatricDose"})}}
+    schemas["PaediatricReferenceSet"] = {"type": "object", "required": ["id", "kind", "ageUnit", "tailAdjustment", "source", "version", "rowCount", "active", "importedBy", "importedAt"], "properties": {"id": s_("string"), "kind": s_("string", enum=["growth_lms", "epi_schedule"]),
+        "indicator": nul("string", enum=inds + [None]), "sex": nul("string", enum=sexes + [None]), "ageUnit": nul("string"), "tailAdjustment": s_("boolean"), "source": s_("string"), "version": s_("string"), "rowCount": s_("integer"), "active": s_("boolean"), "importedBy": s_("string"), "importedAt": dt()}}
+    schemas["PaediatricReferenceSetList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/PaediatricReferenceSet"})}}
+    schemas["PaediatricZScoreRequest"] = {"type": "object", "required": ["indicator", "sex", "dateOfBirth", "measuredOn", "value"], "properties": {"indicator": s_("string", enum=inds), "sex": s_("string", enum=sexes), "dateOfBirth": s_("string", format="date"),
+        "measuredOn": s_("string", format="date"), "value": s_("number", exclusiveMinimum=0, description="kg for weight, cm for length/height/head circumference, kg/m2 for BMI (the unit of the imported table)")}}
+    schemas["PaediatricZScore"] = {"type": "object", "required": ["indicator", "sex", "ageDays", "age", "ageUnit", "zScore", "interpolated", "tailAdjusted", "referenceSetId", "source", "version"], "properties": {"indicator": s_("string"), "sex": s_("string"),
+        "ageDays": s_("integer", format="int64"), "age": s_("number", description="Age in the imported table's unit"), "ageUnit": s_("string"), "zScore": s_("number"), "interpolated": s_("boolean", description="L, M, S linearly interpolated between two table rows"),
+        "tailAdjusted": s_("boolean"), "referenceSetId": s_("string"), "source": s_("string"), "version": s_("string")}}
+    schemas["PaediatricGivenDose"] = {"type": "object", "required": ["vaccineCode", "doseNumber", "givenOn"], "properties": {"vaccineCode": s_("string"), "doseNumber": s_("integer"), "givenOn": s_("string", format="date")}}
+    schemas["PaediatricAssessmentRequest"] = {"type": "object", "required": ["dateOfBirth", "asOf"], "properties": {"dateOfBirth": s_("string", format="date"), "asOf": s_("string", format="date"), "given": arr({"$ref": "#/components/schemas/PaediatricGivenDose"})}}
+    schemas["PaediatricDoseStatus"] = {"type": "object", "required": ["vaccineCode", "doseNumber", "label", "status", "dueOn"], "properties": {"vaccineCode": s_("string"), "doseNumber": s_("integer"), "label": s_("string"),
+        "status": s_("string", enum=["given", "upcoming", "due", "overdue"]), "dueOn": s_("string", format="date"), "overdueFrom": nul("string", format="date"), "givenOn": nul("string", format="date")}}
+    schemas["PaediatricAssessment"] = {"type": "object", "required": ["scheduleId", "source", "version", "ageDays", "doses"], "properties": {"scheduleId": s_("string"), "source": s_("string"), "version": s_("string"), "ageDays": s_("integer", format="int64"), "doses": arr({"$ref": "#/components/schemas/PaediatricDoseStatus"})}}
+    c = {"tags": ["neonatal"], "x-opes-product": "inpatient-ward-management"}
+    fl = "Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. "
+    base = "/api/v1/inpatient-acute/paediatrics"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base + "/growth-references"] = {"post": op("importPaediatricGrowthReference", "admin. Imports one LMS table (indicator + sex) with its source and version; becomes the active set, the earlier one is kept inactive. Audited UPDATE_SYSTEM_CONFIG.", [idp], "PaediatricGrowthImportRequest", "201", "Imported", "PaediatricReferenceSet"),
+        "get": op("listPaediatricGrowthReferences", "admin|clinician; newest first, at most 200, without the rows.", [], None, "200", "OK", "PaediatricReferenceSetList")}
+    paths[base + "/growth-zscores"] = {"post": op("calculatePaediatricZScore", "admin|clinician|triage_nurse. LMS z-score from the active imported table; stores nothing. Age is interpolated between rows and refused outside the table.", [], "PaediatricZScoreRequest", "200", "OK", "PaediatricZScore")}
+    paths[base + "/immunisation-schedules"] = {"post": op("importPaediatricImmunisationSchedule", "admin. Imports the clinic's immunisation schedule (the WHO EPI schedule as the clinic adopts it) with source and version. Audited UPDATE_SYSTEM_CONFIG.", [idp], "PaediatricScheduleImportRequest", "201", "Imported", "PaediatricReferenceSet"),
+        "get": op("listPaediatricImmunisationSchedules", "admin|clinician; newest first, at most 200.", [], None, "200", "OK", "PaediatricReferenceSetList")}
+    paths[base + "/immunisation-assessments"] = {"post": op("assessPaediatricImmunisation", "admin|clinician|triage_nurse. Due / overdue / upcoming / given per scheduled dose against the date of birth; stores nothing.", [], "PaediatricAssessmentRequest", "200", "OK", "PaediatricAssessment")}
+
+
+def typed_m28_oncology_reference(paths, schemas):
+    """Module 28 oncology reference data and records: TNM stage grouping (AJCC/UICC edition per record), CTCAE grading with imported term catalogue and grade bounds, ICD-O format check. Flag api.oncology (existing; default OFF => 404)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+OPS_PACK_MODULES = [
+    # (flag module, path segment, PascalCase, product): D5400 standards-based typed depth of modules 60-69, 72, 73, 75
+    ("cssd", "cssd", "Cssd", "resource-scheduling"),
+    ("housekeeping", "housekeeping", "Housekeeping", "resource-scheduling"),
+    ("dietary_food_services", "dietary-food-services", "DietaryFoodServices", "resource-scheduling"),
+    ("linen_laundry", "linen-laundry", "LinenLaundry", "resource-scheduling"),
+    ("medical_waste", "medical-waste", "MedicalWaste", "resource-scheduling"),
+    ("mortuary", "mortuary", "Mortuary", "clinical-records"),
+    ("patient_transport", "patient-transport", "PatientTransport", "resource-scheduling"),
+    ("ambulance_fleet", "ambulance-fleet", "AmbulanceFleet", "resource-scheduling"),
+    ("visitor_security", "visitor-security", "VisitorSecurity", "resource-scheduling"),
+    ("facility_preparedness", "facility-preparedness", "FacilityPreparedness", "resource-scheduling"),
+    ("staff_learning", "staff-learning", "StaffLearning", "hr-payroll"),
+    ("medical_education", "medical-education", "MedicalEducation", "hr-payroll"),
+    ("infection_control", "infection-control", "InfectionControl", "clinical-records"),
+]
+
+
+def typed_operations_pack(paths, schemas):
+    """Standards-based typed depth for modules 60-69, 72, 73, 75 (D5400). Existing flags api.<module> (default OFF => 404). Roles are placeholders: read admin|clinician|saas_admin, write and review admin|clinician, parameters admin."""
+    s_ = lambda t, **kw: {"type": t, **kw}
+    nul = lambda t, **kw: {"type": [t, "null"], **kw}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    pat = {"name": "patientId", "in": "query", "schema": s_("string")}
+    schemas["OncologyTnmRule"] = {"type": "object", "required": ["t", "n", "m", "stageGroup"], "properties": {"t": s_("string", maxLength=12, description="T category as the imported table spells it; '*' = any"), "n": s_("string", maxLength=12), "m": s_("string", maxLength=12), "stageGroup": s_("string", maxLength=40)}}
+    schemas["OncologyTnmImportRequest"] = {"type": "object", "required": ["siteCode", "stagingSystem", "edition", "source", "rules"], "properties": {"siteCode": s_("string", maxLength=40, description="The clinic's own key for the cancer site / staging chapter"),
+        "stagingSystem": s_("string", enum=["AJCC", "UICC"]), "edition": s_("string", maxLength=40, description="Edition of the manual the table comes from"), "source": s_("string", maxLength=300), "rules": arr({"$ref": "#/components/schemas/OncologyTnmRule"})}}
+    schemas["OncologyCtcaeTerm"] = {"type": "object", "required": ["code", "name", "grades"], "properties": {"code": s_("string", maxLength=40), "name": s_("string", maxLength=300), "soc": nul("string", maxLength=200), "grades": arr(s_("integer", minimum=1, maximum=5), ) | {"description": "Grades the imported term defines, 1-5 strictly increasing"}}}
+    schemas["OncologyCtcaeImportRequest"] = {"type": "object", "required": ["edition", "source", "terms"], "properties": {"edition": s_("string", maxLength=40, description="CTCAE version, e.g. the label printed on the imported file"), "source": s_("string", maxLength=300), "terms": arr({"$ref": "#/components/schemas/OncologyCtcaeTerm"})}}
+    schemas["OncologyReferenceSet"] = {"type": "object", "required": ["id", "kind", "edition", "source", "rowCount", "active", "importedBy", "importedAt"], "properties": {"id": s_("string"), "kind": s_("string", enum=["tnm_grouping", "ctcae_catalogue"]), "siteCode": nul("string"),
+        "stagingSystem": nul("string", enum=["AJCC", "UICC", None]), "edition": s_("string"), "source": s_("string"), "rowCount": s_("integer"), "active": s_("boolean"), "importedBy": s_("string"), "importedAt": dt()}}
+    schemas["OncologyReferenceSetList"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/OncologyReferenceSet"})}}
+    schemas["OncologyCtcaeTermView"] = {"type": "object", "required": ["code", "name", "grades"], "properties": {"code": s_("string"), "name": s_("string"), "soc": nul("string"), "grades": arr(s_("integer"))}}
+    schemas["OncologyCtcaeTermPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/OncologyCtcaeTermView"}), "nextCursor": nul("string")}}
+    schemas["OncologyIcdoCheck"] = {"type": "object", "required": ["valid"], "properties": {"valid": s_("boolean"), "reason": nul("string")}}
+    schemas["OncologyIcdoValidation"] = {"type": "object", "required": ["valid", "topography", "morphology"], "properties": {"valid": s_("boolean", description="FORMAT only: whether the code exists is not checked"), "topography": {"$ref": "#/components/schemas/OncologyIcdoCheck"}, "morphology": {"$ref": "#/components/schemas/OncologyIcdoCheck"}}}
+    schemas["OncologyStagingRequest"] = {"type": "object", "required": ["facilityId", "patientId", "tnmReferenceId", "basis", "t", "n", "m", "stagedOn"], "properties": {"facilityId": s_("string"), "patientId": s_("string"), "tnmReferenceId": s_("string", description="The imported TNM grouping whose edition applies; recorded on the staging"),
+        "basis": s_("string", enum=["clinical", "pathological"]), "t": s_("string"), "n": s_("string"), "m": s_("string"), "stagedOn": s_("string", format="date"), "icdoTopography": nul("string"), "icdoMorphology": nul("string"), "note": nul("string", maxLength=2000)}}
+    schemas["OncologyStaging"] = {"type": "object", "required": ["id", "facilityId", "patientId", "tnmReferenceId", "stagingSystem", "edition", "siteCode", "basis", "t", "n", "m", "stageGroup", "stagedOn", "recordedBy", "createdAt"], "properties": {"id": s_("string"), "facilityId": s_("string"),
+        "patientId": s_("string"), "tnmReferenceId": s_("string"), "stagingSystem": s_("string", enum=["AJCC", "UICC"]), "edition": s_("string"), "siteCode": s_("string"), "basis": s_("string", enum=["clinical", "pathological"]), "t": s_("string"), "n": s_("string"), "m": s_("string"),
+        "stageGroup": s_("string", description="From the imported grouping table; never computed from built-in rules"), "icdoTopography": nul("string"), "icdoMorphology": nul("string"), "stagedOn": s_("string", format="date"), "note": nul("string"), "recordedBy": s_("string"), "createdAt": dt()}}
+    schemas["OncologyStagingPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/OncologyStaging"}), "nextCursor": nul("string")}}
+    schemas["OncologyAdverseEventRequest"] = {"type": "object", "required": ["facilityId", "patientId", "catalogueId", "termCode", "grade", "onsetDate"], "properties": {"facilityId": s_("string"), "patientId": s_("string"), "catalogueId": s_("string"), "termCode": s_("string"),
+        "grade": s_("integer", minimum=1, maximum=5, description="Must be one of the grades the imported term defines"), "onsetDate": s_("string", format="date"), "note": nul("string", maxLength=2000)}}
+    schemas["OncologyAdverseEvent"] = {"type": "object", "required": ["id", "facilityId", "patientId", "catalogueId", "edition", "termCode", "termName", "grade", "onsetDate", "recordedBy", "createdAt"], "properties": {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"),
+        "catalogueId": s_("string"), "edition": s_("string"), "termCode": s_("string"), "termName": s_("string"), "grade": s_("integer"), "onsetDate": s_("string", format="date"), "note": nul("string"), "recordedBy": s_("string"), "createdAt": dt()}}
+    schemas["OncologyAdverseEventPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/OncologyAdverseEvent"}), "nextCursor": nul("string")}}
+    c = {"tags": ["oncology"], "x-opes-product": "specialty-programs"}
+    fl = "Module 28 oncology; flag api.oncology (default OFF => 404). CLINICAL-RISK: reference data is imported by the clinic with its edition (nothing is shipped), 422 NOT_CONFIGURED until then. "
+    base = "/api/v1/specialties/oncology"
+    def op(oid, desc, params, body, okc, okd, okschema):
+        d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}
+        if body: d["requestBody"] = jbody(body)
+        return d
+    paths[base + "/tnm-references"] = {"post": op("importOncologyTnmReference", "admin. Imports one stage-grouping table (site + AJCC/UICC + edition); becomes the active set for that site and system. Audited UPDATE_SYSTEM_CONFIG.", [idp], "OncologyTnmImportRequest", "201", "Imported", "OncologyReferenceSet"),
+        "get": op("listOncologyTnmReferences", "admin|clinician; newest first, at most 200.", [], None, "200", "OK", "OncologyReferenceSetList")}
+    paths[base + "/ctcae-catalogues"] = {"post": op("importOncologyCtcaeCatalogue", "admin. Imports the CTCAE term catalogue with each term's defined grades and the CTCAE version. Audited UPDATE_SYSTEM_CONFIG.", [idp], "OncologyCtcaeImportRequest", "201", "Imported", "OncologyReferenceSet"),
+        "get": op("listOncologyCtcaeCatalogues", "admin|clinician; newest first, at most 200.", [], None, "200", "OK", "OncologyReferenceSetList")}
+    paths[base + "/ctcae-catalogues/{id}/terms"] = {"get": op("listOncologyCtcaeTerms", "admin|clinician; ordered by code; q matches code or name.", [pid, {"name": "q", "in": "query", "schema": s_("string", maxLength=100)}] + cl, None, "200", "Page", "OncologyCtcaeTermPage")}
+    paths[base + "/icdo-validation"] = {"get": op("validateOncologyIcdo", "admin|clinician. ICD-O-3 FORMAT check of a topography (C00-C80) and/or morphology (nnnn/b[g]); does not check that the code exists.",
+        [{"name": "topography", "in": "query", "schema": s_("string")}, {"name": "morphology", "in": "query", "schema": s_("string")}], None, "200", "OK", "OncologyIcdoValidation")}
+    paths[base + "/staging-records"] = {"post": op("createOncologyStaging", "clinician. Stage group from the imported grouping table; the AJCC/UICC edition is recorded on the record. Immutable; emits specialties.oncology.staging_recorded (ids only); audited CREATE_ENCOUNTER.", [idp], "OncologyStagingRequest", "201", "Created", "OncologyStaging"),
+        "get": op("listOncologyStagings", "admin|clinician; newest first, in the caller's facility scope.", [pat] + cl, None, "200", "Page", "OncologyStagingPage")}
+    paths[base + "/staging-records/{id}"] = {"get": op("getOncologyStaging", "admin|clinician.", [pid], None, "200", "OK", "OncologyStaging")}
+    paths[base + "/adverse-events"] = {"post": op("createOncologyAdverseEvent", "clinician. The grade must be one the imported CTCAE term defines. Immutable; emits specialties.oncology.adverse_event_recorded (ids and grade only); audited CREATE_ENCOUNTER.", [idp], "OncologyAdverseEventRequest", "201", "Created", "OncologyAdverseEvent"),
+        "get": op("listOncologyAdverseEvents", "admin|clinician; newest first, in the caller's facility scope.", [pat] + cl, None, "200", "Page", "OncologyAdverseEventPage")}
+    paths[base + "/adverse-events/{id}"] = {"get": op("getOncologyAdverseEvent", "admin|clinician.", [pid], None, "200", "OK", "OncologyAdverseEvent")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    dt = lambda: s_("string", format="date-time")
+    sc = "OpsPack"
+    anyv = {"oneOf": [s_("number"), s_("boolean"), s_("string")]}
+    schemas[sc + "AssessmentRequest"] = {"type": "object", "required": ["facilityId", "ruleCode", "inputs"], "properties": {"facilityId": s_("string"), "ruleCode": s_("string"), "subjectRef": nul("string", maxLength=200, description="Free reference (a case, load, vehicle or course); not validated against another module"),
+        "inputs": {"type": "object", "additionalProperties": anyv, "description": "Typed inputs of the chosen rule (see GET standards); unknown or out-of-range inputs are refused"}}}
+    schemas[sc + "Assessment"] = {"type": "object", "required": ["id", "facilityId", "module", "ruleCode", "inputs", "paramsUsed", "band", "flags", "details", "ruleEdition", "status", "recordedBy", "recordedAt", "updatedAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": s_("string"), "module": s_("string"), "ruleCode": s_("string"), "subjectRef": nul("string"), "inputs": {"type": "object", "additionalProperties": anyv},
+        "paramsUsed": {"type": "object", "additionalProperties": s_("string"), "description": "The clinic parameters in force when the rule ran"}, "score": nul("number"), "band": s_("string"),
+        "flags": arr(s_("string")), "details": {"type": "object", "additionalProperties": True}, "ruleEdition": s_("string"), "status": s_("string", enum=["recorded", "reviewed"]), "recordedBy": s_("string"),
+        "recordedAt": dt(), "reviewedBy": nul("string"), "reviewedAt": nul("string", format="date-time"), "reviewNote": nul("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "AssessmentPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/" + sc + "Assessment"}), "nextCursor": nul("string")}}
+    schemas[sc + "ReviewRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=2000, description="Required when the assessment has flags")}}
+    schemas[sc + "ConfigRequest"] = {"type": "object", "required": ["params"], "properties": {"params": {"type": "object", "additionalProperties": s_("string", maxLength=60), "description": "Only the parameter names the rule declares; numbers as text"}}}
+    schemas[sc + "RuleConfig"] = {"type": "object", "required": ["module", "ruleCode", "params", "updatedBy", "updatedAt", "version"], "properties": {"module": s_("string"), "ruleCode": s_("string"),
+        "params": {"type": "object", "additionalProperties": s_("string")}, "updatedBy": s_("string"), "updatedAt": dt(), "version": s_("integer", format="int64")}}
+    schemas[sc + "Rule"] = {"type": "object", "required": ["module", "code", "title", "standard", "edition", "citation", "inputs", "params"], "properties": {"module": s_("string"), "code": s_("string"), "title": s_("string"), "standard": s_("string"),
+        "edition": s_("string"), "citation": s_("string"), "inputs": arr(s_("string")), "params": arr(s_("string"))}}
+    schemas[sc + "Standards"] = {"type": "object", "required": ["banner", "items", "configs"], "properties": {"banner": s_("string", description="verification required banner"), "items": arr({"$ref": "#/components/schemas/" + sc + "Rule"}),
+        "configs": arr({"$ref": "#/components/schemas/" + sc + "RuleConfig"})}}
+    fl = "Flag api.<module> (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md); limits the standard leaves to the facility are clinic parameters, refused as not configured until set. "
+    for mod, path, P, prod in OPS_PACK_MODULES:
+        c = {"tags": [mod], "x-opes-product": prod}
+        def op(oid, desc, params, body, okc, okd, okschema, extra=None, c=c):
+            d = {**c, "operationId": oid, "description": fl + desc, "parameters": params, "responses": {**jok(okc, okd, ref(okschema)), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}
+            if body: d["requestBody"] = jbody(body)
+            return d
+        base = "/api/v1/operations-pack/" + path
+        paths[base + "/standards"] = {"get": op("listOpsPack" + P + "Standards", "The published rules of this module with standard, edition, citation, typed inputs, the clinic parameters each needs and the parameters currently configured. Roles admin, clinician, saas_admin.", [], None, "200", "OK", sc + "Standards")}
+        paths[base + "/rule-config/{ruleCode}"] = {"put": op("setOpsPack" + P + "RuleConfig", "Admin only. Sets (merges) the clinic parameters of one rule; If-Match is the current version, 0 when none exists yet.",
+            [{"name": "ruleCode", "in": "path", "required": True, "schema": s_("string")}, ifm], sc + "ConfigRequest", "200", "Saved", sc + "RuleConfig")}
+        paths[base + "/assessments"] = {"post": op("recordOpsPack" + P + "Assessment", "Admin or clinician. Idempotent. Score, band and flags are computed server side from the rule and the clinic parameters; never client values.", [idp], sc + "AssessmentRequest", "201", "Created", sc + "Assessment"),
+            "get": op("listOpsPack" + P + "Assessments", "Newest first; facility-scoped. Roles admin, clinician, saas_admin.", [{"name": "ruleCode", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=["recorded", "reviewed"])}] + cl, None, "200", "Page", sc + "AssessmentPage")}
+        paths[base + "/assessments/{id}"] = {"get": op("getOpsPack" + P + "Assessment", "Roles admin, clinician, saas_admin.", [pid], None, "200", "OK", sc + "Assessment")}
+        paths[base + "/assessments/{id}/review"] = {"post": op("reviewOpsPack" + P + "Assessment", "Admin or clinician. recorded -> reviewed, once; a flagged assessment needs a note.", [pid, ifm], sc + "ReviewRequest", "200", "Reviewed", sc + "Assessment")}
+
+
+def typed_g1_flow(paths, schemas):
+    """G1 modules 2, 3, 7 (D1300-D1314): scheduling and patient queue (referrals use the typed referral module). Flag api.outpatient_clinical (default OFF => 404). Roles are placeholders (D37)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (optimistic concurrency; 412 on mismatch)"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    q = lambda n: {"name": n, "in": "query", "schema": s_("string")}
+    obj = lambda desc: {"type": "object", "additionalProperties": True, "description": desc}
+    fl = "Flag api.outpatient_clinical (default OFF => 404). "
+    base = "/api/v1/outpatient-clinical"
+    for n, d in [("FlowSetting", "Clinic setting; value null = UNSET"), ("VisitType", "Clinic-authored visit type"), ("Appointment", "Appointment (status requested, confirmed, checked_in, no_show, cancelled, rescheduled)"),
+                 ("WaitlistEntry", "Waitlist entry (waiting, booked, cancelled)"), ("ServicePoint", "Clinic-authored service point"), ("QueueTicketView", "Ticket with movements, wait minutes and targetState UNSET|WITHIN|EXCEEDED"),
+                 ("QueueBoardRow", "Token label and status only"), ("FlowPage", "Keyset page: items and nextCursor"), ("FlowRequest", "Request body, see the operation description")]:
+        schemas["G1" + n] = obj(d)
+    R = lambda n: ref("G1" + n)
+    def op(method, path, oid, desc, tag, product, roles_note, params=None, body=None, out="FlowPage", code="200", errs=("400", "403", "404", "409", "412")):
+        o = {"tags": [tag], "operationId": oid, "x-opes-product": product, "description": fl + desc + " " + roles_note, "parameters": params or [],
+             "responses": {**jok(code, "OK", R(out) if not out.startswith("[") else arr(R(out[1:-1]))), **{e: pr for e in errs}, "default": pr}}
+        if body: o["requestBody"] = jbody("G1FlowRequest")
+        paths.setdefault(path, {})[method] = o
+    sc, qu = base + "/scheduling", base + "/patient-queue"
+    P, W = "clinical-records", "clinical-records"
+    rn = "Read and operate admin|clinician|triage_nurse (placeholders)."
+    cn = "Admin only."
+    # module 2
+    for t, b, tag in [("scheduling", sc, "outpatient_clinical"), ("queue", qu, "outpatient_clinical")]:
+        N = {"scheduling": "Scheduling", "queue": "PatientQueue"}[t]
+        op("get", b + "/settings", "list%sSettings" % N, "Settings of this module; value null = UNSET.", tag, P, rn, out="[FlowSetting]", errs=("403", "404"))
+        op("put", b + "/settings/{key}", "put%sSetting" % N, "Records a clinic decision (value, decisionReference); admin only, audited, versioned (If-Match 0 for the first value).", tag, P, cn, params=[{"name": "key", "in": "path", "required": True, "schema": s_("string")}, ifm], body=True, out="FlowSetting")
+    op("get", sc + "/visit-types", "listVisitTypes", "Clinic-authored catalogue.", "outpatient_clinical", P, rn, out="[VisitType]", errs=("403", "404"))
+    op("post", sc + "/visit-types", "createVisitType", "Creates a visit type (code, nameEn, nameFr, colour, defaultMinutes, active).", "outpatient_clinical", P, cn, params=[idp], body=True, out="VisitType", code="201")
+    op("put", sc + "/visit-types/{code}", "updateVisitType", "Updates a visit type.", "outpatient_clinical", P, cn, params=[{"name": "code", "in": "path", "required": True, "schema": s_("string")}, ifm], body=True, out="VisitType")
+    op("get", sc + "/appointments", "listSchedulingAppointments", "Keyset page, newest start first; facility-scoped.", "outpatient_clinical", P, rn, params=[q(x) for x in ("patientId", "providerId", "roomId", "facilityId", "status", "from", "to")] + cl, errs=("400", "403", "404"))
+    op("post", sc + "/appointments", "createSchedulingAppointment", "Books a slot (facilityId, patientId, visitTypeCode, providerId, roomId, startsAt, endsAt, channel desk|phone|portal). 409 when the slot is full (overbooking limit UNSET = 0).", "outpatient_clinical", P, rn, params=[idp], body=True, out="Appointment", code="201")
+    op("post", sc + "/appointments/series", "createSchedulingAppointmentSeries", "Recurring visits (first, intervalDays, occurrences); needs the recurrence_max_occurrences setting; all or none.", "outpatient_clinical", P, rn, params=[idp], body=True, out="[Appointment]", code="201")
+    op("get", sc + "/appointments/{id}", "getSchedulingAppointment", "One appointment.", "outpatient_clinical", P, rn, params=[pid], out="Appointment", errs=("403", "404"))
+    op("post", sc + "/appointments/{id}/transitions", "transitionSchedulingAppointment", "action confirm|check_in|no_show|cancel (+ reason).", "outpatient_clinical", P, rn, params=[pid, ifm], body=True, out="Appointment")
+    op("post", sc + "/appointments/{id}/reschedule", "rescheduleSchedulingAppointment", "New slot (startsAt, endsAt, providerId, roomId); the old appointment becomes rescheduled.", "outpatient_clinical", P, rn, params=[pid, ifm], body=True, out="Appointment")
+    op("get", sc + "/waitlist", "listAppointmentWaitlist", "Waitlist, oldest first.", "outpatient_clinical", P, rn, params=[q("status")] + cl, errs=("400", "403", "404"))
+    op("post", sc + "/waitlist", "addToAppointmentWaitlist", "Adds a patient to the waitlist.", "outpatient_clinical", P, rn, params=[idp], body=True, out="WaitlistEntry", code="201")
+    op("post", sc + "/waitlist/{id}/resolutions", "resolveAppointmentWaitlistEntry", "action book (+ appointmentId) or cancel.", "outpatient_clinical", P, rn, params=[pid, ifm], body=True, out="WaitlistEntry")
+    # module 3
+    op("get", qu + "/service-points", "listServicePoints", "Clinic-authored service points.", "outpatient_clinical", P, rn, out="[ServicePoint]", errs=("403", "404"))
+    op("post", qu + "/service-points", "createServicePoint", "Creates a service point.", "outpatient_clinical", P, cn, params=[idp], body=True, out="ServicePoint", code="201")
+    op("put", qu + "/service-points/{code}", "updateServicePoint", "Updates a service point.", "outpatient_clinical", P, cn, params=[{"name": "code", "in": "path", "required": True, "schema": s_("string")}, ifm], body=True, out="ServicePoint")
+    op("post", qu + "/tickets", "checkInQueueTicket", "Check-in: facilityId, patientId, servicePointCode, appointmentId optional. Token label is service point code plus a per-day number.", "outpatient_clinical", P, rn, params=[idp], body=True, out="QueueTicketView", code="201")
+    op("get", qu + "/tickets", "listQueueTickets", "Newest check-in first; facility-scoped.", "outpatient_clinical", P, rn, params=[q(x) for x in ("facilityId", "servicePointCode", "status", "patientId")] + cl, errs=("400", "403", "404"))
+    op("get", qu + "/tickets/summary", "summarizeQueueTickets", "Counts by service point and status.", "outpatient_clinical", P, rn, out="FlowPage", errs=("403", "404"))
+    op("get", qu + "/tickets/{id}", "getQueueTicket", "One ticket with its location trail.", "outpatient_clinical", P, rn, params=[pid], out="QueueTicketView", errs=("403", "404"))
+    op("post", qu + "/tickets/{id}/transitions", "transitionQueueTicket", "action call|serve|route (+ servicePointCode)|exit (+ reason).", "outpatient_clinical", P, rn, params=[pid, ifm], body=True, out="QueueTicketView")
+    op("get", qu + "/board", "getQueueBoard", "Waiting-room display feed: token labels only, no patient data.", "outpatient_clinical", P, rn, params=[{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}, q("servicePointCode")], out="[QueueBoardRow]", errs=("400", "403", "404"))
+    # module 7
+    cn2 = "Directory writes admin; clinical work admin|clinician."
 
 
 def typed_tenant_flag_admin(paths, schemas):
@@ -3323,6 +5308,727 @@ def typed_desk_roles(paths, schemas):
 def typed_w1_gates(paths, schemas):
     """W1 (D1000-D1013): per-tenant clinical logic gates (default OFF, FEATURE_NOT_ENABLED), gated dosing suggestions (BR-008/BR-009) with the clinic's drug-identifier mapping, and gated NEWS2 (BR-003)
     with clinic-configurable escalation levels (empty = UNSET). Also records the additive changes to the triage and decision-support contract."""
+
+
+def typed_tenant_flag_admin(paths, schemas):
+    """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
+    s_ = lambda t, **k: {"type": t, **k}
+    mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal']
+    schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
+        "explicit": s_("boolean", description="false = no row (default OFF)")}}
+    schemas["CpTenantFlags"] = {"type": "object", "required": ["tenantId", "flags"], "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
+        "properties": {"tenantId": s_("string"), "flags": {"type": "array", "items": {"$ref": "#/components/schemas/CpFlagState"}}}}
+    schemas["CpFlagRequest"] = {"type": "object", "required": ["enabled"], "properties": {"enabled": s_("boolean")}}
+    schemas["CpFlagResult"] = {"type": "object", "required": ["tenantId", "flag", "replayed"], "properties": {"tenantId": s_("string"), "flag": {"$ref": "#/components/schemas/CpFlagState"},
+        "previous": {"anyOf": [{"$ref": "#/components/schemas/CpFlagState"}, {"type": "null"}], "description": "null on an idempotent replay"}, "replayed": s_("boolean")}}
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    pmod = {"name": "module", "in": "path", "required": True, "schema": s_("string", enum=mods)}
+    who = "platform_admin only. "
+    base = "/api/v1/platform/control-plane/tenants/{id}/api-flags"
+    paths[base] = {"get": {"tags": tag, "operationId": "getCpTenantFlags", "x-opes-product": prod, "security": sec, "description": who + "Reads the api.<module> switches of ONE tenant (fixed module list).",
+        "parameters": [pid], "responses": {**jok("200", "Flags", {"$ref": "#/components/schemas/CpTenantFlags"}), "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/{module}"] = {
+        "put": {"tags": tag, "operationId": "setCpTenantFlag", "x-opes-product": prod, "security": sec,
+                "description": who + "Sets api.<module> on or off for the tenant. Only the fixed module list. Audited in the platform chain (CONFIG_UPDATED: actor, tenant, flag, old and new value) in the same transaction.",
+                "parameters": [pid, pmod, idp], "requestBody": jbody("CpFlagRequest"), "responses": {**jok("200", "Set", {"$ref": "#/components/schemas/CpFlagResult"}), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}},
+        "delete": {"tags": tag, "operationId": "clearCpTenantFlag", "x-opes-product": prod, "security": sec,
+                   "description": who + "Clears the flag (row removed, back to default OFF). Audited like a set.",
+                   "parameters": [pid, pmod, idp], "responses": {**jok("200", "Cleared", {"$ref": "#/components/schemas/CpFlagResult"}), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+
+
+def typed_pricing_config(paths, schemas):
+    """Easy pricing configuration for a clinic (D801-D809) and statutory parameter sets as data (D800). No price, rate or ceiling is defined here: every value is configured by the clinic or the platform admin."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    kinds = ["medication", "lab_test", "imaging", "service", "bed", "package"]
+    schemas["PricingCsvRequest"] = {"type": "object", "required": ["csv"], "properties": {"csv": s_("string", description="The CSV file content (header row required; at most 2000 rows)"),
+        "dryRun": nul("boolean", description="true = validate and count only, nothing is written (no row, no audit entry). Default false.")}}
+    schemas["PricingReject"] = {"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer", description="1-based data row of the file"), "reason": s_("string")}}
+    schemas["PriceImportResult"] = {"type": "object", "required": ["dryRun", "created", "updated", "unchanged", "linked", "rejected", "rejects", "rejectsTruncated"], "properties": {
+        "dryRun": s_("boolean"), "created": s_("integer", description="New tariffs"), "updated": s_("integer", description="Existing tariffs whose price or fields changed"), "unchanged": s_("integer"),
+        "linked": s_("integer", description="Catalogue items newly linked to their tariff"), "rejected": s_("integer", description="Dry run only (a real import fails whole on the first bad row)"),
+        "rejects": arr(ref("PricingReject")), "rejectsTruncated": s_("boolean")}}
+    schemas["StarterImportResult"] = {"type": "object", "required": ["dryRun", "created", "unchanged", "rejected", "rejects", "rejectsTruncated", "itemsNeedingPrice"], "properties": {
+        "dryRun": s_("boolean"), "created": s_("integer", description="New catalogue items, created with NO price"), "unchanged": s_("integer"), "rejected": s_("integer"), "rejects": arr(ref("PricingReject")),
+        "rejectsTruncated": s_("boolean"), "itemsNeedingPrice": s_("integer", description="Items created by this call; they stay unpriced until the clinic prices them")}}
+    schemas["PricingCategoryCount"] = {"type": "object", "required": ["category", "catalogued", "priced", "unpriced", "zeroPriced"], "properties": {"category": s_("string", enum=kinds), "catalogued": s_("integer"), "priced": s_("integer"),
+        "unpriced": s_("integer", description="No tariff linked, or the linked tariff does not exist"), "zeroPriced": s_("integer", description="Linked tariff has price 0: confirm it is really free")}}
+    schemas["PricingGap"] = {"type": "object", "required": ["category", "code", "name", "reason"], "properties": {"category": s_("string", enum=kinds), "code": s_("string"), "name": s_("string"),
+        "reason": s_("string", enum=["NO_TARIFF_LINKED", "TARIFF_NOT_FOUND", "ZERO_PRICE"])}}
+    schemas["PricingReadiness"] = {"type": "object", "required": ["ready", "catalogued", "unpricedItems", "zeroPricedItems", "unpricedInvoiceLines", "wardsWithoutBedPrice", "categories", "gaps", "gapsTruncated", "currencyConfigured", "taxConfigured"], "properties": {
+        "ready": s_("boolean", description="true when something is catalogued and no item, ward category or posted invoice line is unpriced"), "catalogued": s_("integer"), "unpricedItems": s_("integer"), "zeroPricedItems": s_("integer"),
+        "unpricedInvoiceLines": s_("integer", format="int64", description="Charge lines posted with no tariff and not yet priced by the cashier"), "wardsWithoutBedPrice": arr(s_("string", description="Ward category (e.g. icu) with no priced bed tariff")),
+        "categories": arr(ref("PricingCategoryCount")), "gaps": arr(ref("PricingGap")), "gapsTruncated": s_("boolean", description="true when more than 500 gaps exist (only the first 500 are listed)"),
+        "currencyConfigured": s_("boolean"), "taxConfigured": s_("boolean")}}
+    schemas["PricingSettings"] = {"type": "object", "required": ["version"], "properties": {"currencyCode": nul("string"), "currencySymbol": nul("string"), "currencyDecimals": nul("integer", minimum=0, maximum=4), "taxLabel": nul("string"),
+        "defaultTaxRateBp": nul("integer", minimum=0, maximum=10000, description="Basis points (100 = 1 %). Stored and shown; not applied to invoices automatically."), "updatedAt": nul("string"), "updatedBy": nul("string"), "version": s_("integer", format="int64")}}
+    schemas["PricingSettingsRequest"] = {"type": "object", "description": "Full replace: an absent field clears it. Nothing is defaulted.", "properties": {"currencyCode": nul("string", pattern="^[A-Za-z]{3,8}$"), "currencySymbol": nul("string", maxLength=8),
+        "currencyDecimals": nul("integer", minimum=0, maximum=4), "taxLabel": nul("string", maxLength=40), "defaultTaxRateBp": nul("integer", minimum=0, maximum=10000)}}
+    tag, prod = ["revenue_cycle"], "billing-payments"
+    base = "/api/v1/revenue-cycle/pricing"
+    paths[base + "/readiness"] = {"get": {"tags": tag, "operationId": "getPricingReadiness", "x-opes-product": prod, "description": "Every catalogued item, ward category and posted invoice line that has no price, with counts per category and a ready flag. Read: admin, clinician, saas_admin.",
+        "responses": {**jok("200", "Readiness", ref("PricingReadiness")), "403": pr, "default": pr}}}
+    paths[base + "/export"] = {"get": {"tags": tag, "operationId": "exportPriceList", "x-opes-product": prod, "description": "The clinic's whole price list as CSV in the import format (header kind,code,name,tariffCode,category,standardPriceXaf,subsidizedPriceXaf,cnpsCoPayPercentage,isTaxExempt,ledgerAccountCode,ledgerAccountName). Unpriced items have blank price columns. Audited (EXPORT_DATA).",
+        "responses": {"200": {"description": "CSV", "content": {"text/csv": {"schema": s_("string")}}}, "403": pr, "default": pr}}}
+    paths[base + "/import"] = {"post": {"tags": tag, "operationId": "importPriceList", "x-opes-product": prod, "description": "Admin only. Upserts tariffs from CSV (standardPriceXaf required; tariffCode or code; optional kind, name, category, subsidizedPriceXaf, cnpsCoPayPercentage, isTaxExempt, ledgerAccountCode, ledgerAccountName). kind+code also links the catalogue item to the tariff. Whole XAF only. dryRun=true counts and lists per-row reasons; apply is all or nothing and idempotent; every change is audited and a price change writes the tariff journal entry.",
+        "requestBody": jbody("PricingCsvRequest"), "responses": {**jok("200", "Result", ref("PriceImportResult")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[base + "/starter-template"] = {"post": {"tags": tag, "operationId": "importStarterTemplate", "x-opes-product": prod, "description": "Admin only. CSV of item NAMES only (header kind,name[,code]) into the catalogue with NO price; the clinic then fills the prices. A price column is refused. Idempotent.",
+        "requestBody": jbody("PricingCsvRequest"), "responses": {**jok("200", "Result", ref("StarterImportResult")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/settings"] = {
+        "get": {"tags": tag, "operationId": "getPricingSettings", "x-opes-product": prod, "description": "The clinic's currency display and default tax rate (all null until configured).", "responses": {**jok("200", "Settings", ref("PricingSettings")), "403": pr, "default": pr}},
+        "put": {"tags": tag, "operationId": "setPricingSettings", "x-opes-product": prod, "description": "Admin only. Full replace; audited.", "requestBody": jbody("PricingSettingsRequest"), "responses": {**jok("200", "Updated", ref("PricingSettings")), "400": pr, "403": pr, "default": pr}}}
+    # statutory parameter sets (platform admin; product platform, no API key access)
+    schemas["CpStatutorySet"] = {"type": "object", "required": ["id", "code", "effectiveFrom", "status", "params", "sourceNote"], "properties": {"id": s_("integer", format="int64"), "code": s_("string", description="e.g. cm_payroll"),
+        "effectiveFrom": s_("string", format="date"), "status": s_("string", enum=["unconfirmed", "confirmed"]), "params": s_("string", description="The JSON document of the set, as text"), "sourceNote": s_("string"),
+        "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["CpStatutorySetRequest"] = {"type": "object", "required": ["code", "effectiveFrom", "params", "sourceNote"], "properties": {"code": s_("string", pattern="^[a-z][a-z0-9_]{1,39}$"), "effectiveFrom": s_("string", format="date"),
+        "params": {"type": "object", "description": "The parameter document. For cm_payroll the keys are listed in docs/PRICING.md; a payroll set that does not parse completely is refused."},
+        "status": s_("string", enum=["unconfirmed", "confirmed"], default="unconfirmed", description="confirmed only after a payroll expert confirmed the values"), "sourceNote": s_("string", minLength=1, maxLength=500, description="The legal source")}}
+    ptag, pprod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    cb = "/api/v1/platform/control-plane/statutory-parameters"
+    paths[cb] = {
+        "get": {"tags": ptag, "operationId": "listCpStatutoryParameters", "x-opes-product": pprod, "security": sec, "description": "platform_admin only. Versioned statutory parameter sets (law as data), newest first.",
+                "parameters": [{"name": "code", "in": "query", "required": False, "schema": s_("string")}], "responses": {**jok("200", "Sets", arr(ref("CpStatutorySet"))), "403": pr, "default": pr}},
+        "post": {"tags": ptag, "operationId": "addCpStatutoryParameterSet", "x-opes-product": pprod, "security": sec, "description": "platform_admin only. Adds a NEW set (insert-only; a correction is a later effective date). Role checked before the body. Audited (CONFIG_UPDATED).",
+                 "requestBody": jbody("CpStatutorySetRequest"), "responses": {**jok("201", "Added", ref("CpStatutorySet")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+
+
+def typed_pricing(paths, schemas):
+    """Configurable SaaS pricing (D360-D369): price band, cycle discounts, trial length, per-plan entitlements, invoice preview, tenant health. Product 'platform' (no API key access).
+    No price, limit, discount or module set is defined here or shipped: all are owner-configured values."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal']
+    cycles = ["monthly", "quarterly", "annual"]
+    # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
+    schemas["CpTenant"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
+    schemas["CpProvisionRequest"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
+    schemas["CpSubscriptionRequest"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
+    schemas["CpPlan"]["properties"].update({
+        "maxBeds": nul("integer", minimum=0, description="null = unlimited (no limit configured)"),
+        "maxActiveStaffUsers": nul("integer", minimum=0, description="null = unlimited"),
+        "maxFacilities": nul("integer", minimum=0, description="null = unlimited"),
+        "apiModules": arr(s_("string", enum=mods))})
+    schemas["CpPlanEntitlementRequest"] = {"type": "object", "description": "Full replace. A null limit means unlimited; empty apiModules means none.", "properties": {
+        "maxBeds": nul("integer", minimum=0), "maxActiveStaffUsers": nul("integer", minimum=0), "maxFacilities": nul("integer", minimum=0), "apiModules": arr(s_("string", enum=mods))}}
+    schemas["CpPricingSettings"] = {"type": "object", "required": ["minMonthlyFeeXaf", "maxMonthlyFeeXaf", "quarterlyDiscountPct", "annualDiscountPct", "trialMonths"], "properties": {
+        "minMonthlyFeeXaf": nul("integer", format="int64", minimum=0), "maxMonthlyFeeXaf": nul("integer", format="int64", minimum=0),
+        "quarterlyDiscountPct": nul("integer", minimum=0, maximum=100), "annualDiscountPct": nul("integer", minimum=0, maximum=100), "trialMonths": nul("integer", minimum=0, maximum=24)}}   # null = UNCONFIGURED (W5, D1076)
+    schemas["CpPricingView"] = {"type": "object", "required": ["settings"], "properties": {"settings": ref("CpPricingSettings"), "updatedAt": nul("string", format="date-time"), "updatedBy": nul("string"), "unconfigured": {"type": "array", "items": {"type": "string"}, "description": "Names of settings nobody has configured (UNCONFIGURED)."}}}
+    schemas["CpPricingRequest"] = {"type": "object", "description": "Null/absent fields keep the current value. Existing subscription fees are not re-validated; the band applies to every later set-fee, provisioning and subscription change.",
+        "properties": {k: nul(v[0], **v[1]) for k, v in {"minMonthlyFeeXaf": ("integer", {"format": "int64", "minimum": 0}), "maxMonthlyFeeXaf": ("integer", {"format": "int64", "minimum": 0}),
+        "quarterlyDiscountPct": ("integer", {"minimum": 0, "maximum": 100}), "annualDiscountPct": ("integer", {"minimum": 0, "maximum": 100}), "trialMonths": ("integer", {"minimum": 0, "maximum": 24})}.items()}}
+    schemas["CpInvoice"] = {"type": "object", "required": ["billingCycle", "periodMonths", "monthlyFeeXaf", "grossXaf", "discountPct", "discountXaf", "amountDueXaf", "currency"],
+        "description": "One billing period, whole XAF integer math: gross = monthly fee x months; discount = floor(gross x pct / 100); no tax.", "properties": {
+        "billingCycle": s_("string", enum=cycles), "periodMonths": s_("integer"), "monthlyFeeXaf": s_("integer", format="int64"), "grossXaf": s_("integer", format="int64"),
+        "discountPct": s_("integer"), "discountXaf": s_("integer", format="int64"), "amountDueXaf": s_("integer", format="int64"), "currency": s_("string", enum=["XAF"])}}
+    schemas["CpTrialHealth"] = {"type": "object", "required": ["state"], "description": "EXPIRED = status still 'trial' past the end date; nothing is suspended automatically (owner decision).", "properties": {
+        "state": s_("string", enum=["NONE", "ACTIVE", "EXPIRED", "CONVERTED"]), "startedAt": nul("string", format="date-time"), "endsAt": nul("string", format="date-time"),
+        "daysRemaining": nul("integer", format="int64"), "daysOverdue": nul("integer", format="int64")}}
+    schemas["CpInvoicePreview"] = {"type": "object", "required": ["tenantId", "invoice", "trial"], "properties": {"tenantId": s_("string"), "planId": nul("string"), "status": nul("string"),
+        "invoice": ref("CpInvoice"), "trial": ref("CpTrialHealth"), "note": s_("string"), "unconfigured": {"type": "array", "items": {"type": "string"}}}}
+    schemas["CpTenantHealth"]["properties"].update({"planId": nul("string"), "status": nul("string"), "trial": ref("CpTrialHealth")})   # D369: trial state added to the D351 health view
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    who = "platform_admin only. "
+    base = "/api/v1/platform/control-plane"
+    paths[base + "/plans/{id}/entitlements"] = {"put": {"tags": tag, "operationId": "setCpPlanEntitlements", "x-opes-product": prod, "security": sec,
+        "description": who + "Sets a plan's limits (beds, active staff users, facilities) and included api.<module> flags; audited (CONFIG_UPDATED). Limits are enforced only when set; modules are applied at provisioning.",
+        "parameters": [pid], "requestBody": jbody("CpPlanEntitlementRequest"), "responses": {**jok("200", "Updated", ref("CpPlan")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/pricing-settings"] = {
+        "get": {"tags": tag, "operationId": "getCpPricingSettings", "x-opes-product": prod, "security": sec, "description": who + "Price band, cycle discounts and trial length (all UNCONFIGURED until a platform admin sets them; W5 D1076).",
+                "responses": {**jok("200", "Settings", ref("CpPricingView")), "403": pr, "default": pr}},
+        "put": {"tags": tag, "operationId": "setCpPricingSettings", "x-opes-product": prod, "security": sec, "description": who + "Changes the band, discounts or trial length; audited (CONFIG_UPDATED).",
+                "requestBody": jbody("CpPricingRequest"), "responses": {**jok("200", "Updated", ref("CpPricingView")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/tenants/{id}/invoice-preview"] = {"get": {"tags": tag, "operationId": "previewCpInvoice", "x-opes-product": prod, "security": sec,
+        "description": who + "Read-only preview of one billing period for the tenant's current fee; optional what-if cycle. Nothing is stored or invoiced.",
+        "parameters": [pid, {"name": "cycle", "in": "query", "required": False, "schema": s_("string", enum=cycles)}], "responses": {**jok("200", "Preview", ref("CpInvoicePreview")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    # the set-fee / provisioning / subscription endpoints now also answer 422 (price outside the configured band)
+    for path, method in ((base + "/plans/{id}/price", "put"), (base + "/tenants", "post"), (base + "/tenants/{id}/subscription", "put")):
+        paths[path][method]["responses"]["422"] = {"$ref": "#/components/responses/Problem"}   # monthly fee outside the configured price band (title PRICE_BAND)
+
+
+def typed_platform_pricing(paths, schemas):
+    """Platform price catalogue for the SaaS administrator (D850-D869): per-module prices, add-ons, storage/data, metering, support, licences, research licences, messaging, discounts, tax,
+    per-tenant overrides, readiness, CSV. Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant (404), then platform_admin (403) before any body. No amount is defined here."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    kinds = ["plan", "module", "addon", "storage", "data", "api_metering", "support", "licence", "research_licence", "messaging", "discount", "tax"]
+    use_kinds = ["module", "addon", "storage", "data", "support", "licence", "research_licence", "messaging", "discount"]
+    units = ["per_month", "per_year", "once", "per_unit", "per_1000", "percent_bp"]
+    schemas["CpPriceRequest"] = {"type": "object", "required": ["kind", "code", "unit", "amount", "currency", "effectiveFrom"], "description": "One new price version. Nothing is defaulted: amount and currency are required. Insert-only: a change is a later effectiveFrom; active=false withdraws the item from that date. Discount and tax use unit percent_bp (basis points, 100 = 1 %). A per-tenant override also needs a note (the reason).", "properties": {
+        "kind": s_("string", enum=kinds), "code": s_("string", pattern="^[a-z0-9][a-z0-9_.:-]{0,59}$", description="Item code (for kind plan: the plan id; for api_metering: api_calls.<module> or domain_events.<module>; for tax: platform_tax)"),
+        "unit": s_("string", enum=units, description="per_month (x quantity x months), per_year (x quantity x months / 12), once (when the use starts in the period), per_unit (x quantity), per_1000 (x quantity / 1000), percent_bp"),
+        "amount": s_("integer", format="int64", minimum=0, description="Whole units of the currency; basis points for percent_bp (0-10000)"), "currency": s_("string", pattern="^[A-Z]{3}$"),
+        "effectiveFrom": s_("string", format="date"), "active": nul("boolean", description="default true; false withdraws the item from effectiveFrom"), "note": nul("string", maxLength=300)}}
+    schemas["CpPriceVersion"] = {"type": "object", "required": ["id", "kind", "code", "unit", "amount", "currency", "effectiveFrom", "active"], "properties": {"id": s_("integer", format="int64"), "tenantId": nul("string", description="null = catalogue; set = per-tenant override"),
+        "kind": s_("string", enum=kinds), "code": s_("string"), "unit": s_("string", enum=units), "amount": s_("integer", format="int64"), "currency": s_("string"), "effectiveFrom": s_("string", format="date"),
+        "active": s_("boolean"), "note": nul("string"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["CpChange"] = {"type": "object", "required": ["id", "kind", "subjectKey", "proposed", "status", "proposedBy", "proposedAt"], "properties": {"id": s_("integer", format="int64"),
+        "kind": s_("string", enum=["catalogue_item", "tenant_override", "plan_fee", "trial_campaign", "contract_terms"]), "subjectKey": s_("string"), "proposed": {"type": "object", "additionalProperties": True, "description": "The proposed values"},
+        "status": s_("string", enum=["draft", "approved", "rejected"]), "proposedBy": s_("string"), "proposedAt": s_("string", format="date-time"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"),
+        "decisionNote": nul("string"), "appliedRef": nul("string", description="What approval created (a row id, or the plan id)")}}
+    schemas["CpDecisionRequest"] = {"type": "object", "properties": {"note": s_("string", description="Required to reject")}}
+    schemas["CpTrialCampaignRequest"] = {"type": "object", "required": ["code", "effectiveFrom"], "properties": {"code": s_("string"), "tenantId": nul("string", description="null = open to any clinic that meets the eligibility text"), "effectiveFrom": s_("string", format="date"),
+        "active": s_("boolean", description="default true; false retires the campaign from that date"), "label": nul("string", maxLength=120), "startsOn": nul("string", format="date"), "endsOn": nul("string", format="date"), "durationDays": nul("integer"),
+        "creditXaf": nul("integer", format="int64"), "eligibility": nul("string", maxLength=500), "conversionTerms": nul("string", maxLength=1000), "note": nul("string", maxLength=300)}}
+    schemas["CpTrialCampaign"] = {"type": "object", "required": ["id", "code", "effectiveFrom", "active", "approvalId"], "properties": {"id": s_("integer", format="int64"), "code": s_("string"), "tenantId": nul("string"), "effectiveFrom": s_("string", format="date"),
+        "active": s_("boolean"), "label": nul("string"), "startsOn": nul("string", format="date"), "endsOn": nul("string", format="date"), "durationDays": nul("integer"), "creditXaf": nul("integer", format="int64"), "eligibility": nul("string"),
+        "conversionTerms": nul("string"), "note": nul("string"), "approvalId": s_("integer", format="int64"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["CpContractTermsRequest"] = {"type": "object", "required": ["effectiveFrom"], "properties": {"effectiveFrom": s_("string", format="date"), "active": s_("boolean", description="default true; false withdraws the terms from that date"),
+        "billingCycle": nul("string", enum=["monthly", "quarterly", "annual"]), "gracePeriodDays": nul("integer"), "postGraceAction": nul("string", enum=["notify_only", "restrict_new_registrations", "suspend_non_emergency"],
+        description="What follows the grace period. Emergency care and access to existing records are never blocked: that safety rule is in code, not a term."), "note": nul("string", maxLength=300)}}
+    schemas["CpContractTerms"] = {"type": "object", "required": ["id", "tenantId", "effectiveFrom", "active", "approvalId"], "properties": {"id": s_("integer", format="int64"), "tenantId": s_("string"), "effectiveFrom": s_("string", format="date"), "active": s_("boolean"),
+        "billingCycle": nul("string"), "gracePeriodDays": nul("integer"), "postGraceAction": nul("string"), "note": nul("string"), "approvalId": s_("integer", format="int64"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["CpCatalogueItem"] = {"type": "object", "required": ["kind", "code", "state"], "description": "The item as it stands on asOf. scheduled = no version has started yet (amount fields null).", "properties": {
+        "kind": s_("string", enum=kinds), "code": s_("string"), "unit": nul("string", enum=units + [None]), "amount": nul("integer", format="int64"), "currency": nul("string"), "effectiveFrom": nul("string", format="date"),
+        "active": nul("boolean"), "note": nul("string"), "state": s_("string", enum=["in_force", "withdrawn", "scheduled"]), "nextChangeFrom": nul("string", format="date", description="effective date of the next later version")}}
+    schemas["CpCatalogue"] = {"type": "object", "required": ["asOf", "items"], "properties": {"asOf": s_("string", format="date"), "items": arr(ref("CpCatalogueItem"))}}
+    schemas["CpItemRequest"] = {"type": "object", "required": ["kind", "code", "quantity", "effectiveFrom"], "description": "Assign an item to a tenant from a date (insert-only). quantity is a count of units (GB, messages ...) or 1 for a flat item; 0 ends the use.", "properties": {
+        "kind": s_("string", enum=use_kinds), "code": s_("string", pattern="^[a-z0-9][a-z0-9_.:-]{0,59}$"), "quantity": s_("integer", format="int64", minimum=0), "effectiveFrom": s_("string", format="date"), "note": nul("string", maxLength=300)}}
+    schemas["CpItemUse"] = {"type": "object", "required": ["id", "tenantId", "kind", "code", "quantity", "effectiveFrom"], "properties": {"id": s_("integer", format="int64"), "tenantId": s_("string"), "kind": s_("string", enum=use_kinds), "code": s_("string"),
+        "quantity": s_("integer", format="int64"), "effectiveFrom": s_("string", format="date"), "note": nul("string"), "createdAt": s_("string", format="date-time"), "createdBy": s_("string")}}
+    schemas["CpPriceGap"] = {"type": "object", "required": ["kind", "code", "reason", "tenantsAffected", "tenantIds", "tenantIdsTruncated"], "properties": {"kind": s_("string", enum=kinds), "code": s_("string"),
+        "reason": s_("string", enum=["NO_PRICE", "WITHDRAWN", "CURRENCY_MISMATCH"]), "tenantsAffected": s_("integer"), "tenantIds": arr(s_("string")), "tenantIdsTruncated": s_("boolean", description="true when more than 20 tenants are affected")}}
+    schemas["CpPriceReadiness"] = {"type": "object", "required": ["asOf", "ready", "taxConfigured", "tenantsChecked", "gaps"], "description": "Platform items used or metered by a live tenant with no usable price. ready = no gaps.", "properties": {
+        "asOf": s_("string", format="date"), "ready": s_("boolean"), "taxConfigured": s_("boolean", description="true when a platform_tax price is in force"), "tenantsChecked": s_("integer"), "gaps": arr(ref("CpPriceGap"))}}
+    schemas["CpPriceCsvRequest"] = {"type": "object", "required": ["csv"], "properties": {"csv": s_("string", description="Header tenantId,kind,code,unit,amount,currency,effectiveFrom,active,note; one row per price version; blank tenantId = catalogue row, filled = per-tenant override (note = reason). At most 2000 rows."),
+        "dryRun": nul("boolean", description="true = validate and count only: nothing written, no audit entry")}}
+    schemas["CpPriceImportResult"] = {"type": "object", "required": ["dryRun", "applied", "created", "unchanged", "rejected", "rejects", "rejectsTruncated"], "description": "All or nothing: if any row is rejected nothing is written and applied is false. Re-importing the same file creates nothing (created 0, unchanged N).", "properties": {
+        "dryRun": s_("boolean"), "applied": s_("boolean"), "created": s_("integer", description="new versions (would be created, on a dry run)"), "unchanged": s_("integer"), "rejected": s_("integer"),
+        "rejects": arr({"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer", description="1-based data row"), "reason": s_("string")}}), "rejectsTruncated": s_("boolean")}}
+    schemas["CpPlatformCharges"] = {"type": "object", "description": "Charges beyond the plan fee for one billing period, priced ONLY from the price catalogue and the tenant's overrides. Unpriced items are flagged and left out; complete=false then.", "required": ["currency", "lines", "chargesXaf", "totalDueXaf", "unpriced", "complete", "taxConfigured"], "properties": {
+        "currency": s_("string"), "lines": arr({"type": "object", "required": ["kind", "code", "quantity", "unpriced"], "properties": {"kind": s_("string"), "code": s_("string"), "unit": nul("string"), "quantity": s_("integer", format="int64"),
+            "unitAmount": nul("integer", format="int64"), "currency": nul("string"), "source": s_("string", enum=["override", "catalogue", "none"]), "amount": nul("integer", format="int64", description="negative for a discount line; null when unpriced"),
+            "unpriced": s_("boolean"), "reason": nul("string", description="NO_PRICE | WITHDRAWN | CURRENCY_MISMATCH when unpriced")}}),
+        "chargesXaf": s_("integer", format="int64"), "cycleDiscountXaf": s_("integer", format="int64"), "extraDiscountXaf": s_("integer", format="int64"), "taxableXaf": s_("integer", format="int64"),
+        "taxBp": nul("integer"), "taxConfigured": s_("boolean"), "taxXaf": s_("integer", format="int64"), "totalDueXaf": s_("integer", format="int64", description="plan amount due + charges - discounts + tax"),
+        "unpriced": arr(s_("string", description="kind/code")), "complete": s_("boolean")}}
+    schemas["CpInvoicePreview"]["properties"]["charges"] = {"anyOf": [ref("CpPlatformCharges"), {"type": "null"}]}
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    who = "platform_admin only; role checked before the body. "
+    base = "/api/v1/platform/control-plane"
+    paths[base + "/price-catalogue"] = {"get": {"tags": tag, "operationId": "getCpPriceCatalogue", "x-opes-product": prod, "security": sec, "description": who + "The platform price catalogue as it stands on asOf (default today), one entry per item. Empty until the owner enters prices; nothing is defaulted.",
+        "parameters": [{"name": "kind", "in": "query", "required": False, "schema": s_("string", enum=kinds)}, {"name": "asOf", "in": "query", "required": False, "schema": s_("string", format="date")}],
+        "responses": {**jok("200", "Catalogue", ref("CpCatalogue")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/price-catalogue/history"] = {"get": {"tags": tag, "operationId": "getCpPriceHistory", "x-opes-product": prod, "security": sec, "description": who + "Every stored version of one catalogue item, oldest first.",
+        "parameters": [{"name": "kind", "in": "query", "required": True, "schema": s_("string", enum=kinds)}, {"name": "code", "in": "query", "required": True, "schema": s_("string")}],
+        "responses": {**jok("200", "Versions", arr(ref("CpPriceVersion"))), "403": pr, "default": pr}}}
+    paths[base + "/price-catalogue/items"] = {"post": {"tags": tag, "operationId": "addCpPrice", "x-opes-product": prod, "security": sec, "description": who + "PROPOSES ONE new price version (maker-checker, D1100: a different platform_admin approves it; insert-only, a change is a later effectiveFrom). Audited (CONFIG_UPDATED). 409 when the item already has a version with that date.",
+        "requestBody": jbody("CpPriceRequest"), "responses": {**jok("202", "Proposed as a draft", ref("CpChange")), "400": pr, "403": pr, "409": pr, "default": pr}}}
+    paths[base + "/price-catalogue/export"] = {"get": {"tags": tag, "operationId": "exportCpPriceList", "x-opes-product": prod, "security": sec, "description": who + "Every catalogue version and per-tenant override as CSV in the import format. Audited.",
+        "responses": {"200": {"description": "CSV", "content": {"text/csv": {"schema": s_("string")}}}, "403": pr, "default": pr}}}
+    paths[base + "/price-catalogue/import"] = {"post": {"tags": tag, "operationId": "importCpPriceList", "x-opes-product": prod, "security": sec, "description": who + "Dry run (dryRun=true: per-row reasons, nothing written) or apply (all or nothing, idempotent, every created version audited).",
+        "requestBody": jbody("CpPriceCsvRequest"), "responses": {**jok("200", "Result", ref("CpPriceImportResult")), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/price-readiness"] = {"get": {"tags": tag, "operationId": "getCpPriceReadiness", "x-opes-product": prod, "security": sec, "description": who + "Platform items used or metered by a live tenant that have no usable price (UNPRICED).",
+        "responses": {**jok("200", "Readiness", ref("CpPriceReadiness")), "403": pr, "default": pr}}}
+    paths[base + "/tenants/{id}/price-overrides"] = {
+        "get": {"tags": tag, "operationId": "listCpTenantPriceOverrides", "x-opes-product": prod, "security": sec, "description": who + "Every override version of ONE tenant.", "parameters": [pid],
+                "responses": {**jok("200", "Overrides", arr(ref("CpPriceVersion"))), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "addCpTenantPriceOverride", "x-opes-product": prod, "security": sec, "description": who + "PROPOSES a custom price for ONE tenant (maker-checker, D1100); once a different platform_admin approves it, it beats the catalogue from its effective date. Needs a note (the reason). Insert-only; audited.", "parameters": [pid],
+                 "requestBody": jbody("CpPriceRequest"), "responses": {**jok("202", "Proposed as a draft", ref("CpChange")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[base + "/tenants/{id}/items"] = {
+        "get": {"tags": tag, "operationId": "listCpTenantItems", "x-opes-product": prod, "security": sec, "description": who + "Items assigned to ONE tenant (add-ons, support tier, storage, messaging, discounts ...), every version.", "parameters": [pid],
+                "responses": {**jok("200", "Items", arr(ref("CpItemUse"))), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "addCpTenantItem", "x-opes-product": prod, "security": sec, "description": who + "Assigns an item to a tenant from a date (insert-only; quantity 0 ends it). Audited.", "parameters": [pid],
+                 "requestBody": jbody("CpItemRequest"), "responses": {**jok("201", "Added", ref("CpItemUse")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    cid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    paths[base + "/changes"] = {"get": {"tags": tag, "operationId": "listCpChanges", "x-opes-product": prod, "security": sec, "description": who + "The maker-checker inbox: proposed, approved and rejected commercial changes (catalogue prices, overrides, plan fees, trial campaigns, contract terms), newest first.",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["draft", "approved", "rejected"])}, {"name": "limit", "in": "query", "schema": s_("integer", default=50)}], "responses": {**jok("200", "Changes", arr(ref("CpChange"))), "400": pr, "403": pr, "default": pr}}}
+    paths[base + "/changes/{id}"] = {"get": {"tags": tag, "operationId": "getCpChange", "x-opes-product": prod, "security": sec, "description": who, "parameters": [cid], "responses": {**jok("200", "Change", ref("CpChange")), "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/changes/{id}/approve"] = {"post": {"tags": tag, "operationId": "approveCpChange", "x-opes-product": prod, "security": sec, "description": who + "A DIFFERENT platform_admin than the proposer (409 SEPARATION_OF_DUTIES otherwise; the database refuses it too). Applies the change in the same transaction (the cp_apply_* functions refuse to write without such a draft); a plan fee is band-checked again (422). 409 when already decided or the version exists. Audited.",
+        "parameters": [cid], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("CpDecisionRequest")}}}, "responses": {**jok("200", "Approved and applied", ref("CpChange")), "400": pr, "403": pr, "404": pr, "409": pr, "422": pr, "default": pr}}}
+    paths[base + "/changes/{id}/reject"] = {"post": {"tags": tag, "operationId": "rejectCpChange", "x-opes-product": prod, "security": sec, "description": who + "Not the proposer (409 SEPARATION_OF_DUTIES). A reason is required. Audited.",
+        "parameters": [cid], "requestBody": jbody("CpDecisionRequest"), "responses": {**jok("200", "Rejected", ref("CpChange")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[base + "/trial-campaigns"] = {
+        "get": {"tags": tag, "operationId": "listCpTrialCampaigns", "x-opes-product": prod, "security": sec, "description": who + "Approved trial-campaign versions (free-trial eligibility, dates, duration, credit, conversion terms). Empty until configured: nothing is seeded.", "responses": {**jok("200", "Campaigns", arr(ref("CpTrialCampaign"))), "403": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "proposeCpTrialCampaign", "x-opes-product": prod, "security": sec, "description": who + "PROPOSES one campaign version (insert-only; a later effectiveFrom changes it, active=false retires it); a different platform_admin approves. Nothing is defaulted.",
+                 "requestBody": jbody("CpTrialCampaignRequest"), "responses": {**jok("202", "Proposed as a draft", ref("CpChange")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/tenants/{id}/contract-terms"] = {
+        "get": {"tags": tag, "operationId": "listCpContractTerms", "x-opes-product": prod, "security": sec, "description": who + "Approved contract-term versions of ONE tenant (billing cycle, grace period, what follows it). Empty = UNCONFIGURED.", "parameters": [pid], "responses": {**jok("200", "Terms", arr(ref("CpContractTerms"))), "400": pr, "403": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "proposeCpContractTerms", "x-opes-product": prod, "security": sec, "description": who + "PROPOSES one version of a clinic's contract terms (insert-only); a different platform_admin approves. Emergency care is never blocked by any value.", "parameters": [pid],
+                 "requestBody": jbody("CpContractTermsRequest"), "responses": {**jok("202", "Proposed as a draft", ref("CpChange")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+
+    schemas["CpSubscriptionPayment"] = {"type": "object", "required": ["id", "tenantId", "hospitalName", "planName", "amount", "currency", "provider", "idempotencyKey", "recordedAt", "recordedBy"], "properties": {
+        "id": {"type": "integer", "format": "int64"}, "tenantId": {"type": "string"}, "hospitalName": {"type": "string"}, "planName": {"type": "string"}, "amount": {"type": "integer", "format": "int64", "description": "Payer-entered amount in minor-unit-free currency units; data, not a price"},
+        "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}, "provider": {"type": "string"}, "idempotencyKey": {"type": "string"}, "recordedAt": {"type": "string", "format": "date-time"}, "recordedBy": {"type": "string"}}}
+    schemas["CpSubscriptionPaymentRequest"] = {"type": "object", "required": ["planName", "amount", "currency", "provider"], "properties": {
+        "planName": {"type": "string", "maxLength": 120}, "amount": {"type": "integer", "format": "int64", "minimum": 0}, "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}, "provider": {"type": "string", "maxLength": 60}}}
+    sp = "/api/v1/platform/control-plane"
+    idk = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "maxLength": 80}}
+    paths[sp + "/tenants/{id}/subscription-payments"] = {
+        "get": {"tags": tag, "operationId": "listCpTenantSubscriptionPayments", "x-opes-product": prod, "security": sec, "description": who + "One clinic's subscription payment records, newest first (D1450).", "parameters": [pid, {"name": "limit", "in": "query", "schema": {"type": "integer", "default": 50}}], "responses": {**jok("200", "Payments", arr(ref("CpSubscriptionPayment"))), "400": pr, "403": pr, "default": pr}},
+        "post": {"tags": tag, "operationId": "recordCpSubscriptionPayment", "x-opes-product": prod, "security": sec, "description": who + "Records what a clinic paid (insert-only; the amount is payer data, never a price). Same Idempotency-Key returns the original; the same key with a different body is 409. Audited.", "parameters": [pid, idk],
+                 "requestBody": jbody("CpSubscriptionPaymentRequest"), "responses": {**jok("201", "Recorded", ref("CpSubscriptionPayment")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[sp + "/subscription-payments"] = {"get": {"tags": tag, "operationId": "listCpSubscriptionPayments", "x-opes-product": prod, "security": sec, "description": who + "Every clinic's subscription payment records, newest first, bounded (D1450).",
+        "parameters": [{"name": "limit", "in": "query", "schema": {"type": "integer", "default": 50}}], "responses": {**jok("200", "Payments", arr(ref("CpSubscriptionPayment"))), "400": pr, "403": pr, "default": pr}}}
+
+
+def typed_platform_ops_6n(paths, schemas):
+    """Pass 6N (D350-D352): per-tenant usage (existing metering only) and tenant health for the platform administrator. Product 'platform' (no API key access).
+    Flag api.platform_admin on the caller's tenant (default OFF => 404), then the platform_admin role (403). Ids, counts and times only: no PHI."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    schemas["CpUsageItem"] = {"type": "object", "required": ["month", "source", "module", "count"], "properties": {
+        "month": s_("string", pattern="^[0-9]{4}-[0-9]{2}$", description="UTC month"),
+        "source": s_("string", enum=["api_calls", "domain_events"], description="api_calls = API usage metering (D114) per API product; domain_events = transactional outbox events per module"),
+        "module": s_("string", description="API product id ('unattributed' when none) or the module prefix of the event type"), "count": s_("integer", format="int64")}}
+    schemas["CpTenantUsage"] = {"type": "object", "required": ["tenantId", "from", "to", "items"], "properties": {"tenantId": s_("string"), "from": s_("string"), "to": s_("string"),
+        "items": {"type": "array", "items": ref("CpUsageItem")}}}
+    schemas["CpChainCheck"] = {"type": "object", "required": ["chain"], "description": "Last scheduled audit-chain verification; null fields = never verified.", "properties": {
+        "chain": s_("string", enum=["tenant", "platform"]), "outcome": nul("string", enum=["intact", "broken", "error", None]), "intact": nul("boolean"),
+        "entriesChecked": nul("integer", format="int64"), "firstBrokenSeq": nul("integer", format="int64"), "verifiedAt": nul("string", format="date-time")}}
+    schemas["CpTenantHealth"] = {"type": "object", "required": ["tenantId", "outboxUnpublished", "auditChains"], "properties": {"tenantId": s_("string"),
+        "lastSyncPushAt": nul("string", format="date-time"), "outboxUnpublished": s_("integer", format="int64"), "outboxOldestUnpublishedAt": nul("string", format="date-time"),
+        "outboxOldestUnpublishedAgeSeconds": nul("integer", format="int64"), "auditChains": {"type": "array", "items": ref("CpChainCheck")}}}
+    pr = {"$ref": "#/components/responses/Problem"}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ym = lambda n, d: {"name": n, "in": "query", "required": False, "schema": s_("string", pattern="^[0-9]{4}-[0-9]{2}$"), "description": d}
+    who = "platform_admin only. "
+    base = "/api/v1/platform/control-plane/tenants/{id}"
+    paths[base + "/usage"] = {"get": {"tags": tag, "operationId": "getCpTenantUsage", "x-opes-product": prod, "security": sec,
+        "description": who + "Counts per month per module of ONE tenant from existing metering (API calls, domain events); inclusive months, at most 24; default the current month. No PHI.",
+        "parameters": [pid, ym("from", "First month YYYY-MM (inclusive)"), ym("to", "Last month YYYY-MM (inclusive)")],
+        "responses": {**jok("200", "Usage", ref("CpTenantUsage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    paths[base + "/health"] = {"get": {"tags": tag, "operationId": "getCpTenantHealth", "x-opes-product": prod, "security": sec,
+        "description": who + "Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.",
+        "parameters": [pid], "responses": {**jok("200", "Health", ref("CpTenantHealth")), "403": pr, "404": pr, "default": pr}}}
+
+# Pass 11a group C (D524-D535): specialty clinic modules on the shared form-record engine. key -> (title, blueprint form codes, facility-level codes)
+SPECIALTY_11A_C = {
+    "ent": ("Module 27 ENT & audiology (blueprint 2.23)", ["pure_tone_audiogram_tympanometry", "nasal_endoscopy_laryngoscopy", "hearing_aid_fitting"], []),
+    "ophthalmology": ("Module 26 ophthalmology & optometry (blueprint 2.23)", ["visual_acuity_refraction", "intraocular_pressure_log", "slit_lamp_exam", "eyeglass_contact_lens_prescription", "cataract_surgery_biometry"], []),
+    "dental": ("Module 25 dental & oral health (blueprint 2.22)", ["odontogram", "periodontal_chart", "endodontic_treatment", "dental_lab_work_order", "orthodontic_treatment_plan"], []),
+    "oncology": ("Module 28 oncology, chemotherapy & radiation oncology (blueprint 2.19 and the radiation-oncology forms of 2.14)", ["tnm_staging", "tumour_board_case_summary", "bsa_chemotherapy_dosing_administration", "chemotherapy_toxicity_grading_ctcae", "chemotherapy_spill_cleanup_checklist", "radiation_therapy_dosimetry_plan", "radiotherapy_daily_treatment_record"], ["chemotherapy_spill_cleanup_checklist"]),
+}
+
+
+def typed_11a_c(paths, schemas, tags):
+    """Pass 11a group C: specialty clinic form records (D524-D535). Each module: flag api.<key> (default OFF => 404), tag <key>, product specialty-programs.
+    The blueprint names the forms but lists no fields: a record holds the form code, notes and a JSON-object answers payload validated for shape only. No clinical rule is defined."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    pr = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency); 412 when stale"}
+    prod = "specialty-programs"
+    schemas["SpecialtyTypeCount"] = {"type": "object", "required": ["formType", "count"], "properties": {"formType": s_("string"), "count": s_("integer", format="int64")}}
+    schemas["SpecialtyActivityReport"] = {"type": "object", "required": ["from", "to", "byFormType", "distinctPatients"],
+        "description": "Blueprint staff report 'patients seen, procedures or sessions completed': record counts per form and distinct patients, in the caller's facility scope. Counts only.",
+        "properties": {"from": s_("string", format="date"), "to": s_("string", format="date"), "byFormType": {"type": "array", "items": ref("SpecialtyTypeCount")}, "distinctPatients": s_("integer", format="int64")}}
+    for key, (title, codes, facility_codes) in SPECIALTY_11A_C.items():
+        tags.append({"name": key})
+        P = "".join(w.capitalize() for w in key.split("_"))
+        req, rev, rec, page = f"{P}FormRequest", f"{P}FormRevision", f"{P}FormRecord", f"{P}FormRecordPage"
+        answers = s_("object", additionalProperties=True, description="Form answers; validated for shape only (a JSON object, at most 65536 characters). The blueprint lists no fields for this form.")
+        regimen = {"regimenId": nul("string", description="Id of an ACTIVE entry of the clinic-configured regimen catalogue (empty by default); a reference only, nothing is computed from it")} if key == "oncology" else {}
+        schemas[req] = {"type": "object", "required": ["formType"], "properties": {
+            "patientId": nul("string", description="Required except for facility-level forms" + (f" ({', '.join(facility_codes)})" if facility_codes else "")),
+            "facilityId": nul("string", description="Facility-level forms only; patient forms take the patient's facility"),
+            "formType": s_("string", enum=codes), "notes": nul("string", maxLength=4000), "answers": answers, **regimen}}
+        schemas[rev] = {"type": "object", "description": "Full replace of notes and answers; the form code and patient never change.", "properties": {"notes": nul("string", maxLength=4000), "answers": answers, **regimen}}
+        schemas[rec] = {"type": "object", "required": ["id", "formType", "answers", "recordedBy", "recordedAt", "version"], "properties": {
+            "id": s_("string"), "facilityId": nul("string"), "patientId": nul("string"), "formType": s_("string", enum=codes), "notes": nul("string"), "answers": s_("object", additionalProperties=True),
+            **({"regimenId": nul("string")} if key == "oncology" else {"regimenId": nul("string", description="Always null for this module")}),
+            "recordedBy": s_("string"), "recordedAt": s_("string", format="date-time"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+        schemas[page] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref(rec)}, "nextCursor": nul("string")}}
+        base = f"/api/v1/specialties/{key}"
+        tag = [key]
+        who = f"{title}; flag api.{key}. "
+        paths[base + "/records"] = {
+            "get": {"tags": tag, "operationId": f"list{P}FormRecords", "x-opes-product": prod, "description": who + "admin|clinician; newest first, in the caller's facility scope.",
+                    "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "formType", "in": "query", "schema": s_("string", enum=codes)}] + cl,
+                    "responses": {**jok("200", "Page", ref(page)), "400": pr, "403": pr, "404": pr, "default": pr}},
+            "post": {"tags": tag, "operationId": f"create{P}FormRecord", "x-opes-product": prod, "description": who + "clinician. Emits specialties." + key + ".record_created (ids only); audited CREATE_ENCOUNTER for patient forms.",
+                     "parameters": [idp], "requestBody": jbody(req), "responses": {**jok("201", "Created", ref(rec)), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+        paths[base + "/records/{id}"] = {
+            "get": {"tags": tag, "operationId": f"get{P}FormRecord", "x-opes-product": prod, "description": who + "admin|clinician.", "parameters": [pid],
+                    "responses": {**jok("200", "OK", ref(rec)), "403": pr, "404": pr, "default": pr}},
+            "put": {"tags": tag, "operationId": f"update{P}FormRecord", "x-opes-product": prod, "description": who + "clinician. Revises notes and answers; emits specialties." + key + ".record_updated. Records are never deleted.",
+                    "parameters": [pid, ifm], "requestBody": jbody(rev), "responses": {**jok("200", "Updated", ref(rec)), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+        paths[base + "/reports/activity"] = {"get": {"tags": tag, "operationId": f"get{P}ActivityReport", "x-opes-product": prod, "description": who + "admin|clinician. Inclusive dates (UTC), at most 366 days.",
+            "parameters": [{"name": "from", "in": "query", "required": True, "schema": s_("string", format="date")}, {"name": "to", "in": "query", "required": True, "schema": s_("string", format="date")}],
+            "responses": {**jok("200", "Report", ref("SpecialtyActivityReport")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+        if key == "oncology":
+            schemas["OncologyRegimenRequest"] = {"type": "object", "required": ["name"], "description": "A clinic-written catalogue entry: a name and free description only (no drug, dose, cycle or BSA field; nothing is computed).",
+                "properties": {"name": s_("string", minLength=1, maxLength=200), "description": nul("string", maxLength=4000), "active": nul("boolean", description="Default true on create; omitted on update keeps the current value")}}
+            schemas["OncologyRegimen"] = {"type": "object", "required": ["id", "name", "active", "version"], "properties": {"id": s_("string"), "name": s_("string"), "description": nul("string"), "active": s_("boolean"),
+                "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+            schemas["OncologyRegimenPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("OncologyRegimen")}, "nextCursor": nul("string")}}
+            rw = who + "CLINICAL-RISK: the clinic's own regimen catalogue, EMPTY by default (nothing is seeded). "
+            paths[base + "/regimens"] = {
+                "get": {"tags": tag, "operationId": "listOncologyRegimens", "x-opes-product": prod, "description": rw + "admin|clinician.", "parameters": [{"name": "active", "in": "query", "schema": s_("boolean")}] + cl,
+                        "responses": {**jok("200", "Page", ref("OncologyRegimenPage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+                "post": {"tags": tag, "operationId": "createOncologyRegimen", "x-opes-product": prod, "description": rw + "admin. Audited UPDATE_SYSTEM_CONFIG; emits specialties.oncology.regimen_created.",
+                         "parameters": [idp], "requestBody": jbody("OncologyRegimenRequest"), "responses": {**jok("201", "Created", ref("OncologyRegimen")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+            paths[base + "/regimens/{id}"] = {
+                "get": {"tags": tag, "operationId": "getOncologyRegimen", "x-opes-product": prod, "description": rw + "admin|clinician.", "parameters": [pid],
+                        "responses": {**jok("200", "OK", ref("OncologyRegimen")), "403": pr, "404": pr, "default": pr}},
+                "put": {"tags": tag, "operationId": "updateOncologyRegimen", "x-opes-product": prod, "description": rw + "admin. Renames, re-describes or (de)activates; never deleted. Audited UPDATE_SYSTEM_CONFIG.",
+                        "parameters": [pid, ifm], "requestBody": jbody("OncologyRegimenRequest"), "responses": {**jok("200", "Updated", ref("OncologyRegimen")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+CLINIC_FORMS_11A_D = [
+    # (tag/module key, url segment, operation stem, form types, facility-level types, restricted {type: roles}, description)
+    ("rehabilitation", "rehabilitation", "Rehabilitation", ["rom_muscle_strength_chart", "functional_independence_measure", "rehabilitation_progress", "limb_measurement_casting",
+        "prosthetic_fitting_delivery_signoff", "speech_language_assessment", "occupational_therapy_assessment"], [], {},
+     "Module 33 rehabilitation and physiotherapy (blueprint 2.25; nutrition forms are module 34). No ROM, strength or FIM score is computed."),
+    ("neurology", "neurology", "Neurology", ["eeg_interpretation", "emg_nerve_conduction", "polysomnography_cpap_titration", "epworth_sleepiness_scale", "insomnia_severity_index",
+        "nihss", "seizure_chart", "family_pedigree_chart", "genetic_counselling_wgs_consent"], [], {},
+     "Module 31 neurology, sleep medicine and genetics (blueprint 2.20). No scale total (Epworth, ISI, NIHSS) is computed."),
+    ("cardiology", "cardiology", "Cardiology", ["anticoagulation_inr_monitoring", "cardiac_rehabilitation_session"], [], {},
+     "Module 30 cardiology and pulmonology clinic follow-up (blueprint 2.16). Procedures and functional tests (ECG, echo, spirometry, catheterisation) belong to module 15. No INR range or dose rule."),
+    ("nephrology", "nephrology", "Nephrology", ["dialysis_session_flow_sheet", "vascular_access_log", "dialysis_water_quality_log", "uroflowmetry_post_void_residual",
+        "urinary_catheter_cauti_bundle", "kidney_transplant_compatibility_checklist", "post_transplant_follow_up"], ["dialysis_water_quality_log"], {},
+     "Module 29 nephrology, urology and dialysis (blueprint 2.18; transplant forms as plain records). dialysis_water_quality_log is facility-level: facilityId, no patientId."),
+    ("behavioural_health", "behavioural-health", "BehaviouralHealth", ["psychiatric_intake_evaluation", "standardised_rating_scale", "suicide_risk_assessment",
+        "group_therapy_attendance_note", "segregated_psychotherapy_note", "involuntary_admission_detention", "mental_state_examination", "safety_plan"], [],
+     {"segregated_psychotherapy_note": ["clinician"]},
+     "Module 32 behavioural health and psychiatry (blueprint 2.21). CONFIDENTIAL: platform staff never read; segregated_psychotherapy_note is clinician-only and omitted from other roles' lists. No rating-scale total or risk level is computed."),
+]
+
+
+def typed_11a_d(paths, schemas):
+    """Pass 11a group D (D536-D541): specialty clinic forms of modules 29-33 under /api/v1/specialties/<module>. The blueprint names the forms but
+    lists no fields: a record = form type + notes + an answers JSON object validated for shape only. Flag api.<module> (default OFF => 404),
+    then the role (placeholder, D37): write = clinician, read = admin|clinician. Events carry ids only."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    pr = {"$ref": "#/components/responses/Problem"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency)"}
+    answers = {"type": "object", "additionalProperties": True, "description": "Form answers as entered; validated for shape only (object, at most 8 levels, 64 KiB). Never interpreted or scored."}
+    for tag, seg, stem, types, fac, restricted, desc in CLINIC_FORMS_11A_D:
+        n = stem + "Form"
+        schemas[n + "Request"] = {"type": "object", "required": ["formType"], "properties": {
+            "formType": s_("string", enum=types), "patientId": nul("string", description="Required, except for facility-level forms (" + (", ".join(fac) or "none") + ")"),
+            "facilityId": nul("string", description="Only for facility-level forms; otherwise the patient's facility is used"),
+            "notes": nul("string", maxLength=10000), "answers": answers}}
+        schemas[n + "UpdateRequest"] = {"type": "object", "properties": {"notes": nul("string", maxLength=10000), "answers": answers},
+                                        "description": "Replaces notes and answers; form type, patient and facility never change."}
+        schemas[n] = {"type": "object", "required": ["id", "formType", "answers", "createdBy", "createdAt", "updatedBy", "updatedAt", "version"], "properties": {
+            "id": s_("string"), "facilityId": nul("string"), "patientId": nul("string"), "formType": s_("string", enum=types), "notes": nul("string"), "answers": answers,
+            "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"),
+            "version": s_("integer", format="int64")}}
+        schemas[n + "Page"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref(n)}, "nextCursor": nul("string")}}
+        schemas[n + "Counts"] = {"type": "object", "required": ["from", "to", "items"], "properties": {"from": s_("string", format="date-time"), "to": s_("string", format="date-time"),
+            "items": {"type": "array", "items": {"type": "object", "required": ["formType", "count"], "properties": {"formType": s_("string", enum=types), "count": s_("integer", format="int64")}}}}}
+        t, prod, base = [tag], "specialty-programs", "/api/v1/specialties/" + seg
+        extra = (" Restricted reads: " + ", ".join(k + " = " + "|".join(v) for k, v in restricted.items()) + ".") if restricted else ""
+        paths[base + "/records"] = {
+            "get": {"tags": t, "operationId": "list" + stem + "Forms", "x-opes-product": prod, "description": desc + extra + " admin|clinician.",
+                    "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "formType", "in": "query", "schema": s_("string", enum=types)},
+                                   {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                    "responses": {**jok("200", "Page", ref(n + "Page")), "400": pr, "403": pr, "404": pr, "default": pr}},
+            "post": {"tags": t, "operationId": "create" + stem + "Form", "x-opes-product": prod, "description": desc + " Clinician only (placeholder). Audited CREATE_ENCOUNTER.",
+                     "parameters": [idp], "requestBody": jbody(n + "Request"),
+                     "responses": {**jok("201", "Recorded", ref(n)), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+        paths[base + "/records/{id}"] = {
+            "get": {"tags": t, "operationId": "get" + stem + "Form", "x-opes-product": prod, "description": "admin|clinician." + extra, "parameters": [pid],
+                    "responses": {**jok("200", "OK", ref(n)), "403": pr, "404": pr, "default": pr}},
+            "put": {"tags": t, "operationId": "update" + stem + "Form", "x-opes-product": prod, "description": "Clinician only (placeholder). Optimistic: If-Match = current version.",
+                    "parameters": [pid, ifm], "requestBody": jbody(n + "UpdateRequest"),
+                    "responses": {**jok("200", "Updated", ref(n)), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+        paths[base + "/reports/record-counts"] = {"get": {"tags": t, "operationId": "count" + stem + "Forms", "x-opes-product": prod,
+            "description": "Blueprint specialist report 'sessions completed': records per form type created in [from, to). Counts only, no PHI. admin|clinician.",
+            "parameters": [{"name": "from", "in": "query", "required": True, "schema": s_("string", format="date-time")},
+                           {"name": "to", "in": "query", "required": True, "schema": s_("string", format="date-time")}],
+            "responses": {**jok("200", "Counts", ref(n + "Counts")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+# D600: operational registers (blueprint modules 64, 65, 66, 67, 68, 69, 72, 73): (flag/tag key, URL segment, API product, operationId stem)
+REGISTERS = [
+    ("medical_waste", "medical-waste", "resource-scheduling", "MedicalWaste"),
+    ("facility_preparedness", "facility-preparedness", "resource-scheduling", "FacilityPreparedness"),
+    ("staff_learning", "staff-learning", "hr-payroll", "StaffLearning"),
+    ("medical_education", "medical-education", "hr-payroll", "MedicalEducation"),
+    ("patient_transport", "patient-transport", "resource-scheduling", "PatientTransport"),
+    ("ambulance_fleet", "ambulance-fleet", "resource-scheduling", "AmbulanceFleet"),
+    ("mortuary", "mortuary", "clinical-records", "Mortuary"),
+    ("visitor_security", "visitor-security", "resource-scheduling", "VisitorSecurity"),
+    ("retention_policy", "retention-policy", "clinical-records", "RetentionPolicy"),
+    ("partner_ecosystem", "partner-ecosystem", "resource-scheduling", "PartnerEcosystem"),
+]
+
+
+def typed_op_registers(paths, schemas):
+    """Configurable operational registers (D600). One contract shape, eleven operations per module; flag api.<module> (default OFF)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    num = {"type": "number"}
+    schemas["RegisterField"] = {"type": "object", "required": ["name", "type"], "properties": {"name": s_("string", pattern="^[a-zA-Z][a-zA-Z0-9_]{0,39}$"),
+        "type": s_("string", enum=["text", "number", "date", "boolean", "choice"]), "required": s_("boolean", default=False), "choices": arr(s_("string"))}}
+    item_props = {"code": s_("string", pattern="^[a-z0-9][a-z0-9_-]{0,59}$"), "name": s_("string", minLength=1, maxLength=200), "active": s_("boolean", default=True),
+        "flow": arr(s_("string")), "fields": arr(ref("RegisterField")), "minValue": nul("number"), "maxValue": nul("number"), "requiresReleaseCheck": s_("boolean", default=False)}
+    schemas["RegisterTypeRequest"] = {"type": "object", "required": ["code", "name"], "properties": {**item_props, "version": nul("integer", format="int64", description="Required on update (optimistic concurrency)")},
+        "description": "A clinic-defined record type. flow = an ordered subset of the module's blueprint states (default: all). minValue/maxValue = optional limits on a record's quantity; none is seeded."}
+    schemas["RegisterType"] = {"type": "object", "required": ["id", "code", "name", "active", "flow", "fields", "version"], "properties": {"id": s_("string"), **item_props, "version": s_("integer", format="int64"),
+        "createdAt": s_("string", format="date-time")}}
+    schemas["RegisterTypePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegisterType")), "nextCursor": nul("string")}}
+    rec_in = {"title": s_("string", minLength=1, maxLength=300), "subjectRef": nul("string", maxLength=200), "occurredAt": nul("string", format="date-time", description="Defaults to now"),
+              "quantity": nul("number"), "unit": nul("string", maxLength=30, description="Required with a quantity"),
+              "payload": {"type": "object", "additionalProperties": True, "description": "Form content; keys and types must match the record type's field definitions"}}
+    schemas["RegisterRecordRequest"] = {"type": "object", "required": ["kind", "title"], "properties": {"facilityId": nul("string"), "kind": s_("string", description="Code of an active record type"), **rec_in,
+        "linkedRecordId": nul("string", description="visitor_security only: the mortuary record a visitor exit is checked against")}}
+    schemas["RegisterRecordUpdate"] = {"type": "object", "required": ["title", "version"], "properties": {**rec_in, "version": s_("integer", format="int64")}}
+    schemas["RegisterTransitionRequest"] = {"type": "object", "required": ["to"], "properties": {"to": s_("string", description="A later state of the record type's flow; skipped states must be optional in the blueprint flow"), "note": nul("string", maxLength=500)}}
+    schemas["RegisterRecord"] = {"type": "object", "required": ["id", "kind", "status", "title", "occurredAt", "payload", "flagged", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "kind": s_("string"),
+        "status": s_("string"), "title": s_("string"), "subjectRef": nul("string"), "occurredAt": s_("string", format="date-time"), "quantity": nul("number"), "unit": nul("string"),
+        "payload": {"type": "object", "additionalProperties": True}, "flagged": s_("boolean", description="quantity is outside the limits configured on the record type"), "linkedRecordId": nul("string"),
+        "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["RegisterRecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegisterRecord")), "nextCursor": nul("string")}}
+    schemas["RegisterStatusEvent"] = {"type": "object", "required": ["toStatus", "at", "actor"], "properties": {"fromStatus": nul("string"), "toStatus": s_("string"), "at": s_("string", format="date-time"), "actor": s_("string"), "note": nul("string")}}
+    schemas["RegisterHistory"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegisterStatusEvent"))}}
+    schemas["RegisterSummary"] = {"type": "object", "required": ["module", "groups"], "properties": {"module": s_("string"), "groups": arr({"type": "object", "required": ["kind", "status", "count", "flaggedCount"], "properties": {
+        "kind": s_("string"), "status": s_("string"), "unit": nul("string"), "count": s_("integer", format="int64"), "totalQuantity": nul("number", description="Plain sum of the recorded quantities in that unit"),
+        "flaggedCount": s_("integer", format="int64")}})}}
+    schemas["RegisterTimedRecord"] = {"type": "object", "required": ["recordId", "kind", "status", "occurredAt", "transitions"], "properties": {"recordId": s_("string"), "kind": s_("string"), "status": s_("string"),
+        "occurredAt": s_("string", format="date-time"), "transitions": arr(ref("RegisterStatusEvent"))}}
+    schemas["RegisterTimedRecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegisterTimedRecord")), "nextCursor": nul("string")}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    period = [q("from", format="date-time"), q("to", format="date-time")]
+    for key, url, prod, stem in REGISTERS:
+        base, tag = f"/api/v1/{url}", [key]
+        op = lambda oid, desc=None, **k: {"tags": tag, "operationId": oid, "x-opes-product": prod, **({"description": desc} if desc else {}), **k}
+        paths[base + "/catalogue"] = {
+            "get": op("list" + stem + "Types", parameters=[{"name": "active", "in": "query", "schema": s_("boolean")}] + cl, responses={**jok("200", "Page", ref("RegisterTypePage")), **bad, **err}),
+            "post": op("create" + stem + "Type", "Admin only (placeholder). Defines a record type of this module; nothing is seeded.", parameters=[idp], requestBody=jbody("RegisterTypeRequest"),
+                       responses={**jok("201", "Created", ref("RegisterType")), **bad, **forb, **err})}
+        paths[base + "/catalogue/{id}"] = {"put": op("update" + stem + "Type", "Admin only. The code never changes; the flow cannot change once records of the type exist.", parameters=[pid], requestBody=jbody("RegisterTypeRequest"),
+                       responses={**jok("200", "Updated", ref("RegisterType")), **bad, **forb, **nf, **err})}
+        paths[base + "/records"] = {
+            "get": op("list" + stem + "Records", parameters=[q("kind"), q("status"), {"name": "flagged", "in": "query", "schema": s_("boolean")}, q("subjectRef")] + period + cl, responses={**jok("200", "Page", ref("RegisterRecordPage")), **bad, **err}),
+            "post": op("create" + stem + "Record", "Admin or clinician (placeholder). Starts in the first state of the record type's flow.", parameters=[idp], requestBody=jbody("RegisterRecordRequest"),
+                       responses={**jok("201", "Created", ref("RegisterRecord")), **bad, **forb, **nf, **err})}
+        paths[base + "/records/{id}"] = {
+            "get": op("get" + stem + "Record", parameters=[pid], responses={**jok("200", "OK", ref("RegisterRecord")), **nf, **err}),
+            "put": op("update" + stem + "Record", "Replaces the editable content; refused once the last state of the flow is reached.", parameters=[pid], requestBody=jbody("RegisterRecordUpdate"),
+                      responses={**jok("200", "Updated", ref("RegisterRecord")), **bad, **forb, **nf, **err})}
+        paths[base + "/records/{id}/transitions"] = {"post": op("move" + stem + "Record", "Moves the record to a later state of its flow; the time and actor are kept in the history.", parameters=[pid], requestBody=jbody("RegisterTransitionRequest"),
+                      responses={**jok("200", "Moved", ref("RegisterRecord")), **bad, **forb, **nf, **err})}
+        paths[base + "/records/{id}/history"] = {"get": op("get" + stem + "RecordHistory", parameters=[pid], responses={**jok("200", "OK", ref("RegisterHistory")), **nf, **err})}
+        paths[base + "/reports/summary"] = {"get": op("get" + stem + "Summary", "Counts per record type and state (plain sums of recorded quantities per unit); no formula.", parameters=period, responses={**jok("200", "OK", ref("RegisterSummary")), **bad, **err})}
+        paths[base + "/reports/status-times"] = {"get": op("list" + stem + "StatusTimes", "Records of the period with the time of each state they passed through.", parameters=period + cl, responses={**jok("200", "Page", ref("RegisterTimedRecordPage")), **bad, **err})}
+
+
+def typed_registers(paths, schemas):
+    """Configurable blueprint register modules (D650, batch 11d). One identical 7-operation contract per module; flag api.<module> default OFF. Forms/states are the blueprint's; no field rules are invented."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    obj = {"type": "object", "additionalProperties": True}
+    for mod, num, path, prod, forms in REGISTER_MODULES:
+        P = "".join(w.capitalize() for w in mod.split("_"))
+        fkeys = [f[0] for f in forms]
+        sts = []
+        for f in forms:
+            for st in (f[1] or ["recorded"]):
+                if st not in sts:
+                    sts.append(st)
+        schemas[P + "RecordRequest"] = {"type": "object", "required": ["formKey", "title"], "properties": {"formKey": s_("string", enum=fkeys), "facilityId": nul("string"), "title": s_("string", minLength=1, maxLength=200),
+            "subjectRef": nul("string", maxLength=120, description="Free reference (e.g. a patient or resident number); not validated against another module"), "data": {**obj, "description": "The form's content as a JSON object (blueprint lists no fields)"}}}
+        schemas[P + "RecordUpdate"] = {"type": "object", "required": ["expectedVersion"], "properties": {"expectedVersion": s_("integer", format="int64"), "title": nul("string"), "data": {**obj, "type": ["object", "null"]},
+            "status": nul("string", enum=sts, description="Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed")}}
+        schemas[P + "Record"] = {"type": "object", "required": ["id", "formKey", "title", "status", "version"], "properties": {"id": s_("string"), "formKey": s_("string", enum=fkeys), "facilityId": nul("string"), "title": s_("string"),
+            "subjectRef": nul("string"), "data": obj, "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+        schemas[P + "RecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(P + "Record")), "nextCursor": nul("string")}}
+        schemas[P + "CatalogueRequest"] = {"type": "object", "required": ["catalogueKey", "code", "labelEn"], "properties": {"catalogueKey": s_("string", minLength=1, maxLength=60), "code": s_("string", minLength=1, maxLength=60),
+            "labelEn": s_("string", minLength=1), "labelFr": nul("string")}}
+        schemas[P + "CatalogueEntry"] = {"type": "object", "required": ["id", "catalogueKey", "code", "labelEn", "active"], "properties": {"id": s_("string"), "catalogueKey": s_("string"), "code": s_("string"), "labelEn": s_("string"),
+            "labelFr": nul("string"), "active": s_("boolean"), "createdAt": s_("string", format="date-time")}}
+        schemas[P + "CataloguePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(P + "CatalogueEntry")), "nextCursor": nul("string")}}
+        schemas[P + "Counts"] = {"type": "object", "required": ["module", "items"], "properties": {"module": s_("string"), "items": arr({"type": "object", "required": ["formKey", "status", "count"],
+            "properties": {"formKey": s_("string"), "status": s_("string"), "count": s_("integer", format="int64")}})}}
+        err = {"default": {"$ref": "#/components/responses/Problem"}}
+        bad = {"400": {"$ref": "#/components/responses/Problem"}}
+        nf = {"404": {"$ref": "#/components/responses/Problem"}}
+        forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+        tag = [mod]
+        idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+        pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+        cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+        base = "/api/v1/" + path
+        paths[base + "/records"] = {
+            "get": {"tags": tag, "operationId": "list" + P + "Records", "x-opes-product": prod, "parameters": [{"name": "formKey", "in": "query", "schema": s_("string", enum=fkeys)}, {"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl,
+                    "description": f"Blueprint module {num}. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).", "responses": {**jok("200", "Page", ref(P + "RecordPage")), **bad, **err}},
+            "post": {"tags": tag, "operationId": "create" + P + "Record", "x-opes-product": prod, "description": "Admin or clinician (placeholder). Idempotent.", "parameters": [idp], "requestBody": jbody(P + "RecordRequest"),
+                     "responses": {**jok("201", "Created", ref(P + "Record")), **bad, **forb, **err}}}
+        paths[base + "/records/{id}"] = {
+            "get": {"tags": tag, "operationId": "get" + P + "Record", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref(P + "Record")), **nf, **err}},
+            "patch": {"tags": tag, "operationId": "update" + P + "Record", "x-opes-product": prod, "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.", "parameters": [pid],
+                      "requestBody": jbody(P + "RecordUpdate"), "responses": {**jok("200", "Updated", ref(P + "Record")), **bad, **forb, **nf, **err}}}
+        paths[base + "/catalogue-entries"] = {
+            "get": {"tags": tag, "operationId": "list" + P + "CatalogueEntries", "x-opes-product": prod, "description": "Clinic-configurable catalogue (nothing is seeded).", "parameters": [{"name": "catalogueKey", "in": "query", "schema": s_("string")}] + cl,
+                    "responses": {**jok("200", "Page", ref(P + "CataloguePage")), **bad, **err}},
+            "post": {"tags": tag, "operationId": "create" + P + "CatalogueEntry", "x-opes-product": prod, "description": "Admin only. A code is unique per catalogue (case-insensitive).", "parameters": [idp], "requestBody": jbody(P + "CatalogueRequest"),
+                     "responses": {**jok("201", "Created", ref(P + "CatalogueEntry")), **bad, **forb, **err}}}
+        paths[base + "/reports/counts"] = {"get": {"tags": tag, "operationId": "get" + P + "Counts", "x-opes-product": prod, "description": "Record counts per form and status (plain counts, no formulas).", "responses": {**jok("200", "Counts", ref(P + "Counts")), **err}}}
+
+
+def typed_modules_c(paths, schemas):
+    """Configurable blueprint register modules 34-63 (D550, batch 11b). One identical 7-operation contract per module; flag api.<module> default OFF. Forms/states are the blueprint's; no field rules are invented."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    obj = {"type": "object", "additionalProperties": True}
+    for mod, num, path, prod, forms in MODULES_C:
+        P = "".join(w.capitalize() for w in mod.split("_"))
+        fkeys = [f[0] for f in forms]
+        sts = []
+        for f in forms:
+            for st in (f[1] or ["recorded"]):
+                if st not in sts:
+                    sts.append(st)
+        schemas[P + "RecordRequest"] = {"type": "object", "required": ["formKey", "title"], "properties": {"formKey": s_("string", enum=fkeys), "facilityId": nul("string"), "title": s_("string", minLength=1, maxLength=200),
+            "subjectRef": nul("string", maxLength=120, description="Free reference (e.g. a patient or resident number); not validated against another module"), "data": {**obj, "description": "The form's content as a JSON object (blueprint lists no fields)"}}}
+        schemas[P + "RecordUpdate"] = {"type": "object", "required": ["expectedVersion"], "properties": {"expectedVersion": s_("integer", format="int64"), "title": nul("string"), "data": {**obj, "type": ["object", "null"]},
+            "status": nul("string", enum=sts, description="Only the blueprint's next state for forms that have a flow; states cannot be skipped or reversed")}}
+        schemas[P + "Record"] = {"type": "object", "required": ["id", "formKey", "title", "status", "version"], "properties": {"id": s_("string"), "formKey": s_("string", enum=fkeys), "facilityId": nul("string"), "title": s_("string"),
+            "subjectRef": nul("string"), "data": obj, "status": s_("string", enum=sts), "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+        schemas[P + "RecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(P + "Record")), "nextCursor": nul("string")}}
+        schemas[P + "CatalogueRequest"] = {"type": "object", "required": ["catalogueKey", "code", "labelEn"], "properties": {"catalogueKey": s_("string", minLength=1, maxLength=60), "code": s_("string", minLength=1, maxLength=60),
+            "labelEn": s_("string", minLength=1), "labelFr": nul("string")}}
+        schemas[P + "CatalogueEntry"] = {"type": "object", "required": ["id", "catalogueKey", "code", "labelEn", "active"], "properties": {"id": s_("string"), "catalogueKey": s_("string"), "code": s_("string"), "labelEn": s_("string"),
+            "labelFr": nul("string"), "active": s_("boolean"), "createdAt": s_("string", format="date-time")}}
+        schemas[P + "CataloguePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(P + "CatalogueEntry")), "nextCursor": nul("string")}}
+        schemas[P + "Counts"] = {"type": "object", "required": ["module", "items"], "properties": {"module": s_("string"), "items": arr({"type": "object", "required": ["formKey", "status", "count"],
+            "properties": {"formKey": s_("string"), "status": s_("string"), "count": s_("integer", format="int64")}})}}
+        err = {"default": {"$ref": "#/components/responses/Problem"}}
+        bad = {"400": {"$ref": "#/components/responses/Problem"}}
+        nf = {"404": {"$ref": "#/components/responses/Problem"}}
+        forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+        tag = [mod]
+        idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+        pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+        cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+        base = "/api/v1/" + path
+        paths[base + "/records"] = {
+            "get": {"tags": tag, "operationId": "list" + P + "Records", "x-opes-product": prod, "parameters": [{"name": "formKey", "in": "query", "schema": s_("string", enum=fkeys)}, {"name": "status", "in": "query", "schema": s_("string", enum=sts)}] + cl,
+                    "description": f"Blueprint module {num}. Newest first, facility scoped. Roles admin, clinician, saas_admin (placeholder).", "responses": {**jok("200", "Page", ref(P + "RecordPage")), **bad, **err}},
+            "post": {"tags": tag, "operationId": "create" + P + "Record", "x-opes-product": prod, "description": "Admin or clinician (placeholder). Idempotent.", "parameters": [idp], "requestBody": jbody(P + "RecordRequest"),
+                     "responses": {**jok("201", "Created", ref(P + "Record")), **bad, **forb, **err}}}
+        paths[base + "/records/{id}"] = {
+            "get": {"tags": tag, "operationId": "get" + P + "Record", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref(P + "Record")), **nf, **err}},
+            "patch": {"tags": tag, "operationId": "update" + P + "Record", "x-opes-product": prod, "description": "Admin or clinician. Optimistic (expectedVersion). Status moves only to the blueprint's next state.", "parameters": [pid],
+                      "requestBody": jbody(P + "RecordUpdate"), "responses": {**jok("200", "Updated", ref(P + "Record")), **bad, **forb, **nf, **err}}}
+        paths[base + "/catalogue-entries"] = {
+            "get": {"tags": tag, "operationId": "list" + P + "CatalogueEntries", "x-opes-product": prod, "description": "Clinic-configurable catalogue (nothing is seeded).", "parameters": [{"name": "catalogueKey", "in": "query", "schema": s_("string")}] + cl,
+                    "responses": {**jok("200", "Page", ref(P + "CataloguePage")), **bad, **err}},
+            "post": {"tags": tag, "operationId": "create" + P + "CatalogueEntry", "x-opes-product": prod, "description": "Admin only. A code is unique per catalogue (case-insensitive).", "parameters": [idp], "requestBody": jbody(P + "CatalogueRequest"),
+                     "responses": {**jok("201", "Created", ref(P + "CatalogueEntry")), **bad, **forb, **err}}}
+        paths[base + "/reports/counts"] = {"get": {"tags": tag, "operationId": "get" + P + "Counts", "x-opes-product": prod, "description": "Record counts per form and status (plain counts, no formulas).", "responses": {**jok("200", "Counts", ref(P + "Counts")), **err}}}
+
+
+def typed_desk_roles(paths, schemas):
+    """Desk login roles (D760-D766): the bed check-in action (hospital_operations), pricing an unpriced invoice line (revenue_cycle) and the server-side dry run of the catalogue import.
+    Also records, on the operations the five DESK roles may call, which desk role is allowed (docs only: the roles themselves live in the services and in the expected-roles table)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    # 1. bed check-in
+    schemas["BedAssignmentRequest"] = {"type": "object", "required": ["bedId"], "properties": {"bedId": s_("string", minLength=1, description="A bed of inpatient_acute; it must be available"), "wardId": nul("string", description="Optional: must be the ward the bed belongs to")}}
+    schemas["BedAssignment"] = {"type": "object", "required": ["item", "admissionId", "bedId", "replay"], "properties": {"item": ref("WorkItem"), "admissionId": s_("string", description="The inpatient_acute admission this created"), "bedId": s_("string"), "wardId": nul("string"),
+        "replay": s_("boolean", description="true when the same Idempotency-Key was already applied: nothing new was admitted")}}
+    paths["/api/v1/hospital-operations/worklist-items/{id}/bed-assignment"] = {"post": {"tags": ["hospital_operations"], "operationId": "assignBedToAdmissionRequest", "x-opes-product": "clinical-records",
+        "description": "CLINICAL-RISK (bed occupancy). Admin or clinician. Bed check-in: puts the patient of an OPEN admission-queue item (the doctor's admission order) in a bed through inpatient_acute's own admission (bed occupied, admission recorded, event and audit there; nothing duplicated) and marks the request done. Only admission requests; a done or cancelled request is refused. Idempotent on the Idempotency-Key.",
+        "parameters": [pid, idp], "requestBody": jbody("BedAssignmentRequest"), "responses": {**jok("201", "Admitted to the bed", ref("BedAssignment")), **bad, **forb, **nf, **err}}}
+    # 2. price an unpriced invoice line
+    schemas["PriceLineRequest"] = {"type": "object", "required": ["unitPrice"], "properties": {"unitPrice": s_("integer", format="int64", minimum=1, description="Whole XAF per unit, supplied by the caller. The server never guesses or looks up a price.")}}
+    schemas["PricedInvoiceLine"] = {"type": "object", "required": ["invoice", "position", "replay"], "properties": {"invoice": ref("Invoice"), "position": s_("integer", description="Index of the line in invoice.lines"), "replay": s_("boolean", description="true when the line was already priced at exactly this price: nothing changed")}}
+    paths["/api/v1/revenue-cycle/invoices/{id}/lines/{position}/price"] = {"post": {"tags": ["revenue_cycle"], "operationId": "priceInvoiceLine", "x-opes-product": "billing-payments",
+        "description": "CLINICAL-RISK (billing). Admin or cashier. Prices ONE unpriced charge line (the clinic had no tariff for it) of an open invoice (draft, unpaid or partial) at the unit price supplied; subtotal, total and balance are recalculated from the lines in whole XAF. Locks the invoice; a paid or void invoice is refused (400); a line that is already priced is refused (400), pricing it again at the SAME price is a replay (nothing changes), at another price is 409. Audited; the pricing (who, when, price) is stored insert-only.",
+        "parameters": [pid, {"name": "position", "in": "path", "required": True, "description": "Index of the line in invoice.lines (0 based)", "schema": s_("string")}], "requestBody": jbody("PriceLineRequest"),
+        "responses": {**jok("200", "Priced", ref("PricedInvoiceLine")), **bad, **forb, **nf, **err}}}
+    # 3. server-side dry run of the catalogue import
+    imp = schemas["CatalogueImportRequest"]
+    imp["description"] = "Either items (JSON) or csv (header kind,code,name,tariffCode[,active]); at most 2000 rows. With dryRun=true nothing is written: the response carries the would-be counts."
+    imp["properties"]["dryRun"] = nul("boolean", description="true = validate and count only: no row, no audit entry is written. Default false.")
+    schemas["CatalogueImportReject"] = {"type": "object", "required": ["row", "reason"], "properties": {"row": s_("integer", description="1-based row of the file"), "reason": s_("string")}}
+    res = schemas["CatalogueImportResult"]
+    res["required"] = ["created", "updated", "unchanged", "dryRun", "rejected", "rejects", "rejectsTruncated"]
+    res["properties"].update({"dryRun": s_("boolean"), "rejected": s_("integer", description="Dry run only: rows that would be refused (a real import fails whole on the first bad row, so it is always 0 there)"),
+        "rejects": arr(ref("CatalogueImportReject")), "rejectsTruncated": s_("boolean", description="true when more than 50 rows were rejected (only the first 50 are listed)")})
+    op = paths["/api/v1/revenue-cycle/catalogue-items/import"]["post"]
+    op["description"] += " dryRun=true (D766): the same validation and the same created/updated/unchanged decision per row, but nothing is written and a bad row is counted as rejected (with row number and reason) instead of failing the file."
+    # 4. which DESK role may call what (documentation of the expected-roles table)
+    def note(path, method, text):
+        o = paths[path][method]
+        o["description"] = (o.get("description", "") + " " + text).strip()
+    hb = "/api/v1/hospital-operations"
+    note(hb + "/queues/{queue}", "get", "Desk roles (D760) see ONLY their own queue (triage_nurse: triage, pharmacist: pharmacy, cashier: cashier, lab_technician: lab, radiographer: imaging); another queue is 403.")
+    note(hb + "/worklist-items/{id}", "get", "A desk role reads only an item of its own queue (403 otherwise).")
+    note(hb + "/worklist-items/{id}/complete", "post", "Also triage_nurse, lab_technician and radiographer for items of their own queue only (the cashier queue closes when the bill is paid).")
+    note(hb + "/worklist-items/{id}/dispense", "post", "Also the pharmacist (pharmacy items only).")
+    note(hb + "/check-ins", "post", "Also the triage_nurse.")
+    rb = "/api/v1/revenue-cycle"
+    for path, method in [(rb + "/invoices", "get"), (rb + "/invoices/{id}", "get"), (rb + "/invoices/{id}/payments", "get"), (rb + "/payments", "get"), (rb + "/payments/{id}", "get")]:
+        note(path, method, "Also the cashier (D760).")
+    note(rb + "/invoices/{id}/payments", "post", "Also the cashier (D760); invoices are still created by an admin.")
+    db = "/api/v1/diagnostics"
+    for path, method in [(db + "/lab-orders", "get"), (db + "/lab-orders/{id}", "get"), (db + "/lab-orders/{id}/specimen", "post"), (db + "/lab-orders/{id}/results", "post")]:
+        note(path, method, "Also the lab_technician (D760); a lab technician cannot order or cancel.")
+    for path, method in [(db + "/radiology-studies", "get"), (db + "/radiology-studies/{id}", "get"), (db + "/radiology-studies/{id}/complete", "post")]:
+        note(path, method, "Also the radiographer (D760); a radiographer cannot order.")
+
+
+def typed_w4_billing_standing(paths, schemas):
+    """W4/W5 (D1120-D1129): platform billing terms per signed contract (grace days and what follows; UNCONFIGURED restricts nothing) and the tenant's own standing. Read-only never blocks care, reads or user administration."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    P = {"$ref": "#/components/responses/Problem"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version of the billing terms (0 = never set)"}
+    schemas["BillingTerms"] = {"type": "object", "required": ["tenantId", "version", "state", "unconfigured"], "properties": {
+        "tenantId": s_("string"), "contractReference": nul("string"), "graceDays": nul("integer", minimum=0, description="null = UNCONFIGURED"), "afterGraceAction": nul("string", enum=["notify_only", "read_only"], description="null = UNCONFIGURED"),
+        "overdueSince": nul("string", format="date-time"), "version": s_("integer", format="int64"), "updatedAt": nul("string", format="date-time"), "updatedBy": nul("string"),
+        "state": s_("string", enum=["UNCONFIGURED", "CURRENT", "GRACE", "READ_ONLY", "OVERDUE_NO_RESTRICTION"]), "graceEndsAt": nul("string", format="date-time"), "unconfigured": s_("boolean")}}
+    schemas["BillingTermsRequest"] = {"type": "object", "required": ["reason"], "properties": {"contractReference": nul("string", maxLength=120), "graceDays": nul("integer", minimum=0, maximum=3650),
+        "afterGraceAction": nul("string", enum=["notify_only", "read_only"]), "reason": s_("string", minLength=1, maxLength=500, description="Set graceDays and afterGraceAction together, or neither (UNCONFIGURED)")}}
+    schemas["BillingOverdueRequest"] = {"type": "object", "required": ["reason"], "properties": {"overdueSince": nul("string", format="date-time", description="null clears it"), "reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["BillingStanding"] = {"type": "object", "required": ["state", "restrictsWrites"], "properties": {
+        "state": s_("string", enum=["UNCONFIGURED", "CURRENT", "GRACE", "READ_ONLY", "OVERDUE_NO_RESTRICTION"]), "graceEndsAt": nul("string", format="date-time"), "overdueSince": nul("string", format="date-time"),
+        "restrictsWrites": s_("boolean", description="true only in READ_ONLY. Even then reads, care modules (including emergency), user administration and the sync push are never refused; other writes get 403 BILLING_READ_ONLY")}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    tid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    b = "/api/v1/platform/control-plane/tenants/{id}"
+    paths[b + "/billing-terms"] = {
+        "get": {"tags": tag, "operationId": "getTenantBillingTerms", "x-opes-product": prod, "security": sec, "description": "Role: platform_admin. The tenant's contract billing terms and its computed standing.", "parameters": [tid], "responses": {**jok("200", "Terms", ref("BillingTerms")), "403": P, "404": P, "default": P}},
+        "put": {"tags": tag, "operationId": "setTenantBillingTerms", "x-opes-product": prod, "security": sec, "description": "Role: platform_admin (checked before the body). Sets grace days and the action after grace for ONE signed contract; audited with a written reason and kept in an append-only history.",
+                "parameters": [tid, ifm], "requestBody": jbody("BillingTermsRequest"), "responses": {**jok("200", "Saved", ref("BillingTerms")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[b + "/billing-overdue"] = {"put": {"tags": tag, "operationId": "setTenantBillingOverdue", "x-opes-product": prod, "security": sec, "description": "Role: platform_admin. Marks (or clears with null) the date from which the tenant's platform invoice is overdue; audited.",
+        "parameters": [tid], "requestBody": jbody("BillingOverdueRequest"), "responses": {**jok("200", "Saved", ref("BillingTerms")), "400": P, "403": P, "404": P, "default": P}}}
+    paths["/api/v1/platform/billing-standing"] = {"get": {"tags": tag, "operationId": "getBillingStanding", "x-opes-product": prod, "description": "Roles: admin, saas_admin, clinician. The caller's own organisation's platform billing standing (for a banner).",
+        "responses": {**jok("200", "Standing", ref("BillingStanding")), "403": P, "default": P}}}
+def typed_w1_gates(paths, schemas):
+    """W1 (D1000-D1013): per-tenant clinical logic gates (default OFF, FEATURE_NOT_ENABLED), gated dosing suggestions (BR-008/BR-009) with the clinic's drug-identifier mapping, and gated NEWS2 (BR-003)
+    with clinic-configurable escalation levels (empty = UNSET). Also records the additive changes to the triage and decision-support contract."""
+def typed_w4_sensitive_reads(paths, schemas):
+    """W4 (D1105-D1109): sensitive-read audit (who viewed which HIV / pregnancy / configured record) and its per-tenant category data."""
     s_ = lambda t, **k: {"type": t, **k}
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
@@ -3416,6 +6122,221 @@ def typed_w1_gates(paths, schemas):
     paths[base + "/escalation-levels"]["put"] = {"tags": tag, "operationId": "setNews2EscalationLevel", "x-opes-product": prod, "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
         "parameters": [ifm], "requestBody": jbody("News2EscalationRequest"),
         "responses": {**jok("200", "Level", ref("News2EscalationLevel")), **bad, **forb, "409": P, **err}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    schemas["SensitiveReadEntry"] = {"type": "object", "required": ["id", "category", "recordKind", "recordId", "actorId", "actorRoles", "access", "viewedAt"], "properties": {
+        "id": s_("string"), "category": s_("string"), "recordKind": s_("string"), "recordId": s_("string"), "patientId": nul("string"), "actorId": s_("string"), "actorRoles": s_("string"),
+        "facilityId": nul("string"), "access": s_("string", enum=["view", "list"]), "viewedAt": s_("string", format="date-time")}}
+    schemas["SensitiveReadPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/SensitiveReadEntry"}), "nextCursor": nul("string")}}
+    schemas["SensitiveCategory"] = {"type": "object", "required": ["recordKind", "category", "enabled", "changedBy", "changedAt"], "properties": {
+        "recordKind": s_("string"), "category": s_("string"), "enabled": s_("boolean"), "changedBy": s_("string"), "changedAt": s_("string", format="date-time")}}
+    schemas["SensitiveCategoryList"] = {"type": "object", "required": ["categories"], "properties": {"categories": arr({"$ref": "#/components/schemas/SensitiveCategory"})}}
+    schemas["SensitiveCategoryRequest"] = {"type": "object", "required": ["recordKind", "category", "enabled"], "properties": {
+        "recordKind": s_("string", pattern="^[a-z0-9_]{2,60}$"), "category": s_("string", pattern="^[a-z0-9_]{2,40}$"), "enabled": s_("boolean", description="HIV and pregnancy record kinds are always audited and cannot be switched off")}}
+    tag, prod = ["platform"], "platform"
+    who = "Roles: admin, platform_admin. "
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    paths["/api/v1/platform/sensitive-reads"] = {"get": {"tags": tag, "operationId": "listSensitiveReads", "x-opes-product": prod, "description": who + "Who viewed which sensitive record and when, newest first (ids only, no clinical content). Append-only.",
+        "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "category", "in": "query", "schema": s_("string")}, {"name": "actorId", "in": "query", "schema": s_("string")}] + cl,
+        "responses": {**jok("200", "Page", ref("SensitiveReadPage")), "400": P, "403": P, "default": P}}}
+    paths["/api/v1/platform/sensitive-categories"] = {
+        "get": {"tags": tag, "operationId": "listSensitiveCategories", "x-opes-product": prod, "description": who + "Record kinds this tenant marks sensitive, beyond the built-in HIV and pregnancy kinds (data; none seeded).",
+                "responses": {**jok("200", "Categories", ref("SensitiveCategoryList")), "403": P, "default": P}},
+        "put": {"tags": tag, "operationId": "setSensitiveCategory", "x-opes-product": prod, "description": who + "Adds, changes or switches off one record kind. Audited. Idempotent on the key.",
+                "parameters": [idp], "requestBody": jbody("SensitiveCategoryRequest"), "responses": {**jok("200", "Saved", ref("SensitiveCategory")), "400": P, "403": P, "409": P, "default": P}}}
+
+
+def typed_w4_money_rules(paths, schemas):
+    """W4 (D1110-D1119): money rules. Off-list price refusal with a supervisor override, manual mobile-money proof and finance reconciliation, refunds with dual control, per-tenant switch. No value is defined here."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre, unp = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}, {"422": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version (0 = never set); 412 or 409 on mismatch"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    # additive changes to the outpatient contract
+    schemas["ClinicalAlert"]["required"].append("notice")
+    schemas["ClinicalAlert"]["properties"]["notice"] = s_("string", description="Always says clinician review is required; an alert is decision support, never an automatic treatment order")
+    schemas["TriageOutcome"]["required"].append("alertsEnabled")
+    schemas["TriageOutcome"]["properties"]["alertsEnabled"] = s_("boolean", description="false: the gate decision_support_alerts is OFF, alerts is empty because the rule did not run")
+    schemas["AlertRequest"]["required"] = ["vitals", "age"]
+    schemas["AlertRequest"]["properties"]["age"] = s_("integer", minimum=0, maximum=150, description="Required: the age is never assumed")
+    ob = paths["/api/v1/outpatient-clinical/preconsults"]["post"]
+    ob["description"] += " Refused with FEATURE_NOT_ENABLED (403) while the tenant gate triage_scoring is OFF (the default); alerts are returned only when decision_support_alerts is ON."
+    ob["responses"]["403"] = P
+    oa = paths["/api/v1/outpatient-clinical/decision-support/alerts"]["post"]
+    oa["description"] += " Refused with FEATURE_NOT_ENABLED (403) while the tenant gate decision_support_alerts is OFF (the default)."
+    oa["responses"]["403"] = P
+    # 1. gates
+    schemas["ClinicalGate"] = {"type": "object", "required": ["gate", "rule", "enabled", "version"], "properties": {
+        "gate": s_("string", enum=["triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose", "clinical_scores", "medication_safety", "blood_compatibility"]), "rule": s_("string", description="Business rule id, e.g. BR-001"),
+        "enabled": s_("boolean", description="Default false (OFF) for every tenant"), "signoffReference": nul("string"), "policyVersion": nul("string"), "changedBy": nul("string"),
+        "changedAt": nul("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set")}}
+    schemas["ClinicalGateList"] = {"type": "object", "required": ["gates"], "properties": {"gates": arr(ref("ClinicalGate"))}}
+    schemas["ClinicalGateChangeRequest"] = {"type": "object", "required": ["gate", "enabled"], "properties": {"gate": s_("string", enum=["triage_scoring", "decision_support_alerts", "news2_scoring", "dosing_suggestions", "paediatric_auto_dose", "clinical_scores", "medication_safety", "blood_compatibility"]), "enabled": s_("boolean"),
+        "signoffReference": nul("string", maxLength=300, description="Required (free text) when enabled=true"), "policyVersion": nul("string", maxLength=80, description="Required (free text) when enabled=true")}}
+    schemas["ClinicalGateChange"] = {"type": "object", "required": ["id", "gate", "fromEnabled", "toEnabled", "changedBy", "changedAt"], "properties": {"id": s_("string"), "gate": s_("string"), "fromEnabled": s_("boolean"),
+        "toEnabled": s_("boolean"), "signoffReference": nul("string"), "policyVersion": nul("string"), "changedBy": s_("string"), "changedAt": s_("string", format="date-time")}}
+    schemas["ClinicalGateChangePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ClinicalGateChange")), "nextCursor": nul("string")}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    base = "/api/v1/platform/clinical-gates"
+    paths[base] = {"get": {"tags": tag, "operationId": "listClinicalGates", "x-opes-product": prod, "security": sec,
+        "description": "The five per-tenant clinical logic gates (BR-001, BR-002, BR-003, BR-008, BR-009); every gate is OFF until signed. For the UI. Admin, platform_admin, saas_admin or clinician.", "responses": {**jok("200", "All five gates", ref("ClinicalGateList")), **forb, **err}}}
+    paths[base] = {**paths[base], "put": {"tags": tag, "operationId": "setClinicalGate", "x-opes-product": prod, "security": sec,
+        "description": "Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited (who, when, from/to, reference) and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.",
+        "parameters": [ifm, idp],
+        "requestBody": jbody("ClinicalGateChangeRequest"), "responses": {**jok("200", "Gate state", ref("ClinicalGate")), **bad, **forb, **pre, "409": P, **err}}}
+    paths[base + "/history"] = {"get": {"tags": tag, "operationId": "listClinicalGateHistory", "x-opes-product": prod, "security": sec, "description": "Append-only history of gate changes, newest first. Admin or platform_admin.",
+        "parameters": cl, "responses": {**jok("200", "Page", ref("ClinicalGateChangePage")), **forb, **err}}}
+    # 2. dosing
+    regimens = ["ARTEMETHER_LUMEFANTRINE", "PARACETAMOL", "AMOXICILLIN", "ORS", "METFORMIN", "AMLODIPINE", "SALBUTAMOL", "GENERIC"]
+    schemas["DosingSuggestionRequest"] = {"type": "object", "required": ["drugId", "weightKg", "ageYears", "form", "unit", "freqTds", "contraindicatedChild"], "properties": {
+        "drugId": s_("string", description="Drug identifier (stock item id). Mapped to a regimen by the clinic; never matched by name"), "weightKg": s_("number", exclusiveMinimum=0, description="The MEASURED weight; never estimated from age or sex"),
+        "ageYears": s_("integer", minimum=0, maximum=150), "form": s_("string"), "unit": s_("string"), "freqTds": s_("string", description="Translated label supplied by the UI"), "contraindicatedChild": s_("string", description="Translated label supplied by the UI")}}
+    schemas["DosingSuggestion"] = {"type": "object", "required": ["suitable", "dosage", "frequency", "durationDays", "quantityDispensed", "instructions", "formulaReason", "pediatricRegimen", "regimen", "pediatric", "guard", "notice"], "properties": {
+        "suitable": s_("boolean"), "dosage": s_("string"), "frequency": s_("string"), "durationDays": s_("integer"), "quantityDispensed": s_("integer"), "instructions": s_("string"), "formulaReason": s_("string"), "warningNote": nul("string"),
+        "pediatricRegimen": s_("boolean"), "regimen": s_("string", enum=regimens), "pediatric": s_("boolean"), "guard": s_("string", enum=["NOT_CONFIGURED"], description="No prescribing safety guard is active; this is never a safety check"),
+        "notice": s_("string", description="Clinician review required")}}
+    schemas["PaediatricDoseRequest"] = {"type": "object", "required": ["weightKg", "mgPerKg"], "properties": {"weightKg": s_("number", exclusiveMinimum=0), "mgPerKg": s_("number", exclusiveMinimum=0, description="Chosen by the prescriber; no default"),
+        "concentrationMgPerMl": nul("number", exclusiveMinimum=0)}}
+    schemas["PaediatricDose"] = {"type": "object", "required": ["mg", "guard", "notice"], "properties": {"mg": s_("number"), "ml": nul("number"), "guard": s_("string", enum=["NOT_CONFIGURED"]), "notice": s_("string")}}
+    schemas["RegimenMapRequest"] = {"type": "object", "required": ["regimen", "signoffReference"], "properties": {"regimen": s_("string", enum=regimens), "signoffReference": s_("string", maxLength=300)}}
+    schemas["RegimenMapEntry"] = {"type": "object", "required": ["drugId", "regimen", "signoffReference", "updatedBy", "updatedAt", "version"], "properties": {"drugId": s_("string"), "regimen": s_("string", enum=regimens),
+        "signoffReference": s_("string"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["RegimenMapPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RegimenMapEntry")), "nextCursor": nul("string")}}
+    tag, prod = ["orders_medication"], "platform"
+    base = "/api/v1/orders-medication/dosing"
+    paths[base + "/suggestions"] = {"post": {"tags": tag, "operationId": "suggestDosing", "x-opes-product": prod,
+        "description": "CLINICAL-RISK (BR-008). Refused with FEATURE_NOT_ENABLED while dosing_suggestions is OFF (also paediatric_auto_dose for patients under 12 years or under 40 kg). 422 NOT_CONFIGURED when the clinic has not mapped this drug identifier (empty by default). Admin or clinician. Decision support only; guard is NOT_CONFIGURED.",
+        "requestBody": jbody("DosingSuggestionRequest"), "responses": {**jok("200", "Suggestion", ref("DosingSuggestion")), **bad, **forb, **unp, **err}}}
+    paths[base + "/paediatric-doses"] = {"post": {"tags": tag, "operationId": "calculatePaediatricDose", "x-opes-product": prod,
+        "description": "CLINICAL-RISK (BR-009). Weight x mg/kg arithmetic only, no limits. Refused with FEATURE_NOT_ENABLED while paediatric_auto_dose is OFF. Admin or clinician.",
+        "requestBody": jbody("PaediatricDoseRequest"), "responses": {**jok("200", "Dose", ref("PaediatricDose")), **bad, **forb, **err}}}
+    paths[base + "/regimen-map"] = {"get": {"tags": tag, "operationId": "listRegimenMap", "x-opes-product": prod, "description": "The clinic's drug identifier to regimen mapping; empty by default (UNSET). Admin or clinician.",
+        "parameters": cl, "responses": {**jok("200", "Page", ref("RegimenMapPage")), **forb, **err}}}
+    paths[base + "/regimen-map/{drugId}"] = {"put": {"tags": tag, "operationId": "setRegimenMapEntry", "x-opes-product": prod, "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
+        "parameters": [{"name": "drugId", "in": "path", "required": True, "schema": s_("string")}, ifm], "requestBody": jbody("RegimenMapRequest"), "responses": {**jok("200", "Mapping", ref("RegimenMapEntry")), **bad, **forb, **pre, **err}}}
+    # 3. NEWS2
+    schemas["News2Request"] = {"type": "object", "required": ["ageYears", "respiratoryRate", "spo2Pct", "spo2Scale", "onSupplementalO2", "systolicBp", "heartRate", "temperatureCelsius", "avpu"], "properties": {
+        "ageYears": s_("integer", minimum=18, maximum=150, description="Adults only (18 and over); no paediatric reuse"), "respiratoryRate": s_("number", minimum=0), "spo2Pct": s_("number", minimum=0),
+        "spo2Scale": s_("string", enum=["SCALE_1", "SCALE_2"], description="Chosen explicitly by the clinician; SCALE_2 returns 422 until the clinical lead supplies its thresholds"),
+        "onSupplementalO2": s_("boolean"), "systolicBp": s_("number", minimum=0), "heartRate": s_("number", minimum=0), "temperatureCelsius": s_("number", minimum=0), "avpu": s_("string", enum=["A", "V", "P", "U"])}}
+    schemas["News2EscalationLevel"] = {"type": "object", "required": ["triggerCode", "responder", "responseTime", "signoffReference", "updatedBy", "updatedAt", "version"], "properties": {"triggerCode": s_("string", enum=["LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH"]),
+        "responder": s_("string"), "responseTime": s_("string"), "signoffReference": s_("string"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["News2Result"] = {"type": "object", "required": ["score", "riskLevel", "sepsisScreeningRequired", "singleParameterRed", "redParameters", "parameterScores", "triggerCode", "responseConfigured", "notice"], "properties": {
+        "score": s_("integer"), "riskLevel": s_("string", enum=["low", "medium", "high"]), "sepsisScreeningRequired": s_("boolean"), "singleParameterRed": s_("boolean", description="Any single parameter scored 3 (published red-score trigger)"),
+        "redParameters": arr(s_("string")), "parameterScores": {"type": "object", "additionalProperties": s_("integer")}, "triggerCode": s_("string", enum=["LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH"]),
+        "responseConfigured": s_("boolean", description="false = the clinic has not set the responder for this trigger (UNSET)"), "response": {"oneOf": [ref("News2EscalationLevel"), {"type": "null"}]}, "notice": s_("string")}}
+    schemas["News2EscalationLevelList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("News2EscalationLevel"))}}
+    schemas["News2EscalationRequest"] = {"type": "object", "required": ["triggerCode", "responder", "responseTime", "signoffReference"], "properties": {"triggerCode": s_("string", enum=["LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH"]), "responder": s_("string", maxLength=200), "responseTime": s_("string", maxLength=200), "signoffReference": s_("string", maxLength=300)}}
+    tag, prod = ["inpatient_acute"], "inpatient-ward-management"
+    base = "/api/v1/inpatient-acute/news2"
+    paths[base + "/evaluations"] = {"post": {"tags": tag, "operationId": "evaluateNews2", "x-opes-product": prod,
+        "description": "CLINICAL-RISK (BR-003). Stateless, adults only. Refused with FEATURE_NOT_ENABLED while news2_scoring is OFF. Reports the published single-parameter red score; the responder per trigger comes from the clinic's configured levels (UNSET by default). Admin or clinician.",
+        "requestBody": jbody("News2Request"), "responses": {**jok("200", "Score", ref("News2Result")), **bad, **forb, **unp, **err}}}
+    paths[base + "/escalation-levels"] = {"get": {"tags": tag, "operationId": "listNews2EscalationLevels", "x-opes-product": prod, "description": "At most four rows (one per trigger); empty by default (UNSET).",
+        "responses": {**jok("200", "Configured levels", ref("News2EscalationLevelList")), **forb, **err}}}
+    paths[base + "/escalation-levels"]["put"] = {"tags": tag, "operationId": "setNews2EscalationLevel", "x-opes-product": prod, "description": "Admin only (role before body). Needs a sign-off reference. Optimistic concurrency on If-Match; audited.",
+        "parameters": [ifm], "requestBody": jbody("News2EscalationRequest"),
+        "responses": {**jok("200", "Level", ref("News2EscalationLevel")), **bad, **forb, "409": P, **err}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    schemas["InvoiceRequest"]["properties"]["priceOverrideReason"] = nul("string", maxLength=500, description="W4: a line whose unit price is not the clinic tariff price is refused (400) unless a supervisor (admin) gives this written reason; the override is recorded append-only")
+    schemas["PaymentRequest"]["properties"]["proofReference"] = nul("string", maxLength=500, description="W4: proof of a manual mobile-money entry (required for mobile_money while the money rules are enforced); the transaction reference stays in reference and is checked for duplicates")
+    schemas["PriceLineRequest"]["properties"]["overrideReason"] = nul("string", maxLength=500, description="W4: while the money rules are enforced a line with no list price is priced only by a supervisor (admin), with this written reason")
+    schemas["Refund"] = {"type": "object", "required": ["id", "paymentId", "invoiceId", "amount", "reason", "status", "requestedBy", "requestedAt"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "paymentId": s_("string"), "invoiceId": s_("string"), "amount": s_("integer", format="int64", minimum=1), "reason": s_("string"),
+        "status": s_("string", enum=["requested", "approved", "rejected"]), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "decisionReason": nul("string")}}
+    schemas["RefundPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/Refund"}), "nextCursor": nul("string")}}
+    schemas["RefundRequest"] = {"type": "object", "required": ["paymentId", "amount", "reason"], "properties": {"paymentId": s_("string"), "amount": s_("integer", format="int64", minimum=1, description="Cannot exceed what is left of the payment after requested and approved refunds"), "reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["RefundDecisionRequest"] = {"type": "object", "required": ["decision", "reason"], "properties": {"decision": s_("string", enum=["approve", "reject"]), "reason": s_("string", minLength=1, maxLength=500)}}
+    schemas["ReconcileRequest"] = {"type": "object", "required": ["statementReference"], "properties": {"statementReference": s_("string", minLength=1, maxLength=200, description="The merchant statement line that was checked"), "note": nul("string", maxLength=500)}}
+    schemas["PaymentReconciliation"] = {"type": "object", "required": ["paymentId", "statementReference", "reconciledBy", "reconciledAt"], "properties": {"paymentId": s_("string"), "statementReference": s_("string"), "note": nul("string"), "reconciledBy": s_("string"), "reconciledAt": s_("string", format="date-time")}}
+    schemas["PendingReconciliations"] = {"type": "object", "required": ["items"], "properties": {"items": arr({"$ref": "#/components/schemas/Payment"})}}
+    schemas["MoneyRules"] = {"type": "object", "required": ["enforced", "tenantSet"], "properties": {"enforced": s_("boolean"), "tenantSet": s_("boolean", description="false: the platform default applies"), "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time")}}
+    schemas["MoneyRulesRequest"] = {"type": "object", "required": ["enforce", "reason"], "properties": {"enforce": s_("boolean"), "reason": s_("string", minLength=1, maxLength=500)}}
+    tag, prod = ["revenue_cycle"], "billing-payments"
+    b = "/api/v1/revenue-cycle"
+    paths[b + "/refunds"] = {
+        "get": {"tags": tag, "operationId": "listRefunds", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin.", "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["requested", "approved", "rejected"])}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                "responses": {**jok("200", "Page", ref("RefundPage")), "400": P, "403": P, "default": P}},
+        "post": {"tags": tag, "operationId": "requestRefund", "x-opes-product": prod, "description": "Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).",
+                 "parameters": [idp], "requestBody": jbody("RefundRequest"), "responses": {**jok("201", "Requested", ref("Refund")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[b + "/refunds/{id}"] = {"get": {"tags": tag, "operationId": "getRefund", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin.", "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}],
+                                          "responses": {**jok("200", "OK", ref("Refund")), "403": P, "404": P, "default": P}}}
+    paths[b + "/refunds/{id}/decision"] = {"post": {"tags": tag, "operationId": "decideRefund", "x-opes-product": prod, "description": "Role: admin (supervisor), and never the person who requested it. A written reason is required for approve and reject. Approval reopens the invoice balance by the refunded amount.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}, idp], "requestBody": jbody("RefundDecisionRequest"), "responses": {**jok("200", "Decided", ref("Refund")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[b + "/payments/{id}/reconciliation"] = {"post": {"tags": tag, "operationId": "reconcilePayment", "x-opes-product": prod, "description": "Role: admin (finance), not the person who recorded the payment. Marks a manual mobile-money, bank or insurance entry reconciled after the merchant statement was checked.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}, idp], "requestBody": jbody("ReconcileRequest"), "responses": {**jok("201", "Reconciled", ref("PaymentReconciliation")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+    paths[b + "/reconciliations/pending"] = {"get": {"tags": tag, "operationId": "listPendingReconciliations", "x-opes-product": prod, "description": "Role: admin. Non-cash payments not yet reconciled, oldest first.",
+        "parameters": [{"$ref": "#/components/parameters/Limit"}], "responses": {**jok("200", "Pending", ref("PendingReconciliations")), "403": P, "default": P}}}
+    paths[b + "/money-rules"] = {
+        "get": {"tags": tag, "operationId": "getMoneyRules", "x-opes-product": prod, "description": "Roles: admin, cashier, clinician, saas_admin. Whether the price list and mobile-money proof rules are enforced for this tenant.", "responses": {**jok("200", "Rules", ref("MoneyRules")), "403": P, "default": P}},
+        "put": {"tags": tag, "operationId": "setMoneyRules", "x-opes-product": prod, "description": "Role: admin. Switches the rules for this tenant with a written reason; audited.", "parameters": [idp], "requestBody": jbody("MoneyRulesRequest"),
+                "responses": {**jok("200", "Saved", ref("MoneyRules")), "400": P, "403": P, "409": P, "default": P}}}
+
+
+def typed_rule_policies(paths, schemas):
+    """D1200-D1210: versioned, effective-dated, maker-checker rule policies (every clinical/commercial rule is data). No rule value is defined here: the default is the legacy-ported set."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    ref = lambda n: {"$ref": "#/components/schemas/" + n}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre, con = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}, {"409": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Propose: the family's latest version number you saw (0 = none yet). Approve/reject: the proposal's version number. 412 on mismatch"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    fam = {"name": "family", "in": "path", "required": True, "schema": s_("string"), "description": "Rule family key, for example triage_scoring"}
+    vid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    params = {"type": "object", "additionalProperties": True, "description": "The full parameter set of the family (never a patch). Shape is family specific; GET the family to see the default"}
+    schemas["RulePolicyFamily"] = {"type": "object", "required": ["family", "rule", "activeVersionNo", "activeLabel", "latestVersionNo", "pendingProposals"], "properties": {"family": s_("string"), "rule": s_("string", description="Business rule id, e.g. BR-001"),
+        "activeVersionNo": s_("integer", description="0 = the default legacy-ported policy"), "activeLabel": s_("string"), "latestVersionNo": s_("integer"), "pendingProposals": s_("integer")}}
+    schemas["RulePolicyFamilyList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RulePolicyFamily"))}}
+    schemas["RulePolicy"] = {"type": "object", "required": ["family", "rule", "activeVersionNo", "activeLabel", "activeIsDefault", "activeParams", "defaultParams", "defaultLabel", "latestVersionNo"], "properties": {"family": s_("string"), "rule": s_("string"),
+        "activeVersionNo": s_("integer"), "activeLabel": s_("string"), "activeIsDefault": s_("boolean"), "activeParams": params, "defaultParams": params, "defaultLabel": s_("string", description="legacy-ported, owner-provisional"), "latestVersionNo": s_("integer", description="Use as If-Match when proposing")}}
+    schemas["RulePolicyVersion"] = {"type": "object", "required": ["id", "family", "versionNo", "label", "signoffReference", "effectiveFrom", "appliesFrom", "params", "status", "maker", "proposedAt"], "properties": {"id": s_("string"), "family": s_("string"), "versionNo": s_("integer"),
+        "label": s_("string"), "signoffReference": s_("string"), "effectiveFrom": s_("string", format="date-time"), "appliesFrom": s_("string", format="date-time", description="The later of effectiveFrom and the approval time; a version never applies before it was approved"),
+        "params": params, "status": s_("string", enum=["draft", "approved", "rejected"]), "maker": s_("string"), "proposedAt": s_("string", format="date-time"), "checker": nul("string"), "decidedAt": nul("string", format="date-time"), "decisionNote": nul("string")}}
+    schemas["RulePolicyVersionPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RulePolicyVersion")), "nextCursor": nul("string")}}
+    schemas["RulePolicyProposeRequest"] = {"type": "object", "required": ["label", "signoffReference", "params"], "properties": {"label": s_("string", maxLength=200, description="Free text; the default's own label is reserved"), "effectiveFrom": nul("string", format="date-time"),
+        "signoffReference": s_("string", maxLength=300), "params": params}}
+    schemas["RulePolicyDecisionRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=1000, description="Required when rejecting")}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    base = "/api/v1/platform/rule-policies"
+    paths[base] = {"get": {"tags": tag, "operationId": "listRulePolicyFamilies", "x-opes-product": prod, "security": sec, "description": "Every configurable rule family with the version in force. Admin, platform_admin, saas_admin or clinician.",
+        "responses": {**{"200": {"description": "Families", "content": {"application/json": {"schema": ref("RulePolicyFamilyList")}}}}, **forb, **err}}}
+    paths[base + "/{family}"] = {"get": {"tags": tag, "operationId": "getRulePolicy", "x-opes-product": prod, "security": sec, "parameters": [fam],
+        "description": "The parameters in force for this tenant and the legacy-ported default (version 0, 'legacy-ported, owner-provisional'). Admin, platform_admin, saas_admin or clinician.",
+        "responses": {**{"200": {"description": "Policy", "content": {"application/json": {"schema": ref("RulePolicy")}}}}, **forb, **nf, **err}}}
+    paths[base + "/{family}/versions"] = {"get": {"tags": tag, "operationId": "listRulePolicyVersions", "x-opes-product": prod, "security": sec, "parameters": [fam] + cl,
+        "description": "Every version ever proposed, newest first (insert-only: approved, rejected and superseded versions are all kept). Same roles as the read.",
+        "responses": {**{"200": {"description": "Page", "content": {"application/json": {"schema": ref("RulePolicyVersionPage")}}}}, **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "proposeRulePolicyVersion", "x-opes-product": prod, "security": sec, "parameters": [fam, ifm, idp],
+        "description": "Admin or platform_admin only (role checked before the path or body). Proposes the full parameter set as a DRAFT; nothing changes until a DIFFERENT admin approves. Idempotent on the Idempotency-Key; If-Match = latest version number. Audited.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("RulePolicyProposeRequest")}}},
+        "responses": {**{"200": {"description": "Draft version", "content": {"application/json": {"schema": ref("RulePolicyVersion")}}}}, **bad, **forb, **nf, **pre, **con, **err}}}
+    for action, verb in (("approve", "Approves"), ("reject", "Rejects")):
+        paths[base + "/{family}/versions/{id}/" + action] = {"post": {"tags": tag, "operationId": action + "RulePolicyVersion", "x-opes-product": prod, "security": sec, "parameters": [fam, vid, ifm, idp],
+            "description": verb + " a draft. Admin or platform_admin; the proposer cannot decide their own proposal (409). A decided version is final. " + ("It applies from the later of its effective time and now." if action == "approve" else "A reason (note) is required."),
+            "requestBody": {"required": False, "content": {"application/json": {"schema": ref("RulePolicyDecisionRequest")}}},
+            "responses": {**{"200": {"description": "Decided version", "content": {"application/json": {"schema": ref("RulePolicyVersion")}}}}, **bad, **forb, **nf, **pre, **con, **err}}}
+    schemas["TriageOutcome"]["required"] += ["scorePolicyVersion", "scorePolicyLabel"]
+    schemas["TriageOutcome"]["properties"]["scorePolicyVersion"] = s_("integer", description="Rule policy version used for the score (0 = default legacy-ported)")
+    schemas["TriageOutcome"]["properties"]["scorePolicyLabel"] = s_("string")
+    # D1204/D1205: decision-support alerts and NEWS2 report the policy version they ran under
+    schemas["TriageOutcome"]["required"] += ["alertsPolicyVersion", "alertsPolicyLabel"]
+    schemas["TriageOutcome"]["properties"]["alertsPolicyVersion"] = s_("integer", description="Rule policy version used for the alerts (0 = default legacy-ported)")
+    schemas["TriageOutcome"]["properties"]["alertsPolicyLabel"] = s_("string")
+    schemas["AlertList"]["required"] += ["policyVersion", "policyLabel"]
+    schemas["AlertList"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
+    schemas["AlertList"]["properties"]["policyLabel"] = s_("string")
+    schemas["News2Result"]["required"] += ["policyVersion", "policyLabel"]
+    schemas["News2Result"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
+    schemas["News2Result"]["properties"]["policyLabel"] = s_("string")
+    schemas["DosingSuggestion"]["required"] += ["policyVersion", "policyLabel"]
+    schemas["DosingSuggestion"]["properties"]["policyVersion"] = s_("integer", description="Rule policy version used (0 = default legacy-ported)")
+    schemas["DosingSuggestion"]["properties"]["policyLabel"] = s_("string")
 
 
 def build():
@@ -3488,6 +6409,15 @@ def build():
                                   "409": {"$ref": "#/components/responses/Problem"},
                                   "412": {"$ref": "#/components/responses/Problem"}, **err},
                 }
+    # Generic resources that carry an API product (GovernanceContractTest requires x-opes-product on every governance operation)
+    for _p in ("/api/v1/governance/document-templates", "/api/v1/governance/document-templates/{id}"):
+        for _op in paths.get(_p, {}).values():
+            _op.setdefault("x-opes-product", "platform-governance")
+    paths["/api/v1/governance/document-templates/{id}/versions"] = {"get": {"tags": ["governance"], "operationId": "listDocumentTemplateVersions", "x-opes-product": "platform-governance",
+        "description": "Immutable version history of a document template, newest first.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": {"type": "string"}}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {"200": {"description": "Page", "content": {"application/json": {"schema": {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": {"type": "object", "additionalProperties": True}}, "nextCursor": {"type": ["string", "null"]}}}}}},
+                      "404": {"$ref": "#/components/responses/Problem"}, "default": {"$ref": "#/components/responses/Problem"}}}}
     typed_patient_access(paths, schemas)
     typed_outpatient_clinical(paths, schemas)
     typed_orders_medication(paths, schemas)
@@ -3510,15 +6440,19 @@ def build():
     typed_research(paths, schemas)
     typed_deid_exports(paths, schemas)
     typed_staff_shifts(paths, schemas)
+    typed_staff_credentials(paths, schemas)
     typed_remote_consults(paths, schemas)
     typed_migrations_5b(paths, schemas)
     typed_migrations_6e(paths, schemas)
     typed_migrations_6e_tariff(paths, schemas)
     typed_migrations_6e_admin(paths, schemas)
     typed_migrations_6j_research(paths, schemas)
+    typed_interop_partners(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_roles(paths, schemas)
     typed_sync_review(paths, schemas)
+    typed_integration_gateway(paths, schemas)
+    typed_my_subscription(paths, schemas)
     typed_webhooks(paths, schemas)
     typed_migrations_5c(paths, schemas)
     typed_migrations_6j_consults(paths, schemas)
@@ -3537,21 +6471,60 @@ def build():
     typed_modules_c(paths, schemas)
     typed_desk_roles(paths, schemas)
     typed_w1_gates(paths, schemas)
+    typed_w4_money_rules(paths, schemas)
+    typed_g1_flow(paths, schemas)
+    typed_w4_billing_standing(paths, schemas)
+    typed_w4_sensitive_reads(paths, schemas)
     typed_op_registers(paths, schemas)
     typed_registers(paths, schemas)
     typed_w1_rx(paths, schemas)
+    typed_g1_ordering(paths, schemas)
     tags.extend({"name": r[0]} for r in REGISTERS)
     for _m in MODULES_C:
         tags.append({"name": _m[0]})
     for _m in REGISTER_MODULES:
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
+    typed_g3_quality(paths, schemas)
+    typed_g5_policy(paths, schemas)
+    typed_g5_docservices(paths, schemas)
+    typed_g5_roi(paths, schemas)
+    typed_g5_him(paths, schemas)
+    typed_g5_sw(paths, schemas)
+    typed_g5_ltc(paths, schemas)
+    typed_g5_school(paths, schemas)
+    typed_g5_corr(paths, schemas)
+    typed_g5_vig(paths, schemas)
+    typed_g5_mdm(paths, schemas)
+    typed_g5_population(paths, schemas)
+    typed_std_charity_donor_grants(paths, schemas)
+    typed_std_budgeting_treasury_assets(paths, schemas)
+    typed_std_clinical_coding_cdi(paths, schemas)
+    typed_std_contact_centre(paths, schemas)
+    typed_std_chw_mobile(paths, schemas)
+    typed_std_forensic_medico_legal(paths, schemas)
+    typed_std_occupational_health(paths, schemas)
+    typed_std_home_health_palliative(paths, schemas)
+    typed_std_transplant_management(paths, schemas)
+    typed_std_sports_pain_integrative(paths, schemas)
+    typed_std_fertility_ivf(paths, schemas)
+    typed_std_dermatology_wound_care(paths, schemas)
+    typed_std_clinical_nutrition(paths, schemas)
+    typed_std_rehabilitation(paths, schemas)
+    typed_std_behavioural_health(paths, schemas)
+    typed_specialty_pack(paths, schemas)
+    typed_m24_paediatrics(paths, schemas)
+    typed_m28_oncology_reference(paths, schemas)
+    typed_operations_pack(paths, schemas)
     typed_11a_c(paths, schemas, tags)
     typed_11a_d(paths, schemas)
     for m in CLINIC_FORMS_11A_D: tags.append({"name": m[0]})
     typed_11a_b(paths, schemas)
+    typed_modules_pack(paths, schemas, tags)
     typed_stock_fefo(paths, schemas)
     typed_stock_control(paths, schemas)
+    typed_rule_policies(paths, schemas)
+    typed_standards_pack(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
                              "properties": {"opId": {"type": "string"}, "entity": {"type": "string"},
@@ -3693,6 +6666,10 @@ def build():
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
     for _m in MODULES_C:
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
+    for _m in SPECIALTY_PACK_MODULES:   # D5500
+        events["modules"].setdefault(_m[0], []).extend({"eventType": _m[0] + e, "aggregateType": "specialty_pack_assessment", "schemaVersion": 1} for e in (".assessment.recorded", ".assessment.reviewed"))
+    for _m in OPS_PACK_MODULES:   # D5400
+        events["modules"].setdefault(_m[0], []).extend({"eventType": _m[0] + e, "aggregateType": "operations_pack_assessment", "schemaVersion": 1} for e in (".assessment.recorded", ".assessment.reviewed"))
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
@@ -3701,8 +6678,6 @@ def build():
                 seen.add(e["eventType"]); uniq.append(e)
         events["modules"][m] = uniq
     return spec, events
-
-
 if __name__ == "__main__":
     spec, events = build()
     os.makedirs("openapi", exist_ok=True)

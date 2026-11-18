@@ -43,8 +43,8 @@ public class SyncController {
 
     @PostMapping("/push")
     public List<SyncService.Result> push(@RequestBody PushRequest req, @org.springframework.web.bind.annotation.RequestHeader(value = "X-Device-Id", required = false) String deviceId) {
+        var ctx = staff();   // role first, then the optional device header (absent = the previous behaviour, no device recorded)
         if (deviceId != null && !deviceId.matches("[A-Za-z0-9._:-]{1,128}")) throw new IllegalArgumentException("X-Device-Id must be 1-128 characters of letters, digits . _ : -");
-        var ctx = staff();
         List<SyncService.Change> changes = req.changes().stream()
                 .map(c -> new SyncService.Change(c.opId(), c.entity(), c.recordId(), c.facilityId(), c.baseVersion(),
                         c.action(), mapper.writeValueAsString(c.payload() == null ? Map.of() : c.payload())))

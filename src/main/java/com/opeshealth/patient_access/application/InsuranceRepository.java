@@ -14,6 +14,7 @@ public interface InsuranceRepository {
     Optional<InsurancePolicy> findPolicy(String tenantId, String id);
     List<InsurancePolicy> policiesOfPatient(String tenantId, String patientId);
     Paged<InsurancePolicy> policiesOfPatient(String tenantId, String patientId, String cursor, int limit);
+    Paged<InsurancePolicy> policiesOfFacility(String tenantId, String facilityId, String cursor, int limit);
     /** Sets status and last_verified_at (nullable = unchanged) with a version bump. */
     void markVerified(String tenantId, String policyId, InsurancePolicy.Status status, Instant verifiedAt);
     void insertVerification(String tenantId, String facilityId, InsuranceVerification v);

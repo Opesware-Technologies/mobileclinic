@@ -19,6 +19,7 @@ public class SpecialtiesProblemAdvice {
             case IDEMPOTENCY_CONFLICT -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
             case PRECONDITION_FAILED -> HttpStatus.PRECONDITION_FAILED;
+            case NOT_CONFIGURED -> HttpStatus.UNPROCESSABLE_ENTITY;   // clinic reference data not imported: never defaulted
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));

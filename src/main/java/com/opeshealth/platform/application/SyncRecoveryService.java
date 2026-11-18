@@ -90,7 +90,7 @@ public class SyncRecoveryService {
     public Op get(TenantContext ctx, String id) {
         requireAdmin(ctx);
         String rid = validId(id);
-        return tx.execute(ctx, () -> visibleOrThrow(ctx, load(rid)));
+        return tx.execute(ctx, () -> requireFacility(ctx, load(rid)));
     }
 
     public Op retry(TenantContext ctx, String id, String ifMatch, String idemKey, String note) { return handle(ctx, id, ifMatch, idemKey, note, true); }
@@ -108,9 +108,9 @@ public class SyncRecoveryService {
             var prior = idempotency.find(ctx.tenantId(), idemKey);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new SyncReviewException(Kind.CONFLICT, "Idempotency-Key reused with a different request");
-                return visibleOrThrow(ctx, load(rid));                                       // replay: the stored outcome, nothing is re-run
+                return requireFacility(ctx, load(rid));                                       // replay: the stored outcome, nothing is re-run
             }
-            Op o = visibleOrThrow(ctx, load(rid));
+            Op o = requireFacility(ctx, load(rid));
             if (!"pending".equals(o.status())) throw new SyncReviewException(Kind.CONFLICT, "operation already " + o.status());
             if (!etag(o).equals(ifMatch)) throw new SyncReviewException(Kind.PRECONDITION_FAILED, "If-Match does not match the current operation version");
             return o;
@@ -180,7 +180,7 @@ public class SyncRecoveryService {
         });
     }
 
-    private Op visibleOrThrow(TenantContext ctx, Op o) {
+    private Op requireFacility(TenantContext ctx, Op o) {
         if (!ctx.canAccessFacility(o.facilityId()) && o.facilityId() != null) throw new SyncReviewException(Kind.NOT_FOUND, "operation not found");
         return o;
     }

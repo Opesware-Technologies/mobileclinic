@@ -16,6 +16,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class SyncService {
 
     /** Never auto-merged: medication (D28) plus financial and stock-ledger entities (D124): a version mismatch goes to the human review queue. */
+    /** W4 (D1109): highly sensitive entities are never part of the broad offline synchronisation (neither pushed nor pulled); they are online-only, with the sensitive-read audit. */
+    public static final Set<String> OFFLINE_BLOCKED_ENTITIES = Set.of("hiv_program_record");
     public static final Set<String> DEFAULT_REVIEW_ENTITIES = Set.of("medication_order", "medication_administration", "invoice", "payment", "stock_receipt");
 
     public record Change(String opId, String entity, String recordId, String facilityId, long baseVersion,
@@ -84,12 +86,13 @@ public class SyncService {
         Result r = decide(ctx, c);
         jdbc.update("insert into platform.sync_ops (tenant_id, op_id, result, device_id, facility_id) values (?, ?, ?::jsonb, ?, ?)",
                 ctx.tenantId(), c.opId(), "{\"status\":\"" + r.status() + "\"}", deviceId, c.facilityId());
-        if (recordRejections && r.status() == Status.REJECTED) {
+        // online-only entities (D1109) are never kept for recovery: their payload must not be stored outside the online path
+        if (recordRejections && r.status() == Status.REJECTED && !OFFLINE_BLOCKED_ENTITIES.contains(c.entity())) {
             // the payload is kept as received (sync_ops has none) so an admin can retry or discard it (sync recovery)
             jdbc.update("insert into platform.sync_rejected_op (rejected_id, tenant_id, op_id, device_id, facility_id, entity, record_id, base_version, action, payload, reason) "
                             + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?) on conflict (tenant_id, op_id) do nothing",
                     UUID.randomUUID(), ctx.tenantId(), c.opId(), deviceId, c.facilityId(), c.entity(), c.recordId(), c.baseVersion(),
-                    c.action() == null ? "" : c.action().length() > 20 ? c.action().substring(0, 20) : c.action(), c.payloadJson() == null ? "{}" : c.payloadJson(),
+                    c.action() == null ? "" : c.action().length() > 20 ? c.action().substring(0, 20) : c.action(), storablePayload(c.payloadJson()),
                     r.detail() == null ? "rejected" : r.detail().length() > 300 ? r.detail().substring(0, 300) : r.detail());
         }
         return r;
@@ -98,6 +101,9 @@ public class SyncService {
     private Result decide(TenantContext ctx, Change c) {
         if (!ctx.canAccessFacility(c.facilityId())) {
             return new Result(c.opId(), Status.REJECTED, null, "facility not allowed");
+        }
+        if (OFFLINE_BLOCKED_ENTITIES.contains(c.entity())) {
+            return new Result(c.opId(), Status.REJECTED, null, "this record type is online-only and is not synchronised offline");
         }
         if (!"UPSERT".equals(c.action()) && !"DELETE".equals(c.action())) {
             return new Result(c.opId(), Status.REJECTED, null, "unknown action");
@@ -155,6 +161,7 @@ public class SyncService {
                             + "from platform.sync_records where server_seq > ? order by server_seq limit ?",
                     rs -> {
                         String fac = rs.getString("facility_id");
+                        if (OFFLINE_BLOCKED_ENTITIES.contains(rs.getString("entity"))) return;
                         if (all || fac == null || ctx.allowedFacilityIds().contains(fac)) {
                             recs.add(new PulledRecord(rs.getString("entity"), rs.getString("record_id"), fac,
                                     rs.getLong("version"), rs.getBoolean("deleted"), rs.getString("payload"),
@@ -163,5 +170,14 @@ public class SyncService {
                     }, cursor, n);
             return new PullPage(recs, recs.isEmpty() ? cursor : recs.get(recs.size() - 1).serverSeq());
         });
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    /** The payload as received, as valid JSON: a malformed body (itself a rejection reason) is kept as a JSON string so recording it can never fail the push. */
+    static String storablePayload(String raw) {
+        if (raw == null) return "{}";
+        if (raw.isBlank()) return JSON.writeValueAsString(raw);
+        try { JSON.readTree(raw); return raw; } catch (RuntimeException e) { return JSON.writeValueAsString(raw); }
     }
 }

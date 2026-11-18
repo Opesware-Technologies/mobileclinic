@@ -90,7 +90,7 @@ class ProgramsAndAlertsTest {
         var idem = new JdbcIdempotencyKeys(app);
         programs = new ProgramsService(tx, new JdbcSpecialtiesRepository(app), new PatientAccessPatientDirectory(patients), new OutboxSpecialtiesEvents(app), idem, CLOCK);
         alerts = new AlertService(tx, new JdbcPublicHealthRepository(app), new OutboxPublicHealthEvents(app), idem, CLOCK);
-        mvc = MockMvcBuilders.standaloneSetup(new PregnancyRecordsController(programs, flags), new HivProgramRecordsController(programs, flags), new PublicHealthAlertsController(alerts, flags))
+        mvc = MockMvcBuilders.standaloneSetup(new PregnancyRecordsController(programs, flags, new com.opeshealth.platform.application.SensitiveReadAudit(tx, app, idem, CLOCK)), new HivProgramRecordsController(programs, flags, new com.opeshealth.platform.application.SensitiveReadAudit(tx, app, idem, CLOCK)), new PublicHealthAlertsController(alerts, flags))
                 .setControllerAdvice(new SpecialtiesProblemAdvice(), new PublicHealthProblemAdvice()).build();
     }
 
