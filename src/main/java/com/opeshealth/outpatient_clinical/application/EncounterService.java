@@ -37,6 +37,14 @@ public class EncounterService {
         return this;
     }
 
+    /** W3 consultation record controls (D1069-D1074); null (or the gate OFF) = exactly the behaviour before. */
+    private ConsultationControlsService controls;
+
+    /** Wires the W3 consultation record controls. Returns this service. */
+    public EncounterService withControls(ConsultationControlsService controls) { this.controls = controls; return this; }
+
+    private boolean controlsOn(TenantContext ctx) { return controls != null && controls.on(ctx); }
+
     public record EncounterInput(String patientId, String preconsultId, String clinicianName, ClinicianRole clinicianRole, String chiefComplaint, String examinationNotes,
                                  String primaryDiagnosis, String secondaryDiagnosis, VitalSigns vitals, List<Encounter.LabTest> labTests, List<Encounter.PrescribedItem> prescriptions,
                                  boolean followUpRequired, LocalDate followUpDate, String followUpReason, String encounterNotes) {}
@@ -56,6 +64,8 @@ public class EncounterService {
 
     public Recorded record(TenantContext ctx, EncounterInput in, String idempotencyKey) {
         requireRole(ctx, TriageService.CLINICAL_WRITE_ROLES);
+        boolean w3 = controlsOn(ctx);
+        if (w3) controls.requireConsultationAuthor(ctx, in.clinicianRole());                  // D1071: consultations are a doctor's work
         if (in.clinicianRole() != null) {
             if (ctx.hasRole("doctor") && in.clinicianRole() != ClinicianRole.DOCTOR || ctx.hasRole("nurse") && in.clinicianRole() != ClinicianRole.NURSE) {
                 throw new OutpatientException(Kind.INVALID, "clinicianRole does not match the authenticated role");
@@ -88,6 +98,7 @@ public class EncounterService {
                 throw new OutpatientException(Kind.INVALID, ex.getMessage());
             }
             repo.insertEncounter(ctx.tenantId(), e);
+            if (w3) controls.afterRecorded(ctx, e);                                                  // D1069, D1073: the note is signed and the addition is logged
             int closed = repo.closeWaitingPreconsults(ctx.tenantId(), pt.id(), e.id());
             FollowUp fu = null;
             if (e.followUpRequired()) {
@@ -125,6 +136,7 @@ public class EncounterService {
         return tx.execute(ctx, () -> {
             Encounter e = repo.findEncounter(ctx.tenantId(), id).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "encounter not found"));
             if (!ctx.canAccessFacility(e.facilityId())) throw new OutpatientException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            if (controlsOn(ctx)) controls.logView(ctx, e.facilityId(), e.patientId(), "encounter", e.id());   // D1073
             return e;
         });
     }
@@ -147,6 +159,7 @@ public class EncounterService {
                 pid = e.patientId();
             }
             var d = patients.demographics(ctx, pid).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
+            if (controlsOn(ctx)) controls.logView(ctx, e == null ? null : e.facilityId(), pid, "fhir_bundle", encounterId);   // D1073
             return com.opeshealth.outpatient_clinical.domain.FhirBundle.build(new com.opeshealth.outpatient_clinical.domain.FhirBundle.Demographics(d.id(), d.clinicNumber(),
                     d.nationalHealthId(), d.fullName(), d.ageYears(), d.gender(), d.phone(), d.village(), d.region(), d.healthDistrict()), e, java.time.Instant.now(clock));
         });
@@ -156,7 +169,8 @@ public class EncounterService {
         requireRole(ctx, TriageService.READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));
         return tx.execute(ctx, () -> {
-            patients.find(ctx, patientId).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
+            var pt = patients.find(ctx, patientId).orElseThrow(() -> new OutpatientException(Kind.NOT_FOUND, "patient not found"));
+            if (controlsOn(ctx)) controls.logView(ctx, pt.facilityId(), pt.id(), "encounter_list", null);   // D1073
             return repo.encountersOfPatient(ctx.tenantId(), patientId, ctx.allowedFacilityIds(), cursor, l);
         });
     }

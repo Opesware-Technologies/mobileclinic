@@ -1,8 +1,8 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Typed client for the workforce module (/api/v1/workforce: staff records and payslips). Staff shifts are still a generic
- * placeholder in the spec and have no typed client yet. NOT wired into any screen: components keep using the offline store
+ * Typed client for the workforce module (/api/v1/workforce: staff records, staff shifts (list/schedule) and payslips).
+ * Screens switch on api.workforce: components keep using the offline store
  * until api.workforce is ON for the tenant (default OFF). Payslip amounts come from the server's payroll rule; never recalculate in the client.
  */
 import type { components } from './generated/opes-v1';
@@ -12,6 +12,9 @@ type S = components['schemas'];
 export type StaffEmployee = S['StaffEmployee'];
 export type StaffEmployeePage = S['StaffEmployeePage'];
 export type StaffEmployeeRequest = S['StaffEmployeeRequest'];
+export type StaffShiftRecord = S['StaffShift'];
+export type StaffShiftPage = S['StaffShiftPage'];
+export type StaffShiftRequest = S['StaffShiftRequest'];
 export type Payslip = S['Payslip'];
 export type PayslipPage = S['PayslipPage'];
 export type PayslipRequest = S['PayslipRequest'];
@@ -25,6 +28,9 @@ export function createWorkforceApi(client: Client) {
     updateStaffEmployee: (id: string, input: StaffEmployeeRequest) => m.put<StaffEmployee>(`/staff-employees/${enc(id)}`, input),
     /** Replaces deletion: the record is kept. */
     offboardStaffEmployee: (id: string) => m.post<StaffEmployee>(`/staff-employees/${enc(id)}/offboard`),
+    listStaffShifts: (o: ListOptions & { status?: string } = {}) => m.get<StaffShiftPage>('/staff-shifts', o),
+    /** userId must be a real staff-employee id (pick from listStaffEmployees); never invented. */
+    scheduleStaffShift: (input: StaffShiftRequest, key?: string) => m.create<StaffShiftRecord>('/staff-shifts', input, key),
     listPayslips: (o: ListOptions & { employeeId?: string; periodMonth?: string; status?: string } = {}) => m.get<PayslipPage>('/payslips', o),
     generatePayslip: (input: PayslipRequest, key?: string) => m.create<Payslip>('/payslips', input, key),
     getPayslip: (id: string) => m.get<Payslip>(`/payslips/${enc(id)}`),
