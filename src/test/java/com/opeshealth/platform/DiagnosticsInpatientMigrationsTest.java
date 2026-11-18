@@ -186,7 +186,7 @@ class DiagnosticsInpatientMigrationsTest {
         assertThat(count(t, "select count(*) from diagnostics.lab_order where id = 'lab-cancel' and status = 'cancelled' and cancel_reason = 'duplicate request' and interpretation is null")).isEqualTo(1);
         assertThat(count(t, "select count(*) from diagnostics.lab_order_note where lab_order_id = 'lab-note' and noted_by = 'Tech T'")).isEqualTo(1);
         assertThat(count(t, "select count(*) from diagnostics.lab_order where id = 'lab-1' and version = 1 and status = 'pending'")).isEqualTo(1);
-        assertThat(count(t, "select count(*) from diagnostics.radiology_study where id = 'RAD-2026-042' and study_number = 'RAD-2026-042' and status = 'completed' and completed_at = ordered_at and patient_name = 'Lab Patient'")).isEqualTo(1);
+        assertThat(count(t, "select count(*) from diagnostics.radiology_study where id = 'RAD-2026-042' and study_number = 'RAD-2026-042' and status = 'completed' and completed_at is null and source = 'legacy-import' and legacy_source = 'typescript-offline-app' and number_legacy and patient_name = 'Lab Patient'")).isEqualTo(1);
         assertThat(real.warnings()).anyMatch(w -> w.contains("no legacy completion time")).anyMatch(w -> w.contains("imageUrl"));
 
         // numbering counters are raised past the imported numbers (accession 092, study 042)
