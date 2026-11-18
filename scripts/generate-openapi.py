@@ -5503,6 +5503,93 @@ def typed_modules_c(paths, schemas):
         paths[base + "/reports/counts"] = {"get": {"tags": tag, "operationId": "get" + P + "Counts", "x-opes-product": prod, "description": "Record counts per form and status (plain counts, no formulas).", "responses": {**jok("200", "Counts", ref(P + "Counts")), **err}}}
 
 
+def typed_phs_standards(paths, schemas):
+    """Public-health standards registers (modules 45 disease surveillance, 42 malaria, NCD register, 43 immunisation). Rules cite published standards (see docs/CERTIFICATION_REGISTER.md, status pending); flags api.disease_surveillance, api.malaria_register, api.ncd_register (default OFF) and api.immunisation_cold_chain."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    obj = {"type": "object", "additionalProperties": True}
+    schemas["PhsRecordRequest"] = {"type": "object", "required": ["data"], "properties": {"facilityId": nul("string"), "subjectRef": nul("string", maxLength=120), "parentId": nul("string"), "data": {**obj, "description": "Fields defined by the module's published standard; derived values (week, BP category, control status, excursion) are computed by the server and cannot be supplied."}}}
+    schemas["PhsRecordPatch"] = {"type": "object", "required": ["data"], "properties": {"data": {**obj, "description": "Merge patch (null removes a field); the whole record is re-validated under the standard."}}}
+    schemas["PhsRecord"] = {"type": "object", "required": ["id", "kind", "code", "classification", "status", "version"], "properties": {"id": s_("string"), "kind": s_("string"), "facilityId": nul("string"), "subjectRef": nul("string"), "parentId": nul("string"),
+        "code": s_("string"), "eventDate": s_("string", format="date"), "isoYear": s_("integer"), "isoWeek": s_("integer"), "classification": s_("string"), "status": s_("string"), "data": obj,
+        "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["PhsRecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("PhsRecord")}, "nextCursor": nul("string")}}
+    schemas["PhsConfigRequest"] = {**obj, "description": "Configuration value validated by the standard's rules; sent with If-Match (0 creates, n updates version n)."}
+    schemas["PhsConfig"] = {"type": "object", "required": ["value", "version"], "properties": {"value": obj, "version": s_("integer", format="int64")}}
+    schemas["PhsReport"] = {**obj, "description": "Standard-derived report; carries the standard and catalogue version it was computed under."}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, "412": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record or configuration version (optimistic concurrency)"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    qreq = lambda n, t="integer": {"name": n, "in": "query", "required": True, "schema": s_(t)}
+    prod = "public-health-surveillance"
+    ok = lambda sc: jok("200", "OK", ref(sc))
+    def op(tag, oid, desc, params=None, body=None, resp="PhsReport", code="200", extra=None):
+        o = {"tags": [tag], "operationId": oid, "x-opes-product": prod, "description": desc}
+        if params: o["parameters"] = params
+        if body: o["requestBody"] = jbody(body)
+        o["responses"] = {**jok(code, "Created" if code == "201" else "OK", ref(resp)), **(extra or {}), **err}
+        return o
+    IDSR = "WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1"
+    MAL = "WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1"
+    NCD = "WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1"
+    EPI = "WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C"
+    def reg(tag, base, std, mod_desc, items):
+        for path, ops in items.items():
+            paths[base + path] = ops
+    t = "disease_surveillance"; b = "/api/v1/disease-surveillance"
+    paths[b + "/catalogue"] = {"get": op(t, "getDiseaseSurveillanceCatalogue", "Versioned priority-disease catalogue with suspected/probable/confirmed case definitions and the effective alert/epidemic thresholds. Standard: " + IDSR + ". Roles admin, clinician, saas_admin.")}
+    paths[b + "/thresholds/{diseaseCode}"] = {"put": op(t, "putDiseaseSurveillanceThreshold", "Admin only. Per-disease override of the IDSR threshold approach (FIXED_COUNT, HISTORICAL = third quartile alert and mean + 2 SD epidemic, INCIDENCE_PER_100K). " + IDSR, [{"name": "diseaseCode", "in": "path", "required": True, "schema": s_("string")}, ifm], "PhsConfigRequest", "PhsConfig", extra={**bad, **forb})}
+    paths[b + "/case-reports"] = {
+        "get": op(t, "listDiseaseSurveillanceCaseReports", "Newest first, facility scoped. Roles admin, clinician, saas_admin.", [q("diseaseCode"), q("classification", enum=["suspected", "probable", "confirmed"]), q("from", format="date"), q("to", format="date")] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createDiseaseSurveillanceCaseReport", "Admin or clinician. Idempotent. Classification must be defined for the disease in " + IDSR, [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb})}
+    paths[b + "/case-reports/{id}"] = {
+        "get": op(t, "getDiseaseSurveillanceCaseReport", "Facility scoped.", [pid], resp="PhsRecord", extra=nf),
+        "patch": op(t, "updateDiseaseSurveillanceCaseReport", "Admin or clinician. If-Match = record version.", [pid, ifm], "PhsRecordPatch", "PhsRecord", extra={**bad, **forb, **nf})}
+    paths[b + "/reports/weekly"] = {"get": op(t, "getDiseaseSurveillanceWeeklyReport", "Weekly IDSR aggregate (ISO 8601 week): cases (suspected/probable/confirmed) and deaths per disease and IDSR age band under5/over5. " + IDSR, [qreq("isoYear"), qreq("isoWeek")], extra=bad)}
+    paths[b + "/alerts"] = {"get": op(t, "getDiseaseSurveillanceAlerts", "Alert/epidemic threshold evaluation per disease for the week (NORMAL, ALERT, EPIDEMIC, INSUFFICIENT_DATA). " + IDSR, [qreq("isoYear"), qreq("isoWeek")], extra=bad)}
+    t = "malaria_register"; b = "/api/v1/malaria-register"
+    paths[b + "/catalogue"] = {"get": op(t, "getMalariaRegisterCatalogue", "Allowed values: test methods, species, WHO severe-malaria criteria, case origins, treatment record fields. Standard: " + MAL)}
+    paths[b + "/cases"] = {
+        "get": op(t, "listMalariaRegisterCases", "Newest first, facility scoped.", [q("classification", enum=["suspected", "uncomplicated", "severe", "not_malaria"]), q("species"), q("from", format="date"), q("to", format="date")] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createMalariaRegisterCase", "Admin or clinician. Idempotent. Severe/uncomplicated require a positive RDT or microscopy. Treatment is stored as data fields only; no dose is computed. " + MAL, [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb})}
+    paths[b + "/cases/{id}"] = {
+        "get": op(t, "getMalariaRegisterCase", "Facility scoped.", [pid], resp="PhsRecord", extra=nf),
+        "patch": op(t, "updateMalariaRegisterCase", "Admin or clinician. If-Match = record version.", [pid, ifm], "PhsRecordPatch", "PhsRecord", extra={**bad, **forb, **nf})}
+    paths[b + "/reports/monthly"] = {"get": op(t, "getMalariaRegisterMonthlyReport", "Monthly summary: tested, confirmed, test positivity rate (confirmed / tested), uncomplicated, severe, deaths, by species, test method, age band, origin. " + MAL, [{"name": "month", "in": "query", "required": True, "schema": s_("string", pattern="^[0-9]{4}-[0-9]{2}$")}], extra=bad)}
+    t = "ncd_register"; b = "/api/v1/ncd-register"
+    paths[b + "/catalogue"] = {"get": op(t, "getNcdRegisterCatalogue", "Standards version, conditions, BP categories and the effective glycaemic scheme. " + NCD)}
+    paths[b + "/settings"] = {"put": op(t, "putNcdRegisterSettings", "Admin only. glycaemicScheme WHO (impaired fasting glucose 6.1-6.9 mmol/L) or ADA (prediabetes 5.6-6.9 mmol/L, HbA1c 5.7-6.4 %). If-Match 0 creates.", [ifm], "PhsConfigRequest", "PhsConfig", extra={**bad, **forb})}
+    paths[b + "/enrolments"] = {
+        "get": op(t, "listNcdRegisterEnrolments", "Newest first, facility scoped.", [q("condition", enum=["hypertension", "diabetes", "both"])] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createNcdRegisterEnrolment", "Admin or clinician. Idempotent. WHO STEPS core risk-factor fields; BMI and WHO BMI class are computed. " + NCD, [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb})}
+    paths[b + "/enrolments/{id}"] = {
+        "get": op(t, "getNcdRegisterEnrolment", "Facility scoped.", [pid], resp="PhsRecord", extra=nf),
+        "patch": op(t, "updateNcdRegisterEnrolment", "Admin or clinician. If-Match = record version.", [pid, ifm], "PhsRecordPatch", "PhsRecord", extra={**bad, **forb, **nf})}
+    paths[b + "/enrolments/{id}/visits"] = {
+        "get": op(t, "listNcdRegisterVisits", "Follow-up visits of one enrolment, newest first.", [pid] + cl, resp="PhsRecordPage", extra={**bad, **nf}),
+        "post": op(t, "createNcdRegisterVisit", "Admin or clinician. Idempotent. BP = STEPS mean of readings, WHO/ISH category; glucose/HbA1c units converted; control status (BP below 140/90; HbA1c below 7.0 %) computed. " + NCD, [pid, idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb, **nf})}
+    paths[b + "/visits/{id}"] = {"patch": op(t, "updateNcdRegisterVisit", "Admin or clinician. If-Match = record version.", [pid, ifm], "PhsRecordPatch", "PhsRecord", extra={**bad, **forb, **nf})}
+    paths[b + "/reports/control-status"] = {"get": op(t, "getNcdRegisterControlStatus", "Control status of the latest visit per enrolment (controlled, uncontrolled, not assessed), enrolments without a visit and follow-ups overdue. " + NCD, [q("asOf", format="date"), q("condition", enum=["hypertension", "diabetes", "both"])], extra=bad)}
+    t = "immunisation_cold_chain"; b = "/api/v1/immunisation-cold-chain"
+    unset = {"422": {"$ref": "#/components/responses/Problem"}}
+    paths[b + "/schedule"] = {
+        "get": op(t, "getImmunisationSchedule", "The clinic's active imported immunisation schedule (read-only here; imported with importPaediatricImmunisationSchedule, the only copy). 422 when none has been imported. " + EPI, extra=unset)}
+    paths[b + "/due-calculation"] = {"post": op(t, "calculateImmunisationDue", "Due/overdue per dose (GIVEN, UPCOMING, DUE, OVERDUE) of the imported schedule from date of birth, as-of date and doses given; subjectRef also reads the vaccination register. Same arithmetic as assessPaediatricImmunisation. Read-only. 422 when no schedule has been imported. " + EPI, None, "PhsReport", extra={**bad, **unset})}
+    paths[b + "/vaccinations"] = {
+        "get": op(t, "listImmunisationVaccinations", "Newest first, facility scoped.", [q("subjectRef"), q("vaccine")] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createImmunisationVaccination", "Admin or clinician. Idempotent. The vaccine must be in the clinic's imported schedule (422 when none has been imported).", [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb, **unset})}
+    paths[b + "/stock-log"] = {
+        "get": op(t, "listImmunisationStockLog", "Vaccine stock and cold-chain log, newest first.", [q("vaccine"), q("status", enum=["recorded", "excursion"])] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createImmunisationStockLogEntry", "Admin or clinician. Idempotent. Lot, expiry, VVM stage 1-4, wastage reason, storage temperature min/max with excursion outside +2 to +8 C. " + EPI, [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb, **unset})}
+    paths[b + "/stock-balance"] = {"get": op(t, "getImmunisationStockBalance", "Balance and wastage doses per vaccine and lot.")}
+
+
 def typed_desk_roles(paths, schemas):
     """Desk login roles (D760-D766): the bed check-in action (hospital_operations), pricing an unpriced invoice line (revenue_cycle) and the server-side dry run of the catalogue import.
     Also records, on the operations the five DESK roles may call, which desk role is allowed (docs only: the roles themselves live in the services and in the expected-roles table)."""
@@ -6728,6 +6815,7 @@ def build():
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     typed_modules_c(paths, schemas)
+    typed_phs_standards(paths, schemas)
     typed_desk_roles(paths, schemas)
     typed_w1_gates(paths, schemas)
     typed_w4_money_rules(paths, schemas)
@@ -6741,6 +6829,8 @@ def build():
     tags.extend({"name": r[0]} for r in REGISTERS)
     for _m in MODULES_C:
         tags.append({"name": _m[0]})
+    for _n in ("disease_surveillance", "malaria_register", "ncd_register"):
+        tags.append({"name": _n})
     for _m in REGISTER_MODULES:
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)

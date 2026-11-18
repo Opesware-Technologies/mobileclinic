@@ -480,6 +480,31 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/disease-surveillance/alerts": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/disease-surveillance/case-reports": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/disease-surveillance/case-reports/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/disease-surveillance/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/disease-surveillance/reports/weekly": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/document-services/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -870,6 +895,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/immunisation-cold-chain/schedule": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/stock-balance": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/stock-log": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/immunisation-cold-chain/vaccinations": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/infection-control/catalogue-entries": [
   "saas_admin",
   "admin",
@@ -1037,6 +1082,26 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/malaria-register/cases": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/malaria-register/cases/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/malaria-register/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/malaria-register/reports/monthly": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/master-data-items/items": [
   "admin",
   "clinician",
@@ -1161,6 +1226,31 @@
   "clinician"
  ],
  "GET /api/v1/mortuary/reports/summary": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ncd-register/catalogue": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ncd-register/enrolments": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ncd-register/enrolments/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ncd-register/enrolments/{id}/visits": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/ncd-register/reports/control-status": [
   "saas_admin",
   "admin",
   "clinician"
@@ -3261,6 +3351,10 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/disease-surveillance/case-reports/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/document-services/records/{id}": [
   "admin",
   "clinician"
@@ -3305,7 +3399,19 @@
   "admin",
   "clinician"
  ],
+ "PATCH /api/v1/malaria-register/cases/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PATCH /api/v1/medico-legal-roi/records/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/ncd-register/enrolments/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PATCH /api/v1/ncd-register/visits/{id}": [
   "admin",
   "clinician"
  ],
@@ -3563,6 +3669,10 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/disease-surveillance/case-reports": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/document-services/catalogue-entries": [
   "admin"
  ],
@@ -3806,7 +3916,20 @@
  "POST /api/v1/immunisation-cold-chain/catalogue-entries": [
   "admin"
  ],
+ "POST /api/v1/immunisation-cold-chain/due-calculation": [
+  "saas_admin",
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/immunisation-cold-chain/records": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/immunisation-cold-chain/stock-log": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/immunisation-cold-chain/vaccinations": [
   "admin",
   "clinician"
  ],
@@ -3903,6 +4026,10 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/malaria-register/cases": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/master-data-items/items": [
   "admin"
  ],
@@ -3949,6 +4076,14 @@
   "clinician"
  ],
  "POST /api/v1/mortuary/records/{id}/transitions": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/ncd-register/enrolments": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/ncd-register/enrolments/{id}/visits": [
   "admin",
   "clinician"
  ],
@@ -5270,6 +5405,9 @@
  "PUT /api/v1/diagnostics/standards/procedure-diagnostics/rule-config/{ruleCode}": [
   "admin"
  ],
+ "PUT /api/v1/disease-surveillance/thresholds/{diseaseCode}": [
+  "admin"
+ ],
  "PUT /api/v1/facility-preparedness/catalogue/{id}": [
   "admin"
  ],
@@ -5335,6 +5473,9 @@
  "PUT /api/v1/mortuary/records/{id}": [
   "admin",
   "clinician"
+ ],
+ "PUT /api/v1/ncd-register/settings": [
+  "admin"
  ],
  "PUT /api/v1/operations-pack/ambulance-fleet/rule-config/{ruleCode}": [
   "admin"
