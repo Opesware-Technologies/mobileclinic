@@ -179,27 +179,27 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <header className="no-print sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <header className="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-6 h-16">
           {/* Zone 1: Mobile Menu Trigger + Wordmark and Brand */}
           <div className="flex items-center gap-2.5 shrink-0">
             {role !== 'patient' && onToggleMobileMenu && (
               <button
                 onClick={onToggleMobileMenu}
-                className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                 aria-label="Open module navigation drawer"
               >
                 <Menu className="w-5 h-5" />
               </button>
             )}
-            <div className="w-9 h-9 rounded-lg bg-teal-700 dark:bg-teal-600 flex items-center justify-center text-white shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-teal-700 flex items-center justify-center text-white shrink-0">
               <HeartPulse className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap block leading-none">
+              <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap block leading-none">
                 {t.brandTitle}
               </span>
-              <span className="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap">
+              <span className="hidden sm:block text-xs font-medium text-slate-500 mt-0.5 whitespace-nowrap">
                 {t.brandSubtitle}
               </span>
             </div>
@@ -212,13 +212,13 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 onClick={() => setShowCommandModal(true)}
                 title="Open Global Patient & Module Command Palette (Ctrl+K / Cmd+K)"
-                className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 hover:border-teal-600 dark:hover:border-teal-500 text-slate-500 dark:text-slate-400 text-xs transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-teal-600 text-slate-500 text-xs transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2 truncate">
-                  <Search className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                  <Search className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                   <span className="truncate">Search patients, modules...</span>
                 </span>
-                <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white border border-slate-200 text-xs font-mono font-bold text-slate-500 shrink-0">
                   ⌘K
                 </kbd>
               </button>
@@ -228,7 +228,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           {/* Zone 3: Controls & Primary Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {bioFeedback && (
-              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300 text-xs font-medium">
+              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{bioFeedback}</span>
               </span>
@@ -246,7 +246,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
                 currentTab === 'platform-admin' || role === 'saas_admin'
                   ? 'bg-indigo-900 text-white border-indigo-700 shadow-xs'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
+                  : 'border-slate-200 text-slate-700 hover:bg-indigo-50'
               }`}
             >
               <Globe2 className="w-3.5 h-3.5 text-indigo-500" />
@@ -260,7 +260,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
                 currentTab === 'pharmacy-data-engine'
                   ? 'bg-teal-800 text-white border-teal-750 shadow-xs'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/40'
+                  : 'border-slate-200 text-slate-700 hover:bg-teal-50'
               }`}
             >
               <Pill className="w-3.5 h-3.5 text-teal-600" />
@@ -275,10 +275,10 @@ export const TopBar: React.FC<TopBarProps> = ({
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
                   currentTab === 'admin-hub'
                     ? 'bg-teal-800 text-white border-teal-800'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <Building2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                <Building2 className="w-3.5 h-3.5 text-teal-600" />
                 <span className="hidden sm:inline">Admin Hub</span>
               </button>
             )}
@@ -291,10 +291,10 @@ export const TopBar: React.FC<TopBarProps> = ({
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
                   currentTab === 'mobile'
                     ? 'bg-teal-800 text-white border-teal-800'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <Smartphone className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                <Smartphone className="w-3.5 h-3.5 text-teal-600" />
                 <span className="hidden md:inline">Mobile App</span>
               </button>
             )}
@@ -307,7 +307,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
                   currentTab === 'audsaas'
                     ? 'bg-teal-700 text-white border-teal-700'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 <Compass className="w-3.5 h-3.5" />
@@ -320,9 +320,9 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 onClick={onOpenEmergencyModal}
                 title="Broadcast critical hospital emergency (Code Blue, Code Red, Trauma STAT)"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100/70 text-xs font-bold transition-colors shrink-0 cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100/70 text-xs font-bold transition-colors shrink-0 cursor-pointer"
               >
-                <Siren className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                <Siren className="w-3.5 h-3.5 text-rose-600" />
                 <span className="hidden sm:inline">Emergency</span>
               </button>
             )}
@@ -334,22 +334,22 @@ export const TopBar: React.FC<TopBarProps> = ({
                 title={`${pendingSyncCount} pending offline records waiting for PostgreSQL sync`}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
                   currentTab === 'sync'
-                    ? 'bg-teal-50 dark:bg-teal-950/80 border-teal-500 text-teal-700 dark:text-teal-300'
+                    ? 'bg-teal-50 border-teal-500 text-teal-700'
                     : pendingSyncCount > 0
-                    ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100/60'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100/60'
+                    : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 <CloudUpload
                   className={`w-3.5 h-3.5 ${
                     pendingSyncCount > 0
-                      ? 'text-amber-600 dark:text-amber-400'
+                      ? 'text-amber-600'
                       : 'text-slate-400'
                   }`}
                 />
                 <span className="hidden md:inline">Sync</span>
                 {pendingSyncCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded text-[10px] bg-amber-500 text-white font-mono font-bold leading-tight">
+                  <span className="px-1.5 py-0.2 rounded text-xs bg-amber-500 text-white font-mono font-bold leading-tight">
                     {pendingSyncCount}
                   </span>
                 )}
@@ -360,9 +360,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               onClick={handleDownloadSql}
               title="Download offline SQL dump of all patient and clinical data"
-              className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Database className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+              <Database className="w-3.5 h-3.5 text-teal-600" />
               <span>.SQL Dump</span>
             </button>
 
@@ -374,8 +374,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                 title="Enroll this device for secure biometric login (WebAuthn)"
                 className={`hidden sm:inline-flex p-2 rounded-lg transition-colors cursor-pointer ${
                   currentUser.biometricCredentials?.length
-                    ? 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'text-teal-600 bg-teal-50 border border-teal-200'
+                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 {isRegLoading ? (
@@ -390,7 +390,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               onClick={() => setShowBackupModal(true)}
               title="Backup or restore offline clinic data"
-              className="hidden sm:inline-flex p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <HardDriveDownload className="w-4 h-4" />
             </button>
@@ -400,7 +400,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               value={language}
               onChange={(e) => onLanguageChange(e.target.value as Language)}
               aria-label="Select Language"
-              className="sm:hidden px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200"
+              className="sm:hidden px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-800"
             >
               <option value="en">EN</option>
               <option value="fr">FR</option>
@@ -409,15 +409,15 @@ export const TopBar: React.FC<TopBarProps> = ({
               <option value="fulfulde">FF</option>
             </select>
 
-            <div className="hidden sm:flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-medium">
+            <div className="hidden sm:flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
               {(['en', 'fr', 'es', 'pidgin', 'fulfulde'] as Language[]).map((lang) => (
                 <button
                   key={lang}
                   onClick={() => onLanguageChange(lang)}
                   className={`px-2 py-1 rounded-md transition-colors cursor-pointer uppercase ${
                     language === lang
-                      ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-xs font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-white text-teal-700 shadow-xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {lang === 'pidgin' ? 'PG' : lang === 'fulfulde' ? 'FF' : lang}
@@ -429,15 +429,15 @@ export const TopBar: React.FC<TopBarProps> = ({
 
             {/* User Profile Badge */}
             {currentUser && (
-              <div className="hidden 2xl:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs">
-                <div className="w-6 h-6 rounded-md bg-teal-700 text-white flex items-center justify-center font-bold text-[10px]">
+              <div className="hidden 2xl:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                <div className="w-6 h-6 rounded-md bg-teal-700 text-white flex items-center justify-center font-bold text-xs">
                   {currentUser.fullName.charAt(0)}
                 </div>
                 <div className="text-left leading-tight">
-                  <span className="font-semibold text-slate-900 dark:text-white block max-w-[120px] truncate">
+                  <span className="font-semibold text-slate-900 block max-w-[120px] truncate">
                     {currentUser.fullName}
                   </span>
-                  <span className="text-[10px] text-slate-400 font-mono block">
+                  <span className="text-xs text-slate-400 font-mono block">
                     {currentUser.minSanteId || currentUser.role}
                   </span>
                 </div>
@@ -455,7 +455,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 }
               }}
               aria-label="Switch Role"
-              className="md:hidden px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200"
+              className="md:hidden px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-800"
             >
               <option value="clinician">Clinician</option>
               <option value="admin">Hospital Admin</option>
@@ -463,13 +463,13 @@ export const TopBar: React.FC<TopBarProps> = ({
               <option value="patient">Patient Portal</option>
             </select>
 
-            <div className="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px] font-semibold">
+            <div className="hidden md:flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
               <button
                 onClick={() => onRoleChange('clinician')}
                 className={`px-2 py-1 rounded-md transition cursor-pointer ${
                   role === 'clinician'
-                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white text-teal-700 shadow-2xs font-bold'
+                    : 'text-slate-600'
                 }`}
                 title="Switch to Clinician Mode"
               >
@@ -479,8 +479,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onClick={() => onRoleChange('admin')}
                 className={`px-2 py-1 rounded-md transition cursor-pointer ${
                   role === 'admin'
-                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white text-teal-700 shadow-2xs font-bold'
+                    : 'text-slate-600'
                 }`}
                 title="Switch to Hospital Admin Mode"
               >
@@ -494,7 +494,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 className={`px-2 py-1 rounded-md transition cursor-pointer ${
                   role === 'saas_admin'
                     ? 'bg-indigo-700 text-white shadow-2xs font-bold'
-                    : 'text-slate-600 dark:text-slate-400'
+                    : 'text-slate-600'
                 }`}
                 title="Switch to SaaS Platform Super Admin Mode"
               >
@@ -504,8 +504,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onClick={() => onRoleChange('patient')}
                 className={`px-2 py-1 rounded-md transition cursor-pointer ${
                   role === 'patient'
-                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-2xs font-bold'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-white text-teal-700 shadow-2xs font-bold'
+                    : 'text-slate-600'
                 }`}
                 title="Switch to Patient Portal"
               >
@@ -518,7 +518,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 onClick={onLogout}
                 title="Log out of MobileEMR session"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-rose-800 text-slate-600 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 text-xs font-medium transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-rose-300 text-slate-600 hover:text-rose-600 text-xs font-medium transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden xl:inline">Logout</span>
@@ -531,23 +531,23 @@ export const TopBar: React.FC<TopBarProps> = ({
       {/* Global Omnichannel Search & Command Palette (Ctrl+K / Cmd+K) */}
       {showCommandModal && (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-14 p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-sm border border-slate-200 overflow-hidden">
             {/* Search Input Header */}
-            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
-              <Search className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+            <div className="p-4 border-b border-slate-200 flex items-center gap-3">
+              <Search className="w-4 h-4 text-teal-600 shrink-0" />
               <input
                 type="text"
                 autoFocus
                 value={cmdSearch}
                 onChange={(e) => setCmdSearch(e.target.value)}
                 placeholder="Search patients by Name / CM-INS / Clinic ID, or jump to any of the 25 EMR modules..."
-                className="flex-1 text-sm bg-transparent text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
+                className="flex-1 text-sm bg-transparent text-slate-900 placeholder-slate-400 focus:outline-none"
               />
               {cmdSearch && (
                 <button
                   type="button"
                   onClick={() => setCmdSearch('')}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer"
+                  className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -555,16 +555,16 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCommandModal(false)}
-                className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[10px] font-mono font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="px-2 py-1 rounded-lg border border-slate-200 text-xs font-mono font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
               >
                 ESC
               </button>
             </div>
 
-            <div className="max-h-[70vh] overflow-y-auto p-4 space-y-5 divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="max-h-[70vh] overflow-y-auto p-4 space-y-5 divide-y divide-slate-100">
               {/* Section 1: Matching Patients */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
                   <span className="flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-teal-600" />
                     <span>SQLite Master Patient Index ({matchedPatients.length})</span>
@@ -578,16 +578,16 @@ export const TopBar: React.FC<TopBarProps> = ({
                     {matchedPatients.map((pt) => (
                       <div
                         key={pt.id}
-                        className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
                         <div>
-                          <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          <div className="text-xs font-bold text-slate-900">
                             {pt.fullName}{' '}
-                            <span className="font-mono text-[11px] font-normal text-slate-500">
+                            <span className="font-mono text-xs font-normal text-slate-500">
                               ({pt.clinicNumber} · {pt.nationalHealthId || 'CM-INS'})
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="text-xs text-slate-500">
                             {pt.age} yrs · {pt.gender} · {pt.village}
                           </div>
                         </div>
@@ -598,7 +598,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                               onSelectTab('consult');
                               setShowCommandModal(false);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-semibold cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer"
                           >
                             Consult
                           </button>
@@ -608,7 +608,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                               onSelectTab('triage');
                               setShowCommandModal(false);
                             }}
-                            className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-teal-600 text-slate-700 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 hover:border-teal-600 text-slate-700 text-xs font-semibold cursor-pointer"
                           >
                             Triage
                           </button>
@@ -618,7 +618,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                               onSelectTab('templates');
                               setShowCommandModal(false);
                             }}
-                            className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-teal-600 text-slate-700 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 hover:border-teal-600 text-slate-700 text-xs font-semibold cursor-pointer"
                           >
                             Dossier
                           </button>
@@ -631,7 +631,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
               {/* Section 2: Certified EMR Modules */}
               <div className="pt-4 space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
                   <span className="flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5 text-teal-600" />
                     <span>Certified EMR Modules ({matchedModules.length} of {EMR_MODULE_REGISTRY.length})</span>
@@ -647,13 +647,13 @@ export const TopBar: React.FC<TopBarProps> = ({
                         onSelectTab(mod.tabKey);
                         setShowCommandModal(false);
                       }}
-                      className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-600 dark:hover:border-teal-500 bg-white dark:bg-slate-900 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                      className="p-2.5 rounded-xl border border-slate-200 hover:border-teal-600 bg-white text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        <div className="text-xs font-bold text-slate-900 truncate">
                           {mod.name}
                         </div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                        <div className="text-xs text-slate-500 truncate">
                           {mod.category}
                         </div>
                       </div>
@@ -665,7 +665,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
               {/* Section 3: Quick System Actions */}
               <div className="pt-4 space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Quick System & Database Actions
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -675,7 +675,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       onSelectTab('audsaas');
                       setShowCommandModal(false);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-xs font-semibold text-slate-700 cursor-pointer"
                   >
                     Open 10-Phase SaaS Launch Auditor
                   </button>
@@ -685,7 +685,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       handleDownloadSql();
                       setShowCommandModal(false);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-xs font-semibold text-slate-700 cursor-pointer"
                   >
                     Download Offline .SQL Dump
                   </button>
@@ -695,7 +695,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       onSelectTab('intake');
                       setShowCommandModal(false);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-xs font-semibold text-slate-700 cursor-pointer"
                   >
                     Launch 5-Step Clinical Intake Wizard
                   </button>
@@ -709,62 +709,62 @@ export const TopBar: React.FC<TopBarProps> = ({
       {/* Backup & Restore Modal */}
       {showBackupModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-sm border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Database className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-base font-semibold text-slate-900">
                   Offline Database & Backup
                 </h3>
               </div>
               <button
                 onClick={() => setShowBackupModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm font-semibold p-1 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 text-sm font-semibold p-1 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             <div className="py-4 space-y-4">
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-600 leading-relaxed">
                 Mobileclinic stores all clinical data directly in your browser’s local SQL engine. You can operate completely offline with no network connection.
               </p>
 
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={handleDownloadSql}
-                  className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 dark:hover:border-teal-500 bg-slate-50 dark:bg-slate-800/50 transition-colors text-center cursor-pointer"
+                  className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-slate-200 hover:border-teal-500 bg-slate-50 transition-colors text-center cursor-pointer"
                 >
                   <Download className="w-5 h-5 text-teal-600 mb-1.5" />
-                  <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                  <span className="text-xs font-semibold text-slate-900">
                     {t.exportSql}
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <span className="text-xs text-slate-500 mt-0.5">
                     Full SQLite database dump (.sql)
                   </span>
                 </button>
 
                 <button
                   onClick={handleDownloadJson}
-                  className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 dark:hover:border-teal-500 bg-slate-50 dark:bg-slate-800/50 transition-colors text-center cursor-pointer"
+                  className="flex flex-col items-center justify-center p-3.5 rounded-xl border border-slate-200 hover:border-teal-500 bg-slate-50 transition-colors text-center cursor-pointer"
                 >
                   <Download className="w-5 h-5 text-blue-600 mb-1.5" />
-                  <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                  <span className="text-xs font-semibold text-slate-900">
                     {t.exportJson}
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <span className="text-xs text-slate-500 mt-0.5">
                     Portable JSON snapshot
                   </span>
                 </button>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <div className="pt-2 border-t border-slate-100">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t.importData}
                 </label>
-                <label className="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-teal-500 dark:hover:border-teal-500 cursor-pointer bg-slate-50/50 dark:bg-slate-800/30 transition-colors">
+                <label className="flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-slate-200 hover:border-teal-500 cursor-pointer bg-slate-50/50 transition-colors">
                   <Upload className="w-4 h-4 text-slate-500" />
-                  <span className="text-xs text-slate-600 dark:text-slate-300">
+                  <span className="text-xs text-slate-600">
                     Upload .json backup file
                   </span>
                   <input
@@ -777,16 +777,16 @@ export const TopBar: React.FC<TopBarProps> = ({
               </div>
 
               {importStatus && (
-                <p className="text-xs text-center font-medium text-teal-600 dark:text-teal-400 mt-2">
+                <p className="text-xs text-center font-medium text-teal-600 mt-2">
                   {importStatus}
                 </p>
               )}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="pt-3 border-t border-slate-100 flex justify-end">
               <button
                 onClick={() => setShowBackupModal(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
               >
                 {t.close}
               </button>

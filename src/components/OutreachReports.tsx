@@ -138,12 +138,12 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
         </div>
       )}
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5 no-print">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5 no-print">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             {t.reportsTitle}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             {t.reportsSubtitle}
           </p>
         </div>
@@ -151,14 +151,14 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <button
             onClick={handleDownloadReportCsv}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Export CSV</span>
           </button>
           <button
             onClick={handleDownloadReportJson}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Download JSON</span>
@@ -180,15 +180,15 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
       </div>
 
       {/* Printable Report Canvas */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xs space-y-8 print-card">
+      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-8 print-card">
         {/* Report Official Header */}
-        <div className="border-b border-slate-200 dark:border-slate-800 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="border-b border-slate-200 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold">
               <HeartPulse className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="text-xl font-bold text-slate-900">
                 Mobileclinic Outreach Mission Audit
               </h2>
               <div className="text-xs text-slate-500">
@@ -202,7 +202,7 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
           </div>
 
           <div className="text-right">
-            <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold px-2.5 py-1 rounded bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800">
+            <span className="text-xs font-mono text-emerald-600 font-bold px-2.5 py-1 rounded bg-emerald-50 border border-emerald-200">
               STATUS: OPERATIONAL
             </span>
           </div>
@@ -210,50 +210,50 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
 
         {/* Executive KPI Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
             <span className="text-xs font-medium text-slate-500 block">
               {t.totalPatients}
             </span>
-            <span className="text-3xl font-extrabold font-mono text-slate-900 dark:text-white mt-1 block tabular-nums">
+            <span className="text-3xl font-extrabold font-mono text-slate-900 mt-1 block tabular-nums">
               {patients.length}
             </span>
-            <span className="text-[11px] text-slate-400 mt-1 block">Registered in outreach van</span>
+            <span className="text-xs text-slate-400 mt-1 block">Registered in outreach van</span>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
             <span className="text-xs font-medium text-slate-500 block">
               {t.emergenciesSeen}
             </span>
-            <span className="text-3xl font-extrabold font-mono text-rose-600 dark:text-rose-400 mt-1 block tabular-nums">
+            <span className="text-3xl font-extrabold font-mono text-rose-600 mt-1 block tabular-nums">
               {highAcuityTriaged}
             </span>
-            <span className="text-[11px] text-slate-400 mt-1 block">Triaged high priority</span>
+            <span className="text-xs text-slate-400 mt-1 block">Triaged high priority</span>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
             <span className="text-xs font-medium text-slate-500 block">
               {t.medicationsDispensed}
             </span>
-            <span className="text-3xl font-extrabold font-mono text-teal-600 dark:text-teal-400 mt-1 block tabular-nums">
+            <span className="text-3xl font-extrabold font-mono text-teal-600 mt-1 block tabular-nums">
               {totalMedsDispensed + dispensedPadding}
             </span>
-            <span className="text-[11px] text-slate-400 mt-1 block">Doses distributed free</span>
+            <span className="text-xs text-slate-400 mt-1 block">Doses distributed free</span>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
             <span className="text-xs font-medium text-slate-500 block">
               {t.followUpsBooked}
             </span>
-            <span className="text-3xl font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-1 block tabular-nums">
+            <span className="text-3xl font-extrabold font-mono text-blue-600 mt-1 block tabular-nums">
               {followups.length}
             </span>
-            <span className="text-[11px] text-slate-400 mt-1 block">Scheduled for revisits</span>
+            <span className="text-xs text-slate-400 mt-1 block">Scheduled for revisits</span>
           </div>
         </div>
 
         {/* Disease Surveillance & Top Diagnoses Breakdown */}
         <div className="space-y-4">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-teal-600" />
             <span>Disease Surveillance (Primary Diagnoses Identified)</span>
           </h3>
@@ -264,15 +264,15 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
               const pct = Math.round((count / max) * 100);
               return (
                 <div key={diag} className="space-y-1">
-                  <div className="flex justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <div className="flex justify-between text-xs font-medium text-slate-700">
                     <span>{diag}</span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                    <span className="font-mono font-bold text-slate-900 tabular-nums">
                       {count} cases
                     </span>
                   </div>
-                  <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-teal-600 dark:bg-teal-500 rounded-full"
+                      className="h-full bg-teal-600 rounded-full"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -283,8 +283,8 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
         </div>
 
         {/* Community / Village Coverage */}
-        <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <div className="space-y-4 pt-4 border-t border-slate-100">
+          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <MapPin className="w-5 h-5 text-teal-600" />
             <span>Community & Village Coverage</span>
           </h3>
@@ -293,9 +293,9 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
             {Object.entries(villageCounts).map(([village, count]) => (
               <div
                 key={village}
-                className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                className="p-3 rounded-xl border border-slate-200 bg-white"
               >
-                <span className="text-xs font-semibold text-slate-900 dark:text-white block truncate">
+                <span className="text-xs font-semibold text-slate-900 block truncate">
                   {village}
                 </span>
                 <span className="text-lg font-bold font-mono text-teal-600 mt-1 block">
@@ -307,27 +307,27 @@ export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) =>
         </div>
 
         {/* Clinician Certification Block */}
-        <div className="pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-8 text-xs text-slate-600 dark:text-slate-400">
+        <div className="pt-8 border-t border-slate-200 grid grid-cols-2 gap-8 text-xs text-slate-600">
           <div>
-            <span className="font-semibold block text-slate-800 dark:text-slate-200">
+            <span className="font-semibold block text-slate-800">
               Lead Field Clinician:
             </span>
-            <div className="mt-4 pt-2 border-t border-dashed border-slate-300 dark:border-slate-700 w-48 font-mono">
+            <div className="mt-4 pt-2 border-t border-dashed border-slate-300 w-48 font-mono">
               {currentUser?.fullName || 'Dr. Kwame Mensah, MD'}
             </div>
-            <span className="text-[10px] text-slate-400">
+            <span className="text-xs text-slate-400">
               Signature & MINSANTE ID ({currentUser?.minSanteId || 'CM-ONMC-4821'})
             </span>
           </div>
 
           <div>
-            <span className="font-semibold block text-slate-800 dark:text-slate-200">
+            <span className="font-semibold block text-slate-800">
               Triage Coordinator:
             </span>
-            <div className="mt-4 pt-2 border-t border-dashed border-slate-300 dark:border-slate-700 w-48 font-mono">
+            <div className="mt-4 pt-2 border-t border-dashed border-slate-300 w-48 font-mono">
               Nurse Beatrice Laurent, RN
             </div>
-            <span className="text-[10px] text-slate-400">Signature & Date</span>
+            <span className="text-xs text-slate-400">Signature & Date</span>
           </div>
         </div>
       </div>

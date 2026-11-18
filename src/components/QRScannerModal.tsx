@@ -76,17 +76,17 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-sm border border-slate-200 space-y-5">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <ScanLine className="w-5 h-5 text-teal-600" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-base font-bold text-slate-900">
               Scan Patient QR Health Pass
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className="p-1 text-slate-400 hover:text-slate-600"
           >
             <X className="w-5 h-5" />
           </button>
@@ -103,14 +103,14 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
             <div className="w-full h-0.5 bg-teal-400" />
           </div>
 
-          <span className="text-[11px] text-teal-300 font-mono mt-2">
+          <span className="text-xs text-teal-300 font-mono mt-2">
             Optical Scanner Ready · Aim at Patient Pass
           </span>
         </div>
 
         {/* Fast Scanner Input (Supports laser scanner gun or manual entry) */}
         <form onSubmit={handleFormSubmit} className="space-y-2">
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="block text-xs font-semibold text-slate-700">
             Scanner Gun Buffer / Paste Code:
           </label>
           <div className="flex gap-2">
@@ -120,7 +120,7 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder="e.g. MC-2026-081 or scan with laser gun"
-              className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
             <button
               type="submit"
@@ -135,8 +135,8 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
           <div
             className={`p-2.5 rounded-lg text-xs font-medium text-center ${
               scanStatus.includes('Scanned:')
-                ? 'bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-200 border border-teal-200'
-                : 'bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200 border border-rose-200'
+                ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                : 'bg-rose-50 text-rose-800 border border-rose-200'
             }`}
           >
             {scanStatus}
@@ -144,8 +144,8 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
         )}
 
         {/* Quick Simulation One-Click Passes */}
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-          <div className="text-[11px] font-semibold text-slate-500">
+        <div className="pt-2 border-t border-slate-100 space-y-2">
+          <div className="text-xs font-semibold text-slate-500">
             Quick-Scan Demo Patient Badges:
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -154,12 +154,12 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
                 key={p.id}
                 type="button"
                 onClick={() => handleProcessCode(p.clinicNumber)}
-                className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-teal-500 text-left bg-slate-50 dark:bg-slate-800/40 transition-colors"
+                className="p-2 rounded-lg border border-slate-200 hover:border-teal-500 text-left bg-slate-50 transition-colors"
               >
-                <div className="font-semibold text-xs text-slate-900 dark:text-white truncate">
+                <div className="font-semibold text-xs text-slate-900 truncate">
                   {p.fullName}
                 </div>
-                <div className="text-[10px] font-mono text-teal-600 dark:text-teal-400">
+                <div className="text-xs font-mono text-teal-600">
                   {p.clinicNumber}
                 </div>
               </button>

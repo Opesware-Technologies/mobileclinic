@@ -71,7 +71,7 @@ export const UserMembershipsAdmin: React.FC<{ language?: AdminLanguage }> = ({ l
       {notice && !error && <div role="status" aria-live="polite" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">{notice}</div>}
       {list.loadError && <div role="alert" className="p-2 rounded bg-amber-50 text-amber-900">{t('Memberships could not be loaded')}: {list.loadError}</div>}
 
-      <form className="bg-white dark:bg-slate-900 rounded-xl border p-4 grid md:grid-cols-2 gap-2" onSubmit={create}>
+      <form className="bg-white rounded-xl border p-4 grid md:grid-cols-2 gap-2" onSubmit={create}>
         <input aria-label={t('Identity provider subject')} placeholder={t('Identity provider subject')} value={form.subjectId} onChange={(e) => setForm({ ...form, subjectId: e.target.value })} className={inputCls} maxLength={120} />
         <input aria-label={t('Display name (optional)')} placeholder={t('Display name (optional)')} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} className={inputCls} maxLength={160} />
         <input aria-label={t('Facility IDs (comma separated)')} placeholder={t('Facility IDs (comma separated)')} value={form.facilityIds} onChange={(e) => setForm({ ...form, facilityIds: e.target.value })} className={inputCls} />
@@ -79,7 +79,7 @@ export const UserMembershipsAdmin: React.FC<{ language?: AdminLanguage }> = ({ l
         <div className="md:col-span-2"><button type="submit" className={btnCls}>{t('Create membership')}</button></div>
       </form>
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border overflow-x-auto">
+      <div className="bg-white rounded-xl border overflow-x-auto">
         <table className="w-full text-left">
           <caption className="sr-only">{t('User memberships')}</caption>
           <thead><tr><th scope="col" className="p-2">{t('Subject')}</th><th scope="col" className="p-2">{t('Status')}</th><th scope="col" className="p-2">{t('Facilities')}</th><th scope="col" className="p-2">{t('Actions')}</th></tr></thead>
@@ -98,7 +98,7 @@ export const UserMembershipsAdmin: React.FC<{ language?: AdminLanguage }> = ({ l
       </div>
 
       {sel && (
-        <section role="region" aria-label={`${t('Manage')} ${sel.subjectId}`} className="bg-white dark:bg-slate-900 rounded-xl border p-4 space-y-3">
+        <section role="region" aria-label={`${t('Manage')} ${sel.subjectId}`} className="bg-white rounded-xl border p-4 space-y-3">
           <div className="flex justify-between"><h3 className="font-bold">{sel.subjectId} ({t(sel.status)})</h3><button type="button" className="px-2 py-1 border rounded" onClick={() => setSel(null)}>{t('Close')}</button></div>
           <input aria-label={t('Reason for this change')} placeholder={t('Reason for this change')} value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} maxLength={500} />
           <div className="flex flex-wrap gap-2">

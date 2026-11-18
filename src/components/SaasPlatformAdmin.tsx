@@ -513,7 +513,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       )}
       {impersonating && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-6 max-w-md w-full space-y-3">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full space-y-3">
             <h3 className="text-base font-bold">Impersonate {impersonating.name}</h3>
             <p className="text-xs text-slate-600">A reason (10-300 characters) is required and audited. The session is time-boxed by the server.</p>
             <textarea aria-label="Impersonation reason" value={impersonationReason} onChange={(e) => setImpersonationReason(e.target.value)} className="w-full border rounded-lg p-2 text-xs" maxLength={300} />
@@ -532,40 +532,40 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       <SubscriptionPaymentsPanel language={language} tenants={cpTenants.items?.map((t) => ({ id: t.id, name: t.name }))} />
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 p-3.5 rounded-xl bg-teal-900 text-white border border-teal-700 shadow-xl flex items-center gap-2.5 text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
+        <div className="fixed bottom-6 right-6 z-50 p-3.5 rounded-xl bg-teal-900 text-white border border-teal-700 shadow-sm flex items-center gap-2.5 text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
           <CheckCircle2 className="w-4 h-4 text-teal-300 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Global Super Admin Header Banner */}
-      <div className="glass-white p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="glass-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">
               <Globe2 className="w-3.5 h-3.5" /> Opes Health Systems Global Cloud HQ
             </span>
-            <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
               Omniscient Super Admin Mode (All Facilities)
             </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
             SaaS Platform Multi-Tenant Master Operations
           </h1>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-slate-600">
             Cross-facility clinical observatory, automated facility onboarding wizard, enterprise audit analytics, and secure cryptographic logs.
           </p>
         </div>
 
         {/* Global Facility Scope Filter & Actions */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white shadow-xs">
             <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Scope:</span>
+            <span className="text-xs font-semibold text-slate-600">Scope:</span>
             <select
               value={selectedFacilityScope}
               onChange={(e) => setSelectedFacilityScope(e.target.value)}
-              className="text-xs font-bold text-slate-900 dark:text-white bg-transparent border-none outline-none cursor-pointer"
+              className="text-xs font-bold text-slate-900 bg-transparent border-none outline-none cursor-pointer"
             >
               <option value="all">🌐 All 10 Facilities (Global Federation)</option>
               {tenants.map((t) => (
@@ -578,7 +578,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
           <button
             onClick={handleRefresh}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
             title="Refresh telemetry and clinical caches"
           >
             <RefreshCw className="w-3.5 h-3.5 text-teal-600" />
@@ -599,18 +599,18 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       </div>
 
       {/* Primary Module Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         <button
           onClick={() => setActiveTab('observatory')}
           className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'observatory'
               ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
           }`}
         >
           <Stethoscope className="w-4 h-4 text-teal-300" />
           <span>Cross-Facility Master Clinical Vault</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-teal-950 text-teal-200">
+          <span className="px-1.5 py-0.2 rounded-full text-xs font-mono bg-teal-950 text-teal-200">
             {masterData.encounters.length} Encounters
           </span>
         </button>
@@ -620,7 +620,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'analytics'
               ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
           }`}
         >
           <BarChart3 className="w-4 h-4 text-indigo-400" />
@@ -632,12 +632,12 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'registry'
               ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
           }`}
         >
           <Building2 className="w-4 h-4 text-emerald-400" />
           <span>Facility Registry & Actions</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+          <span className="px-1.5 py-0.2 rounded-full text-xs font-mono bg-slate-200 text-slate-700">
             {tenants.length} Clinics
           </span>
         </button>
@@ -647,7 +647,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'audit'
               ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
           }`}
         >
           <History className="w-4 h-4 text-amber-400" />
@@ -659,7 +659,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'subscriptions'
               ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
           }`}
         >
           <DollarSign className="w-4 h-4 text-emerald-400" />
@@ -671,12 +671,12 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'licensing-hub'
               ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
           }`}
         >
           <ShieldCheck className="w-4 h-4 text-emerald-400" />
           <span>Data Licensing Hub</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-emerald-950 text-emerald-200">
+          <span className="px-1.5 py-0.2 rounded-full text-xs font-mono bg-emerald-950 text-emerald-200">
             HIPAA DUA
           </span>
         </button>
@@ -687,7 +687,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         >
           <Pill className="w-4 h-4 text-teal-300" />
           <span>Pharmacy Data Engine &amp; Ingestion</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-white/20 text-white">
+          <span className="px-1.5 py-0.2 rounded-full text-xs font-mono bg-white/20 text-white">
             HIPAA Safe Harbor
           </span>
         </button>
@@ -701,14 +701,14 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       {activeTab === 'observatory' && (
         <div className="space-y-4">
           {/* Sub-navigation pill selector */}
-          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
               <button
                 onClick={() => setObservatorySection('consultations')}
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
                   observatorySection === 'consultations'
                     ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Stethoscope className="w-3.5 h-3.5" />
@@ -720,7 +720,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
                   observatorySection === 'patients'
                     ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
@@ -732,7 +732,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
                   observatorySection === 'prescriptions'
                     ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Pill className="w-3.5 h-3.5" />
@@ -744,7 +744,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
                   observatorySection === 'triage'
                     ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Activity className="w-3.5 h-3.5" />
@@ -756,7 +756,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
                   observatorySection === 'lab'
                     ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <TestTube2 className="w-3.5 h-3.5" />
@@ -768,7 +768,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
                   observatorySection === 'admissions'
                     ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Bed className="w-3.5 h-3.5" />
@@ -776,9 +776,9 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               </button>
             </div>
 
-            <span className="text-[11px] font-mono text-slate-500">
+            <span className="text-xs font-mono text-slate-500">
               Viewing scope:{' '}
-              <strong className="text-teal-700 dark:text-teal-400">
+              <strong className="text-teal-700">
                 {selectedFacilityScope === 'all'
                   ? 'All Facilities (National)'
                   : tenants.find((t) => t.id === selectedFacilityScope)?.name || selectedFacilityScope}
@@ -788,10 +788,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
           {/* SECTION A: CONSULTATIONS & ENCOUNTER NODES */}
           {observatorySection === 'consultations' && (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                     <Stethoscope className="w-4 h-4 text-teal-700" />
                     Doctor Consultation Records & Clinical Examination Nodes
                   </h3>
@@ -799,14 +799,14 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     Live clinical encounter logs across tenant hospitals, including ICD diagnoses, chief complaints, and examination notes.
                   </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-teal-800 dark:text-teal-300">
+                <span className="text-xs font-mono font-bold text-teal-800">
                   {masterData.encounters.length} Active Records
                 </span>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                     <tr>
                       <th className="py-3 px-4">Facility & Code</th>
                       <th className="py-3 px-4">Patient & Clinic ID</th>
@@ -818,52 +818,52 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       <th className="py-3 px-4 text-right">Super Admin Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100">
                     {masterData.encounters.map((enc) => (
-                      <tr key={enc.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                      <tr key={enc.id} className="hover:bg-slate-50/60">
                         <td className="py-3 px-4">
-                          <span className="font-semibold text-slate-900 dark:text-white block max-w-[160px] truncate">
+                          <span className="font-semibold text-slate-900 block max-w-[160px] truncate">
                             {enc.facilityName}
                           </span>
-                          <span className="font-mono text-[10px] text-teal-700 dark:text-teal-400 font-bold">
+                          <span className="font-mono text-xs text-teal-700 font-bold">
                             {enc.facilityCode}
                           </span>
                         </td>
                         <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900 dark:text-white">
+                          <div className="font-bold text-slate-900">
                             {enc.patientName}
                           </div>
-                          <div className="font-mono text-[10px] text-slate-500">
+                          <div className="font-mono text-xs text-slate-500">
                             {enc.clinicNumber}
                           </div>
                         </td>
                         <td className="py-3 px-4">
-                          <div className="font-medium text-slate-800 dark:text-slate-200">
+                          <div className="font-medium text-slate-800">
                             {enc.clinicianName}
                           </div>
-                          <div className="text-[10px] text-slate-400 capitalize">
+                          <div className="text-xs text-slate-400 capitalize">
                             {enc.clinicianRole}
                           </div>
                         </td>
                         <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 inline-block text-[11px]">
+                          <span className="px-2 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-block text-xs">
                             {enc.primaryDiagnosis}
                           </span>
                           {enc.secondaryDiagnosis && (
-                            <div className="text-[10px] text-slate-500 mt-0.5">
+                            <div className="text-xs text-slate-500 mt-0.5">
                               + {enc.secondaryDiagnosis}
                             </div>
                           )}
                         </td>
                         <td className="py-3 px-4 max-w-xs">
-                          <div className="font-medium text-slate-900 dark:text-white truncate">
+                          <div className="font-medium text-slate-900 truncate">
                             {enc.chiefComplaint}
                           </div>
-                          <div className="text-[10px] text-slate-500 line-clamp-1 italic">
+                          <div className="text-xs text-slate-500 line-clamp-1 italic">
                             &quot;{enc.examinationNotes}&quot;
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                        <td className="py-3 px-4 font-mono text-xs text-slate-700">
                           {enc.vitals?.systolicBp}/{enc.vitals?.diastolicBp} mmHg &bull;{' '}
                           {enc.vitals?.temperatureC || 37.0}&deg;C
                         </td>
@@ -888,10 +888,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
           {/* SECTION B: PATIENTS RECEIVED */}
           {observatorySection === 'patients' && (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                     <Users className="w-4 h-4 text-teal-700" />
                     All Patients Received Across Facilities
                   </h3>
@@ -899,14 +899,14 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     Master Patient Index (MPI) federation mapping national health IDs, chronic conditions, and facility registrations.
                   </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-teal-800 dark:text-teal-300">
+                <span className="text-xs font-mono font-bold text-teal-800">
                   {masterData.patients.length} Patient Records
                 </span>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                     <tr>
                       <th className="py-3 px-4">Facility</th>
                       <th className="py-3 px-4">Full Legal Name</th>
@@ -918,32 +918,32 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       <th className="py-3 px-4 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100">
                     {masterData.patients.map((pat) => (
-                      <tr key={pat.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                      <tr key={pat.id} className="hover:bg-slate-50/60">
                         <td className="py-3 px-4">
-                          <span className="font-semibold text-slate-900 dark:text-white block max-w-[150px] truncate">
+                          <span className="font-semibold text-slate-900 block max-w-[150px] truncate">
                             {pat.facilityName}
                           </span>
-                          <span className="font-mono text-[10px] text-teal-700 dark:text-teal-400">
+                          <span className="font-mono text-xs text-teal-700">
                             {pat.facilityCode}
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                        <td className="py-3 px-4 font-bold text-slate-900">
                           {pat.fullName}
                         </td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-700">
                           {pat.nationalHealthId || 'INS-PENDING'}
                         </td>
                         <td className="py-3 px-4 capitalize">
                           {pat.age}y &bull; {pat.gender}
                         </td>
-                        <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
+                        <td className="py-3 px-4 text-slate-600">
                           {pat.village}
                         </td>
                         <td className="py-3 px-4">
                           {pat.knownAllergies?.length > 0 ? (
-                            <span className="px-2 py-0.5 rounded font-mono text-[10px] bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="px-2 py-0.5 rounded font-mono text-xs bg-rose-50 text-rose-700 border border-rose-200">
                               {pat.knownAllergies.join(', ')}
                             </span>
                           ) : (
@@ -952,7 +952,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                         </td>
                         <td className="py-3 px-4">
                           {pat.chronicConditions?.length > 0 ? (
-                            <span className="px-2 py-0.5 rounded font-mono text-[10px] bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="px-2 py-0.5 rounded font-mono text-xs bg-amber-50 text-amber-700 border border-amber-200">
                               {pat.chronicConditions.join(', ')}
                             </span>
                           ) : (
@@ -977,10 +977,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
           {/* SECTION C: PRESCRIPTIONS ACROSS ALL HOSPITALS */}
           {observatorySection === 'prescriptions' && (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                     <Pill className="w-4 h-4 text-teal-700" />
                     All Prescriptions & Medication Dispensations
                   </h3>
@@ -988,14 +988,14 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     Comprehensive pharmaceutical tracking across all 10 hospital dispensaries and mobile clinic van stocks.
                   </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-teal-800 dark:text-teal-300">
+                <span className="text-xs font-mono font-bold text-teal-800">
                   {masterData.prescriptions.length} Active Prescriptions
                 </span>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                     <tr>
                       <th className="py-3 px-4">Facility</th>
                       <th className="py-3 px-4">Medication & Form</th>
@@ -1007,17 +1007,17 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       <th className="py-3 px-4">Date</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100">
                     {masterData.prescriptions.map((rx) => (
-                      <tr key={rx.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                        <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+                      <tr key={rx.id} className="hover:bg-slate-50/60">
+                        <td className="py-3 px-4 font-semibold text-slate-900">
                           <div>{rx.facilityName}</div>
-                          <span className="text-[10px] font-mono text-teal-700">{rx.facilityCode}</span>
+                          <span className="text-xs font-mono text-teal-700">{rx.facilityCode}</span>
                         </td>
-                        <td className="py-3 px-4 font-bold text-teal-800 dark:text-teal-300">
+                        <td className="py-3 px-4 font-bold text-teal-800">
                           {rx.medicationName}
                         </td>
-                        <td className="py-3 px-4 font-medium text-slate-800 dark:text-slate-200">
+                        <td className="py-3 px-4 font-medium text-slate-800">
                           {rx.patientName}
                         </td>
                         <td className="py-3 px-4 font-mono">
@@ -1026,7 +1026,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                         <td className="py-3 px-4 font-mono font-bold tabular-nums">
                           {rx.quantityDispensed} units
                         </td>
-                        <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
+                        <td className="py-3 px-4 text-slate-600">
                           {rx.clinicianName}
                         </td>
                         <td className="py-3 px-4 text-slate-500 max-w-xs truncate italic">
@@ -1045,9 +1045,9 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
           {/* SECTION D: TRIAGE INTAKES & VITALS */}
           {observatorySection === 'triage' && (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-200 dark:border-slate-800">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="p-4 border-b border-slate-200">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <Activity className="w-4 h-4 text-teal-700" />
                   Pre-Consultation Triage & Acuity Queues
                 </h3>
@@ -1058,7 +1058,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                     <tr>
                       <th className="py-3 px-4">Facility</th>
                       <th className="py-3 px-4">Patient</th>
@@ -1069,27 +1069,27 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       <th className="py-3 px-4">Created At</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100">
                     {masterData.preconsults.map((pc) => (
-                      <tr key={pc.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                      <tr key={pc.id} className="hover:bg-slate-50/60">
                         <td className="py-3 px-4 font-semibold">
                           <div>{pc.facilityName}</div>
-                          <span className="text-[10px] font-mono text-teal-700">{pc.facilityCode}</span>
+                          <span className="text-xs font-mono text-teal-700">{pc.facilityCode}</span>
                         </td>
-                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                        <td className="py-3 px-4 font-bold text-slate-900">
                           {pc.patientName}
                         </td>
-                        <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
+                        <td className="py-3 px-4 text-slate-700">
                           {pc.reasonForVisit}
                         </td>
                         <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${
                               pc.triageAcuity === 'emergency'
-                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                ? 'bg-rose-100 text-rose-800'
                                 : pc.triageAcuity === 'urgent'
-                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-emerald-100 text-emerald-800'
                             }`}
                           >
                             {pc.triageAcuity}
@@ -1098,7 +1098,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                         <td className="py-3 px-4 font-mono font-bold">
                           {pc.painScore} / 10
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                        <td className="py-3 px-4 font-mono text-xs text-slate-600">
                           {pc.vitals?.systolicBp ? `${pc.vitals.systolicBp}/${pc.vitals.diastolicBp} mmHg` : 'Standard'}
                         </td>
                         <td className="py-3 px-4 font-mono text-slate-400">
@@ -1114,8 +1114,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
           {/* SECTION E: LAB ORDERS */}
           {observatorySection === 'lab' && (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs p-5">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
                 <TestTube2 className="w-4 h-4 text-teal-700" />
                 Laboratory & Diagnostic Test Orders Across Facilities
               </h3>
@@ -1123,21 +1123,21 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 {masterData.labOrders.map((lo) => (
                   <div
                     key={lo.id}
-                    className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-xs space-y-1.5"
+                    className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 text-xs space-y-1.5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900 dark:text-white">{lo.patientName}</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+                      <span className="font-bold text-slate-900">{lo.patientName}</span>
+                      <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-teal-100 text-teal-800">
                         {lo.status}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500 font-mono">
+                    <div className="text-xs text-slate-500 font-mono">
                       Facility: {lo.facilityName} ({lo.facilityCode})
                     </div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                    <div className="text-xs text-slate-600">
                       Test: {lo.testName || 'Comprehensive Metabolic Panel'} ({lo.testCategory || 'General'})
                     </div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-xs text-slate-400">
                       Requested by: {lo.requestedBy || 'Attending Physician'} &bull; Urgency: {lo.urgency}
                     </div>
                   </div>
@@ -1148,8 +1148,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
           {/* SECTION F: INPATIENT ADMISSIONS */}
           {observatorySection === 'admissions' && (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs p-5">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
                 <Bed className="w-4 h-4 text-teal-700" />
                 Inpatient Ward Admissions Across Facilities
               </h3>
@@ -1157,21 +1157,21 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 {masterData.admissions.map((adm: any) => (
                   <div
                     key={adm.id}
-                    className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-xs space-y-1.5"
+                    className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 text-xs space-y-1.5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900 dark:text-white">{adm.patientName}</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800">
+                      <span className="font-bold text-slate-900">{adm.patientName}</span>
+                      <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-emerald-100 text-emerald-800">
                         {adm.status}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500 font-mono">
+                    <div className="text-xs text-slate-500 font-mono">
                       {adm.facilityName} &bull; Bed: {adm.bedId}
                     </div>
-                    <div className="text-[11px] text-slate-700 dark:text-slate-300">
+                    <div className="text-xs text-slate-700">
                       Diagnosis: {adm.provisionalDiagnosis}
                     </div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-xs text-slate-400">
                       Admitted: {adm.admittedAt.split('T')[0]} by {adm.admittedBy}
                     </div>
                   </div>
@@ -1187,11 +1187,11 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
          ========================================================================= */}
       {activeTab === 'analytics' && (
         <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5 text-teal-700 dark:text-teal-400" />
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5 text-teal-700" />
                   Enterprise Multi-Tenant Audit Dashboard
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -1200,11 +1200,11 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Drill-Down Facility:</span>
+                <span className="text-xs font-semibold text-slate-600">Drill-Down Facility:</span>
                 <select
                   value={selectedFacilityScope}
                   onChange={(e) => setSelectedFacilityScope(e.target.value)}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-slate-50 text-slate-900"
                 >
                   <option value="all">All 10 Facilities (National Federation)</option>
                   {tenants.map((t) => (
@@ -1218,7 +1218,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
             {/* Visual Chart 1: Consultation Volume Comparison Bar Chart */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
                 <span>Facility Consultation Volume Comparison (Monthly Encounters)</span>
                 <span className="text-slate-400 font-mono">Total Throughput: {metrics.totalMonthlyPatients === null ? 'n/a' : metrics.totalMonthlyPatients.toLocaleString()} / mo</span>
               </h3>
@@ -1235,31 +1235,31 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       onClick={() => setSelectedFacilityScope(tenant.id)}
                       className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
                         isIsolated
-                          ? 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-teal-600'
+                          ? 'bg-slate-50 border-slate-200 hover:border-teal-600'
                           : 'opacity-40 border-transparent'
                       }`}
                     >
                       <div className="flex items-center justify-between text-xs mb-1.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700">
+                          <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-200">
                             {tenant.code}
                           </span>
-                          <span className="font-bold text-slate-900 dark:text-white">
+                          <span className="font-bold text-slate-900">
                             {tenant.name}
                           </span>
                         </div>
-                        <div className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                        <div className="font-mono font-bold text-slate-800">
                           {tenant.monthlyPatients.toLocaleString()} patients &bull;{' '}
-                          <span className="text-teal-700 dark:text-teal-400">
+                          <span className="text-teal-700">
                             {tenant.monthlyFeeXaf.toLocaleString()} XAF
                           </span>
                         </div>
                       </div>
 
                       {/* Bar fill */}
-                      <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
+                      <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
                         <div
-                          className="bg-teal-700 dark:bg-teal-500 h-full rounded-full transition-all duration-500"
+                          className="bg-teal-700 h-full rounded-full transition-all duration-500"
                           style={{ width: `${Math.max(pct, 5)}%` }}
                         />
                       </div>
@@ -1270,62 +1270,62 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             </div>
 
             {/* Visual Chart 2: Grid of Acuity & Revenue Proportions */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-200">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <h4 className="text-xs font-bold text-slate-900 flex items-center justify-between">
                   <span>Patient Intake Acuity Distribution</span>
                   <PieChart className="w-4 h-4 text-teal-600" />
                 </h4>
                 <div className="space-y-2 text-xs">
                   <div>
-                    <div className="flex justify-between text-slate-600 dark:text-slate-400 mb-1">
+                    <div className="flex justify-between text-slate-600 mb-1">
                       <span>Routine Primary Care</span>
                       <span className="font-mono font-bold">68%</span>
                     </div>
-                    <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                       <div className="bg-emerald-600 h-full rounded-full" style={{ width: '68%' }} />
                     </div>
                   </div>
                   <div>
-                    <div className="flex justify-between text-slate-600 dark:text-slate-400 mb-1">
+                    <div className="flex justify-between text-slate-600 mb-1">
                       <span>Urgent Care / High Fever</span>
                       <span className="font-mono font-bold">24%</span>
                     </div>
-                    <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                       <div className="bg-amber-500 h-full rounded-full" style={{ width: '24%' }} />
                     </div>
                   </div>
                   <div>
-                    <div className="flex justify-between text-slate-600 dark:text-slate-400 mb-1">
+                    <div className="flex justify-between text-slate-600 mb-1">
                       <span>Critical / Emergency STAT</span>
                       <span className="font-mono font-bold">8%</span>
                     </div>
-                    <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                       <div className="bg-rose-600 h-full rounded-full" style={{ width: '8%' }} />
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <h4 className="text-xs font-bold text-slate-900 flex items-center justify-between">
                   <span>SaaS Subscription Tier Distribution</span>
                   <DollarSign className="w-4 h-4 text-emerald-600" />
                 </h4>
                 <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between p-2 rounded bg-white border border-slate-200">
                     <span className="font-medium">Enterprise Referral Tier (950k - 1.2M XAF)</span>
-                    <span className="font-mono font-bold text-teal-800 dark:text-teal-300">2 Facilities</span>
+                    <span className="font-mono font-bold text-teal-800">2 Facilities</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between p-2 rounded bg-white border border-slate-200">
                     <span className="font-medium">Regional Network Tier (450k - 550k XAF)</span>
-                    <span className="font-mono font-bold text-teal-800 dark:text-teal-300">3 Facilities</span>
+                    <span className="font-mono font-bold text-teal-800">3 Facilities</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between p-2 rounded bg-white border border-slate-200">
                     <span className="font-medium">Standard Clinic & CSI Tier (150k - 250k XAF)</span>
-                    <span className="font-mono font-bold text-teal-800 dark:text-teal-300">4 Facilities</span>
+                    <span className="font-mono font-bold text-teal-800">4 Facilities</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-between p-2 rounded bg-white border border-slate-200">
                     <span className="font-medium">Mobile Outreach Subsidized Free</span>
                     <span className="font-mono font-bold text-emerald-600">1 Fleet Van</span>
                   </div>
@@ -1341,7 +1341,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
          ========================================================================= */}
       {activeTab === 'registry' && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -1350,14 +1350,14 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   placeholder="Filter by facility name, code, district, director..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
                 />
               </div>
 
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
               >
                 <option value="all">All Statuses</option>
                 <option value="active">Active</option>
@@ -1370,7 +1370,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               <select
                 value={regionFilter}
                 onChange={(e) => setRegionFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
               >
                 <option value="all">All Regions</option>
                 <option value="Centre">Centre</option>
@@ -1400,10 +1400,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           </div>
 
           {/* Full Registry Table */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                   <tr>
                     <th className="py-3 px-4">MINSANTE Code</th>
                     <th className="py-3 px-4">Clinic / Hospital Name</th>
@@ -1415,32 +1415,32 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     <th className="py-3 px-4 text-right">Quick Account Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {filteredTenants.map((tenant) => (
-                    <tr key={tenant.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-800 dark:text-slate-200">
+                    <tr key={tenant.id} className="hover:bg-slate-50/60">
+                      <td className="py-3 px-4 font-mono font-bold text-slate-800">
                         {tenant.code}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900 dark:text-white">
+                        <div className="font-semibold text-slate-900">
                           {tenant.name}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           {tenant.district} &bull; {tenant.region} Region
                         </div>
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${
                             tenant.subscriptionStatus === 'active'
-                              ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
                               : tenant.subscriptionStatus === 'suspended'
-                              ? 'bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-800'
+                              ? 'bg-rose-50 text-rose-800 border border-rose-300'
                               : tenant.subscriptionStatus === 'pending'
-                              ? 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
+                              ? 'bg-amber-50 text-amber-800 border border-amber-300'
                               : tenant.subscriptionStatus === 'trial'
-                              ? 'bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800'
-                              : 'bg-orange-50 text-orange-800 dark:bg-orange-950 dark:text-orange-300 border border-orange-300 dark:border-orange-800'
+                              ? 'bg-indigo-50 text-indigo-800 border border-indigo-300'
+                              : 'bg-orange-50 text-orange-800 border border-orange-300'
                           }`}
                         >
                           <span
@@ -1458,20 +1458,20 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                         </span>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-800 dark:text-slate-200">
+                        <div className="font-semibold text-slate-800">
                           {tenant.subscriptionPlan}
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
+                        <div className="text-xs text-slate-400 font-mono">
                           {tenant.billingCycle} cycle
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-400">
+                      <td className="py-3 px-4 font-mono text-slate-600">
                         {(tenant.lastLoginTime || tenant.lastSyncTimestamp || '2025-05-14T10:00:00Z').replace('T', ' ').slice(0, 16)} UTC
                       </td>
                       <td className="py-3 px-4 font-mono font-medium">
                         {tenant.bedCapacity} beds / {tenant.activeStaff} staff
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold text-teal-800 dark:text-teal-300 tabular-nums">
+                      <td className="py-3 px-4 font-mono font-bold text-teal-800 tabular-nums">
                         {tenant.monthlyFeeXaf.toLocaleString()} XAF
                       </td>
                       <td className="py-3 px-4 text-right">
@@ -1490,7 +1490,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                           {tenant.subscriptionStatus === 'active' ? (
                             <button
                               onClick={() => handleToggleStatus(tenant, 'suspended')}
-                              className="p-1 rounded text-amber-600 hover:text-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950 cursor-pointer"
+                              className="p-1 rounded text-amber-600 hover:text-amber-800 hover:bg-amber-50 cursor-pointer"
                               title="Suspend Facility Account"
                             >
                               <PauseCircle className="w-4 h-4" />
@@ -1498,7 +1498,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                           ) : (
                             <button
                               onClick={() => handleToggleStatus(tenant, 'active')}
-                              className="p-1 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950 cursor-pointer"
+                              className="p-1 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 cursor-pointer"
                               title="Activate / Reinstate Facility"
                             >
                               <PlayCircle className="w-4 h-4" />
@@ -1507,7 +1507,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
                           <button
                             onClick={() => setEditingTenant(tenant)}
-                            className="p-1 rounded text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                            className="p-1 rounded text-slate-500 hover:text-slate-900 cursor-pointer"
                             title="Edit Settings"
                           >
                             <Edit className="w-3.5 h-3.5" />
@@ -1536,9 +1536,9 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
          ========================================================================= */}
       {activeTab === 'audit' && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <History className="w-4 h-4 text-teal-700" />
                 Global Data Audit Log (Cryptographically Verified Activity Trail)
               </h3>
@@ -1548,11 +1548,11 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Filter Event:</span>
+              <span className="text-xs font-semibold text-slate-600">Filter Event:</span>
               <select
                 value={auditActionFilter}
                 onChange={(e) => setAuditActionFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
               >
                 <option value="all">All Platform Events</option>
                 <option value="FACILITY_PROVISIONED">Facility Provisioned</option>
@@ -1565,10 +1565,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-sans font-semibold">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
                   <tr>
                     <th className="py-3 px-4">Timestamp (UTC)</th>
                     <th className="py-3 px-4">Event Type</th>
@@ -1579,41 +1579,41 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     <th className="py-3 px-4">SHA-256 Security Hash</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
+                <tbody className="divide-y divide-slate-100 text-xs">
                   {filteredAuditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-                      <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                    <tr key={log.id} className="hover:bg-slate-50/50">
+                      <td className="py-2.5 px-4 text-slate-600 whitespace-nowrap">
                         {log.timestamp.replace('T', ' ').slice(0, 19)}
                       </td>
                       <td className="py-2.5 px-4 font-sans">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                             log.actionType === 'FACILITY_PROVISIONED'
-                              ? 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300'
+                              ? 'bg-teal-100 text-teal-800'
                               : log.actionType === 'ADMIN_LOGIN'
-                              ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300'
+                              ? 'bg-indigo-100 text-indigo-800'
                               : log.actionType === 'STATUS_TOGGLED'
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                              : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-100 text-slate-800'
                           }`}
                         >
                           {log.actionType}
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 font-sans font-semibold text-slate-900 dark:text-white">
+                      <td className="py-2.5 px-4 font-sans font-semibold text-slate-900">
                         <div>{log.actorName}</div>
-                        <div className="text-[10px] text-slate-400 font-normal">{log.actorRole}</div>
+                        <div className="text-xs text-slate-400 font-normal">{log.actorRole}</div>
                       </td>
-                      <td className="py-2.5 px-4 font-sans text-slate-700 dark:text-slate-300">
+                      <td className="py-2.5 px-4 font-sans text-slate-700">
                         {log.facilityName || 'Global Cloud'}
                       </td>
-                      <td className="py-2.5 px-4 font-sans text-slate-600 dark:text-slate-400 max-w-sm">
+                      <td className="py-2.5 px-4 font-sans text-slate-600 max-w-sm">
                         {log.details}
                       </td>
                       <td className="py-2.5 px-4 text-slate-500 whitespace-nowrap">
                         {log.ipAddress || '194.230.14.88'}
                       </td>
-                      <td className="py-2.5 px-4 text-slate-400 font-mono text-[10px] max-w-[120px] truncate" title={log.securityHash}>
+                      <td className="py-2.5 px-4 text-slate-400 font-mono text-xs max-w-[120px] truncate" title={log.securityHash}>
                         {log.securityHash.slice(0, 16)}...
                       </td>
                     </tr>
@@ -1629,10 +1629,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           MODULE 5: MRR & SUBSCRIPTION INVOICING
          ========================================================================= */}
       {activeTab === 'subscriptions' && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <FileSpreadsheet className="w-4 h-4 text-teal-700" />
                 Monthly Recurring Revenue (MRR) Ledger
               </h3>
@@ -1642,7 +1642,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             </div>
             <div className="text-right">
               <div className="text-xs text-slate-500">Aggregated Platform MRR</div>
-              <div className="text-lg font-bold font-mono text-teal-800 dark:text-teal-300">
+              <div className="text-lg font-bold font-mono text-teal-800">
                 {metrics.totalMrrXaf.toLocaleString()} XAF / month
               </div>
             </div>
@@ -1650,7 +1650,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-sans font-semibold">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
                 <tr>
                   <th className="py-2.5 px-3">Hospital</th>
                   <th className="py-2.5 px-3">Plan Tier</th>
@@ -1660,22 +1660,22 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   <th className="py-2.5 px-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
+              <tbody className="divide-y divide-slate-100 text-xs">
                 {tenants.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-                    <td className="py-2 px-3 font-sans font-semibold text-slate-900 dark:text-white">
+                  <tr key={t.id} className="hover:bg-slate-50/50">
+                    <td className="py-2 px-3 font-sans font-semibold text-slate-900">
                       {t.name}
                     </td>
-                    <td className="py-2 px-3 font-sans text-slate-600 dark:text-slate-400">
+                    <td className="py-2 px-3 font-sans text-slate-600">
                       {t.subscriptionPlan}
                     </td>
                     <td className="py-2 px-3 uppercase text-slate-500">{t.billingCycle}</td>
-                    <td className="py-2 px-3 font-bold text-slate-900 dark:text-white tabular-nums">
+                    <td className="py-2 px-3 font-bold text-slate-900 tabular-nums">
                       {t.monthlyFeeXaf.toLocaleString()}
                     </td>
                     <td className="py-2 px-3">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-sans font-bold uppercase ${
+                        className={`px-2 py-0.5 rounded text-xs font-sans font-bold uppercase ${
                           t.subscriptionStatus === 'active'
                             ? 'bg-emerald-100 text-emerald-800'
                             : t.subscriptionStatus === 'trial'
@@ -1691,7 +1691,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                         onClick={() =>
                           triggerToast(`Generated OHADA subscription receipt invoice for ${t.name}`)
                         }
-                        className="px-2 py-1 text-xs text-teal-800 dark:text-teal-400 font-semibold hover:underline cursor-pointer"
+                        className="px-2 py-1 text-xs text-teal-800 font-semibold hover:underline cursor-pointer"
                       >
                         Generate Receipt
                       </button>
@@ -1713,20 +1713,20 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       {activeTab === 'licensing-hub' && (
         <div className="space-y-6">
           {/* Facility Selector & Legal Status Banner */}
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                     <ShieldCheck className="w-3.5 h-3.5" /> HIPAA Safe Harbor 18-Point Certified
                   </span>
                   <span
                     className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${
                       currentAgreement.status === 'active'
-                        ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                         : currentAgreement.status === 'pending_signature'
-                        ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
-                        : 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+                        ? 'bg-amber-100 text-amber-800 border-amber-300'
+                        : 'bg-rose-100 text-rose-800 border-rose-300'
                     }`}
                   >
                     {currentAgreement.status === 'active'
@@ -1736,26 +1736,26 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       : 'Agreement Suspended'}
                   </span>
                 </div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-1.5">
+                <h2 className="text-xl font-bold text-slate-900 mt-1.5">
                   Hospital Data Licensing &amp; Value Exchange Hub
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-slate-600">
                   Select, review, and digitally sign HIPAA Safe Harbor data agreements. Allocate compensation to cash remittances, pharmaceutical shipments, or hospital beds.
                 </p>
               </div>
 
               {/* Institution Facility Switcher */}
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 shadow-xs">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 shadow-xs">
                   <Building2 className="w-4 h-4 text-teal-600 shrink-0" />
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                       Managing Facility Agreement
                     </span>
                     <select
                       value={selectedLicensingFacilityId}
                       onChange={(e) => setSelectedLicensingFacilityId(e.target.value)}
-                      className="text-xs font-bold text-slate-900 dark:text-white bg-transparent border-none outline-none cursor-pointer pr-4"
+                      className="text-xs font-bold text-slate-900 bg-transparent border-none outline-none cursor-pointer pr-4"
                     >
                       {tenants.map((t) => (
                         <option key={t.id} value={t.id}>
@@ -1777,7 +1777,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 ) : (
                   <button
                     onClick={() => setIsSigningModalOpen(true)}
-                    className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                    className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs hover:bg-slate-50 transition-colors"
                   >
                     <Edit className="w-3.5 h-3.5 text-teal-600" />
                     <span>Amend Legal Signatory</span>
@@ -1787,21 +1787,21 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             </div>
 
             {/* Cryptographic Seal & Signatory Sub-bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
               <div className="flex items-center gap-2">
                 <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="font-semibold text-slate-700 dark:text-slate-300">DUA/BAA Seal:</span>
-                <span className="font-mono text-[11px] text-slate-900 dark:text-slate-200">
+                <span className="font-semibold text-slate-700">DUA/BAA Seal:</span>
+                <span className="font-mono text-xs text-slate-900">
                   {currentAgreement.legalContractHash}
                 </span>
               </div>
-              <div className="flex items-center gap-4 text-[11px]">
+              <div className="flex items-center gap-4 text-xs">
                 <span>
-                  <strong className="text-slate-900 dark:text-white">Director Signatory:</strong>{' '}
+                  <strong className="text-slate-900">Director Signatory:</strong>{' '}
                   {currentAgreement.signatoryDirectorName || 'Pending'} ({currentAgreement.signatoryTitle})
                 </span>
                 <span>
-                  <strong className="text-slate-900 dark:text-white">Ratified Date:</strong>{' '}
+                  <strong className="text-slate-900">Ratified Date:</strong>{' '}
                   {new Date(currentAgreement.signedDate).toLocaleDateString()}
                 </span>
               </div>
@@ -1810,89 +1810,89 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
           {/* Accrued Value Exchange & Compensation Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between text-slate-500 text-xs">
                   <span>Accrued Value Balance</span>
                   <DollarSign className="w-4 h-4 text-teal-600" />
                 </div>
-                <div className="text-xl font-bold font-mono text-slate-900 dark:text-white mt-1 tabular-nums">
+                <div className="text-xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
                   {currentAgreement.accruedCompensationBalanceXaf.toLocaleString()} XAF
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">
+                <div className="text-xs text-slate-500 mt-1">
                   Generated from {currentAgreement.totalRecordsContributed.toLocaleString()} scrubbed records
                 </div>
               </div>
               <button
                 onClick={() => setIsCashPayoutModalOpen(true)}
                 disabled={currentAgreement.accruedCompensationBalanceXaf <= 0}
-                className="mt-3 w-full py-1.5 px-3 rounded-lg text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 transition-colors disabled:opacity-40 cursor-pointer text-center"
+                className="mt-3 w-full py-1.5 px-3 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition-colors disabled:opacity-40 cursor-pointer text-center"
               >
                 Request Cash Payout &rarr;
               </button>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between text-slate-500 text-xs">
                   <span>Active License Tier</span>
                   <Scale className="w-4 h-4 text-indigo-600" />
                 </div>
-                <div className="text-sm font-bold text-slate-900 dark:text-white mt-1 line-clamp-1">
+                <div className="text-sm font-bold text-slate-900 mt-1 line-clamp-1">
                   {currentAgreement.licenseType.includes('Commercial')
                     ? 'Commercial R&D'
                     : currentAgreement.licenseType.includes('Public Health')
                     ? 'Public Health'
                     : 'Research License'}
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">
+                <div className="text-xs text-slate-500 mt-1">
                   {currentAgreement.purposesAllowed.length} permitted study &amp; monitoring scopes
                 </div>
               </div>
-              <div className="mt-3 text-[11px] font-mono text-indigo-700 dark:text-indigo-400 font-semibold bg-indigo-50 dark:bg-indigo-950/40 p-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800/40 text-center">
+              <div className="mt-3 text-xs font-mono text-indigo-700 font-semibold bg-indigo-50 p-1.5 rounded-lg border border-indigo-200 text-center">
                 {currentAgreement.complianceStandard}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between text-slate-500 text-xs">
                   <span>Compensation Method</span>
                   <Building2 className="w-4 h-4 text-emerald-600" />
                 </div>
-                <div className="text-sm font-bold text-slate-900 dark:text-white mt-1 capitalize">
+                <div className="text-sm font-bold text-slate-900 mt-1 capitalize">
                   {currentAgreement.compensationModel.replace(/_/g, ' ')}
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1 line-clamp-1">
+                <div className="text-xs text-slate-500 mt-1 line-clamp-1">
                   Partner: {currentAgreement.preferredPartnerName || 'Direct Treasury Wire'}
                 </div>
               </div>
               <button
                 onClick={() => setIsClaimProductModalOpen(true)}
-                className="mt-3 w-full py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition-colors cursor-pointer text-center"
+                className="mt-3 w-full py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors cursor-pointer text-center"
               >
                 Order Supplies / Beds &rarr;
               </button>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between text-slate-500 text-xs">
                   <span>Disbursed &amp; In-Kind Value</span>
                   <Truck className="w-4 h-4 text-amber-600" />
                 </div>
-                <div className="text-xl font-bold font-mono text-slate-900 dark:text-white mt-1 tabular-nums">
+                <div className="text-xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
                   {(
                     currentAgreement.totalCashDisbursedXaf + currentAgreement.totalInKindClaimedValueXaf
                   ).toLocaleString()}{' '}
                   XAF
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">
+                <div className="text-xs text-slate-500 mt-1">
                   {currentAgreement.totalCashDisbursedXaf.toLocaleString()} XAF cash &bull;{' '}
                   {currentAgreement.deliveries.length} physical shipments
                 </div>
               </div>
-              <div className="mt-3 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-center">
+              <div className="mt-3 text-xs text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-200 text-center">
                 Net 30-Day Auto Settlement
               </div>
             </div>
@@ -1901,10 +1901,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           {/* =====================================================================
               FEATURE 1: LICENSE TYPE TOGGLE (Research, Public Health, Commercial)
              ===================================================================== */}
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <Scale className="w-4 h-4 text-teal-600" />
                   <span>1. Toggle HIPAA Data License Type</span>
                 </h3>
@@ -1912,7 +1912,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   Select the scope of authorized data utilization for research partners, public health authorities, and life sciences innovators.
                 </p>
               </div>
-              <span className="text-[11px] font-mono text-teal-800 dark:text-teal-400 font-bold bg-teal-50 dark:bg-teal-950 px-2.5 py-1 rounded-lg border border-teal-200 dark:border-teal-800">
+              <span className="text-xs font-mono text-teal-800 font-bold bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
                 Safe Harbor Rule &bull; 18 Identifiers Purged
               </span>
             </div>
@@ -1928,13 +1928,13 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                   currentAgreement.licenseType.includes('Research') &&
                   !currentAgreement.licenseType.includes('Commercial')
-                    ? 'bg-teal-50/50 dark:bg-teal-950/30 border-teal-600 ring-2 ring-teal-500/20'
-                    : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                    ? 'bg-teal-50/50 border-teal-600 ring-2 ring-slate-200'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
                       Academic &amp; Studies
                     </span>
                     {currentAgreement.licenseType.includes('Research') &&
@@ -1942,14 +1942,14 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                         <CheckCircle2 className="w-4 h-4 text-teal-600" />
                       )}
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-2">
+                  <h4 className="text-sm font-bold text-slate-900 mt-2">
                     Research License
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     Academic institutions, clinical trials consortia, and university medical faculties. Strictly observational, non-commercial peer-reviewed studies.
                   </p>
 
-                  <div className="mt-3 space-y-1.5 text-[11px] text-slate-500">
+                  <div className="mt-3 space-y-1.5 text-xs text-slate-500">
                     <div className="flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                       <span>Observational cohorts &amp; disease modeling</span>
@@ -1965,8 +1965,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
+                  <span className="text-xs font-mono font-bold text-slate-900">
                     500 XAF / 100 records
                   </span>
                   <button
@@ -1975,7 +1975,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       currentAgreement.licenseType.includes('Research') &&
                       !currentAgreement.licenseType.includes('Commercial')
                         ? 'bg-teal-800 text-white'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {currentAgreement.licenseType.includes('Research') &&
@@ -1997,13 +1997,13 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                   currentAgreement.licenseType.includes('Public Health') ||
                   currentAgreement.licenseType.includes('Surveillance')
-                    ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-600 ring-2 ring-emerald-500/20'
-                    : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                    ? 'bg-emerald-50/50 border-emerald-600 ring-2 ring-slate-200'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                       MINSANTE &amp; WHO
                     </span>
                     {(currentAgreement.licenseType.includes('Public Health') ||
@@ -2011,14 +2011,14 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     )}
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-2">
+                  <h4 className="text-sm font-bold text-slate-900 mt-2">
                     Public Health License
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     National health ministries (MINSANTE), WHO Africa CDC, and municipal surveillance. Real-time outbreak alerting and Antimicrobial Resistance (AMR) tracking.
                   </p>
 
-                  <div className="mt-3 space-y-1.5 text-[11px] text-slate-500">
+                  <div className="mt-3 space-y-1.5 text-xs text-slate-500">
                     <div className="flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       <span>Cholera, Malaria, Dengue early warning</span>
@@ -2034,8 +2034,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
+                  <span className="text-xs font-mono font-bold text-slate-900">
                     500 XAF + Supply Priority
                   </span>
                   <button
@@ -2044,7 +2044,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       currentAgreement.licenseType.includes('Public Health') ||
                       currentAgreement.licenseType.includes('Surveillance')
                         ? 'bg-emerald-800 text-white'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {currentAgreement.licenseType.includes('Public Health') ||
@@ -2065,27 +2065,27 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 }
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                   currentAgreement.licenseType.includes('Commercial')
-                    ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-600 ring-2 ring-indigo-500/20'
-                    : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                    ? 'bg-indigo-50/50 border-indigo-600 ring-2 ring-slate-200'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
                       Commercial AI &amp; R&amp;D
                     </span>
                     {currentAgreement.licenseType.includes('Commercial') && (
                       <CheckCircle2 className="w-4 h-4 text-indigo-600" />
                     )}
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-2">
+                  <h4 className="text-sm font-bold text-slate-900 mt-2">
                     Commercial License
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     Life sciences enterprises, clinical AI algorithm training, and pharmaceutical R&amp;D. Highest monetization tier with strict non-reidentification covenants.
                   </p>
 
-                  <div className="mt-3 space-y-1.5 text-[11px] text-slate-500">
+                  <div className="mt-3 space-y-1.5 text-xs text-slate-500">
                     <div className="flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                       <span>Diagnostic model &amp; LLM training rights</span>
@@ -2101,8 +2101,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
+                  <span className="text-xs font-mono font-bold text-slate-900">
                     650 XAF / 100 records
                   </span>
                   <button
@@ -2110,7 +2110,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
                       currentAgreement.licenseType.includes('Commercial')
                         ? 'bg-indigo-800 text-white'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {currentAgreement.licenseType.includes('Commercial')
@@ -2126,10 +2126,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               FEATURE 2: COMPENSATION METHOD CONFIGURATOR
               (Cash, Medical Supplies, Equipment, Hybrid)
              ===================================================================== */}
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-emerald-600" />
                   <span>2. Define Preferred Compensation &amp; Value Return Method</span>
                 </h3>
@@ -2137,7 +2137,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   Hospital owners select how value generated from de-identified data is delivered to their healthcare facility.
                 </p>
               </div>
-              <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-mono text-slate-600">
                 Verified Logistics Partners: Laborex &bull; CENAME &bull; Biomed Africa
               </span>
             </div>
@@ -2148,40 +2148,40 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 onClick={() => handleToggleCompensationModel('cash_xaf')}
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                   currentAgreement.compensationModel === 'cash_xaf'
-                    ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-600 ring-2 ring-emerald-500/20'
-                    : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                    ? 'bg-emerald-50/50 border-emerald-600 ring-2 ring-slate-200'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                       Direct Cash
                     </span>
                     {currentAgreement.compensationModel === 'cash_xaf' && (
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     )}
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-2">
+                  <h4 className="text-sm font-bold text-slate-900 mt-2">
                     Direct Cash Remittances
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     Automated electronic wire transfer to hospital treasury via Bank (UBA, Ecobank) or MTN / Orange Mobile Money.
                   </p>
 
-                  <div className="mt-3 space-y-1 text-[11px] text-slate-500">
+                  <div className="mt-3 space-y-1 text-xs text-slate-500">
                     <div>&bull; Monthly automated payouts</div>
                     <div>&bull; Zero currency conversion fee</div>
                     <div>&bull; Treasury receipt generated</div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                <div className="mt-4 pt-3 border-t border-slate-200">
                   <button
                     type="button"
                     className={`w-full py-1 text-xs font-bold rounded-lg text-center ${
                       currentAgreement.compensationModel === 'cash_xaf'
                         ? 'bg-emerald-800 text-white'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {currentAgreement.compensationModel === 'cash_xaf' ? 'Active Selected' : 'Choose Cash'}
@@ -2196,40 +2196,40 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 }
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                   currentAgreement.compensationModel === 'medication_shipment'
-                    ? 'bg-teal-50/50 dark:bg-teal-950/30 border-teal-600 ring-2 ring-teal-500/20'
-                    : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                    ? 'bg-teal-50/50 border-teal-600 ring-2 ring-slate-200'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
                       Pharmaceuticals
                     </span>
                     {currentAgreement.compensationModel === 'medication_shipment' && (
                       <CheckCircle2 className="w-4 h-4 text-teal-600" />
                     )}
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-2">
+                  <h4 className="text-sm font-bold text-slate-900 mt-2">
                     Medical Supplies
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     Receive shipments of essential medications from Laborex Cameroun (Eurapharma) and CENAME National Store.
                   </p>
 
-                  <div className="mt-3 space-y-1 text-[11px] text-slate-500">
+                  <div className="mt-3 space-y-1 text-xs text-slate-500">
                     <div>&bull; ACT Antimalarials &amp; Antibiotics</div>
                     <div>&bull; IV Fluids &amp; Surgical consumables</div>
                     <div>&bull; Cold-chain delivery guaranteed</div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                <div className="mt-4 pt-3 border-t border-slate-200">
                   <button
                     type="button"
                     className={`w-full py-1 text-xs font-bold rounded-lg text-center ${
                       currentAgreement.compensationModel === 'medication_shipment'
                         ? 'bg-teal-800 text-white'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {currentAgreement.compensationModel === 'medication_shipment'
@@ -2247,13 +2247,13 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                   currentAgreement.compensationModel === 'hospital_beds' ||
                   currentAgreement.compensationModel === 'diagnostic_equipment'
-                    ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-600 ring-2 ring-indigo-500/20'
-                    : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                    ? 'bg-indigo-50/50 border-indigo-600 ring-2 ring-slate-200'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
                       Capital Assets
                     </span>
                     {(currentAgreement.compensationModel === 'hospital_beds' ||
@@ -2261,28 +2261,28 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       <CheckCircle2 className="w-4 h-4 text-indigo-600" />
                     )}
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-2">
+                  <h4 className="text-sm font-bold text-slate-900 mt-2">
                     Hospital Equipment &amp; Beds
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     Equip clinical wards with 3-crank hydraulic beds, vital signs monitors, and auto-analyzers via Biomed Africa.
                   </p>
 
-                  <div className="mt-3 space-y-1 text-[11px] text-slate-500">
+                  <div className="mt-3 space-y-1 text-xs text-slate-500">
                     <div>&bull; Hydraulic Inpatient Beds</div>
                     <div>&bull; Multi-Parameter Monitors</div>
                     <div>&bull; 2-Year warranty &amp; installation</div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                <div className="mt-4 pt-3 border-t border-slate-200">
                   <button
                     type="button"
                     className={`w-full py-1 text-xs font-bold rounded-lg text-center ${
                       currentAgreement.compensationModel === 'hospital_beds' ||
                       currentAgreement.compensationModel === 'diagnostic_equipment'
                         ? 'bg-indigo-800 text-white'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {currentAgreement.compensationModel === 'hospital_beds' ||
@@ -2300,40 +2300,40 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 }
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                   currentAgreement.compensationModel === 'hybrid_split'
-                    ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-600 ring-2 ring-amber-500/20'
-                    : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                    ? 'bg-amber-50/50 border-amber-600 ring-2 ring-slate-200'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                       Dual Split
                     </span>
                     {currentAgreement.compensationModel === 'hybrid_split' && (
                       <CheckCircle2 className="w-4 h-4 text-amber-600" />
                     )}
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-2">
+                  <h4 className="text-sm font-bold text-slate-900 mt-2">
                     Hybrid 50/50 Allocation
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     Balanced value: 50% credited as cash remittances to treasury, and 50% allocated to physical medicines and beds.
                   </p>
 
-                  <div className="mt-3 space-y-1 text-[11px] text-slate-500">
+                  <div className="mt-3 space-y-1 text-xs text-slate-500">
                     <div>&bull; 50% Direct Cash wire</div>
                     <div>&bull; 50% Physical equipment/supplies</div>
                     <div>&bull; Flexible quarterly rebalance</div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                <div className="mt-4 pt-3 border-t border-slate-200">
                   <button
                     type="button"
                     className={`w-full py-1 text-xs font-bold rounded-lg text-center ${
                       currentAgreement.compensationModel === 'hybrid_split'
                         ? 'bg-amber-800 text-white'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        : 'bg-slate-100 text-slate-700'
                     }`}
                   >
                     {currentAgreement.compensationModel === 'hybrid_split'
@@ -2348,10 +2348,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           {/* =====================================================================
               FEATURE 3: HIPAA-COMPLIANT DATA SHARING AGREEMENT REVIEW & SIGN
              ===================================================================== */}
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <FileText className="w-4 h-4 text-teal-600" />
                   <span>3. Review HIPAA-Compliant Data Sharing Agreement &amp; Ratification</span>
                 </h3>
@@ -2360,48 +2360,48 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                <span className="text-xs font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                   Title 45 CFR §164.514(b)
                 </span>
               </div>
             </div>
 
             {/* Legal Agreement Document Viewer */}
-            <div className="bg-slate-50 dark:bg-slate-800/40 rounded-xl p-4 border border-slate-200 dark:border-slate-800 space-y-3 font-sans text-xs text-slate-700 dark:text-slate-300 max-h-72 overflow-y-auto">
-              <div className="text-center border-b border-slate-200 dark:border-slate-700 pb-2">
-                <h5 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-xs">
+            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3 font-sans text-xs text-slate-700 max-h-72 overflow-y-auto">
+              <div className="text-center border-b border-slate-200 pb-2">
+                <h5 className="font-bold text-slate-900 uppercase tracking-wider text-xs">
                   DATA USE &amp; VALUE EXCHANGE MASTER AGREEMENT (DUA/BAA)
                 </h5>
-                <p className="text-[10px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   BETWEEN OPES HEALTH PLATFORM &bull; AND {currentAgreement.facilityName.toUpperCase()} ({currentAgreement.facilityCode})
                 </p>
               </div>
 
               <div>
-                <strong className="text-slate-900 dark:text-white block mb-0.5">
+                <strong className="text-slate-900 block mb-0.5">
                   1. Statutory Safe Harbor De-identification Covenants
                 </strong>
-                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="text-xs leading-relaxed text-slate-600">
                   The Platform certifies that all clinical records, encounters, and pharmaceutical dispensations contributed by {currentAgreement.facilityName} are processed through the automated Clinical De-identifier Engine. All eighteen (18) statutory personal identifiers specified under Title 45 CFR §164.514(b)(2) are irreversibly expunged. Ages over 89 years are consolidated into the &apos;90+&apos; category, and free-text clinical notes undergo multi-pass NLP scrubbing prior to research ingestion.
                 </p>
               </div>
 
               <div>
-                <strong className="text-slate-900 dark:text-white block mb-0.5">
+                <strong className="text-slate-900 block mb-0.5">
                   2. Strict Non-Reidentification Obligation &amp; Liquidated Damages
                 </strong>
-                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="text-xs leading-relaxed text-slate-600">
                   Any licensed recipient of data under this agreement is strictly prohibited from re-identifying, reverse engineering, or linking research subject tokens to any living individual. Attempted re-identification constitutes a material contractual breach incurring automatic liquidated damages of $500,000 USD per violation and immediate revocation of access tokens.
                 </p>
               </div>
 
               <div>
-                <strong className="text-slate-900 dark:text-white block mb-0.5">
+                <strong className="text-slate-900 block mb-0.5">
                   3. Compensation Allocation &amp; Partner Delivery Guarantees
                 </strong>
-                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="text-xs leading-relaxed text-slate-600">
                   {currentAgreement.facilityName} elects to receive compensation via{' '}
-                  <span className="font-bold underline text-slate-900 dark:text-white">
+                  <span className="font-bold underline text-slate-900">
                     {currentAgreement.compensationModel.replace(/_/g, ' ').toUpperCase()}
                   </span>
                   . In-kind deliveries of pharmaceuticals and capital hospital equipment are fulfilled by certified distribution partners (Laborex Cameroun, CENAME, Biomed Africa) within 5-10 business days of requisition. Cash remittances are disbursed on a net-30 schedule.
@@ -2409,40 +2409,40 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               </div>
 
               <div>
-                <strong className="text-slate-900 dark:text-white block mb-0.5">
+                <strong className="text-slate-900 block mb-0.5">
                   4. Regulatory Alignment &amp; National Sovereignty
                 </strong>
-                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="text-xs leading-relaxed text-slate-600">
                   This agreement operates under the regulatory supervision of the Cameroon Ministry of Public Health (MINSANTE) and the African Union Data Protection Convention. Master clinical keys remain encrypted within the host tenant jurisdiction.
                 </p>
               </div>
             </div>
 
             {/* Ratification & Digital Signing Form */}
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-4">
               {currentAgreement.status === 'pending_signature' ? (
-                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl flex items-start gap-3">
+                <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-3">
                   <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div className="text-xs">
-                    <span className="font-bold text-amber-900 dark:text-amber-200">
+                    <span className="font-bold text-amber-900">
                       Pending Ratification:
                     </span>{' '}
-                    <span className="text-amber-800 dark:text-amber-300">
+                    <span className="text-amber-800">
                       This facility has not yet completed the digital signature ratification. The Medical Director or authorized executive must sign below to activate value exchange disbursements.
                     </span>
                   </div>
                 </div>
               ) : (
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-xl flex items-start gap-3">
+                <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                   <div className="text-xs">
-                    <span className="font-bold text-emerald-900 dark:text-emerald-200">
+                    <span className="font-bold text-emerald-900">
                       Legally Ratified &amp; Active:
                     </span>{' '}
-                    <span className="text-emerald-800 dark:text-emerald-300">
+                    <span className="text-emerald-800">
                       Signed by {currentAgreement.signatoryDirectorName} ({currentAgreement.signatoryTitle}) on{' '}
                       {new Date(currentAgreement.signedDate).toLocaleDateString()}. Cryptographic integrity seal:{' '}
-                      <code className="font-mono text-[10px] bg-white dark:bg-slate-900 px-1 py-0.5 rounded border border-emerald-300 dark:border-emerald-700">
+                      <code className="font-mono text-xs bg-white px-1 py-0.5 rounded border border-emerald-300">
                         {currentAgreement.legalContractHash}
                       </code>
                     </span>
@@ -2453,7 +2453,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               <form onSubmit={handleSignAgreement} className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                       Authorized Medical Director Full Name
                     </label>
                     <input
@@ -2462,11 +2462,11 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       onChange={(e) => setSignatoryNameInput(e.target.value)}
                       placeholder="e.g. Dr. Joseph Ndongo"
                       required
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-teal-700"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-teal-700"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                       Signatory Legal Executive Title
                     </label>
                     <input
@@ -2475,7 +2475,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       onChange={(e) => setSignatoryTitleInput(e.target.value)}
                       placeholder="e.g. Directeur Général / Medical Director"
                       required
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-teal-700"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-teal-700"
                     />
                   </div>
                 </div>
@@ -2490,7 +2490,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   />
                   <label
                     htmlFor="duaComplianceCheckbox"
-                    className="text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none"
+                    className="text-xs text-slate-600 cursor-pointer select-none"
                   >
                     I, as the authorized representative of <strong>{currentAgreement.facilityName}</strong>, hereby ratify this HIPAA-compliant data sharing agreement. I confirm the selected license type (<strong>{currentAgreement.licenseType}</strong>) and preferred compensation method (<strong>{currentAgreement.compensationModel.replace(/_/g, ' ')}</strong>).
                   </label>
@@ -2517,10 +2517,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
           {/* =====================================================================
               FEATURE 4: IN-KIND DELIVERIES & ACCRUED VALUE COMPENSATION LEDGER
              ===================================================================== */}
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <Truck className="w-4 h-4 text-amber-600" />
                   <span>4. In-Kind Deliveries &amp; Physical Supply Tracking Ledger</span>
                 </h3>
@@ -2539,7 +2539,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 </button>
                 <button
                   onClick={() => setIsCashPayoutModalOpen(true)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs hover:bg-slate-50 transition-colors"
                 >
                   <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Disburse Cash Payout</span>
@@ -2554,7 +2554,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                 <div className="mt-2">
                   <button
                     onClick={() => setIsClaimProductModalOpen(true)}
-                    className="text-teal-700 dark:text-teal-400 font-bold hover:underline cursor-pointer"
+                    className="text-teal-700 font-bold hover:underline cursor-pointer"
                   >
                     Click here to order hospital beds or essential medicines from the partner catalog.
                   </button>
@@ -2563,7 +2563,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-sans font-semibold">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
                     <tr>
                       <th className="py-2.5 px-3">Order Tracking</th>
                       <th className="py-2.5 px-3">Product / Equipment</th>
@@ -2574,27 +2574,27 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       <th className="py-2.5 px-3">Est. Delivery</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
+                  <tbody className="divide-y divide-slate-100 text-xs">
                     {currentAgreement.deliveries.map((del) => (
-                      <tr key={del.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-                        <td className="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-white">
+                      <tr key={del.id} className="hover:bg-slate-50/50">
+                        <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
                           {del.trackingNumber}
                         </td>
-                        <td className="py-2.5 px-3 font-sans font-medium text-slate-800 dark:text-slate-200">
+                        <td className="py-2.5 px-3 font-sans font-medium text-slate-800">
                           {del.productName}
                         </td>
-                        <td className="py-2.5 px-3 font-sans text-slate-600 dark:text-slate-400">
+                        <td className="py-2.5 px-3 font-sans text-slate-600">
                           {del.partnerName}
                         </td>
-                        <td className="py-2.5 px-3 font-mono font-semibold text-slate-900 dark:text-white">
+                        <td className="py-2.5 px-3 font-mono font-semibold text-slate-900">
                           {del.quantity} unit(s)
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-emerald-700 dark:text-emerald-400 font-bold tabular-nums">
+                        <td className="py-2.5 px-3 font-mono text-emerald-700 font-bold tabular-nums">
                           {del.totalEquivalentValueXaf.toLocaleString()}
                         </td>
                         <td className="py-2.5 px-3">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-sans font-bold uppercase ${
+                            className={`px-2 py-0.5 rounded text-xs font-sans font-bold uppercase ${
                               del.status === 'delivered'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : del.status === 'in_transit'
@@ -2627,14 +2627,14 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleCompleteOnboardingWizard}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 p-6 max-w-2xl w-full shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-2xl border border-slate-300 p-6 max-w-2xl w-full shadow-sm space-y-5 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
-                <span className="text-[10px] font-bold uppercase font-mono text-teal-700 dark:text-teal-400">
+                <span className="text-xs font-bold uppercase font-mono text-teal-700">
                   Step {onboardingStep} of 3 &bull; Automated Deployment Engine
                 </span>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Automated Clinic & Hospital Onboarding Wizard
                 </h3>
               </div>
@@ -2652,7 +2652,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               <div
                 className={`p-2 rounded-lg border ${
                   onboardingStep >= 1
-                    ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-700 text-teal-800 dark:text-teal-300'
+                    ? 'bg-teal-50 border-teal-700 text-teal-800'
                     : 'bg-slate-50 border-slate-200 text-slate-400'
                 }`}
               >
@@ -2661,7 +2661,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               <div
                 className={`p-2 rounded-lg border ${
                   onboardingStep >= 2
-                    ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-700 text-teal-800 dark:text-teal-300'
+                    ? 'bg-teal-50 border-teal-700 text-teal-800'
                     : 'bg-slate-50 border-slate-200 text-slate-400'
                 }`}
               >
@@ -2670,7 +2670,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               <div
                 className={`p-2 rounded-lg border ${
                   onboardingStep >= 3
-                    ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-700 text-teal-800 dark:text-teal-300'
+                    ? 'bg-teal-50 border-teal-700 text-teal-800'
                     : 'bg-slate-50 border-slate-200 text-slate-400'
                 }`}
               >
@@ -2690,7 +2690,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       placeholder="e.g. Centre Médical d'Arrondissement de Sangmélima"
                       value={wizardForm.name}
                       onChange={(e) => setWizardForm({ ...wizardForm, name: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
                     />
                   </div>
                   <div>
@@ -2700,7 +2700,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       placeholder="e.g. Établissement Public de Santé CMA"
                       value={wizardForm.legalEntity}
                       onChange={(e) => setWizardForm({ ...wizardForm, legalEntity: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
                     />
                   </div>
                   <div>
@@ -2711,7 +2711,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       placeholder="MIN-SGM-012"
                       value={wizardForm.code}
                       onChange={(e) => setWizardForm({ ...wizardForm, code: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-mono"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
                     />
                   </div>
                   <div>
@@ -2724,7 +2724,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                           category: e.target.value as TenantHospital['category'],
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
                     >
                       <option value="District Hospital">District Hospital</option>
                       <option value="Regional Hospital">Regional Hospital</option>
@@ -2740,7 +2740,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     <select
                       value={wizardForm.region}
                       onChange={(e) => setWizardForm({ ...wizardForm, region: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
                     >
                       <option value="Centre">Centre</option>
                       <option value="Littoral">Littoral</option>
@@ -2769,7 +2769,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       placeholder="e.g. Sangmélima Health District"
                       value={wizardForm.district}
                       onChange={(e) => setWizardForm({ ...wizardForm, district: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
                     />
                   </div>
                   <div>
@@ -2783,7 +2783,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                           bedCapacity: parseInt(e.target.value, 10) || 0,
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-mono"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
                     />
                   </div>
                   <div>
@@ -2799,7 +2799,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                           monthlyFeeXaf: configured ?? 0,
                         });
                       }}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
                     >
                       <option value="Enterprise Health System">Enterprise Health System</option>
                       <option value="Regional Network Tier">Regional Network Tier</option>
@@ -2819,7 +2819,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                           monthlyFeeXaf: parseInt(e.target.value, 10) || 0,
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-mono tabular-nums font-bold"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono tabular-nums font-bold"
                     />
                   </div>
                 </div>
@@ -2829,12 +2829,12 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             {/* STEP 3: ADMIN ACCOUNT & AUTOMATED SCHEMA DEPLOYMENT */}
             {onboardingStep === 3 && (
               <div className="space-y-4 text-xs">
-                <div className="p-3.5 bg-teal-50 dark:bg-teal-950/40 rounded-xl border border-teal-200 dark:border-teal-800 space-y-1.5 text-teal-900 dark:text-teal-200">
+                <div className="p-3.5 bg-teal-50 rounded-xl border border-teal-200 space-y-1.5 text-teal-900">
                   <div className="font-bold flex items-center gap-1.5">
                     <KeyRound className="w-4 h-4 text-teal-700" />
                     Automated SQLite Edge Schema & Admin Provisioning
                   </div>
-                  <p className="text-[11px] leading-relaxed">
+                  <p className="text-xs leading-relaxed">
                     Completing this step will automatically generate the facility encryption key, seed the full MINSANTE table schemas, and provision an administrator user account.
                   </p>
                 </div>
@@ -2848,7 +2848,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       placeholder="e.g. Dr. Thomas Manga"
                       value={wizardForm.adminName}
                       onChange={(e) => setWizardForm({ ...wizardForm, adminName: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
                     />
                   </div>
                   <div>
@@ -2859,7 +2859,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       placeholder="admin@sangmelima-cma.cm"
                       value={wizardForm.adminEmail}
                       onChange={(e) => setWizardForm({ ...wizardForm, adminEmail: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -2869,7 +2869,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                       placeholder="Auto-generated secure password"
                       value={wizardForm.adminPassword || 'SaaSAdmin#2026!Secure'}
                       onChange={(e) => setWizardForm({ ...wizardForm, adminPassword: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 font-mono"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
                     />
                   </div>
                 </div>
@@ -2877,12 +2877,12 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             )}
 
             {/* Stepper Navigation Buttons */}
-            <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
               <button
                 type="button"
                 disabled={onboardingStep === 1}
                 onClick={() => setOnboardingStep((s) => s - 1)}
-                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 disabled:opacity-40 cursor-pointer"
               >
                 Previous
               </button>
@@ -2914,13 +2914,13 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
          ========================================================================= */}
       {inspectingEncounter && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 p-6 max-w-xl w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="bg-white rounded-2xl border border-slate-300 p-6 max-w-xl w-full shadow-sm space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
-                <span className="text-[10px] font-mono text-teal-700 dark:text-teal-400 uppercase font-bold">
+                <span className="text-xs font-mono text-teal-700 uppercase font-bold">
                   {inspectingEncounter.facilityName} ({inspectingEncounter.facilityCode})
                 </span>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Clinical Encounter Deep-Dive Audit
                 </h3>
               </div>
@@ -2933,8 +2933,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-1">
-                <div className="font-bold text-sm text-slate-900 dark:text-white">
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                <div className="font-bold text-sm text-slate-900">
                   Patient: {inspectingEncounter.patientName} ({inspectingEncounter.clinicNumber})
                 </div>
                 <div className="text-slate-500">
@@ -2943,35 +2943,35 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               </div>
 
               <div>
-                <div className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <div className="font-semibold text-slate-700 mb-1">
                   Primary Diagnosis:
                 </div>
-                <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold">
+                <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
                   {inspectingEncounter.primaryDiagnosis}
                 </div>
               </div>
 
               <div>
-                <div className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <div className="font-semibold text-slate-700 mb-1">
                   Examination & Clinical Notes:
                 </div>
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 leading-relaxed">
+                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 leading-relaxed">
                   {inspectingEncounter.examinationNotes}
                 </div>
               </div>
 
               {inspectingEncounter.prescriptions?.length > 0 && (
                 <div>
-                  <div className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <div className="font-semibold text-slate-700 mb-1">
                     Dispensed Prescriptions ({inspectingEncounter.prescriptions.length}):
                   </div>
                   <div className="space-y-1.5">
                     {inspectingEncounter.prescriptions.map((rx: any, idx: number) => (
                       <div
                         key={idx}
-                        className="p-2 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between font-mono"
+                        className="p-2 rounded bg-slate-50 border border-slate-200 flex items-center justify-between font-mono"
                       >
-                        <span className="font-bold text-teal-800 dark:text-teal-300">
+                        <span className="font-bold text-teal-800">
                           {rx.medicationName} ({rx.dosage})
                         </span>
                         <span>{rx.quantityDispensed} units</span>
@@ -2982,7 +2982,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               )}
             </div>
 
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+            <div className="pt-3 border-t border-slate-200 flex justify-end">
               <button
                 onClick={() => setInspectingEncounter(null)}
                 className="px-4 py-2 text-xs font-bold rounded-lg bg-teal-800 text-white"
@@ -2999,13 +2999,13 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
          ========================================================================= */}
       {inspectingPatient && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 p-6 max-w-lg w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="bg-white rounded-2xl border border-slate-300 p-6 max-w-lg w-full shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
-                <span className="text-[10px] font-mono text-teal-700 font-bold uppercase">
+                <span className="text-xs font-mono text-teal-700 font-bold uppercase">
                   {inspectingPatient.facilityName} ({inspectingPatient.facilityCode})
                 </span>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Patient Medical Dossier
                 </h3>
               </div>
@@ -3018,27 +3018,27 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
+              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 rounded-xl">
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Full Name:</span>
-                  <span className="font-bold text-sm text-slate-900 dark:text-white">
+                  <span className="text-slate-500 block text-xs">Full Name:</span>
+                  <span className="font-bold text-sm text-slate-900">
                     {inspectingPatient.fullName}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">National Health ID (INS):</span>
+                  <span className="text-slate-500 block text-xs">National Health ID (INS):</span>
                   <span className="font-mono font-bold text-teal-700">
                     {inspectingPatient.nationalHealthId || 'INS-PENDING'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Demographics:</span>
+                  <span className="text-slate-500 block text-xs">Demographics:</span>
                   <span>
                     {inspectingPatient.age} years &bull; {inspectingPatient.gender}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Village & District:</span>
+                  <span className="text-slate-500 block text-xs">Village & District:</span>
                   <span>
                     {inspectingPatient.village} ({inspectingPatient.healthDistrict})
                   </span>
@@ -3047,20 +3047,20 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
               <div>
                 <div className="font-semibold mb-1">Known Allergies:</div>
-                <div className="p-2 bg-slate-50 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
+                <div className="p-2 bg-slate-50 rounded border border-slate-200">
                   {inspectingPatient.knownAllergies?.join(', ') || 'No known allergies'}
                 </div>
               </div>
 
               <div>
                 <div className="font-semibold mb-1">Chronic Conditions:</div>
-                <div className="p-2 bg-slate-50 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700">
+                <div className="p-2 bg-slate-50 rounded border border-slate-200">
                   {inspectingPatient.chronicConditions?.join(', ') || 'No chronic conditions registered'}
                 </div>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+            <div className="pt-3 border-t border-slate-200 flex justify-end">
               <button
                 onClick={() => setInspectingPatient(null)}
                 className="px-4 py-2 text-xs font-bold rounded-lg bg-teal-800 text-white"
@@ -3077,16 +3077,16 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
          ========================================================================= */}
       {deletingTenant && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-700 p-6 max-w-md w-full shadow-2xl space-y-4">
-            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+          <div className="bg-white rounded-xl border border-slate-300 p-6 max-w-md w-full shadow-sm space-y-4">
+            <div className="w-10 h-10 rounded-full bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
               <Trash2 className="w-5 h-5" />
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-slate-900">
                 De-provision Clinic / Hospital?
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+              <p className="text-xs text-slate-600 mt-1">
                 Are you sure you want to delete <strong>{deletingTenant.name}</strong> ({deletingTenant.code})? This will immediately remove this clinic and its database partition.
               </p>
               {cp && (
@@ -3095,11 +3095,11 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setDeletingTenant(null)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 cursor-pointer"
+                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 cursor-pointer"
               >
                 Cancel
               </button>
@@ -3122,12 +3122,12 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSignAgreement}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 p-6 max-w-lg w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-2xl border border-slate-300 p-6 max-w-lg w-full shadow-sm space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <ShieldCheck className="w-5 h-5 text-teal-700" />
+                <h3 className="text-base font-bold text-slate-900">
                   Ratify HIPAA Data Sharing Agreement
                 </h3>
               </div>
@@ -3140,18 +3140,18 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               </button>
             </div>
 
-            <div className="p-3 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 rounded-xl text-xs space-y-1">
-              <div className="font-bold text-teal-900 dark:text-teal-200">
+            <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs space-y-1">
+              <div className="font-bold text-teal-900">
                 Facility: {currentAgreement.facilityName} ({currentAgreement.facilityCode})
               </div>
-              <div className="text-teal-800 dark:text-teal-300">
+              <div className="text-teal-800">
                 License: <strong>{currentAgreement.licenseType}</strong> &bull; Compensation: <strong>{currentAgreement.compensationModel.replace(/_/g, ' ').toUpperCase()}</strong>
               </div>
             </div>
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-slate-700">
                   Authorized Signatory Name *
                 </label>
                 <input
@@ -3160,12 +3160,12 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   value={signatoryNameInput}
                   onChange={(e) => setSignatoryNameInput(e.target.value)}
                   placeholder="e.g. Dr. Joseph Ndongo"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-slate-700">
                   Legal Executive Title *
                 </label>
                 <input
@@ -3174,7 +3174,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   value={signatoryTitleInput}
                   onChange={(e) => setSignatoryTitleInput(e.target.value)}
                   placeholder="e.g. Medical Director / Directeur Général"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900"
                 />
               </div>
 
@@ -3186,17 +3186,17 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   onChange={(e) => setHasAgreedToDuaTerms(e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-800"
                 />
-                <label htmlFor="modalSignCheck" className="text-slate-600 dark:text-slate-400 text-xs">
+                <label htmlFor="modalSignCheck" className="text-slate-600 text-xs">
                   I certify that I have legal executive power to bind this facility to the HIPAA Safe Harbor Data Use Agreement, covenants, and selected compensation framework.
                 </label>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setIsSigningModalOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700"
+                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300"
               >
                 Cancel
               </button>
@@ -3219,12 +3219,12 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleClaimProduct}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 p-6 max-w-xl w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-2xl border border-slate-300 p-6 max-w-xl w-full shadow-sm space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
                 <Truck className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Order Hospital Equipment &amp; Medical Supplies
                 </h3>
               </div>
@@ -3237,16 +3237,16 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               </button>
             </div>
 
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex items-center justify-between text-xs">
+            <div className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs">
               <div>
                 <span className="text-slate-500 block">Available Accrued Balance</span>
-                <span className="text-base font-bold font-mono text-emerald-700 dark:text-emerald-400">
+                <span className="text-base font-bold font-mono text-emerald-700">
                   {currentAgreement.accruedCompensationBalanceXaf.toLocaleString()} XAF
                 </span>
               </div>
               <div className="text-right">
                 <span className="text-slate-500 block">Facility Destination</span>
-                <span className="font-semibold text-slate-900 dark:text-white">
+                <span className="font-semibold text-slate-900">
                   {currentAgreement.facilityName}
                 </span>
               </div>
@@ -3254,7 +3254,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-slate-700">
                   Select Equipment / Pharmaceutical Product *
                 </label>
                 <select
@@ -3264,7 +3264,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                     const prod = inKindCatalog.find((p) => p.id === e.target.value) || null;
                     setSelectedCatalogProduct(prod);
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium"
                 >
                   <option value="">-- Choose from Verified Partner Catalog --</option>
                   {inKindCatalog.map((prod) => (
@@ -3276,26 +3276,26 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               </div>
 
               {selectedCatalogProduct && (
-                <div className="p-3 bg-teal-50/60 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/50 rounded-xl text-xs space-y-1.5">
+                <div className="p-3 bg-teal-50/60 border border-teal-200 rounded-xl text-xs space-y-1.5">
                   <div className="flex justify-between">
-                    <span className="font-bold text-slate-900 dark:text-white">
+                    <span className="font-bold text-slate-900">
                       {selectedCatalogProduct.name}
                     </span>
-                    <span className="font-mono font-bold text-teal-800 dark:text-teal-300">
+                    <span className="font-mono font-bold text-teal-800">
                       {selectedCatalogProduct.unitValueXaf.toLocaleString()} XAF / unit
                     </span>
                   </div>
-                  <div className="text-slate-600 dark:text-slate-400 text-[11px]">
+                  <div className="text-slate-600 text-xs">
                     {selectedCatalogProduct.specifications}
                   </div>
-                  <div className="text-slate-500 text-[10px]">
+                  <div className="text-slate-500 text-xs">
                     Fulfilled by: <strong>{selectedCatalogProduct.partnerName}</strong> &bull; Lead time: 5-7 business days
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-slate-700">
                   Quantity Required
                 </label>
                 <input
@@ -3304,19 +3304,19 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   max="50"
                   value={claimQuantity}
                   onChange={(e) => setClaimQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono"
                 />
               </div>
 
               {selectedCatalogProduct && (
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs font-semibold">
+                <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-xs font-semibold">
                   <span>Total Order Cost:</span>
                   <span
                     className={`font-mono text-sm font-bold ${
                       selectedCatalogProduct.unitValueXaf * claimQuantity >
                       currentAgreement.accruedCompensationBalanceXaf
                         ? 'text-rose-600'
-                        : 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-emerald-700'
                     }`}
                   >
                     {(selectedCatalogProduct.unitValueXaf * claimQuantity).toLocaleString()} XAF
@@ -3325,11 +3325,11 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setIsClaimProductModalOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700"
+                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300"
               >
                 Cancel
               </button>
@@ -3356,12 +3356,12 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleCashPayout}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 p-6 max-w-md w-full shadow-2xl space-y-4"
+            className="bg-white rounded-2xl border border-slate-300 p-6 max-w-md w-full shadow-sm space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
                 <DollarSign className="w-5 h-5 text-emerald-600" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Request Cash Disbursement
                 </h3>
               </div>
@@ -3374,16 +3374,16 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               </button>
             </div>
 
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl text-xs space-y-1">
+            <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1">
               <div className="flex justify-between">
                 <span className="text-slate-500">Available Accrued Balance:</span>
-                <span className="font-bold font-mono text-emerald-700 dark:text-emerald-400">
+                <span className="font-bold font-mono text-emerald-700">
                   {currentAgreement.accruedCompensationBalanceXaf.toLocaleString()} XAF
                 </span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-slate-500">Beneficiary Institution:</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                <span className="font-semibold text-slate-800">
                   {currentAgreement.facilityName}
                 </span>
               </div>
@@ -3391,7 +3391,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-slate-700">
                   Disbursement Amount (XAF) *
                 </label>
                 <input
@@ -3401,18 +3401,18 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   max={currentAgreement.accruedCompensationBalanceXaf}
                   value={payoutAmountXaf}
                   onChange={(e) => setPayoutAmountXaf(parseInt(e.target.value, 10) || 0)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-slate-700">
                   Payout Remittance Channel *
                 </label>
                 <select
                   value={payoutChannel}
                   onChange={(e) => setPayoutChannel(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium"
                 >
                   <option value="mtn_momo">MTN Mobile Money Cameroon</option>
                   <option value="orange_money">Orange Money Cameroon</option>
@@ -3421,7 +3421,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                <label className="block font-semibold mb-1 text-slate-700">
                   Destination Account / Phone Number *
                 </label>
                 <input
@@ -3430,16 +3430,16 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
                   value={payoutRecipient}
                   onChange={(e) => setPayoutRecipient(e.target.value)}
                   placeholder="e.g. +237 677 888 999 or CM21 1000 5000 ..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setIsCashPayoutModalOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700"
+                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300"
               >
                 Cancel
               </button>

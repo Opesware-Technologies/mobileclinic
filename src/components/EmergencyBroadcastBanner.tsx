@@ -170,7 +170,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
   // Minimized Sticky Strip
   if (isMinimized) {
     return (
-      <div className={`fixed top-0 left-0 right-0 z-[100] ${styles.bannerBg} text-white shadow-2xl px-4 py-2 flex items-center justify-between border-b-2 ${styles.borderCol} animate-in slide-in-from-top-2 duration-300`}>
+      <div className={`fixed top-0 left-0 right-0 z-[100] ${styles.bannerBg} text-white shadow-sm px-4 py-2 flex items-center justify-between border-b-2 ${styles.borderCol} animate-in slide-in-from-top-2 duration-300`}>
         <div className="flex items-center gap-3">
           <div className="p-1.5 rounded-lg bg-white/20">
             <IconComponent className="w-5 h-5 text-white" />
@@ -178,7 +178,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-black text-sm uppercase tracking-wider">{broadcast.title}</span>
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-black/30 font-mono">
+              <span className="px-2 py-0.5 rounded-md text-xs font-black uppercase bg-black/30 font-mono">
                 {formatTimer(elapsedSeconds)}
               </span>
             </div>
@@ -228,7 +228,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
   // Full Expanded Omnipresent Emergency Modal / Overlay
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="bg-slate-900 border border-rose-500/80 rounded-3xl max-w-3xl w-full text-white shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-slate-900 border border-rose-500/80 rounded-3xl max-w-3xl w-full text-white shadow-sm overflow-hidden flex flex-col max-h-[92vh]">
         {/* Flashing Top Emergency Header */}
         <div className={`${styles.bannerBg} p-5 sm:p-6 relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/20`}>
           <div className="flex items-start gap-4 z-10">
@@ -268,12 +268,12 @@ export const EmergencyBroadcastBanner: React.FC = () => {
               {isMuted ? (
                 <>
                   <VolumeX className="w-4 h-4 text-amber-300" />
-                  <span className="text-[11px]">Muted</span>
+                  <span className="text-xs">Muted</span>
                 </>
               ) : (
                 <>
                   <Volume2 className="w-4 h-4" />
-                  <span className="text-[11px]">Alarm Active</span>
+                  <span className="text-xs">Alarm Active</span>
                 </>
               )}
             </button>
@@ -294,18 +294,18 @@ export const EmergencyBroadcastBanner: React.FC = () => {
           {broadcast.patientName && (
             <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center font-bold">
                   <User className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">
                     Patient Subject
                   </span>
                   <span className="text-sm font-black text-white">{broadcast.patientName}</span>
                 </div>
               </div>
               <div className="text-right">
-                <span className="text-[10px] font-mono text-teal-400 uppercase tracking-wider block">Location Coords</span>
+                <span className="text-xs font-mono text-teal-400 uppercase tracking-wider block">Location Coords</span>
                 <span className="text-xs font-bold text-slate-200">{broadcast.location}</span>
               </div>
             </div>
@@ -314,7 +314,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
           {/* Clinical Directives / Direct Notes */}
           {broadcast.notes && (
             <div className="p-4 rounded-2xl bg-rose-950/30 border border-rose-500/40 text-rose-200 space-y-1">
-              <span className="text-[10px] font-black uppercase tracking-widest text-rose-400 block flex items-center gap-1.5">
+              <span className="text-xs font-black uppercase tracking-widest text-rose-400 block flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" /> Directives & Telemetry Note
               </span>
               <p className="text-xs leading-relaxed font-medium">{broadcast.notes}</p>
@@ -324,10 +324,10 @@ export const EmergencyBroadcastBanner: React.FC = () => {
           {/* Interactive Response Checklist */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+              <span className="text-xs font-black text-slate-400 uppercase tracking-widest block">
                 Synchronized Clinical Response Protocol
               </span>
-              <span className="text-[10px] text-teal-400 font-mono">
+              <span className="text-xs text-teal-400 font-mono">
                 {broadcast.checklist.filter((c) => c.checked).length} of {broadcast.checklist.length} Complete
               </span>
             </div>
@@ -356,7 +356,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
                       {item.label}
                     </span>
                     {item.checked && item.checkedBy && (
-                      <span className="text-[10px] text-teal-400/80 block mt-0.5 font-mono">
+                      <span className="text-xs text-teal-400/80 block mt-0.5 font-mono">
                         Confirmed by {item.checkedBy}
                       </span>
                     )}
@@ -369,10 +369,10 @@ export const EmergencyBroadcastBanner: React.FC = () => {
           {/* Responders & Acknowledgments */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block flex items-center gap-1.5">
+              <span className="text-xs font-black text-slate-400 uppercase tracking-widest block flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-blue-400" /> Clinicians Responding & On-Scene ({broadcast.acknowledgedBy.length})
               </span>
-              <span className="text-[10px] text-slate-500 font-mono">Real-Time Network Sync</span>
+              <span className="text-xs text-slate-500 font-mono">Real-Time Network Sync</span>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -383,7 +383,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
                 >
                   <div className="w-2 h-2 rounded-full bg-emerald-400" />
                   <span>{resp.name}</span>
-                  <span className="text-[10px] text-slate-400 font-mono">({resp.role})</span>
+                  <span className="text-xs text-slate-400 font-mono">({resp.role})</span>
                 </div>
               ))}
             </div>
@@ -396,7 +396,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
             {!hasAcknowledged ? (
               <button
                 onClick={handleAcknowledge}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs uppercase tracking-wider shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>I am Responding / Acknowledge Code</span>
@@ -435,7 +435,7 @@ export const EmergencyBroadcastBanner: React.FC = () => {
             ) : (
               <button
                 onClick={() => setConfirmingStandDown(true)}
-                className="flex-1 sm:flex-initial px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 sm:flex-initial px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <XCircle className="w-4 h-4" />
                 <span>Broadcast All-Clear / Stand Down</span>
