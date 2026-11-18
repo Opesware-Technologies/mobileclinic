@@ -1040,6 +1040,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/general-ledger/entries/{id}/reject` | billing-payments | api.general_ledger | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/invoices` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/invoices` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/invoices/by-patient/{patientId}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/invoices/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/invoices/{id}/lines/{position}/price` | billing-payments | api.revenue_cycle | admin, cashier | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/invoices/{id}/payments` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
@@ -1386,16 +1387,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1368
-- research_officer: 19 of 1368
-- admin: 1215 of 1368
-- clinician: 919 of 1368
-- patient: 6 of 1368
-- fhir_partner: 4 of 1368
-- platform_admin: 61 of 1368
-- triage_nurse: 87 of 1368
-- pharmacist: 48 of 1368
-- cashier: 36 of 1368
-- lab_technician: 20 of 1368
-- radiographer: 19 of 1368
-- hr_payroll: 20 of 1368
+- saas_admin: 406 of 1369
+- research_officer: 19 of 1369
+- admin: 1216 of 1369
+- clinician: 920 of 1369
+- patient: 6 of 1369
+- fhir_partner: 4 of 1369
+- platform_admin: 61 of 1369
+- triage_nurse: 87 of 1369
+- pharmacist: 48 of 1369
+- cashier: 36 of 1369
+- lab_technician: 20 of 1369
+- radiographer: 19 of 1369
+- hr_payroll: 20 of 1369

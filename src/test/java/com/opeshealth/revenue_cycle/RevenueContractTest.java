@@ -55,5 +55,8 @@ class RevenueContractTest {
         for (String create : new String[] {"/api/v1/revenue-cycle/invoices", "/api/v1/revenue-cycle/invoices/{id}/payments", "/api/v1/revenue-cycle/payer-conventions", "/api/v1/revenue-cycle/letters-of-guarantee", "/api/v1/revenue-cycle/cashier-shifts", "/api/v1/revenue-cycle/tariff-prices", "/api/v1/revenue-cycle/journal-entries"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
+        // cursor pagination on the patient-scoped invoice list
+        String byPatient = spec.at("/paths/" + "/api/v1/revenue-cycle/invoices/by-patient/{patientId}".replace("/", "~1") + "/get").toString();
+        assertThat(byPatient).contains("#/components/parameters/Cursor").contains("#/components/parameters/Limit").contains("InvoicePage");
     }
 }
