@@ -120,6 +120,10 @@ services:
       context: ../..
       dockerfile: Dockerfile
     restart: unless-stopped
+    # The app fetches the realm keys from https://${OPES_DOMAIN}/auth (the token issuer). Resolve the domain to this host so the
+    # call goes to Caddy on the VPS itself, even where the provider blocks hairpin NAT to the public IP.
+    extra_hosts:
+      - "${OPES_DOMAIN}:host-gateway"
     depends_on:
       roles:
         condition: service_completed_successfully
@@ -129,7 +133,7 @@ services:
       OPES_DB_USER: ${OPES_DB_USER}
       OPES_DB_PASSWORD: ${OPES_DB_PASSWORD}
       OPES_JWT_ISSUER_URI: ${OPES_JWT_ISSUER_URI}
-      OPES_SECURITY_MODE: ${OPES_SECURITY_MODE}
+      OPES_SECURITY_MODE: ${OPES_SECURITY_MODE:-keycloak}
       OPES_KEYCLOAK_AUDIENCE: ${OPES_KEYCLOAK_AUDIENCE}
       OPES_IDENTITY_CLAIM_SOURCE: ${OPES_IDENTITY_CLAIM_SOURCE:-membership}
       OPES_FIREBASE_PROJECT_ID: ${OPES_FIREBASE_PROJECT_ID}
