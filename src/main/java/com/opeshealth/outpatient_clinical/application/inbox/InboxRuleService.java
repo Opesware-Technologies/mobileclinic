@@ -117,7 +117,8 @@ public class InboxRuleService {
     private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
     private static Failure invalid(String m) { return new Failure(Kind.INVALID, m); }
 
-    private static void requireRole(TenantContext ctx, Set<String> allowed) {
+    /** Public so the controller can refuse a role BEFORE any body binding (403 before 400). */
+    public static void requireRole(TenantContext ctx, Set<String> allowed) {
         if (ctx.roles().stream().noneMatch(allowed::contains)) throw new Failure(Kind.FORBIDDEN, "role not permitted");
     }
 }

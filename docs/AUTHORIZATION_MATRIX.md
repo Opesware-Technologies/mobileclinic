@@ -669,6 +669,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/outpatient-clinical/clinical-scores/gcs` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/clinical-scores/qsofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/clinical-scores/sofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/clinician-inbox-rules` | clinical-records | api.clinician_inbox | admin | scope clinical-records:read |  |
+| `PUT /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}` | clinical-records | api.clinician_inbox | admin | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks/summary` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
@@ -1386,16 +1389,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1368
-- research_officer: 19 of 1368
-- admin: 1215 of 1368
-- clinician: 919 of 1368
-- patient: 6 of 1368
-- fhir_partner: 4 of 1368
-- platform_admin: 61 of 1368
-- triage_nurse: 87 of 1368
-- pharmacist: 48 of 1368
-- cashier: 36 of 1368
-- lab_technician: 20 of 1368
-- radiographer: 19 of 1368
-- hr_payroll: 20 of 1368
+- saas_admin: 405 of 1371
+- research_officer: 19 of 1371
+- admin: 1218 of 1371
+- clinician: 920 of 1371
+- patient: 6 of 1371
+- fhir_partner: 4 of 1371
+- platform_admin: 61 of 1371
+- triage_nurse: 87 of 1371
+- pharmacist: 48 of 1371
+- cashier: 36 of 1371
+- lab_technician: 20 of 1371
+- radiographer: 19 of 1371
+- hr_payroll: 20 of 1371

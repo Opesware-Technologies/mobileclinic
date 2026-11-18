@@ -37,6 +37,14 @@ public class ClinicianInboxRulesController {
         return ctx;
     }
 
+    /** Flag, then role, then body: the body is bound only after the role is allowed, so a refused role never sees a 400. */
+    private static <T> T bind(String raw, Class<T> type) {
+        if (raw == null || raw.isBlank()) return null;
+        try { return JSON.readValue(raw, type); } catch (Exception e) { throw new Failure(Kind.INVALID, "malformed request body"); }
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
     private static <E> E parse(String v, Function<String, E> f, String what) {
         if (v == null) return null;
         try { return f.apply(v); } catch (IllegalArgumentException e) { throw new Failure(Kind.INVALID, "invalid " + what); }
@@ -50,16 +58,20 @@ public class ClinicianInboxRulesController {
     public RuleList list() { return new RuleList(service.list(gate()).stream().map(ClinicianInboxRulesController::view).toList()); }
 
     @PutMapping("/{eventType}")
-    public RuleView put(@PathVariable String eventType, @RequestHeader(value = "If-Match", required = false) Long ifMatch, @RequestBody(required = false) RuleBody in) {
+    public RuleView put(@PathVariable String eventType, @RequestHeader(value = "If-Match", required = false) Long ifMatch, @RequestBody(required = false) String raw) {
         TenantContext ctx = gate();
+        InboxRuleService.requireRole(ctx, InboxRuleService.CONFIGURE_ROLES);
+        RuleBody in = bind(raw, RuleBody.class);
         return view(service.put(ctx, eventType, ifMatch, in == null ? null : new InboxRuleService.RuleInput(parse(in.taskType(), TaskType::fromDb, "taskType"), parse(in.priority(), Priority::fromDb, "priority"),
                 parse(in.assigneeMode(), AssigneeMode::fromDb, "assigneeMode"), in.assignee(), in.summaryEn(), in.summaryFr(), in.active())));
     }
 
     /** 201 when a task was created, 200 when the same (event type, source id) already created one. */
     @PostMapping("/{eventType}/trigger")
-    public ResponseEntity<ClinicianInboxTasksController.TaskView> trigger(@PathVariable String eventType, @RequestBody(required = false) TriggerBody in) {
+    public ResponseEntity<ClinicianInboxTasksController.TaskView> trigger(@PathVariable String eventType, @RequestBody(required = false) String raw) {
         TenantContext ctx = gate();
+        InboxRuleService.requireRole(ctx, InboxRuleService.TRIGGER_ROLES);
+        TriggerBody in = bind(raw, TriggerBody.class);
         var r = service.trigger(ctx, eventType, in == null ? null : new InboxRuleService.TriggerInput(in.patientId(), in.sourceId(), in.assignedClinician()));
         var v = ClinicianInboxTasksController.view(r.task());
         return r.created() ? ResponseEntity.status(201).body(v) : ResponseEntity.ok(v);

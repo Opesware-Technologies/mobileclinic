@@ -69,8 +69,8 @@ class ClinicianInboxRulesTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE ir_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_ir1','I1'),('ten_ir2','I2'),('ten_ir3','I3')");
-            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_ir1','api.clinician_inbox',true),('ten_ir2','api.clinician_inbox',true)");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('ten_ir1','I1'),('ten_ir2','I2'),('ten_ir3','I3'),('ten_ir4','I4')");
+            s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('ten_ir1','api.clinician_inbox',true),('ten_ir2','api.clinician_inbox',true),('ten_ir4','api.clinician_inbox',true)");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("ir_login", "postgres"), "ir_login", "x");
         app = new JdbcTemplate(ds);
@@ -136,7 +136,7 @@ class ClinicianInboxRulesTest {
 
     @Test
     void rlsIsolatesRulesAndTheHttpGateIsFlagThenRoleThenBody() throws Exception {
-        var admin = ctx("ten_ir1", "admin", "f1");
+        var admin = ctx("ten_ir4", "admin", "f1");
         rules.put(admin, "rls.event", null, fixed());
         assertThat(rules.list(ctx("ten_ir2", "admin", "*"))).isEmpty();
         assertThatThrownBy(() -> tx.execute(ctx("ten_ir2", "admin", "*"), () -> app.update("insert into outpatient_clinical.clinician_inbox_rule (tenant_id, event_type, task_type, priority, assignee_mode, assignee, summary_en, summary_fr, active, updated_by, updated_at) values ('ten_ir1','x.y','verbal_order','high','fixed','a','e','f',true,'a',now())"))).isInstanceOf(Exception.class);
@@ -144,9 +144,12 @@ class ClinicianInboxRulesTest {
         String base = "/api/v1/outpatient-clinical/clinician-inbox-rules";
         TenantContextHolder.set(ctx("ten_ir3", "admin", "*"));
         mvc.perform(get(base)).andExpect(status().isNotFound());
-        TenantContextHolder.set(ctx("ten_ir1", "clinician", "*"));
+        TenantContextHolder.set(ctx("ten_ir4", "clinician", "*"));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(base + "/a.b").contentType(MediaType.APPLICATION_JSON).content("{\"taskType\":42}")).andExpect(status().isForbidden());
-        TenantContextHolder.set(ctx("ten_ir1", "admin", "*"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(base + "/a.b").contentType(MediaType.APPLICATION_JSON).content("{not json")).andExpect(status().isForbidden());   // role refused before the body is parsed
+        TenantContextHolder.set(ctx("ten_ir4", "cashier", "*"));
+        mvc.perform(post(base + "/a.b/trigger").contentType(MediaType.APPLICATION_JSON).content("{not json")).andExpect(status().isForbidden());
+        TenantContextHolder.set(ctx("ten_ir4", "admin", "*"));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(base + "/a.b").contentType(MediaType.APPLICATION_JSON).content("{\"taskType\":\"nope\"}")).andExpect(status().isBadRequest());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(base + "/a.b").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"taskType\":\"verbal_order\",\"priority\":\"high\",\"assigneeMode\":\"fixed\",\"assignee\":\"u\",\"summaryEn\":\"e\",\"summaryFr\":\"f\"}")).andExpect(status().isOk());
