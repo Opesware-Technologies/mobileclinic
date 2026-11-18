@@ -149,6 +149,31 @@ describe('ReferralsPanel', () => {
   });
 });
 
+describe('ReferralsPanel worklist and counter-referral', () => {
+  it('ON: shows incoming referrals and sends a typed counter-referral with an Idempotency-Key', async () => {
+    const acc = { id: 'r7', patientId: 'p1', reason: 'renal opinion', priority: 'routine', workflowStatus: 'accepted', version: 2, status: 'active', intent: 'order' };
+    const inc = { id: 'w1', patientId: 'p9', reason: 'incoming', priority: 'urgent', workflowStatus: 'requested', version: 1, status: 'active', intent: 'order', targetService: 'synthetic-service' };
+    const reqs = installApi(['referrals'], (r) => {
+      if (r.method === 'POST') return { status: 201, body: { id: 'n1', referralId: 'r7', noteType: 'treatment_plan', body: 'x', authorId: 'u', createdAt: '2026-01-01T00:00:00Z' } };
+      if (r.path.startsWith('/api/v1/outpatient-clinical/referral-directory')) return { status: 200, body: [] };
+      if (r.path.startsWith('/api/v1/outpatient-clinical/referrals/worklist')) return { status: 200, body: { items: [inc], nextCursor: null } };
+      return { status: 200, body: [acc] };
+    });
+    render(<ReferralsPanel />);
+    expect(await screen.findByText('synthetic-service')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /Counter-referral\s*r7/ }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/note field/);
+    type(/^Note for decline/, 'synthetic plan');
+    fireEvent.change(screen.getByLabelText(/Counter-referral type/), { target: { value: 'treatment_plan' } });
+    fireEvent.click(screen.getByRole('button', { name: /Counter-referral\s*r7/ }));
+    await waitFor(() => expect(apiCalls(reqs).some((r) => r.method === 'POST')).toBe(true));
+    const post = apiCalls(reqs).find((r) => r.method === 'POST')!;
+    expect(post.path).toBe('/api/v1/outpatient-clinical/referrals/r7/counter-referral');
+    expect(post.body).toEqual({ noteType: 'treatment_plan', body: 'synthetic plan' });
+    expect(post.headers['Idempotency-Key']).toMatch(/\S{8,}/);
+  });
+});
+
 describe('ReferralsPanel patient switch', () => {
   it('ON: a new patient reloads the list for that patient and the new referral goes to that patient', async () => {
     const mk = (pid: string, reason: string) => ({ id: `r-${pid}`, patientId: pid, reason, priority: 'routine', workflowStatus: 'requested', version: 1, status: 'active', intent: 'order' });

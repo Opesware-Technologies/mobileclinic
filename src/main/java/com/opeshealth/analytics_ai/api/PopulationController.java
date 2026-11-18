@@ -55,4 +55,37 @@ public class PopulationController {
         Registrations r = service.registrations(ctx, instant(from, "from"), instant(to, "to"), integer(bandWidthYears, "bandWidthYears"), integer(minCellSize, "minCellSize"));
         return new RegistrationsView(r.bandWidthYears(), r.minCellSize(), r.cells().stream().map(c -> new CellView(c.facilityId(), c.gender(), c.bandStartYears(), c.bandWidthYears(), c.count(), c.suppressed())).toList());
     }
+
+    public record ClusterView(String region, String healthDistrict, String village, Integer patientCount, boolean suppressed) {}
+    public record CoverageView(int minCellSize, List<ClusterView> clusters) {}
+    public record ReportingConfigView(Integer minCellSize, long version) {}
+    public record ReportingConfigRequest(Integer minCellSize, String reason) {}
+
+    /** TS getCoverageClusters: counts per region / health district / village, suppressed below the clinic's configured minimum cell size (unset => owner default 5). */
+    @GetMapping("/coverage-clusters")
+    public CoverageView coverage(@RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+        TenantContext ctx = gate();
+        service.authorize(ctx);
+        Coverage c = service.coverage(ctx, instant(from, "from"), instant(to, "to"));
+        return new CoverageView(c.minCellSize(), c.clusters().stream().map(x -> new ClusterView(x.region(), x.healthDistrict(), x.village(), x.patientCount(), x.suppressed())).toList());
+    }
+
+    @GetMapping("/reporting-config")
+    public ReportingConfigView config() {
+        ReportingConfig c = service.config(gate());
+        return new ReportingConfigView(c.minCellSize(), c.version());
+    }
+
+    @PutMapping("/reporting-config")
+    public ReportingConfigView setConfig(@RequestHeader(value = "If-Match", required = false) String ifMatch, @RequestBody(required = false) ReportingConfigRequest body) {
+        TenantContext ctx = gate();
+        service.authorize(ctx);   // role before header or body
+        Long v = ifMatch == null ? null : integerLong(ifMatch.replace("\"", ""));
+        ReportingConfig c = service.setConfig(ctx, v, body == null ? null : body.minCellSize(), body == null ? null : body.reason());
+        return new ReportingConfigView(c.minCellSize(), c.version());
+    }
+
+    private static Long integerLong(String v) {
+        try { return Long.valueOf(v.trim()); } catch (NumberFormatException e) { throw new Failure(Kind.INVALID, "invalid If-Match"); }
+    }
 }
