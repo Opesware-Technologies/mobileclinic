@@ -729,11 +729,12 @@ class Migrations5cAndSyncTest {
         assertThat(st(c, ch("op-p8", "pregnancy_record", "dev-preg-1", "DELETE", "{}"))).isIn(Status.REJECTED, Status.CONFLICT);
         assertThat(count(t, "select count(*) from specialties.pregnancy_record")).isEqualTo(1);
         String hiv = "{\"patientId\":\"" + pid + "\",\"enrollmentDate\":\"2026-01-01\",\"artStartDate\":\"2026-02-01\",\"regimen\":\"TDF/3TC/DTG\",\"latestViralLoad\":40,\"latestCd4\":500,\"status\":\"active\"}";
-        assertThat(st(c, ch("op-h1", "hiv_program_record", "dev-hiv-1", "UPSERT", hiv))).isEqualTo(Status.APPLIED);
+        // W4 (D1108): HIV enrolment is online-only, so sync refuses it outright (even a valid create) and nothing is written
+        assertThat(sync.push(c, List.of(ch("op-h1", "hiv_program_record", "dev-hiv-1", "UPSERT", hiv))).get(0).detail()).contains("online-only");
         assertThat(st(c, ch("op-h2", "hiv_program_record", "dev-hiv-2", "UPSERT", hiv.replace("TDF/3TC/DTG", " ")))).isEqualTo(Status.REJECTED);
         assertThat(st(c, ch("op-h3", "hiv_program_record", "dev-hiv-3", "UPSERT", hiv.replace("\"latestCd4\":500", "\"latestCd4\":-1")))).isEqualTo(Status.REJECTED);
         assertThat(st(c, ch("op-h4", "hiv_program_record", "dev-hiv-4", "DELETE", "{}"))).isEqualTo(Status.REJECTED);
-        assertThat(count(t, "select count(*) from specialties.hiv_program_record")).isEqualTo(1);
+        assertThat(count(t, "select count(*) from specialties.hiv_program_record")).isZero();
         // only clinicians enrol; another tenant cannot enrol this tenant's patient; there is no delete path for the app role
         assertThat(st(ctx(t, "admin"), ch("op-h5", "hiv_program_record", "dev-hiv-5", "UPSERT", hiv))).isEqualTo(Status.REJECTED);
         assertThat(st(ctx("ten_m18", "clinician"), ch("op-h6", "hiv_program_record", "dev-hiv-6", "UPSERT", hiv))).isEqualTo(Status.REJECTED);
@@ -752,10 +753,10 @@ class Migrations5cAndSyncTest {
                 ch("op-off3", "pregnancy_record", "dev-off-3", "UPSERT", "{\"patientId\":\"any\",\"expectedDeliveryDate\":\"2030-01-01\",\"gravidity\":1,\"parity\":0,\"status\":\"active\"}"),
                 ch("op-off4", "hiv_program_record", "dev-off-4", "UPSERT", "{}"),
                 ch("op-off5", "chat_message", "dev-off-5", "DELETE", "{}")));
-        assertThat(rs).allSatisfy(r -> {
-            assertThat(r.status()).isEqualTo(Status.REJECTED);
-            assertThat(r.detail()).contains("not enabled");
-        });
+        assertThat(rs).allSatisfy(r -> assertThat(r.status()).isEqualTo(Status.REJECTED));
+        // hiv_program_record is refused as online-only (D1108) before the module flag is even consulted; every other entity is refused by the flag
+        assertThat(rs.stream().filter(r -> !r.opId().equals("op-off4"))).allSatisfy(r -> assertThat(r.detail()).contains("not enabled"));
+        assertThat(rs.stream().filter(r -> r.opId().equals("op-off4")).findFirst().orElseThrow().detail()).contains("online-only");
         assertThat(tx.execute(c, () -> app.queryForObject("select count(*) from platform.sync_records", Integer.class))).isZero();
         assertThat(tx.execute(c, () -> app.queryForObject("select count(*) from patient_engagement.chat_message", Integer.class))).isZero();
     }

@@ -27,6 +27,9 @@ public class TbDotsService {
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician");
     /** TypeScript enrol default (handleEnroll: adherencePct: 100). */
     public static final int DEFAULT_ADHERENCE_PCT = 100;
+    private com.opeshealth.platform.application.RulePolicies policies = com.opeshealth.platform.application.RulePolicies.LEGACY;
+
+    public TbDotsService withRulePolicies(com.opeshealth.platform.application.RulePolicies policies) { this.policies = java.util.Objects.requireNonNull(policies, "policies"); return this; }
 
     public record Input(String patientId, LocalDate enrollmentDate, TbDots.Phase phase, TbDots.GeneXpert geneXpert, Integer adherencePct, TbDots.Status status) {}
 
@@ -61,7 +64,7 @@ public class TbDotsService {
             TbDots.Record r;
             try {
                 r = new TbDots.Record(UUID.randomUUID().toString(), pt.facilityId(), pt.id(), in.enrollmentDate() == null ? LocalDate.ofInstant(now, ZoneOffset.UTC) : in.enrollmentDate(), in.phase(), in.geneXpert(),
-                        in.adherencePct() == null ? DEFAULT_ADHERENCE_PCT : in.adherencePct(), in.status(), ctx.actorId(), now, 1);
+                        in.adherencePct() == null ? com.opeshealth.platform.application.OperationalDefaultsPolicy.resolve(policies, ctx).params().tbDotsDefaultAdherencePct() : in.adherencePct(), in.status(), ctx.actorId(), now, 1);
             } catch (ProgramValidationException e) {
                 throw new SpecialtiesException(Kind.INVALID, e.getMessage());
             }

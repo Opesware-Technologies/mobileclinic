@@ -1,5 +1,7 @@
 package com.opeshealth.analytics_ai;
 
+import com.opeshealth.analytics_ai.api.AiServicesController;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -186,11 +188,13 @@ class AiDecisionLogTest {
     @Test
     void specAndControllerAgree() throws Exception {
         Set<String> routes = new TreeSet<>();
-        String base = AiNerScrubController.class.getAnnotation(RequestMapping.class).value()[0];
-        for (Method m : AiNerScrubController.class.getDeclaredMethods()) {
-            if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + base + m.getAnnotation(GetMapping.class).value()[0]);
-            if (m.getAnnotation(PostMapping.class) != null) routes.add("POST " + base + m.getAnnotation(PostMapping.class).value()[0]);
-            if (m.getAnnotation(PutMapping.class) != null) routes.add("PUT " + base + m.getAnnotation(PutMapping.class).value()[0]);
+        for (Class<?> controller : new Class<?>[] {AiNerScrubController.class, AiServicesController.class}) {
+            String base = controller.getAnnotation(RequestMapping.class).value()[0];
+            for (Method m : controller.getDeclaredMethods()) {
+                if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + base + m.getAnnotation(GetMapping.class).value()[0]);
+                if (m.getAnnotation(PostMapping.class) != null) routes.add("POST " + base + m.getAnnotation(PostMapping.class).value()[0]);
+                if (m.getAnnotation(PutMapping.class) != null) routes.add("PUT " + base + m.getAnnotation(PutMapping.class).value()[0]);
+            }
         }
         JsonNode spec = JsonMapper.builder().build().readTree(Files.readString(Path.of("openapi/opes-v1.json")));
         Set<String> declared = new TreeSet<>();

@@ -27,6 +27,10 @@ public class BloodBankConfig {
         return new ClinicalRecordService(BloodBankRecords.FORM_RECORDS, tx, store, (ctx, id) -> dir.find(ctx, id).map(p -> new RecordPatients.Located(p.id(), p.facilityId())), events::publish, idem, clock)
                 .withAudit(auditRecorder);
     }
+    @Bean
+    com.opeshealth.diagnostics.application.bloodbank.BloodCompatibilityService bloodCompatibilityService(com.opeshealth.platform.application.ClinicalGates gates) {
+        return new com.opeshealth.diagnostics.application.bloodbank.BloodCompatibilityService(gates);
+    }
     @Bean(name = "bloodUnitService")
     ClinicalRecordService bloodUnitService(TenantScopedTransactions tx, ClinicalRecordStore store, @Qualifier("diagnosticsPatientDirectory") PatientDirectory dir, DiagnosticsEvents events, IdempotencyKeys idem, Clock clock) {
         return new ClinicalRecordService(BloodBankRecords.UNITS, tx, store, (ctx, id) -> dir.find(ctx, id).map(p -> new RecordPatients.Located(p.id(), p.facilityId())), events::publish, idem, clock)
