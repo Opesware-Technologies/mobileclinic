@@ -7038,6 +7038,73 @@ def typed_w4_money_rules(paths, schemas):
                 "responses": {**jok("200", "Saved", ref("MoneyRules")), "400": P, "403": P, "409": P, "default": P}}}
 
 
+def typed_export_jobs(paths, schemas, tags):
+    """Asynchronous category export job engine (flag api.export_jobs, default OFF): ports the TypeScript /api/exports/jobs, /generate (as a polled job) and the signed download of server.ts."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    prob = {"$ref": "#/components/responses/Problem"}
+    t, prod = "export_jobs", "platform"   # interactive login only: no API-key product may submit or download exports
+    tags.append({"name": t})
+    cats = ["clinical_medicine_research", "ai_machine_learning_training", "drug_betterment_pharmacology", "epidemiological_surveillance", "health_economics_supply_chain"]
+    doms = ["all_combined", "clinical_encounters", "patients_cohort", "pharmacy_dispensations"]
+    roles = "Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. "
+    schemas["CategoryExportJobRequest"] = {"type": "object", "required": ["exportCategory", "domain", "irbProtocol", "intendedUse", "facilityIds"], "properties": {
+        "exportCategory": s_("string", enum=cats), "domain": s_("string", enum=doms, description="Only clinical_medicine_research + patients_cohort has a Java source today; every other combination is refused with 409 SOURCE_NOT_MODELLED or PRODUCER_NOT_WIRED"),
+        "format": s_("string", enum=["json", "csv"], default="json"), "irbProtocol": s_("string", minLength=1, maxLength=120, description="No default; a study salt must exist for it"),
+        "intendedUse": s_("string", minLength=1, maxLength=300), "facilityIds": {**arr(s_("string", maxLength=64)), "minItems": 1, "maxItems": 100}}}
+    schemas["CategoryExportJob"] = {"type": "object", "required": ["id", "status", "exportCategory", "domain", "format", "facilityIds", "kThreshold", "smallCellThreshold", "requestedBy", "requestedAt", "version"], "properties": {
+        "id": s_("string"), "status": s_("string", enum=["queued", "running", "succeeded", "failed", "expired", "cancelled"]), "exportCategory": s_("string", enum=cats), "domain": s_("string", enum=doms),
+        "format": s_("string", enum=["json", "csv"]), "irbProtocol": s_("string"), "intendedUse": s_("string"), "facilityIds": arr(s_("string")), "kThreshold": s_("integer"), "smallCellThreshold": s_("integer"),
+        "maxRows": s_("integer"), "maxBytes": s_("integer", format="int64"), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "startedAt": nul("string", format="date-time"),
+        "finishedAt": nul("string", format="date-time"), "expiresAt": nul("string", format="date-time", description="After this the payload is deleted and the job becomes expired"), "cancelledBy": nul("string"),
+        "errorCode": nul("string"), "errorMessage": nul("string"), "studySaltKeyVersion": nul("integer"), "recordCount": nul("integer", format="int64"), "sourceRecordCount": nul("integer", format="int64"),
+        "removedByKAnonymity": nul("integer", format="int64"), "filename": nul("string", description="Category, date and short job id only"), "mimeType": nul("string"), "checksumSha256": nul("string"),
+        "byteSize": nul("integer", format="int64"), "privacyReport": {"description": "k-anonymity result and small-cell-suppressed aggregate counts"}, "version": s_("integer", format="int64")}}
+    schemas["CategoryExportJobPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("CategoryExportJob")), "nextCursor": nul("string")}}
+    schemas["ExportDownloadLink"] = {"type": "object", "required": ["ref", "expiresAt", "href"], "properties": {"ref": s_("string", description="Short-lived HMAC reference bound to tenant, job and requester"), "expiresAt": s_("string", format="date-time"), "href": s_("string")}}
+    schemas["ExportPrivacyConfigRequest"] = {"type": "object", "required": ["kThreshold", "smallCellThreshold"], "properties": {"kThreshold": s_("integer", minimum=5, maximum=1000), "smallCellThreshold": s_("integer", minimum=1, maximum=1000),
+        "maxRows": nul("integer", minimum=1, description="Optional clinic cap below the deployment cap")}}
+    schemas["ExportPrivacyConfig"] = {"type": "object", "required": ["kThreshold", "smallCellThreshold", "version"], "properties": {"kThreshold": s_("integer"), "smallCellThreshold": s_("integer"), "maxRows": nul("integer"), "version": s_("integer", format="int64")}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    ifm = {"name": "If-Match", "in": "header", "required": False, "schema": s_("string"), "description": "Required when a configuration already exists"}
+    def op(oid, desc, params=None, body=None, ok=("200", "OK", None), codes=("400", "403", "404")):
+        o = {"tags": [t], "operationId": oid, "x-opes-product": prod, "description": desc}
+        if params: o["parameters"] = params
+        if body: o["requestBody"] = jbody(body)
+        code, d, sch = ok
+        o["responses"] = {**(jok(code, d, sch) if sch else {code: {"description": d}}), **{c: prob for c in codes}, "default": prob}
+        return o
+    base = "/api/v1/research-ctms/export-jobs"
+    paths[base] = {"post": op("submitCategoryExportJob", roles + "Queues an asynchronous de-identified export (202). Refused with 409 PRIVACY_CONFIG_UNSET until the clinic sets its k-anonymity and small-cell thresholds, 409 STUDY_SALT_MISSING without a study salt, and 409 SOURCE_NOT_MODELLED / PRODUCER_NOT_WIRED for a category with no Java data source. Identified (raw PHI) export is not offered. Audited EXPORT_DATA.",
+                               [idp], "CategoryExportJobRequest", ("202", "Queued", ref("CategoryExportJob")), ("400", "403", "404", "409")),
+                   "get": op("listCategoryExportJobs", roles + "Own jobs; admin and saas_admin see every job of facilities they can access. No payload.", cl, ok=("200", "Page", ref("CategoryExportJobPage")))}
+    paths[base + "/{id}"] = {"get": op("getCategoryExportJob", roles + "Status and privacy report; never the payload.", [pid], ok=("200", "OK", ref("CategoryExportJob")))}
+    paths[base + "/{id}/cancellation"] = {"post": op("cancelCategoryExportJob", roles + "queued or running -> cancelled (requester, admin or saas_admin). Audited.", [pid], ok=("200", "Cancelled", ref("CategoryExportJob")), codes=("400", "403", "404", "409"))}
+    paths[base + "/{id}/download-links"] = {"post": op("issueCategoryExportDownloadLink", roles + "Requester only, succeeded jobs only. Issues a short-lived signed reference (EXPORT_HMAC_MASTER_SECRET; refused with 409 while it is unset or the shipped placeholder). Audited.",
+                                                       [pid], ok=("201", "Reference", ref("ExportDownloadLink")), codes=("400", "403", "404", "409", "410"))}
+    dl = op("downloadCategoryExport", roles + "Requester only, with a valid unexpired reference. Returns the de-identified payload as an attachment. Audited EXPORT_DATA.",
+            [pid, {"name": "ref", "in": "query", "required": False, "schema": s_("string")}], ok=("200", "Payload", None), codes=("400", "403", "404", "409", "410"))
+    dl["responses"]["200"] = {"description": "The payload", "content": {"application/json": {"schema": {"type": "object"}}, "text/csv": {"schema": s_("string")}}}
+    paths[base + "/{id}/download"] = {"get": dl}
+    cfg = "/api/v1/research-ctms/export-jobs/privacy-config"
+    paths[cfg] = {"get": op("getExportPrivacyConfig", roles + "404 PRIVACY_CONFIG_UNSET while unset.", ok=("200", "OK", ref("ExportPrivacyConfig"))),
+                  "put": op("setExportPrivacyConfig", "Admin or saas_admin. Sets the clinic k-anonymity and small-cell thresholds (no defaults). Audited UPDATE_SYSTEM_CONFIG.", [ifm], "ExportPrivacyConfigRequest",
+                            ("200", "Saved", ref("ExportPrivacyConfig")), codes=("400", "403", "404", "412"))}
+    def extend(node):
+        if isinstance(node, dict):
+            for v in node.values(): extend(v)
+        elif isinstance(node, list):
+            if node and node[-1] != node[0] and "platform_admin" in node and "webhooks" in node and all(isinstance(x, str) for x in node):
+                if t not in node: node.append(t)
+            else:
+                for v in node: extend(v)
+    extend(schemas)
+    extend(paths)
+
+
 def typed_rule_policies(paths, schemas):
     """D1200-D1210: versioned, effective-dated, maker-checker rule policies (every clinical/commercial rule is data). No rule value is defined here: the default is the legacy-ported set."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -7299,6 +7366,7 @@ def build():
     typed_device_interop(paths, schemas)
     tags.append({"name": "device_interop"})
     typed_rule_policies(paths, schemas)
+    typed_export_jobs(paths, schemas, tags)
     typed_standards_pack(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],

@@ -2512,6 +2512,30 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/research-ctms/export-jobs": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs/privacy-config": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs/{id}": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs/{id}/download": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/research-ctms/fhir/dead-letters": [
   "saas_admin",
   "admin",
@@ -5208,6 +5232,24 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/research-ctms/export-jobs": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/research-ctms/export-jobs/{id}/cancellation": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/research-ctms/export-jobs/{id}/download-links": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/research-ctms/fhir/dead-letters/{id}/dismissal": [
   "saas_admin",
   "admin",
@@ -6149,6 +6191,10 @@
   "admin"
  ],
  "PUT /api/v1/population-health/reporting-config": [
+  "admin"
+ ],
+ "PUT /api/v1/research-ctms/export-jobs/privacy-config": [
+  "saas_admin",
   "admin"
  ],
  "PUT /api/v1/research-ctms/interop-partners/{id}": [
