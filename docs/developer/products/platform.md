@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 144 operations.
+Product slug: `platform`. 145 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -66,6 +66,7 @@ Product slug: `platform`. 144 operations.
 | POST | `/api/v1/platform/control-plane/changes/{id}/approve` | approveCpChange |
 | POST | `/api/v1/platform/control-plane/changes/{id}/reject` | rejectCpChange |
 | POST | `/api/v1/platform/control-plane/impersonations/{id}/end` | endCpImpersonation |
+| GET | `/api/v1/platform/control-plane/master-records` | getCpMasterRecordCounts |
 | GET | `/api/v1/platform/control-plane/metrics` | getCpMetrics |
 | GET | `/api/v1/platform/control-plane/plans` | listCpPlans |
 | PUT | `/api/v1/platform/control-plane/plans/{id}/entitlements` | setCpPlanEntitlements |
@@ -1569,6 +1570,26 @@ platform_admin only (placeholder role); MFA step-up needed to impersonate. Idemp
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/control-plane/master-records`
+
+Operation: `getCpMasterRecordCounts`  
+Tag: platform
+
+platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `tenantId` | query | no | string |
+| `facilityId` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Counts | CpMasterRecords |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/control-plane/metrics`

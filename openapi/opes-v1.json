@@ -18916,6 +18916,64 @@
         "summary": "getCpTenantUsage"
       }
     },
+    "/api/v1/platform/control-plane/master-records": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getCpMasterRecordCounts",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CpMasterRecords"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCpMasterRecordCounts"
+      }
+    },
     "/api/v1/platform/control-plane/tenants/{id}/health": {
       "get": {
         "tags": [
@@ -89272,6 +89330,83 @@
           },
           "trial": {
             "$ref": "#/components/schemas/CpTrialHealth"
+          }
+        }
+      },
+      "CpMasterRecordCount": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "kind",
+          "count"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "patients",
+              "encounters",
+              "prescriptions",
+              "lab_orders",
+              "admissions"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CpMasterRecords": {
+        "type": "object",
+        "required": [
+          "scope",
+          "totals",
+          "items"
+        ],
+        "description": "Aggregate counts only: no identifier, name or clinical content leaves the function.",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all_tenants",
+              "tenant",
+              "facility"
+            ]
+          },
+          "tenantId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CpMasterRecordCount"
+            }
           }
         }
       },

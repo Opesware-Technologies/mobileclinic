@@ -5563,6 +5563,15 @@ def typed_platform_ops_6n(paths, schemas):
         "description": who + "Counts per month per module of ONE tenant from existing metering (API calls, domain events); inclusive months, at most 24; default the current month. No PHI.",
         "parameters": [pid, ym("from", "First month YYYY-MM (inclusive)"), ym("to", "Last month YYYY-MM (inclusive)")],
         "responses": {**jok("200", "Usage", ref("CpTenantUsage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    schemas["CpMasterRecordCount"] = {"type": "object", "required": ["tenantId", "kind", "count"], "properties": {"tenantId": s_("string"), "facilityId": nul("string"),
+        "kind": s_("string", enum=["patients", "encounters", "prescriptions", "lab_orders", "admissions"]), "count": s_("integer", format="int64")}}
+    schemas["CpMasterRecords"] = {"type": "object", "required": ["scope", "totals", "items"], "description": "Aggregate counts only: no identifier, name or clinical content leaves the function.", "properties": {
+        "scope": s_("string", enum=["all_tenants", "tenant", "facility"]), "tenantId": nul("string"), "facilityId": nul("string"),
+        "totals": {"type": "object", "additionalProperties": s_("integer", format="int64")}, "items": {"type": "array", "items": ref("CpMasterRecordCount")}}}
+    paths["/api/v1/platform/control-plane/master-records"] = {"get": {"tags": tag, "operationId": "getCpMasterRecordCounts", "x-opes-product": prod, "security": sec,
+        "description": who + "Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.",
+        "parameters": [{"name": "tenantId", "in": "query", "required": False, "schema": s_("string")}, {"name": "facilityId", "in": "query", "required": False, "schema": s_("string")}],
+        "responses": {**jok("200", "Counts", ref("CpMasterRecords")), "400": pr, "403": pr, "404": pr, "default": pr}}}
     paths[base + "/health"] = {"get": {"tags": tag, "operationId": "getCpTenantHealth", "x-opes-product": prod, "security": sec,
         "description": who + "Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.",
         "parameters": [pid], "responses": {**jok("200", "Health", ref("CpTenantHealth")), "403": pr, "404": pr, "default": pr}}}
