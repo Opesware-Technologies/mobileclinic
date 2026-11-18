@@ -49,11 +49,16 @@ public class RoleCatalogueService implements PermissionChecker {
     private final TenantScopedTransactions tx;
     private final RoleRepository repo;
     private final Clock clock;
+    private final AuditRecorder audit;
 
-    public RoleCatalogueService(TenantScopedTransactions tx, RoleRepository repo, Clock clock) {
+    public RoleCatalogueService(TenantScopedTransactions tx, RoleRepository repo, Clock clock) { this(tx, repo, clock, AuditRecorder.NONE); }
+
+    /** {@code audit}: the governance tenant chain; every effective permission change is ALSO written there (UPDATE_RBAC) in the same transaction. */
+    public RoleCatalogueService(TenantScopedTransactions tx, RoleRepository repo, Clock clock, AuditRecorder audit) {
         this.tx = tx;
         this.repo = repo;
         this.clock = clock;
+        this.audit = audit == null ? AuditRecorder.NONE : audit;
     }
 
     // ---- PermissionChecker -------------------------------------------------------------------------------------------------------------
@@ -139,8 +144,12 @@ public class RoleCatalogueService implements PermissionChecker {
             }
             if (allowed && !effective.contains(code)) throw new RoleException(Kind.FORBIDDEN, "cannot grant a permission you do not hold");
             Instant now = now();
-            if (repo.setPermission(roleKey, code, allowed, now, ctx.actorId()))
+            if (repo.setPermission(roleKey, code, allowed, now, ctx.actorId())) {
                 repo.insertPermissionEvent(ctx.tenantId(), new PermissionEvent(UUID.randomUUID().toString(), roleKey, code, allowed, ctx.actorId(), blank(reason), now));
+                // governance hash chain too (same transaction: no chain entry, no change). The free-text reason stays in the permission event only.
+                audit.record(ctx, null, "UPDATE_RBAC", roleKey, "Role " + roleKey + ": permission " + code + (allowed ? " granted" : " revoked")
+                        + (ifMatch == null ? " (unconditional: no If-Match, deprecated)" : " (If-Match)"));
+            }
             return views().stream().filter(v -> v.roleKey().equals(roleKey)).findFirst().orElseThrow();
         });
     }

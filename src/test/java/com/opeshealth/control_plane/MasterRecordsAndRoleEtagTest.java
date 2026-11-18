@@ -21,6 +21,17 @@ class MasterRecordsAndRoleEtagTest {
         assertThat(ControlPlane.MASTER_RECORD_KINDS).hasSize(5);
     }
 
+    @Test void smallCellsAreSuppressedAndTotalsCountPublishedCellsOnly() {
+        var r = MasterRecords.suppressed("t1", null, List.of(new MasterRecordCount("t1", "f1", "patients", 4), new MasterRecordCount("t1", "f2", "patients", 5),
+                new MasterRecordCount("t1", "f3", "patients", 6), new MasterRecordCount("t1", "f1", "encounters", 0)), 5);
+        assertThat(r.items()).extracting(MasterRecordCount::count).containsExactly(null, 5L, 6L, 0L);
+        assertThat(r.items()).extracting(MasterRecordCount::suppressed).containsExactly(true, false, false, false);
+        assertThat(r.totals()).containsEntry("patients", 11L).containsEntry("encounters", 0L);
+        assertThat(r.suppressedCells()).isEqualTo(1);
+        assertThat(r.minCellSize()).isEqualTo(5);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> MasterRecords.suppressed(null, null, List.of(), 0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test void scopeFollowsFilters() {
         assertThat(MasterRecords.of("t1", null, List.of()).scope()).isEqualTo("tenant");
         assertThat(MasterRecords.of("t1", "f1", List.of()).scope()).isEqualTo("facility");

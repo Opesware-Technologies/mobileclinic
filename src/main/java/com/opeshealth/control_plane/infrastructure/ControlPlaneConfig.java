@@ -72,7 +72,8 @@ public class ControlPlaneConfig {
 
     @Bean
     ControlPlaneService controlPlaneService(TenantScopedTransactions tx, ControlPlaneRepository repo, AuditTrail audit, Clock clock, ImpersonationPolicy policy,
-            com.opeshealth.control_plane.application.PlatformChargeEngine engine) {
-        return new ControlPlaneService(tx, repo, audit, clock, policy, engine);
+            com.opeshealth.control_plane.application.PlatformChargeEngine engine,
+            @Value("${opes.control-plane.master-records.min-cell-size:#{null}}") Integer masterRecordMinCellSize) {
+        return new ControlPlaneService(tx, repo, audit, clock, policy, engine).withMasterRecordMinCellSize(masterRecordMinCellSize);
     }
 }

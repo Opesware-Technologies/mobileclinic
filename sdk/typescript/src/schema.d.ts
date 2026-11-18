@@ -5715,7 +5715,7 @@ export interface paths {
         };
         /**
          * getCpMasterRecordCounts
-         * @description platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.
+         * @description platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call, including a refused one (403, status FAILURE), is written to the platform audit chain (CLINICAL_ACCESS). Demo tenants are excluded and small cells are suppressed; 422 until opes.control-plane.master-records.min-cell-size is configured. facilityId requires tenantId.
          */
         get: operations["getCpMasterRecordCounts"];
         put?: never;
@@ -23870,7 +23870,7 @@ export interface components {
              * @description Tenant chain: TypeScript AuditAction; platform chain: PlatformGlobalAuditEntry.actionType
              * @enum {string}
              */
-            action: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
+            action: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
             entityId?: string | null;
             details: string;
             /** @enum {string} */
@@ -25544,11 +25544,18 @@ export interface components {
             facilityId?: string | null;
             /** @enum {string} */
             kind: "patients" | "encounters" | "prescriptions" | "lab_orders" | "admissions";
-            /** Format: int64 */
-            count: number;
+            /**
+             * Format: int64
+             * @description null when suppressed
+             */
+            count: number | null;
+            /** @description true when the cell is below minCellSize (small-cell suppression) */
+            suppressed?: boolean;
         };
-        /** @description Aggregate counts only: no identifier, name or clinical content leaves the function. */
+        /** @description Aggregate counts only: no identifier, name or clinical content leaves the function. Demo tenants are excluded; cells below minCellSize are suppressed and totals sum the published cells only. */
         CpMasterRecords: {
+            minCellSize: number;
+            suppressedCells: number;
             /** @enum {string} */
             scope: "all_tenants" | "tenant" | "facility";
             tenantId?: string | null;
@@ -40544,7 +40551,7 @@ export interface operations {
     listAuditLogEntries: {
         parameters: {
             query?: {
-                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
+                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
                 status?: "success" | "failure";
                 actorId?: string;
                 entityId?: string;
@@ -40621,7 +40628,7 @@ export interface operations {
     listPlatformAuditEntries: {
         parameters: {
             query?: {
-                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
+                action?: "LOGIN" | "LOGOUT" | "CREATE_PATIENT" | "UPDATE_PATIENT" | "DELETE_PATIENT" | "GENERATE_DOCUMENT" | "CREATE_ENCOUNTER" | "CREATE_TRIAGE" | "EXPORT_DATA" | "IMPORT_DATA" | "UPDATE_SYSTEM_CONFIG" | "RESTOCK_INVENTORY" | "DISPENSE_INVENTORY" | "VERIFY_INSURANCE" | "ENROLL_INSURANCE" | "BOOK_RESOURCE" | "CREATE_SHIFT" | "CREATE_LAB_ORDER" | "UPDATE_LAB_ORDER" | "DELETE_LAB_ORDER" | "CREATE_INVOICE" | "RECORD_PAYMENT" | "UPDATE_FACILITY" | "CREATE_STAFF" | "UPDATE_STAFF" | "DELETE_STAFF" | "UPDATE_TARIFF" | "UPDATE_RBAC" | "CREATE_TENANT" | "UPDATE_TENANT" | "DELETE_TENANT" | "IMPERSONATE_TENANT" | "ISSUE_PRISE_EN_CHARGE" | "CREATE_PAYER_CONVENTION" | "OPEN_CASHIER_SHIFT" | "CLOSE_CASHIER_SHIFT" | "GENERATE_PAYSLIP" | "DECLARE_CNPS_DIPE" | "CREATE_FORM_VERSION" | "SUBMIT_VERSIONED_FORM" | "UPDATE_WORKFLOW_RULE" | "ADD_TERMINOLOGY_CONCEPT" | "DISPATCH_NOTIFICATION_TEMPLATE" | "CREATE_CHANGE_REQUEST" | "RETRY_SYNC_OPERATION" | "DISCARD_SYNC_OPERATION" | "FACILITY_PROVISIONED" | "CONFIG_UPDATED" | "ADMIN_LOGIN" | "SUBSCRIPTION_CHANGE" | "STATUS_TOGGLED" | "CLINICAL_ACCESS" | "SCHEMA_MIGRATION" | "DISPENSATION_AUDIT";
                 status?: "success" | "failure";
                 actorId?: string;
                 entityId?: string;
@@ -44199,6 +44206,7 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

@@ -1577,7 +1577,7 @@ platform_admin only (placeholder role); MFA step-up needed to impersonate. Idemp
 Operation: `getCpMasterRecordCounts`  
 Tag: platform
 
-platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.
+platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call, including a refused one (403, status FAILURE), is written to the platform audit chain (CLINICAL_ACCESS). Demo tenants are excluded and small cells are suppressed; 422 until opes.control-plane.master-records.min-cell-size is configured. facilityId requires tenantId.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1590,6 +1590,7 @@ platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRec
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/control-plane/metrics`

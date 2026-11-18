@@ -61,13 +61,14 @@ class RoleCatalogueTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE rc_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_r' || g, 'R' || g FROM generate_series(1, 6) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_r' || g, 'R' || g FROM generate_series(1, 7) g");
         }
         owner = new JdbcTemplate(pg.getPostgresDatabase());
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("rc_login", "postgres"), "rc_login", "x");
         app = new JdbcTemplate(ds);
         var tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
-        service = new RoleCatalogueService(tx, new JdbcRoleRepository(app), Clock.systemUTC());
+        var trail = new com.opeshealth.governance.application.AuditService(tx, new com.opeshealth.governance.infrastructure.JdbcAuditRepository(app), Clock.systemUTC());
+        service = new RoleCatalogueService(tx, new JdbcRoleRepository(app), Clock.systemUTC(), new com.opeshealth.governance.infrastructure.audit.GovernanceAuditRecorder(trail));
         mvc = MockMvcBuilders.standaloneSetup(new RolesController(service)).setControllerAdvice(new RoleProblemAdvice()).build();
     }
 
@@ -227,6 +228,24 @@ class RoleCatalogueTest {
         assertThat(owner.queryForObject("select count(*) from information_schema.role_table_grants where grantee = 'opes_app' and table_name in ('role_assignment_events','role_permission_events','roles') "
                 + "and privilege_type in ('UPDATE','DELETE','TRUNCATE')", Integer.class)).isZero();
         assertThat(owner.queryForObject("select count(*) from information_schema.role_table_grants where grantee = 'opes_app' and table_name = 'role_permissions' and privilege_type = 'DELETE'", Integer.class)).isZero();
+    }
+
+    @Test
+    void everyEffectivePermissionChangeIsAlsoOnTheGovernanceChainAndRefusedOrNoOpChangesAreNot() {
+        var admin = ctx("ten_r7", "adm7", "admin");
+        String q = "select count(*) from governance.audit_entry where tenant_id = 'ten_r7' and chain = 'tenant' and action = 'UPDATE_RBAC'";
+        service.listRoles(admin);
+        service.setPermission(admin, "senior_doctor", "manage_hr", true, "Patient X reason text");           // unconditional (deprecated path)
+        service.setPermission(admin, "senior_doctor", "manage_hr", true, "no-op");                           // no change: no event, no chain entry
+        String etag = service.listRoles(admin).stream().filter(v -> v.roleKey().equals("senior_doctor")).findFirst().orElseThrow().etag();
+        service.setPermission(admin, "senior_doctor", "manage_hr", false, null, etag);                        // conditional
+        assertThatThrownBy(() -> service.setPermission(admin, "senior_doctor", "manage_hr", true, null, "\"stale\"")).isInstanceOf(RoleException.class);
+        assertThatThrownBy(() -> service.setPermission(ctx("ten_r7", "c7", "clinician"), "senior_doctor", "clinical_consult", false, null)).isInstanceOf(RoleException.class);
+        assertThat(owner.queryForObject(q, Integer.class)).isEqualTo(2);
+        var rows = owner.queryForList("select actor_id, entity_id, details, status from governance.audit_entry where tenant_id = 'ten_r7' and chain = 'tenant' and action = 'UPDATE_RBAC' order by seq");
+        assertThat(rows.get(0)).containsEntry("actor_id", "adm7").containsEntry("entity_id", "senior_doctor").containsEntry("status", "success");
+        assertThat((String) rows.get(0).get("details")).contains("manage_hr granted").contains("no If-Match, deprecated").doesNotContain("Patient X");
+        assertThat((String) rows.get(1).get("details")).contains("manage_hr revoked").contains("(If-Match)");
     }
 
     // ---- compatibility with the placeholder roles ------------------------------------------------------------------------------------------

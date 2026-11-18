@@ -12239,6 +12239,8 @@
                 "ADD_TERMINOLOGY_CONCEPT",
                 "DISPATCH_NOTIFICATION_TEMPLATE",
                 "CREATE_CHANGE_REQUEST",
+                "RETRY_SYNC_OPERATION",
+                "DISCARD_SYNC_OPERATION",
                 "FACILITY_PROVISIONED",
                 "CONFIG_UPDATED",
                 "ADMIN_LOGIN",
@@ -12436,6 +12438,8 @@
                 "ADD_TERMINOLOGY_CONCEPT",
                 "DISPATCH_NOTIFICATION_TEMPLATE",
                 "CREATE_CHANGE_REQUEST",
+                "RETRY_SYNC_OPERATION",
+                "DISCARD_SYNC_OPERATION",
                 "FACILITY_PROVISIONED",
                 "CONFIG_UPDATED",
                 "ADMIN_LOGIN",
@@ -18928,7 +18932,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.",
+        "description": "platform_admin only. Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call, including a refused one (403, status FAILURE), is written to the platform audit chain (CLINICAL_ACCESS). Demo tenants are excluded and small cells are suppressed; 422 until opes.control-plane.master-records.min-cell-size is configured. facilityId requires tenantId.",
         "parameters": [
           {
             "name": "tenantId",
@@ -18965,6 +18969,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {
@@ -83217,6 +83224,8 @@
               "ADD_TERMINOLOGY_CONCEPT",
               "DISPATCH_NOTIFICATION_TEMPLATE",
               "CREATE_CHANGE_REQUEST",
+              "RETRY_SYNC_OPERATION",
+              "DISCARD_SYNC_OPERATION",
               "FACILITY_PROVISIONED",
               "CONFIG_UPDATED",
               "ADMIN_LOGIN",
@@ -89361,8 +89370,16 @@
             ]
           },
           "count": {
-            "type": "integer",
-            "format": "int64"
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "null when suppressed"
+          },
+          "suppressed": {
+            "type": "boolean",
+            "description": "true when the cell is below minCellSize (small-cell suppression)"
           }
         }
       },
@@ -89371,10 +89388,18 @@
         "required": [
           "scope",
           "totals",
-          "items"
+          "items",
+          "minCellSize",
+          "suppressedCells"
         ],
-        "description": "Aggregate counts only: no identifier, name or clinical content leaves the function.",
+        "description": "Aggregate counts only: no identifier, name or clinical content leaves the function. Demo tenants are excluded; cells below minCellSize are suppressed and totals sum the published cells only.",
         "properties": {
+          "minCellSize": {
+            "type": "integer"
+          },
+          "suppressedCells": {
+            "type": "integer"
+          },
           "scope": {
             "type": "string",
             "enum": [

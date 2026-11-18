@@ -44,6 +44,12 @@ public class AuditService implements AuditTrail {
         return append(ctx, Chain.PLATFORM, facilityId, facilityName, action, null, details, Status.SUCCESS);
     }
 
+    @Override
+    public Entry recordPlatformRefused(TenantContext ctx, String action, String facilityId, String facilityName, String details) {
+        requireRole(ctx, PLATFORM_READ_ROLES);
+        return append(ctx, Chain.PLATFORM, facilityId, facilityName, action, null, details, Status.FAILURE);
+    }
+
     private Entry append(TenantContext ctx, Chain chain, String facilityId, String facilityName, String action, String entityId, String details, Status status) {
         String roles = ctx.roles().stream().sorted().collect(Collectors.joining(","));
         return chainAppend(ctx, chain, null, facilityId, facilityName, ctx.actorId(), roles.length() > 200 ? roles.substring(0, 200) : roles, action, entityId, details, status, null, null, null);

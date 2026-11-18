@@ -34,7 +34,9 @@ public final class AuditEntries {
             "UPDATE_FACILITY", "CREATE_STAFF", "UPDATE_STAFF", "DELETE_STAFF", "UPDATE_TARIFF", "UPDATE_RBAC", "CREATE_TENANT", "UPDATE_TENANT",
             "DELETE_TENANT", "IMPERSONATE_TENANT", "ISSUE_PRISE_EN_CHARGE", "CREATE_PAYER_CONVENTION", "OPEN_CASHIER_SHIFT", "CLOSE_CASHIER_SHIFT",
             "GENERATE_PAYSLIP", "DECLARE_CNPS_DIPE", "CREATE_FORM_VERSION", "SUBMIT_VERSIONED_FORM", "UPDATE_WORKFLOW_RULE", "ADD_TERMINOLOGY_CONCEPT",
-            "DISPATCH_NOTIFICATION_TEMPLATE", "CREATE_CHANGE_REQUEST");
+            "DISPATCH_NOTIFICATION_TEMPLATE", "CREATE_CHANGE_REQUEST",
+            // V60260 (owner decision 2026-11-18): sync recovery (retry once / discard a rejected offline operation); not in the TypeScript list
+            "RETRY_SYNC_OPERATION", "DISCARD_SYNC_OPERATION");
 
     /** TypeScript PlatformGlobalAuditEntry.actionType, verbatim. */
     public static final Set<String> PLATFORM_ACTIONS = Set.of(

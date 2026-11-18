@@ -1787,7 +1787,8 @@ def typed_audit_and_ai(paths, schemas):
         "RESTOCK_INVENTORY", "DISPENSE_INVENTORY", "VERIFY_INSURANCE", "ENROLL_INSURANCE", "BOOK_RESOURCE", "CREATE_SHIFT", "CREATE_LAB_ORDER", "UPDATE_LAB_ORDER", "DELETE_LAB_ORDER", "CREATE_INVOICE", "RECORD_PAYMENT",
         "UPDATE_FACILITY", "CREATE_STAFF", "UPDATE_STAFF", "DELETE_STAFF", "UPDATE_TARIFF", "UPDATE_RBAC", "CREATE_TENANT", "UPDATE_TENANT", "DELETE_TENANT", "IMPERSONATE_TENANT", "ISSUE_PRISE_EN_CHARGE",
         "CREATE_PAYER_CONVENTION", "OPEN_CASHIER_SHIFT", "CLOSE_CASHIER_SHIFT", "GENERATE_PAYSLIP", "DECLARE_CNPS_DIPE", "CREATE_FORM_VERSION", "SUBMIT_VERSIONED_FORM", "UPDATE_WORKFLOW_RULE",
-        "ADD_TERMINOLOGY_CONCEPT", "DISPATCH_NOTIFICATION_TEMPLATE", "CREATE_CHANGE_REQUEST"]
+        "ADD_TERMINOLOGY_CONCEPT", "DISPATCH_NOTIFICATION_TEMPLATE", "CREATE_CHANGE_REQUEST",
+        "RETRY_SYNC_OPERATION", "DISCARD_SYNC_OPERATION"]
     platform_actions = ["FACILITY_PROVISIONED", "CONFIG_UPDATED", "ADMIN_LOGIN", "SUBSCRIPTION_CHANGE", "STATUS_TOGGLED", "CLINICAL_ACCESS", "SCHEMA_MIGRATION", "DISPENSATION_AUDIT"]
     schemas["AuditEntry"] = {"type": "object", "required": ["id", "sequence", "timestamp", "actorId", "actorRoles", "action", "details", "status", "previousHash", "entryHash"], "properties": {
         "id": s_("string", format="uuid"), "sequence": s_("integer", format="int64", description="Position in the tenant's chain, starting at 1"), "timestamp": s_("string", format="date-time"),
@@ -4865,14 +4866,16 @@ def typed_platform_ops_6n(paths, schemas):
         "parameters": [pid, ym("from", "First month YYYY-MM (inclusive)"), ym("to", "Last month YYYY-MM (inclusive)")],
         "responses": {**jok("200", "Usage", ref("CpTenantUsage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
     schemas["CpMasterRecordCount"] = {"type": "object", "required": ["tenantId", "kind", "count"], "properties": {"tenantId": s_("string"), "facilityId": nul("string"),
-        "kind": s_("string", enum=["patients", "encounters", "prescriptions", "lab_orders", "admissions"]), "count": s_("integer", format="int64")}}
-    schemas["CpMasterRecords"] = {"type": "object", "required": ["scope", "totals", "items"], "description": "Aggregate counts only: no identifier, name or clinical content leaves the function.", "properties": {
+        "kind": s_("string", enum=["patients", "encounters", "prescriptions", "lab_orders", "admissions"]),
+        "count": nul("integer", format="int64", description="null when suppressed"), "suppressed": s_("boolean", description="true when the cell is below minCellSize (small-cell suppression)")}}
+    schemas["CpMasterRecords"] = {"type": "object", "required": ["scope", "totals", "items", "minCellSize", "suppressedCells"], "description": "Aggregate counts only: no identifier, name or clinical content leaves the function. Demo tenants are excluded; cells below minCellSize are suppressed and totals sum the published cells only.", "properties": {
+        "minCellSize": s_("integer"), "suppressedCells": s_("integer"),
         "scope": s_("string", enum=["all_tenants", "tenant", "facility"]), "tenantId": nul("string"), "facilityId": nul("string"),
         "totals": {"type": "object", "additionalProperties": s_("integer", format="int64")}, "items": {"type": "array", "items": ref("CpMasterRecordCount")}}}
     paths["/api/v1/platform/control-plane/master-records"] = {"get": {"tags": tag, "operationId": "getCpMasterRecordCounts", "x-opes-product": prod, "security": sec,
-        "description": who + "Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.",
+        "description": who + "Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call, including a refused one (403, status FAILURE), is written to the platform audit chain (CLINICAL_ACCESS). Demo tenants are excluded and small cells are suppressed; 422 until opes.control-plane.master-records.min-cell-size is configured. facilityId requires tenantId.",
         "parameters": [{"name": "tenantId", "in": "query", "required": False, "schema": s_("string")}, {"name": "facilityId", "in": "query", "required": False, "schema": s_("string")}],
-        "responses": {**jok("200", "Counts", ref("CpMasterRecords")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+        "responses": {**jok("200", "Counts", ref("CpMasterRecords")), "400": pr, "403": pr, "404": pr, "422": pr, "default": pr}}}
     paths[base + "/health"] = {"get": {"tags": tag, "operationId": "getCpTenantHealth", "x-opes-product": prod, "security": sec,
         "description": who + "Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.",
         "parameters": [pid], "responses": {**jok("200", "Health", ref("CpTenantHealth")), "403": pr, "404": pr, "default": pr}}}
@@ -5564,14 +5567,16 @@ def typed_platform_ops_6n(paths, schemas):
         "parameters": [pid, ym("from", "First month YYYY-MM (inclusive)"), ym("to", "Last month YYYY-MM (inclusive)")],
         "responses": {**jok("200", "Usage", ref("CpTenantUsage")), "400": pr, "403": pr, "404": pr, "default": pr}}}
     schemas["CpMasterRecordCount"] = {"type": "object", "required": ["tenantId", "kind", "count"], "properties": {"tenantId": s_("string"), "facilityId": nul("string"),
-        "kind": s_("string", enum=["patients", "encounters", "prescriptions", "lab_orders", "admissions"]), "count": s_("integer", format="int64")}}
-    schemas["CpMasterRecords"] = {"type": "object", "required": ["scope", "totals", "items"], "description": "Aggregate counts only: no identifier, name or clinical content leaves the function.", "properties": {
+        "kind": s_("string", enum=["patients", "encounters", "prescriptions", "lab_orders", "admissions"]),
+        "count": nul("integer", format="int64", description="null when suppressed"), "suppressed": s_("boolean", description="true when the cell is below minCellSize (small-cell suppression)")}}
+    schemas["CpMasterRecords"] = {"type": "object", "required": ["scope", "totals", "items", "minCellSize", "suppressedCells"], "description": "Aggregate counts only: no identifier, name or clinical content leaves the function. Demo tenants are excluded; cells below minCellSize are suppressed and totals sum the published cells only.", "properties": {
+        "minCellSize": s_("integer"), "suppressedCells": s_("integer"),
         "scope": s_("string", enum=["all_tenants", "tenant", "facility"]), "tenantId": nul("string"), "facilityId": nul("string"),
         "totals": {"type": "object", "additionalProperties": s_("integer", format="int64")}, "items": {"type": "array", "items": ref("CpMasterRecordCount")}}}
     paths["/api/v1/platform/control-plane/master-records"] = {"get": {"tags": tag, "operationId": "getCpMasterRecordCounts", "x-opes-product": prod, "security": sec,
-        "description": who + "Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call is written to the platform audit chain (CLINICAL_ACCESS). facilityId requires tenantId.",
+        "description": who + "Cross-tenant observatory (TypeScript getOmniscientMasterRecords) reduced to AGGREGATE COUNTS per tenant, facility and record kind through a dedicated read-only SECURITY DEFINER function; never rows, never PHI. Every call, including a refused one (403, status FAILURE), is written to the platform audit chain (CLINICAL_ACCESS). Demo tenants are excluded and small cells are suppressed; 422 until opes.control-plane.master-records.min-cell-size is configured. facilityId requires tenantId.",
         "parameters": [{"name": "tenantId", "in": "query", "required": False, "schema": s_("string")}, {"name": "facilityId", "in": "query", "required": False, "schema": s_("string")}],
-        "responses": {**jok("200", "Counts", ref("CpMasterRecords")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+        "responses": {**jok("200", "Counts", ref("CpMasterRecords")), "400": pr, "403": pr, "404": pr, "422": pr, "default": pr}}}
     paths[base + "/health"] = {"get": {"tags": tag, "operationId": "getCpTenantHealth", "x-opes-product": prod, "security": sec,
         "description": who + "Last sync push, outbox backlog and the last scheduled audit-chain verification per chain. Ids, counts and times only.",
         "parameters": [pid], "responses": {**jok("200", "Health", ref("CpTenantHealth")), "403": pr, "404": pr, "default": pr}}}
