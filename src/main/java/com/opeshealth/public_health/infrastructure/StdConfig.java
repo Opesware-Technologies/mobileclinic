@@ -18,7 +18,8 @@ public class StdConfig {
     @Bean StdRepository stdRepository(JdbcTemplate jdbc) { return new JdbcStdRepository(jdbc); }
 
     @Bean
-    StdService stdService(TenantScopedTransactions tx, StdRepository repo, JdbcTemplate jdbc, IdempotencyKeys idem, Clock clock) {
-        return new StdService(tx, repo, new OutboxStdEvents(jdbc), idem, clock).withAudit(auditRecorder);
+    StdService stdService(TenantScopedTransactions tx, StdRepository repo, JdbcTemplate jdbc, IdempotencyKeys idem, Clock clock,
+                          com.opeshealth.inpatient_acute.application.paediatrics.PaediatricsService paediatrics) {
+        return new StdService(tx, repo, new OutboxStdEvents(jdbc), idem, clock).withAudit(auditRecorder).withImmunisationSchedule(new PaediatricImmunisationScheduleSource(paediatrics));
     }
 }

@@ -1,7 +1,7 @@
 -- Public-health standards registers (blueprint modules 42, 43, 45 + NCD register): disease surveillance (WHO IDSR 3rd ed.), malaria register (WHO Guidelines for malaria),
--- NCD register (WHO STEPS/PEN), immunisation (WHO EPI schedule + cold-chain log). One typed record table, separated by module/kind; the standard-derived values
+-- NCD register (WHO STEPS/PEN), immunisation (vaccination register + cold-chain log; the schedule is module 24 imported reference data). One typed record table, separated by module/kind; the standard-derived values
 -- (week, classification, status) are stored as columns so the reports are index scans. A second table holds the per-tenant, versioned overrides of the published
--- catalogues (IDSR thresholds, EPI schedule). Every table is forced-RLS and tenant-first indexed. See docs/CERTIFICATION_REGISTER.md.
+-- catalogues (IDSR thresholds, NCD settings). Every table is forced-RLS and tenant-first indexed. See docs/CERTIFICATION_REGISTER.md.
 CREATE TABLE public_health.phs_record (
     tenant_id        varchar(64)  NOT NULL REFERENCES platform.tenants (tenant_id),
     id               varchar(120) NOT NULL,

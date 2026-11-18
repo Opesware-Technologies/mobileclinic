@@ -3,6 +3,7 @@ package com.opeshealth.public_health.api;
 import com.opeshealth.platform.application.TenantContextHolder;
 import com.opeshealth.platform.application.TenantFeatureFlags;
 import com.opeshealth.platform.domain.TenantContext;
+import com.opeshealth.public_health.application.ImmunisationScheduleSource;
 import com.opeshealth.public_health.application.StdException;
 import com.opeshealth.public_health.application.StdException.Kind;
 import com.opeshealth.public_health.application.StdRepository.Filter;
@@ -275,11 +276,8 @@ public final class StdControllers {
         @GetMapping("/schedule")
         public Map<String, Object> schedule() {
             var s = svc.schedule(gate());
-            return Map.of("standard", EpiStandard.STANDARD, "version", s.version(), "overridden", s.overridden(), "configVersion", s.configVersion(), "graceDays", s.graceDays(), "entries", EpiStandard.toMaps(s.entries()));
+            return Map.of("standard", EpiStandard.STANDARD, "scheduleId", s.id(), "source", s.source(), "version", s.version(), "doses", s.doses());
         }
-
-        @PutMapping("/schedule")
-        public Map<String, Object> putSchedule(@RequestHeader(value = "If-Match", required = false) String ifm, @RequestBody(required = false) String body) { return putConfig("epi_schedule", ifm, body); }
 
         @PostMapping("/due-calculation")
         public Map<String, Object> due(@RequestBody(required = false) String body) {
@@ -287,13 +285,13 @@ public final class StdControllers {
             Map<String, Object> b = body(body);
             LocalDate dob = date(str(b, "dateOfBirth"), "dateOfBirth"), asOf = date(str(b, "asOf"), "asOf");
             if (dob == null || asOf == null) throw new StdException(Kind.INVALID, "dateOfBirth and asOf are required");
-            List<EpiStandard.Given> given = new ArrayList<>();
+            List<ImmunisationScheduleSource.Given> given = new ArrayList<>();
             if (b.get("given") instanceof List<?> l) for (Object o : l) {
                 if (!(o instanceof Map<?, ?> g)) throw new StdException(Kind.INVALID, "given entries must be objects");
-                try { given.add(new EpiStandard.Given(String.valueOf(g.get("vaccine")), Integer.parseInt(String.valueOf(g.get("dose"))), LocalDate.parse(String.valueOf(g.get("date"))))); }
+                try { given.add(new ImmunisationScheduleSource.Given(String.valueOf(g.get("vaccine")), Integer.parseInt(String.valueOf(g.get("dose"))), LocalDate.parse(String.valueOf(g.get("date"))))); }
                 catch (RuntimeException e) { throw new StdException(Kind.INVALID, "given entries need vaccine, dose and date (yyyy-MM-dd)"); }
             }
-            var items = svc.due(ctx, dob, asOf, str(b, "subjectRef"), given, Boolean.TRUE.equals(b.get("includeConditional")));
+            var items = svc.due(ctx, dob, asOf, str(b, "subjectRef"), given);
             return Map.of("standard", EpiStandard.STANDARD, "items", items);
         }
 

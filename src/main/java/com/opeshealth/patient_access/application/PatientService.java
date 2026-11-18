@@ -285,6 +285,12 @@ public class PatientService {
                         ctx.allowedFacilityIds()), cursor, l));
     }
 
+    /** Patient counts per age bracket (TS getAgeBracketStats, E:1379): the directory header numbers, over the caller's facility scope. */
+    public PatientRepository.AgeBracketStats ageBracketStats(TenantContext ctx, boolean includeArchived) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> repo.ageBracketStats(ctx.tenantId(), ctx.allowedFacilityIds(), includeArchived));
+    }
+
     /** Replaces demographics. id, clinic number, facility and registration time are immutable. */
     public Patient update(TenantContext ctx, String id, long ifMatchVersion, Patient changes) {
         requireRole(ctx, WRITE_ROLES);

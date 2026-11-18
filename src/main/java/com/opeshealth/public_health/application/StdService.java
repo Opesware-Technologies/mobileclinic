@@ -49,12 +49,16 @@ public class StdService {
     private final IdempotencyKeys idempotency;
     private final Clock clock;
     private AuditRecorder audit = AuditRecorder.NONE;
+    private ImmunisationScheduleSource scheduleSource = ImmunisationScheduleSource.NONE;
 
     public StdService(TenantScopedTransactions tx, StdRepository repo, StdEvents events, IdempotencyKeys idempotency, Clock clock) {
         this.tx = tx; this.repo = repo; this.events = events; this.idempotency = idempotency; this.clock = clock;
     }
 
     public StdService withAudit(AuditRecorder audit) { this.audit = audit; return this; }
+
+    /** The clinic-imported immunisation schedule (module 24 reference data); without it the immunisation register answers NOT_CONFIGURED, never a built-in schedule. */
+    public StdService withImmunisationSchedule(ImmunisationScheduleSource source) { this.scheduleSource = java.util.Objects.requireNonNull(source); return this; }
 
     public interface StdEvents { void publish(TenantContext ctx, String facilityId, String aggregateId, String aggregateType, String eventType, String payloadJson); }
 
@@ -150,8 +154,8 @@ public class StdService {
                 case MALARIA + "/" + MALARIA_CASE -> MalariaStandard.validate(data);
                 case NCD + "/" + NCD_ENROLMENT -> NcdStandard.validateEnrolment(data);
                 case NCD + "/" + NCD_VISIT -> NcdStandard.validateVisit(data, parent.data().get("condition").toString(), LocalDate.parse(parent.data().get("enrolmentDate").toString()), String.valueOf(parent.data().getOrDefault("glycaemicScheme", "WHO"))).validated();
-                case IMMUNISATION + "/" + VACCINATION -> EpiStandard.validateVaccination(data, vaccineCodes(ctx));
-                case IMMUNISATION + "/" + STOCK_LOG -> EpiStandard.validateStockLog(data, vaccineCodes(ctx));
+                case IMMUNISATION + "/" + VACCINATION -> { var sch = requireSchedule(ctx); yield EpiStandard.validateVaccination(data, vaccineCodes(sch), sch.version()); }
+                case IMMUNISATION + "/" + STOCK_LOG -> { var sch = requireSchedule(ctx); yield EpiStandard.validateStockLog(data, vaccineCodes(sch), sch.version()); }
                 default -> throw new StdException(Kind.INVALID, "unknown record kind");
             };
         } catch (StdFields.Invalid e) { throw new StdException(Kind.INVALID, e.getMessage()); }
@@ -184,9 +188,6 @@ public class StdService {
             String code = key.substring("idsr_threshold:".length());
             var d = IdsrStandard.disease(code).orElseThrow(() -> new StdFields.Invalid("unknown disease code"));
             IdsrStandard.thresholdFrom(value, d.defaultThreshold());
-        } else if (key.equals("epi_schedule")) {
-            EpiStandard.fromMaps(StdFields.list(value, "entries", 200));
-            StdFields.integer(value, "graceDays", 0, 365, false);
         } else if (key.equals("ncd_settings")) {
             StdFields.oneOf(value, "glycaemicScheme", NcdStandard.SCHEMES, true);
         } else throw new StdFields.Invalid("unknown configuration key");
@@ -260,38 +261,37 @@ public class StdService {
     }
 
     // ---- immunisation ----------------------------------------------------------------------------------------------------------------------
-    public record Schedule(String version, List<EpiStandard.Entry> entries, int graceDays, boolean overridden, long configVersion) {}
-
-    public Schedule schedule(TenantContext ctx) {
+    /** The clinic's imported schedule, read-only here: it is imported (and replaced) through module 24's reference-data import, the only copy. */
+    public ImmunisationScheduleSource.Schedule schedule(TenantContext ctx) {
         requireRole(ctx, READ_ROLES);
-        return tx.execute(ctx, () -> scheduleOf(ctx));
+        return requireSchedule(ctx);
     }
 
-    @SuppressWarnings("unchecked")
-    private Schedule scheduleOf(TenantContext ctx) {
-        var c = repo.config(ctx.tenantId(), IMMUNISATION, "epi_schedule");
-        if (c.isEmpty()) return new Schedule(EpiStandard.CATALOGUE_VERSION, EpiStandard.DEFAULT_SCHEDULE, EpiStandard.DEFAULT_GRACE_DAYS, false, 0);
-        Map<String, Object> v = c.get().value();
-        int grace = v.get("graceDays") == null ? EpiStandard.DEFAULT_GRACE_DAYS : ((Number) v.get("graceDays")).intValue();
-        return new Schedule("tenant-v" + c.get().version() + " (base " + EpiStandard.CATALOGUE_VERSION + ")", EpiStandard.fromMaps((List<Object>) v.get("entries")), grace, true, c.get().version());
+    private ImmunisationScheduleSource.Schedule requireSchedule(TenantContext ctx) {
+        return scheduleSource.active(ctx).orElseThrow(StdService::noSchedule);
     }
 
-    private Set<String> vaccineCodes(TenantContext ctx) {
-        return scheduleOf(ctx).entries().stream().map(EpiStandard.Entry::vaccine).collect(Collectors.toCollection(java.util.LinkedHashSet::new));
+    private static StdException noSchedule() {
+        return new StdException(Kind.NOT_CONFIGURED, "no immunisation schedule has been imported for this clinic (module 24 reference data); none is built in");
     }
 
-    /** Due/overdue for one child. Doses come from the request and, when subjectRef is given, from the vaccination register (request wins on a duplicate dose). */
-    public List<EpiStandard.DueItem> due(TenantContext ctx, LocalDate dob, LocalDate asOf, String subjectRef, List<EpiStandard.Given> given, boolean includeConditional) {
+    private static Set<String> vaccineCodes(ImmunisationScheduleSource.Schedule s) {
+        return s.doses().stream().map(ImmunisationScheduleSource.Dose::vaccine).collect(Collectors.toCollection(java.util.LinkedHashSet::new));
+    }
+
+    /** Due/overdue for one child against the imported schedule. Doses come from the request and, when subjectRef is given, from the vaccination register (earliest date wins on a duplicate dose). */
+    public List<ImmunisationScheduleSource.DueItem> due(TenantContext ctx, LocalDate dob, LocalDate asOf, String subjectRef, List<ImmunisationScheduleSource.Given> given) {
         requireRole(ctx, READ_ROLES);
+        if (asOf.isBefore(dob)) throw new StdException(Kind.INVALID, "asOf cannot be before the date of birth");
+        if (given.size() > 500) throw new StdException(Kind.INVALID, "too many given doses (max 500)");
+        for (var g : given) if (g.date().isBefore(dob) || g.date().isAfter(asOf)) throw new StdException(Kind.INVALID, "a vaccination date must be between the date of birth and asOf");
         return tx.execute(ctx, () -> {
-            Schedule s = scheduleOf(ctx);
-            List<EpiStandard.Given> all = new ArrayList<>(given);
+            List<ImmunisationScheduleSource.Given> all = new ArrayList<>(given);
             if (subjectRef != null) {
                 for (Rec r : repo.scan(ctx.tenantId(), IMMUNISATION, VACCINATION, new Filter(null, null, null, null, subjectRef, null, null, null, null), ctx.allowedFacilityIds(), 500))
-                    all.add(new EpiStandard.Given(r.code(), ((Number) r.data().get("dose")).intValue(), r.eventDate()));
+                    if (!r.eventDate().isBefore(dob) && !r.eventDate().isAfter(asOf)) all.add(new ImmunisationScheduleSource.Given(r.code(), ((Number) r.data().get("dose")).intValue(), r.eventDate()));
             }
-            try { return EpiStandard.calculate(s.entries(), dob, asOf, all, includeConditional, s.graceDays()); }
-            catch (StdFields.Invalid e) { throw new StdException(Kind.INVALID, e.getMessage()); }
+            return scheduleSource.assess(ctx, dob, asOf, all).orElseThrow(StdService::noSchedule);
         });
     }
 

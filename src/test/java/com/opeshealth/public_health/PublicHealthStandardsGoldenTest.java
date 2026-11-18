@@ -142,46 +142,14 @@ class PublicHealthStandardsGoldenTest {
         assertThatThrownBy(() -> NcdStandard.validateVisit(Map.of("visitDate", "2023-12-01"), "both", enrol, "WHO")).isInstanceOf(Invalid.class);
     }
 
-    // ---- WHO EPI ---------------------------------------------------------------------------------------------------------------
-    @Test void epiDueOverdueGolden() {
-        LocalDate dob = LocalDate.of(2024, 1, 1);
-        var s = EpiStandard.DEFAULT_SCHEDULE;
-        var at6w = EpiStandard.calculate(s, dob, LocalDate.of(2024, 2, 12), List.of(), false, 28);
-        assertThat(status(at6w, "DTP-HEPB-HIB", 1)).isEqualTo("DUE");                  // 6 weeks
-        assertThat(status(at6w, "DTP-HEPB-HIB", 2)).isEqualTo("UPCOMING");
-        assertThat(status(at6w, "HEPB", 1)).isEqualTo("OVERDUE");                       // birth dose window ended after 24 hours
-        assertThat(status(at6w, "MCV", 1)).isEqualTo("UPCOMING");                       // 9 months = 2024-10-01
-        assertThat(at6w.stream().anyMatch(i -> i.vaccine().equals("YF"))).isFalse();   // conditional excluded
-        var given = List.of(new EpiStandard.Given("DTP-HEPB-HIB", 1, LocalDate.of(2024, 2, 12)));
-        var d = EpiStandard.calculate(s, dob, LocalDate.of(2024, 3, 11), given, false, 28);
-        assertThat(status(d, "DTP-HEPB-HIB", 1)).isEqualTo("GIVEN");
-        assertThat(status(d, "DTP-HEPB-HIB", 2)).isEqualTo("DUE");                      // 10 weeks = 2024-03-11, interval 28 days met
-        assertThat(status(EpiStandard.calculate(s, dob, LocalDate.of(2024, 4, 7), given, false, 28), "DTP-HEPB-HIB", 2)).isEqualTo("DUE");       // last day before grace ends
-        assertThat(status(EpiStandard.calculate(s, dob, LocalDate.of(2024, 4, 8), given, false, 28), "DTP-HEPB-HIB", 2)).isEqualTo("OVERDUE");
-        // late first dose pushes the second by the 28 day minimum interval
-        var late = List.of(new EpiStandard.Given("DTP-HEPB-HIB", 1, LocalDate.of(2024, 3, 1)));
-        var l = EpiStandard.calculate(s, dob, LocalDate.of(2024, 3, 20), late, false, 28).stream().filter(i -> i.vaccine().equals("DTP-HEPB-HIB") && i.dose() == 2).findFirst().orElseThrow();
-        assertThat(l.dueFrom()).isEqualTo(LocalDate.of(2024, 3, 29));
-        // MCV2 has a window 15-18 months: overdue the day after 18 months (2025-07-01)
-        var mcv2a = EpiStandard.calculate(s, dob, LocalDate.of(2025, 7, 1), List.of(), false, 28);
-        var mcv2b = EpiStandard.calculate(s, dob, LocalDate.of(2025, 7, 2), List.of(), false, 28);
-        assertThat(status(mcv2a, "MCV", 2)).isEqualTo("DUE"); assertThat(status(mcv2b, "MCV", 2)).isEqualTo("OVERDUE");
-        assertThatThrownBy(() -> EpiStandard.calculate(s, dob, LocalDate.of(2023, 1, 1), List.of(), false, 28)).isInstanceOf(Invalid.class);
-    }
-
-    @Test void scheduleOverrideRoundTripAndColdChain() {
-        var again = EpiStandard.fromMaps(new java.util.ArrayList<>(EpiStandard.toMaps(EpiStandard.DEFAULT_SCHEDULE)));
-        assertThat(again).isEqualTo(EpiStandard.DEFAULT_SCHEDULE);
+    // ---- immunisation cold chain (the schedule itself is clinic-imported module 24 reference data; its due/overdue arithmetic is covered by EpiScheduleTest) ----
+    @Test void coldChainLogGolden() {
         var codes = java.util.Set.of("BCG", "MCV");
-        var ok = EpiStandard.validateStockLog(Map.of("vaccine", "MCV", "movementDate", "2024-06-01", "movementType", "received", "quantityDoses", 100, "lotNumber", "L1", "expiryDate", "2025-06-01", "tempMinC", 2, "tempMaxC", 8, "vvmStage", 1), codes);
+        var ok = EpiStandard.validateStockLog(Map.of("vaccine", "MCV", "movementDate", "2024-06-01", "movementType", "received", "quantityDoses", 100, "lotNumber", "L1", "expiryDate", "2025-06-01", "tempMinC", 2, "tempMaxC", 8, "vvmStage", 1), codes, "TEST-SCHEDULE-v1");
         assertThat(ok.data().get("temperatureExcursion")).isEqualTo(false);
-        var heat = EpiStandard.validateStockLog(Map.of("vaccine", "MCV", "movementDate", "2024-06-01", "movementType", "wastage", "quantityDoses", 10, "lotNumber", "L1", "expiryDate", "2025-06-01", "tempMaxC", 8.5, "wastageReason", "heat_exposure"), codes);
+        var heat = EpiStandard.validateStockLog(Map.of("vaccine", "MCV", "movementDate", "2024-06-01", "movementType", "wastage", "quantityDoses", 10, "lotNumber", "L1", "expiryDate", "2025-06-01", "tempMaxC", 8.5, "wastageReason", "heat_exposure"), codes, "TEST-SCHEDULE-v1");
         assertThat(heat.status()).isEqualTo("excursion");
-        assertThatThrownBy(() -> EpiStandard.validateStockLog(Map.of("vaccine", "MCV", "movementDate", "2024-06-01", "movementType", "wastage", "quantityDoses", 10, "lotNumber", "L1", "expiryDate", "2025-06-01"), codes)).isInstanceOf(Invalid.class);
-        assertThatThrownBy(() -> EpiStandard.validateStockLog(Map.of("vaccine", "XXX", "movementDate", "2024-06-01", "movementType", "issued", "quantityDoses", 1, "lotNumber", "L1", "expiryDate", "2025-06-01"), codes)).isInstanceOf(Invalid.class);
-    }
-
-    private static String status(List<EpiStandard.DueItem> items, String vaccine, int dose) {
-        return items.stream().filter(i -> i.vaccine().equals(vaccine) && i.dose() == dose).findFirst().orElseThrow().status();
+        assertThatThrownBy(() -> EpiStandard.validateStockLog(Map.of("vaccine", "MCV", "movementDate", "2024-06-01", "movementType", "wastage", "quantityDoses", 10, "lotNumber", "L1", "expiryDate", "2025-06-01"), codes, "TEST-SCHEDULE-v1")).isInstanceOf(Invalid.class);
+        assertThatThrownBy(() -> EpiStandard.validateStockLog(Map.of("vaccine", "XXX", "movementDate", "2024-06-01", "movementType", "issued", "quantityDoses", 1, "lotNumber", "L1", "expiryDate", "2025-06-01"), codes, "TEST-SCHEDULE-v1")).isInstanceOf(Invalid.class);
     }
 }

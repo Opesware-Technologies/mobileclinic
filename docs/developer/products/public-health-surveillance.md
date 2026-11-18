@@ -1,6 +1,6 @@
 # Public health reporting
 
-Product slug: `public-health-surveillance`. 50 operations.
+Product slug: `public-health-surveillance`. 54 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -28,7 +28,6 @@ Product slug: `public-health-surveillance`. 50 operations.
 | PATCH | `/api/v1/immunisation-cold-chain/records/{id}` | updateImmunisationColdChainRecord |
 | GET | `/api/v1/immunisation-cold-chain/reports/counts` | getImmunisationColdChainCounts |
 | GET | `/api/v1/immunisation-cold-chain/schedule` | getImmunisationSchedule |
-| PUT | `/api/v1/immunisation-cold-chain/schedule` | putImmunisationSchedule |
 | GET | `/api/v1/immunisation-cold-chain/stock-balance` | getImmunisationStockBalance |
 | GET | `/api/v1/immunisation-cold-chain/stock-log` | listImmunisationStockLog |
 | POST | `/api/v1/immunisation-cold-chain/stock-log` | createImmunisationStockLogEntry |
@@ -54,6 +53,11 @@ Product slug: `public-health-surveillance`. 50 operations.
 | GET | `/api/v1/public-health/public-health-alerts` | listPublicHealthAlerts |
 | POST | `/api/v1/public-health/public-health-alerts` | createPublicHealthAlert |
 | GET | `/api/v1/public-health/public-health-alerts/{id}` | getPublicHealthAlert |
+| GET | `/api/v1/standards-pack/chw-mobile/assessments` | listChwMobileAssessments |
+| POST | `/api/v1/standards-pack/chw-mobile/assessments` | recordChwMobileAssessment |
+| GET | `/api/v1/standards-pack/chw-mobile/assessments/{id}` | getChwMobileAssessment |
+| POST | `/api/v1/standards-pack/chw-mobile/assessments/{id}/review` | reviewChwMobileAssessment |
+| GET | `/api/v1/standards-pack/chw-mobile/standards` | listChwMobileStandards |
 
 ### `GET /api/v1/chw-mobile/catalogue-entries`
 
@@ -427,7 +431,7 @@ Request body: `ImmunisationColdChainCatalogueRequest`
 Operation: `calculateImmunisationDue`  
 Tag: immunisation_cold_chain
 
-Due/overdue per dose (GIVEN, UPCOMING, DUE, OVERDUE) from date of birth, as-of date and doses given; subjectRef also reads the vaccination register. Read-only. WHO routine immunization summary tables and position papers, catalogue WHO-EPI-2024.1; storage range +2 to +8 C
+Due/overdue per dose (GIVEN, UPCOMING, DUE, OVERDUE) of the imported schedule from date of birth, as-of date and doses given; subjectRef also reads the vaccination register. Same arithmetic as assessPaediatricImmunisation. Read-only. 422 when no schedule has been imported. WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C
 
 Request body: `PhsReport`
 
@@ -436,6 +440,7 @@ Request body: `PhsReport`
 |---|---|---|
 | 200 | OK | PhsReport |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/immunisation-cold-chain/records`
@@ -548,34 +553,12 @@ Record counts per form and status (plain counts, no formulas).
 Operation: `getImmunisationSchedule`  
 Tag: immunisation_cold_chain
 
-Effective versioned schedule (WHO default or the tenant override). WHO routine immunization summary tables and position papers, catalogue WHO-EPI-2024.1; storage range +2 to +8 C
+The clinic's active imported immunisation schedule (read-only here; imported with importPaediatricImmunisationSchedule, the only copy). 422 when none has been imported. WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C
 
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | PhsReport |
-| default | RFC 9457 problem details | ProblemDetail |
-
-### `PUT /api/v1/immunisation-cold-chain/schedule`
-
-Operation: `putImmunisationSchedule`  
-Tag: immunisation_cold_chain
-
-Admin only. Replaces the schedule with the national programme's (validated, versioned). If-Match 0 creates.
-
-| Parameter | In | Required | Type |
-|---|---|---|---|
-| `If-Match` | header | yes | string |
-
-Request body: `PhsConfigRequest`
-
-
-| Response | Meaning | Schema |
-|---|---|---|
-| 200 | OK | PhsConfig |
-| 400 | RFC 9457 problem details | ProblemDetail |
-| 403 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
-| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/immunisation-cold-chain/stock-balance`
@@ -615,7 +598,7 @@ Vaccine stock and cold-chain log, newest first.
 Operation: `createImmunisationStockLogEntry`  
 Tag: immunisation_cold_chain
 
-Admin or clinician. Idempotent. Lot, expiry, VVM stage 1-4, wastage reason, storage temperature min/max with excursion outside +2 to +8 C. WHO routine immunization summary tables and position papers, catalogue WHO-EPI-2024.1; storage range +2 to +8 C
+Admin or clinician. Idempotent. Lot, expiry, VVM stage 1-4, wastage reason, storage temperature min/max with excursion outside +2 to +8 C. WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -637,6 +620,7 @@ Request body: `PhsRecordRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/immunisation-cold-chain/vaccinations`
@@ -664,7 +648,7 @@ Newest first, facility scoped.
 Operation: `createImmunisationVaccination`  
 Tag: immunisation_cold_chain
 
-Admin or clinician. Idempotent.
+Admin or clinician. Idempotent. The vaccine must be in the clinic's imported schedule (422 when none has been imported).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -686,6 +670,7 @@ Request body: `PhsRecordRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/malaria-register/cases`
@@ -1123,4 +1108,125 @@ Tag: public_health
 |---|---|---|
 | 200 | OK | PublicHealthAlert |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/chw-mobile/assessments`
+
+Operation: `listChwMobileAssessments`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Newest first; facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `instrument` | query | no | string |
+| `status` | query | no | string (recorded, reviewed) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ChwMobileAssessmentPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/chw-mobile/assessments`
+
+Operation: `recordChwMobileAssessment`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). Score and band are computed server side from the instrument; never client values.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ChwMobileAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `inputs` | object | yes |
+| `instrument` | string | yes |
+| `patientId` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ChwMobileAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/chw-mobile/assessments/{id}`
+
+Operation: `getChwMobileAssessment`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ChwMobileAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/standards-pack/chw-mobile/assessments/{id}/review`
+
+Operation: `reviewChwMobileAssessment`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). recorded -> reviewed, once; a flagged assessment needs a note.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ChwMobileReviewRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Reviewed | ChwMobileAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/standards-pack/chw-mobile/standards`
+
+Operation: `listChwMobileStandards`  
+Tag: chw_mobile
+
+Flag api.chw_mobile (default OFF => 404). Rules are published standards pending certification (docs/CERTIFICATION_REGISTER.md). The published rules applied, with standard, edition and citation.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ChwMobileStandards |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

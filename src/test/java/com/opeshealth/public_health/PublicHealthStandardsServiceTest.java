@@ -46,6 +46,7 @@ class PublicHealthStandardsServiceTest {
     private static JdbcTemplate app;
     private static RlsTenantScopedTransactions tx;
     private static StdService svc;
+    private static com.opeshealth.inpatient_acute.application.paediatrics.PaediatricsService paediatrics;
     private static MockMvc mvc;
 
     @BeforeAll
@@ -64,7 +65,9 @@ class PublicHealthStandardsServiceTest {
         app = new JdbcTemplate(ds);
         tx = new RlsTenantScopedTransactions(new DataSourceTransactionManager(ds), app);
         var flags = new JdbcTenantFeatureFlags(tx, app);
-        svc = new StdService(tx, new JdbcStdRepository(app), new OutboxStdEvents(app), new JdbcIdempotencyKeys(app), Clock.systemUTC());
+        paediatrics = new com.opeshealth.inpatient_acute.application.paediatrics.PaediatricsService(tx, new com.opeshealth.inpatient_acute.infrastructure.paediatrics.JdbcPaediatricReferenceRepository(app), new JdbcIdempotencyKeys(app), Clock.systemUTC());
+        svc = new StdService(tx, new JdbcStdRepository(app), new OutboxStdEvents(app), new JdbcIdempotencyKeys(app), Clock.systemUTC())
+                .withImmunisationSchedule(new com.opeshealth.public_health.infrastructure.PaediatricImmunisationScheduleSource(paediatrics));
         mvc = MockMvcBuilders.standaloneSetup(new StdControllers.DiseaseSurveillance(svc, flags), new StdControllers.MalariaRegister(svc, flags), new StdControllers.Immunisation(svc, flags))
                 .setControllerAdvice(new StdProblemAdvice()).build();
     }
@@ -122,7 +125,7 @@ class PublicHealthStandardsServiceTest {
     }
 
     @Test
-    void ncdVisitsComputeControlAndImmunisationScheduleOverride() {
+    void ncdVisitsComputeControlAndImmunisationUsesTheImportedSchedule() {
         var a = ctx("ph1", "admin", "f1");
         var en = svc.create(a, "ncd_register", "ncd_enrolment", in("f1", "P-1", null, Map.of("condition", "both", "enrolmentDate", "2024-01-10", "ageYears", 55, "sex", "female", "heightCm", 160, "weightKg", 80)), "n1");
         assertThat(en.data().get("bmiClass")).isEqualTo("obese");
@@ -133,13 +136,31 @@ class PublicHealthStandardsServiceTest {
         assertThat(v.status()).isEqualTo("controlled");                            // no HbA1c: fasting glucose 7.0 mmol/L is inside the ADA 4.4-7.2 target
         var s = svc.controlStatus(a, java.time.LocalDate.of(2024, 4, 1), null);
         assertThat(s.enrolled()).isEqualTo(1); assertThat(s.followUpOverdue()).isEqualTo(1);
-        // schedule: default then tenant override with validation
-        assertThat(svc.schedule(a).overridden()).isFalse();
-        svc.putConfig(a, "immunisation_cold_chain", "epi_schedule", Map.of("graceDays", 14, "entries", List.of(Map.of("vaccine", "BCG", "name", "BCG", "dose", 1, "recommendedAge", Map.of("value", 0, "unit", "days")))), 0);
-        assertThat(svc.schedule(a).entries()).hasSize(1);
-        assertThat(fail(() -> svc.putConfig(a, "immunisation_cold_chain", "epi_schedule", Map.of("entries", List.of()), 1)).kind()).isEqualTo(Kind.INVALID);
-        var due = svc.due(a, java.time.LocalDate.of(2024, 1, 1), java.time.LocalDate.of(2024, 2, 1), null, List.of(), false);
-        assertThat(due).hasSize(1); assertThat(due.get(0).status()).isEqualTo("OVERDUE");   // 14 day grace from the override
+        // schedule: none is built in; the register reads the clinic's ONE imported schedule (module 24 reference data) and keeps no copy
+        var D = java.time.LocalDate.of(2024, 1, 1);
+        assertThat(fail(() -> svc.schedule(a)).kind()).isEqualTo(Kind.NOT_CONFIGURED);
+        assertThat(fail(() -> svc.due(a, D, D.plusDays(31), null, List.of())).kind()).isEqualTo(Kind.NOT_CONFIGURED);
+        assertThat(fail(() -> svc.create(a, "immunisation_cold_chain", "vaccination", in("f1", "C-1", null, Map.of("vaccine", "BCG", "dose", 1, "administeredOn", "2024-01-02")), "v0")).kind()).isEqualTo(Kind.NOT_CONFIGURED);
+        assertThat(fail(() -> svc.putConfig(a, "immunisation_cold_chain", "epi_schedule", Map.of("entries", List.of()), 0)).kind()).isEqualTo(Kind.INVALID);   // no second schedule store
+        // synthetic fixture (NOT a clinical schedule): one vaccine, two doses, day counts chosen only to exercise the arithmetic
+        paediatrics.importSchedule(a, new com.opeshealth.inpatient_acute.application.paediatrics.PaediatricsService.ScheduleImport("test fixture", "TEST-v1", List.of(
+                new com.opeshealth.inpatient_acute.application.paediatrics.PaediatricsService.DoseIn("BCG", 1, "Fixture dose 1", 0, 0, 10, null),
+                new com.opeshealth.inpatient_acute.application.paediatrics.PaediatricsService.DoseIn("BCG", 2, "Fixture dose 2", 20, 30, null, 15))), "imp-1");
+        var sch = svc.schedule(a);
+        assertThat(sch.version()).isEqualTo("TEST-v1"); assertThat(sch.source()).isEqualTo("test fixture"); assertThat(sch.doses()).hasSize(2);
+        var due = svc.due(a, D, D.plusDays(31), null, List.of());
+        assertThat(due).hasSize(2);
+        assertThat(due.get(0).status()).isEqualTo("OVERDUE");   // past overdueAfterDays 10
+        assertThat(due.get(1).status()).isEqualTo("DUE");       // due age 30 reached; no overdue age => never overdue
+        var vac = svc.create(a, "immunisation_cold_chain", "vaccination", in("f1", "C-1", null, Map.of("vaccine", "BCG", "dose", 1, "administeredOn", "2024-01-25")), "v1");
+        assertThat(vac.data().get("definitionVersion")).isEqualTo("TEST-v1");   // the record names the imported schedule version it was validated against
+        var after = svc.due(a, D, D.plusDays(31), "C-1", List.of());            // register dose read by subjectRef; dose 2 waits for the 15 day minimum interval (2024-02-09)
+        assertThat(after.get(0).status()).isEqualTo("GIVEN");
+        assertThat(after.get(1).status()).isEqualTo("UPCOMING"); assertThat(after.get(1).dueFrom()).isEqualTo(java.time.LocalDate.of(2024, 2, 9));
+        assertThat(fail(() -> svc.create(a, "immunisation_cold_chain", "vaccination", in("f1", "C-1", null, Map.of("vaccine", "XXX", "dose", 1, "administeredOn", "2024-01-25")), "v2")).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.due(a, D, D.minusDays(1), null, List.of())).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.schedule(ctx("ph2", "admin", "f1"))).kind()).isEqualTo(Kind.NOT_CONFIGURED);   // another tenant never sees this tenant's import
+        assertThat(fail(() -> svc.schedule(ctx("ph1", "patient", "f1"))).kind()).isEqualTo(Kind.FORBIDDEN);
         // stock balance
         svc.create(a, "immunisation_cold_chain", "vaccine_stock_log", in("f1", null, null, Map.of("vaccine", "BCG", "movementDate", "2024-01-05", "movementType", "received", "quantityDoses", 100, "lotNumber", "L1", "expiryDate", "2025-01-01", "tempMinC", 3, "tempMaxC", 7)), "s1");
         svc.create(a, "immunisation_cold_chain", "vaccine_stock_log", in("f1", null, null, Map.of("vaccine", "BCG", "movementDate", "2024-01-06", "movementType", "wastage", "quantityDoses", 20, "lotNumber", "L1", "expiryDate", "2025-01-01", "wastageReason", "expired")), "s2");
@@ -168,7 +189,10 @@ class PublicHealthStandardsServiceTest {
         mvc.perform(patch("/api/v1/disease-surveillance/case-reports/" + id).header("If-Match", "\"1\"").contentType(MediaType.APPLICATION_JSON).content(patch)).andExpect(status().isOk());
         mvc.perform(get("/api/v1/disease-surveillance/reports/weekly?isoYear=2024&isoWeek=23")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/disease-surveillance/reports/weekly?isoYear=2024&isoWeek=60")).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/v1/immunisation-cold-chain/due-calculation").contentType(MediaType.APPLICATION_JSON).content("{\"dateOfBirth\":\"2024-01-01\",\"asOf\":\"2024-02-12\"}")).andExpect(status().isOk());
-        mvc.perform(put("/api/v1/immunisation-cold-chain/schedule").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
+        // no schedule imported for ph3: 422, never a built-in schedule
+        mvc.perform(post("/api/v1/immunisation-cold-chain/due-calculation").contentType(MediaType.APPLICATION_JSON).content("{\"dateOfBirth\":\"2024-01-01\",\"asOf\":\"2024-02-12\"}")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/v1/immunisation-cold-chain/schedule")).andExpect(status().isUnprocessableEntity());
+        TenantContextHolder.set(new TenantContext("ph3", Set.of("*"), "u", Set.of("patient"), false));
+        mvc.perform(post("/api/v1/immunisation-cold-chain/due-calculation").contentType(MediaType.APPLICATION_JSON).content("not json")).andExpect(status().isForbidden());
     }
 }

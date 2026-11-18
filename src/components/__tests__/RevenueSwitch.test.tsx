@@ -11,6 +11,7 @@ import { HospitalRevenueHub } from '../HospitalRevenueHub.tsx';
 import { InsuranceVerifier } from '../InsuranceVerifier.tsx';
 import { FacilityManagementHub } from '../FacilityManagementHub.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
+import { setDemoSeedOverride } from '../../db/demoMode';
 import { configureApiRuntime } from '../../api/apiRuntime';
 import { installMockApi, page, problem } from './apiMock';
 
@@ -35,8 +36,8 @@ async function openPaymentModal() {
 }
 
 describe('HospitalRevenueHub DataSource switch', () => {
-  beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); });
-  afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
+  beforeEach(() => { window.localStorage.clear(); setDemoSeedOverride(true); offlineDb.resetToDefault(); });
+  afterEach(() => { setDemoSeedOverride(null); configureApiRuntime(null); vi.restoreAllMocks(); });
 
   it('(a) flag OFF: offline invoices and offline recordPayment, no revenue request', async () => {
     const reqs = installMockApi({ revenue_cycle: false }, billingRoutes());
@@ -134,8 +135,8 @@ describe('HospitalRevenueHub DataSource switch', () => {
 });
 
 describe('InsuranceVerifier (payer conventions, letters of guarantee) DataSource switch', () => {
-  beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); });
-  afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
+  beforeEach(() => { window.localStorage.clear(); setDemoSeedOverride(true); offlineDb.resetToDefault(); });
+  afterEach(() => { setDemoSeedOverride(null); configureApiRuntime(null); vi.restoreAllMocks(); });
   const conv = { id: 'cv-api', conventionCode: 'CONV-CMR-2026-01', payerName: 'Api Payer Corp', payerType: 'private_insurer', negotiatedDiscountPct: 10, defaultCoPayPct: 20, status: 'active', version: 1 };
   const pecRoutes = (over: Record<string, (r: any) => { status: number; body: unknown }> = {}) => ({
     'GET /api/v1/revenue-cycle/payer-conventions': () => page([conv]),
@@ -178,8 +179,8 @@ describe('InsuranceVerifier (payer conventions, letters of guarantee) DataSource
 });
 
 describe('FacilityManagementHub payroll DataSource switch (api.workforce)', () => {
-  beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); });
-  afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
+  beforeEach(() => { window.localStorage.clear(); setDemoSeedOverride(true); offlineDb.resetToDefault(); });
+  afterEach(() => { setDemoSeedOverride(null); configureApiRuntime(null); vi.restoreAllMocks(); });
   const staff = { id: 'emp-api', employeeNumber: 'EMP-2026-001', fullName: 'Api Nurse', role: 'Triage Nurse', status: 'active', version: 1 };
   const slip = { id: 'ps-1', payslipNumber: 'PAIE-CM-2026-06-001', employeeId: 'emp-api', employeeName: 'Api Nurse', periodMonth: '2026-06', netPayableXaf: 123456, grossSalaryXaf: 200000, status: 'draft', dipeDeclared: false, version: 1 };
   const wfRoutes = (over: Record<string, (r: any) => { status: number; body: unknown }> = {}) => ({
