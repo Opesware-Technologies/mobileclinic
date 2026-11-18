@@ -1,6 +1,6 @@
 # Patient messaging
 
-Product slug: `patient-messaging`. 28 operations.
+Product slug: `patient-messaging`. 29 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -19,6 +19,7 @@ Product slug: `patient-messaging`. 28 operations.
 | POST | `/api/v1/patient-engagement/notifications` | dispatchNotification |
 | GET | `/api/v1/patient-engagement/notifications/{id}` | getNotification |
 | GET | `/api/v1/patient-engagement/notifications/{id}/delivery` | getNotificationDelivery |
+| POST | `/api/v1/patient-engagement/notifications/{id}/receipt` | recordNotificationReceipt |
 | GET | `/api/v1/patient-engagement/secure-comms/escalations` | listEscalations |
 | POST | `/api/v1/patient-engagement/secure-comms/escalations` | recordEscalation |
 | GET | `/api/v1/patient-engagement/secure-comms/escalations/{id}` | getEscalation |
@@ -348,6 +349,35 @@ Admin only. Delivery state of a dispatch. No messaging provider ships: until the
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | NotificationDelivery |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-engagement/notifications/{id}/receipt`
+
+Operation: `recordNotificationReceipt`  
+Tag: patient_engagement
+
+Admin only; flag api.patient_engagement and gate messaging. Records a provider delivery receipt for a SENT message (sent -> delivered | failed). The receipt must quote the stored provider reference (400 otherwise). Replaying the same outcome returns the stored state; a different outcome after a final one is 409. Audited; outbox event patient_engagement.notification.delivered|failed.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `NotificationReceiptRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `outcome` | string (delivered, failed) | yes |
+| `providerRef` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Receipt recorded | NotificationDelivery |
+| 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |

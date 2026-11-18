@@ -47,8 +47,15 @@ public class JdbcDeliveryRepository implements DeliveryRepository {
 
     @Override
     public Optional<State> find(String t, String logId) {
-        return jdbc.query("select log_id, status, attempts, scheduled_for, next_attempt_at, last_error, provider_ref, created_at, updated_at from patient_engagement.notification_delivery where tenant_id = ? and log_id = ?",
+        return jdbc.query("select log_id, status, attempts, scheduled_for, next_attempt_at, last_error, provider_ref, created_at, updated_at, receipt_at from patient_engagement.notification_delivery where tenant_id = ? and log_id = ?",
                 (rs, n) -> new State(rs.getString("log_id"), Status.fromDb(rs.getString("status")), rs.getInt("attempts"), rs.getTimestamp("scheduled_for") == null ? null : rs.getTimestamp("scheduled_for").toInstant(),
-                        rs.getTimestamp("next_attempt_at").toInstant(), rs.getString("last_error"), rs.getString("provider_ref"), rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant()), t, logId).stream().findFirst();
+                        rs.getTimestamp("next_attempt_at").toInstant(), rs.getString("last_error"), rs.getString("provider_ref"), rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant(), rs.getTimestamp("receipt_at") == null ? null : rs.getTimestamp("receipt_at").toInstant()), t, logId).stream().findFirst();
+    }
+
+    @Override
+    public void saveReceipt(String t, String logId, Status status, String reason, Instant now, String actor) {
+        jdbc.update("update patient_engagement.notification_delivery set status = ?, last_error = ?, receipt_at = ?, receipt_by = ?, updated_at = ? where tenant_id = ? and log_id = ?",
+                status.db(), reason, ts(now), actor, ts(now), t, logId);
+        jdbc.update("update patient_engagement.sms_log set status = ? where tenant_id = ? and id = ?", status.db(), t, logId);
     }
 }

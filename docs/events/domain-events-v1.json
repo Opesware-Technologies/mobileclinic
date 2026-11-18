@@ -318,6 +318,11 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "patient_engagement.notification.delivered",
+        "aggregateType": "notification",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "patient_engagement.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1

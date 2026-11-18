@@ -492,6 +492,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `patient_engagement.migration.completed` | migration_run | 1 |
+| `patient_engagement.notification.delivered` | notification | 1 |
 | `patient_engagement.notification.failed` | notification | 1 |
 | `patient_engagement.notification.queued` | notification | 1 |
 | `patient_engagement.notification.sent` | notification | 1 |

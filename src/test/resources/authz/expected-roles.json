@@ -4446,6 +4446,9 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-engagement/notifications/{id}/receipt": [
+  "admin"
+ ],
  "POST /api/v1/patient-engagement/secure-comms/escalations": [
   "admin",
   "clinician"

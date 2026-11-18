@@ -13,7 +13,7 @@ import java.time.Instant;
 public final class Delivery {
     private Delivery() {}
 
-    public enum Status { QUEUED, SENT, FAILED;
+    public enum Status { QUEUED, SENT, FAILED, DELIVERED;
         public String db() { return name().toLowerCase(); }
         public static Status fromDb(String s) { return valueOf(s.toUpperCase()); }
     }
@@ -51,7 +51,13 @@ public final class Delivery {
         }
     }
 
-    public record State(String logId, Status status, int attempts, Instant scheduledFor, Instant nextAttemptAt, String lastError, String providerRef, Instant createdAt, Instant updatedAt) {}
+    public record State(String logId, Status status, int attempts, Instant scheduledFor, Instant nextAttemptAt, String lastError, String providerRef, Instant createdAt, Instant updatedAt, Instant receiptAt) {}
+
+    /** What a provider's delivery receipt reports for a message that was handed over (sent). */
+    public enum ReceiptOutcome { DELIVERED, FAILED;
+        public String db() { return name().toLowerCase(); }
+        public static ReceiptOutcome fromDb(String s) { return valueOf(s.toUpperCase()); }
+    }
 
     /** Result of applying one attempt outcome to a delivery. */
     public record Next(Status status, int attempts, Instant nextAttemptAt, String lastError, String providerRef) {}

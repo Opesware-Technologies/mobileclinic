@@ -57,6 +57,6 @@ class DeliveryDomainTest {
         Next n = Delivery.apply(p, 0, new Permanent("invalid_number"), NOW, NOW);
         assertThat(n.status()).isEqualTo(Status.FAILED);
         assertThat(n.attempts()).isEqualTo(1);
-        assertThat(Status.values()).extracting(Enum::name).doesNotContain("DELIVERED");
+        assertThat(n.status()).isNotEqualTo(Status.DELIVERED);   // only a provider receipt (DeliveryService.receipt, D1480) can reach delivered
     }
 }

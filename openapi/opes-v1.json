@@ -19062,6 +19062,67 @@
         "summary": "getNotificationDelivery"
       }
     },
+    "/api/v1/patient-engagement/notifications/{id}/receipt": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "recordNotificationReceipt",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "description": "Admin only; flag api.patient_engagement and gate messaging. Records a provider delivery receipt for a SENT message (sent -> delivered | failed). The receipt must quote the stored provider reference (400 otherwise). Replaying the same outcome returns the stored state; a different outcome after a final one is 409. Audited; outbox event patient_engagement.notification.delivered|failed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationReceiptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Receipt recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDelivery"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordNotificationReceipt"
+      }
+    },
     "/api/v1/governance/terminology-imports": {
       "post": {
         "tags": [
@@ -91320,9 +91381,10 @@
             "enum": [
               "queued",
               "sent",
-              "failed"
+              "failed",
+              "delivered"
             ],
-            "description": "sent only with a provider reference; never delivered without a provider receipt"
+            "description": "sent only with a provider reference; delivered only through a provider receipt (POST .../receipt, D1480)"
           },
           "attempts": {
             "type": "integer"
@@ -91354,6 +91416,42 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "receiptAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Set when a provider receipt was recorded"
+          }
+        }
+      },
+      "NotificationReceiptRequest": {
+        "type": "object",
+        "required": [
+          "outcome",
+          "providerRef"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "failed"
+            ]
+          },
+          "providerRef": {
+            "type": "string",
+            "description": "Must equal the reference stored when the message was sent"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100,
+            "description": "Machine code for a failed receipt; never message content"
           }
         }
       },

@@ -1072,6 +1072,7 @@ export const OPERATIONS = {
   recordInteropTestRun: { method: "post", path: "/api/v1/patient-access/gateway/nodes/{id}/test-runs", product: "patient-health-id", idempotencyRequired: true },
   recordJournalEntry: { method: "post", path: "/api/v1/revenue-cycle/journal-entries", product: "billing-payments", idempotencyRequired: true },
   recordLabResults: { method: "post", path: "/api/v1/diagnostics/lab-orders/{id}/results", product: "lab-imaging-results", idempotencyRequired: false },
+  recordNotificationReceipt: { method: "post", path: "/api/v1/patient-engagement/notifications/{id}/receipt", product: "patient-messaging", idempotencyRequired: true },
   recordNursingTriage: { method: "post", path: "/api/v1/outpatient-clinical/nursing/preconsults", product: "clinical-records", idempotencyRequired: true },
   recordOccupationalHealthAssessment: { method: "post", path: "/api/v1/standards-pack/occupational-health/assessments", product: "clinical-records", idempotencyRequired: true },
   recordOpsPackAmbulanceFleetAssessment: { method: "post", path: "/api/v1/operations-pack/ambulance-fleet/assessments", product: "resource-scheduling", idempotencyRequired: true },
