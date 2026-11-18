@@ -64,6 +64,10 @@ export function createEmarApi(client: Client) {
   };
 }
 
+export type ReferralWorklistPage = S['ReferralWorklistPage'];
+export type CounterReferralRequest = S['CounterReferralRequest'];
+export type CounterReferralView = S['CounterReferral'];
+
 export function createReferralsApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/outpatient-clinical');
   const step = (id: string, verb: 'accept' | 'decline' | 'cancel' | 'complete', version: number, reason?: string) =>
@@ -76,6 +80,9 @@ export function createReferralsApi(client: Client) {
     cancel: (id: string, version: number, reason?: string) => step(id, 'cancel', version, reason),
     complete: (id: string, version: number, reason?: string) => step(id, 'complete', version, reason),
     listDirectory: (o: ListOptions & { active?: boolean } = {}) => m.get<ReferralDirectoryEntry[]>('/referral-directory', o),
+    worklist: (o: { facilityId?: string; service?: string; workflowStatus?: string; priority?: string; cursor?: string; limit?: number } = {}) => m.get<ReferralWorklistPage>('/referrals/worklist', o),
+    addCounterReferral: (id: string, input: CounterReferralRequest, key?: string) => m.create<CounterReferralView>(`/referrals/${enc(id)}/counter-referral`, input, key),
+    listCounterReferrals: (id: string) => m.get<CounterReferralView[]>(`/referrals/${enc(id)}/counter-referral`),
   };
 }
 

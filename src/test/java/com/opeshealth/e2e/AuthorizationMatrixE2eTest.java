@@ -53,14 +53,21 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     /** Operations whose body is validated BEFORE the role is checked (known, no write, recorded in docs/BLOCKERS.md AUTHZ-2): a refused role may see 400 instead of 403 there. */
     static final Set<String> VALIDATION_FIRST = Set.of("PUT /api/v1/platform/control-plane/tenants/{id}/subscription", "POST /api/v1/research-ctms/deid-exports");
     /** An allowed role is still refused with 403 here for a reason that is not the role: the text the body must carry. */
-    static final Map<String, String> ALLOWED_BUT_GATED = Map.of(
-            "POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant",
-            "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "",
-            "POST /api/v1/diagnostics/radiology-studies/{id}/final-report", "authorised radiologist or responsible doctor",   // W3 D1058: a clinician must also be in the clinic's signer list (empty by default)
-            "POST /api/v1/telehealth/join", "join token is invalid",
-            "POST /api/v1/telehealth/sessions/{id}/signals", "has not joined",
-            "GET /api/v1/telehealth/sessions/{id}/signals", "has not joined",
-            "POST /api/v1/analytics-ai/ai-services/suggestions", "AI is disabled for this tenant");
+    static final Map<String, String> ALLOWED_BUT_GATED = Map.ofEntries(
+            Map.entry("POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant"),
+            Map.entry("POST /api/v1/platform/control-plane/tenants/{id}/impersonations", ""),
+            // device interop (D1200): ingest and partner reads also require an active interop partner binding of the caller (module 86 partner authentication)
+            Map.entry("POST /api/v1/device-interop/lab-interface/messages", "not bound to an active interop partner"),
+            Map.entry("POST /api/v1/device-interop/remote-monitoring/observations", "not bound to an active interop partner"),
+            Map.entry("GET /api/v1/device-interop/remote-monitoring/devices", "not bound to an active interop partner"),
+            Map.entry("GET /api/v1/device-interop/remote-monitoring/devices/{id}", "not bound to an active interop partner"),
+            Map.entry("GET /api/v1/device-interop/remote-monitoring/patients/{patientId}/observations", "not bound to an active interop partner"),
+            Map.entry("POST /api/v1/revenue-cycle/refunds/{id}/decision", "dual control"),   // the probe's admin also requested the refund (W4 dual control), not a role refusal
+            Map.entry("POST /api/v1/diagnostics/radiology-studies/{id}/final-report", "authorised radiologist or responsible doctor"),   // W3 D1058: a clinician must also be in the clinic's signer list (empty by default)
+            Map.entry("POST /api/v1/telehealth/join", "join token is invalid"),
+            Map.entry("POST /api/v1/telehealth/sessions/{id}/signals", "has not joined"),
+            Map.entry("GET /api/v1/telehealth/sessions/{id}/signals", "has not joined"),
+            Map.entry("POST /api/v1/analytics-ai/ai-services/suggestions", "AI is disabled for this tenant"));
     /** DESK roles (D760) pass the route gate but may meet a 403 on an item of ANOTHER desk's queue: the text such a refusal must carry (the same table row still asserts the role gate for everyone else). */
     static final Map<String, String> OWN_QUEUE_ONLY = Map.of(
             "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",

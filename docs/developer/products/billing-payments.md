@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 81 operations.
+Product slug: `billing-payments`. 84 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -56,6 +56,9 @@ Product slug: `billing-payments`. 81 operations.
 | GET | `/api/v1/revenue-cycle/payer-conventions` | listPayerConventions |
 | POST | `/api/v1/revenue-cycle/payer-conventions` | registerPayerConvention |
 | GET | `/api/v1/revenue-cycle/payer-conventions/{id}` | getPayerConvention |
+| POST | `/api/v1/revenue-cycle/payment-collections` | requestPaymentCollection |
+| GET | `/api/v1/revenue-cycle/payment-collections/{id}` | getPaymentCollection |
+| POST | `/api/v1/revenue-cycle/payment-collections/{id}/refresh` | refreshPaymentCollection |
 | GET | `/api/v1/revenue-cycle/payment-gateways` | listPaymentGateways |
 | POST | `/api/v1/revenue-cycle/payment-gateways` | createPaymentGateway |
 | GET | `/api/v1/revenue-cycle/payment-gateways/{id}` | getPaymentGateway |
@@ -1309,6 +1312,71 @@ Tag: revenue_cycle
 |---|---|---|
 | 200 | OK | PayerConvention |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/payment-collections`
+
+Operation: `requestPaymentCollection`  
+Tag: revenue_cycle
+
+Role: admin or cashier (checked before the body). Flag api.provider_adapters (default OFF). Starts a request-to-pay (MTN MoMo Collection API) or web payment (Orange Money Web Payment API); answers 202 with status pending. Success is never reported here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PaymentCollectionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `amount` | integer (int64) | yes |
+| `invoiceId` | string | yes |
+| `payerPhone` | string | yes |
+| `provider` | string (MTN MoMo, Orange Money) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 202 | Accepted, pending | PaymentCollection |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 503 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/payment-collections/{id}`
+
+Operation: `getPaymentCollection`  
+Tag: revenue_cycle
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaymentCollection |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/revenue-cycle/payment-collections/{id}/refresh`
+
+Operation: `refreshPaymentCollection`  
+Tag: revenue_cycle
+
+Asks the provider for the authoritative status (server-to-server). Only a provider-confirmed SUCCESS records the payment (reference = provider transaction id) and reconciles it. 503 when the provider is unreachable; the collection stays pending.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Current state | PaymentCollection |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 503 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/revenue-cycle/payment-gateways`

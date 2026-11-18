@@ -1275,11 +1275,13 @@ def typed_modules_pack(paths, schemas, tags):
     desc = "Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. "
     intents = ["proposal", "plan", "directive", "order", "original-order", "reflex-order", "filler-order", "instance-order", "option"]
     schemas["ReferralRequest"] = {"type": "object", "required": ["patientId", "reason"], "properties": {"patientId": s_("string"), "intent": s_("string", enum=intents, default="order"), "priority": s_("string", enum=["routine", "urgent", "asap", "stat"], default="routine"),
-        "reason": s_("string", maxLength=500), "directoryId": nul("string"), "recipientName": nul("string", description="Required when no directoryId")}}
+        "reason": s_("string", maxLength=500), "directoryId": nul("string"), "recipientName": nul("string", description="Required when no directoryId"),
+        "targetFacilityId": nul("string", maxLength=64, description="Receiving facility; puts the referral on that facility's worklist"), "targetService": nul("string", maxLength=120), "externalPhysicianId": nul("string", description="Active external physician from the tenant directory")}}
     schemas["Referral"] = {"type": "object", "required": ["id", "patientId", "status", "intent", "priority", "workflowStatus", "reason", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"),
         "status": s_("string", enum=["draft", "active", "on-hold", "revoked", "completed", "entered-in-error", "unknown"]), "intent": s_("string", enum=intents), "priority": s_("string", enum=["routine", "urgent", "asap", "stat"]),
         "workflowStatus": s_("string", enum=["requested", "accepted", "declined", "cancelled", "completed"]), "reason": s_("string"), "directoryId": nul("string"), "recipientName": nul("string"), "requestedBy": s_("string"),
-        "decisionReason": nul("string"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time")}}
+        "decisionReason": nul("string"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time"),
+        "targetFacilityId": nul("string"), "targetService": nul("string"), "externalPhysicianId": nul("string")}}
     schemas["ReferralTransitionRequest"] = {"type": "object", "properties": {"reason": nul("string", maxLength=500, description="Required to decline or cancel")}}
     schemas["ReferralDirectoryRequest"] = {"type": "object", "required": ["name"], "properties": {"name": s_("string", maxLength=200), "specialty": nul("string"), "phone": nul("string"), "email": nul("string"), "address": nul("string")}}
     schemas["ReferralDirectoryEntry"] = {"type": "object", "required": ["id", "name", "active"], "properties": {"id": s_("string"), "name": s_("string"), "specialty": nul("string"), "phone": nul("string"), "email": nul("string"), "address": nul("string"), "active": s_("boolean")}}
@@ -1292,6 +1294,34 @@ def typed_modules_pack(paths, schemas, tags):
     paths[base + "/referral-directory"] = {"get": op(t, prod, "listReferralDirectory", desc + "Clinic-entered directory.", [{"name": "active", "in": "query", "schema": s_("boolean")}] + lim, ok=("200", "List", arr(ref("ReferralDirectoryEntry")))),
                                            "post": op(t, prod, "addReferralDirectoryEntry", desc + "Admin only.", [idp], "ReferralDirectoryRequest", ("201", "Created", ref("ReferralDirectoryEntry")))}
     paths[base + "/referral-directory/{id}/active"] = {"put": op(t, prod, "setReferralDirectoryEntryActive", desc + "Admin only.", [pid], "ReferralActiveRequest", ("200", "Updated", ref("ReferralDirectoryEntry")))}
+    # module 7 extras: event history, counter-referral, worklist, external physicians, settings
+    sifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (0 for settings never saved); 412 on mismatch"}
+    nts = ["consultation_findings", "treatment_plan", "follow_up_instructions", "discharge_summary"]
+    schemas["ReferralEvent"] = {"type": "object", "required": ["id", "seq", "eventType", "toStatus", "actorId", "source", "occurredAt"], "properties": {"id": s_("string"), "seq": s_("integer"),
+        "eventType": s_("string", enum=["requested", "accepted", "declined", "cancelled", "completed", "counter_referral"]), "fromStatus": nul("string"), "toStatus": s_("string"), "reason": nul("string"), "actorId": s_("string"),
+        "source": s_("string", enum=["api", "backfill"]), "occurredAt": s_("string", format="date-time")}}
+    schemas["CounterReferralRequest"] = {"type": "object", "required": ["noteType", "body"], "properties": {"noteType": s_("string", enum=nts), "body": s_("string", maxLength=4000)}}
+    schemas["CounterReferral"] = {"type": "object", "required": ["id", "referralId", "noteType", "body", "authorId", "createdAt"], "properties": {"id": s_("string"), "referralId": s_("string"), "noteType": s_("string", enum=nts),
+        "body": s_("string"), "authorId": s_("string"), "facilityId": nul("string"), "createdAt": s_("string", format="date-time")}}
+    schemas["ReferralWorklistPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("Referral")), "nextCursor": nul("string")}}
+    schemas["ExternalPhysicianRequest"] = {"type": "object", "required": ["displayName"], "properties": {"displayName": s_("string", maxLength=200), "specialty": nul("string", maxLength=120), "organization": nul("string", maxLength=200),
+        "licenseNumber": nul("string", maxLength=80), "phone": nul("string", maxLength=60), "email": nul("string", maxLength=200), "active": nul("boolean", description="Required on update")}}
+    schemas["ExternalPhysician"] = {"type": "object", "required": ["id", "displayName", "active", "version"], "properties": {"id": s_("string"), "displayName": s_("string"), "specialty": nul("string"), "organization": nul("string"),
+        "licenseNumber": nul("string"), "phone": nul("string"), "email": nul("string"), "active": s_("boolean"), "version": s_("integer", format="int64")}}
+    schemas["ReferralSettingsRequest"] = {"type": "object", "properties": {"acceptanceTargetHours": nul("integer", minimum=1, maximum=8760), "counterReferralRequired": nul("boolean"), "requireDirectoryEntry": nul("boolean"),
+        "defaultPriority": nul("string", enum=["routine", "urgent", "asap", "stat", None])}}
+    schemas["ReferralSettings"] = {"type": "object", "required": ["version", "configured"], "properties": {"acceptanceTargetHours": nul("integer"), "counterReferralRequired": nul("boolean"), "requireDirectoryEntry": nul("boolean"),
+        "defaultPriority": nul("string"), "version": s_("integer", format="int64"), "configured": s_("boolean"), "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time")}}
+    paths[base + "/referrals/{id}/events"] = {"get": op(t, prod, "listReferralEvents", desc + "Append-only event history, one row per state change (and per counter-referral), oldest first.", [pid], ok=("200", "List", arr(ref("ReferralEvent"))))}
+    paths[base + "/referrals/{id}/counter-referral"] = {"get": op(t, prod, "listCounterReferrals", desc + "Counter-referral notes on this referral.", [pid], ok=("200", "List", arr(ref("CounterReferral")))),
+        "post": op(t, prod, "addCounterReferral", desc + "The receiving clinician's typed reply to the referrer. Only the receiving side (not the requester; allowed at the target facility when one is set), only once accepted; otherwise 409. Append-only.", [pid, idp], "CounterReferralRequest", ("201", "Created", ref("CounterReferral")))}
+    paths[base + "/referrals/worklist"] = {"get": op(t, prod, "getReferralWorklist", desc + "Incoming referrals whose target facility is one of mine, newest first.", [q("facilityId"), q("service"), q("workflowStatus", enum=["requested", "accepted", "declined", "cancelled", "completed"]),
+        q("priority", enum=["routine", "urgent", "asap", "stat"])] + cl, ok=("200", "Page", ref("ReferralWorklistPage")))}
+    paths[base + "/external-physicians"] = {"get": op(t, prod, "listExternalPhysicians", desc + "Tenant directory of external physicians (clinic-entered data).", [{"name": "active", "in": "query", "schema": s_("boolean")}] + lim, ok=("200", "List", arr(ref("ExternalPhysician")))),
+        "post": op(t, prod, "addExternalPhysician", desc + "Admin only.", [idp], "ExternalPhysicianRequest", ("201", "Created", ref("ExternalPhysician")))}
+    paths[base + "/external-physicians/{id}"] = {"put": op(t, prod, "updateExternalPhysician", desc + "Admin only. Full replacement; If-Match is the version.", [pid, sifm], "ExternalPhysicianRequest", ("200", "Updated", ref("ExternalPhysician")), {"412": pr})}
+    paths[base + "/referral-settings"] = {"get": op(t, prod, "getReferralSettings", desc + "Every value is null (unset) until the clinic sets it; nothing is defaulted. Settings are stored only and not yet enforced.", ok=("200", "OK", ref("ReferralSettings"))),
+        "put": op(t, prod, "putReferralSettings", desc + "Admin only. Full replacement (null unsets a value). If-Match is the version (0 on first save); 412 on mismatch.", [sifm], "ReferralSettingsRequest", ("200", "Saved", ref("ReferralSettings")), {"412": pr})}
 
     # ---- module 51: credit notes ----
     t, prod, base = "credit_notes", "billing-payments", "/api/v1/revenue-cycle/credit-notes"
@@ -4250,6 +4280,21 @@ def typed_g5_population(paths, schemas):
     paths["/api/v1/population-health/registrations"] = {"get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "getPopulationRegistrations",
         "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). Registration counts per facility, gender and age band with small-cell suppression; aggregates only, no complementary suppression. Verification required against the CMS cell size suppression policy and 45 CFR 164.514(b).",
         "parameters": params, "responses": {**jok("200", "OK", ref("PopulationRegistrations")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    schemas["CoverageCluster"] = {"type": "object", "required": ["region", "healthDistrict", "village", "suppressed"], "properties": {"region": s_("string"), "healthDistrict": s_("string"),
+        "village": s_("string"), "patientCount": nul("integer", description="null when suppressed"), "suppressed": s_("boolean")}}
+    schemas["CoverageClusters"] = {"type": "object", "required": ["minCellSize", "clusters"], "properties": {"minCellSize": s_("integer"), "clusters": arr({"$ref": "#/components/schemas/CoverageCluster"})}}
+    schemas["ReportingConfig"] = {"type": "object", "required": ["version"], "properties": {"minCellSize": nul("integer", description="null when never set (the owner default of 5 then applies to coverage clusters)"), "version": s_("integer", format="int64")}}
+    schemas["ReportingConfigRequest"] = {"type": "object", "required": ["minCellSize", "reason"], "properties": {"minCellSize": s_("integer", minimum=1, maximum=1000), "reason": s_("string", maxLength=300)}}
+    paths["/api/v1/population-health/coverage-clusters"] = {"get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "getCoverageClusters",
+        "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size (default 5 when the clinic has not set one; owner decision 2026-11-18). No identifiers or coordinates.",
+        "parameters": params[2:], "responses": {**jok("200", "OK", ref("CoverageClusters")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (0 when never set); 412 on mismatch"}
+    paths["/api/v1/population-health/reporting-config"] = {
+        "get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "getReportingConfig", "description": "Flag api.analytics_bi. Admin only. Clinic reporting configuration (minimum cell size).",
+                "responses": {**jok("200", "OK", ref("ReportingConfig")), "403": pr, "404": pr, "default": pr}},
+        "put": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "putReportingConfig", "description": "Flag api.analytics_bi. Admin only. Sets the minimum cell size; reason required; audited (UPDATE_SYSTEM_CONFIG).",
+                "parameters": [ifm], "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingConfigRequest"}}}},
+                "responses": {**jok("200", "OK", ref("ReportingConfig")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
 
 
 SPECIALTY_PACK_MODULES = [
@@ -5111,7 +5156,7 @@ def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal']
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal', 'device_interop']
     schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
         "explicit": s_("boolean", description="false = no row (default OFF)")}}
     schemas["CpTenantFlags"] = {"type": "object", "required": ["tenantId", "flags"], "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
@@ -5203,7 +5248,7 @@ def typed_pricing(paths, schemas):
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal']
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal', 'device_interop']
     cycles = ["monthly", "quarterly", "annual"]
     # additive changes to the D130 schemas: quarterly cycle, entitlements on the plan
     schemas["CpTenant"]["properties"]["billingCycle"] = nul("string", enum=cycles + [None])
@@ -5868,13 +5913,170 @@ def typed_desk_roles(paths, schemas):
 def typed_w1_gates(paths, schemas):
     """W1 (D1000-D1013): per-tenant clinical logic gates (default OFF, FEATURE_NOT_ENABLED), gated dosing suggestions (BR-008/BR-009) with the clinic's drug-identifier mapping, and gated NEWS2 (BR-003)
     with clinic-configurable escalation levels (empty = UNSET). Also records the additive changes to the triage and decision-support contract."""
+def typed_provider_adapters(paths, schemas):
+    """Provider adapters: mobile-money collections (MTN MoMo Collection API, Orange Money Web Payment) and the receivers for provider callbacks / delivery receipts.
+    Sources are cited in docs/CERTIFICATION_REGISTER.md. A collection is never a payment until the provider confirms."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    P = {"$ref": "#/components/responses/Problem"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    schemas["PaymentCollectionRequest"] = {"type": "object", "required": ["invoiceId", "amount", "provider", "payerPhone"], "properties": {
+        "invoiceId": s_("string"), "amount": s_("integer", format="int64", minimum=1, description="Whole XAF; cannot exceed the invoice balance"),
+        "provider": s_("string", enum=["MTN MoMo", "Orange Money"]), "payerPhone": s_("string", description="8-15 digits; stored masked")}}
+    schemas["PaymentCollection"] = {"type": "object", "required": ["id", "invoiceId", "provider", "amount", "currency", "status", "requestedBy", "requestedAt", "updatedAt"], "properties": {
+        "id": s_("string", description="Also the provider reference (MTN X-Reference-Id, Orange order_id)"), "facilityId": nul("string"), "invoiceId": s_("string"), "provider": s_("string"), "amount": s_("integer", format="int64"),
+        "currency": s_("string"), "payerMasked": s_("string"),
+        "status": s_("string", enum=["pending", "successful", "failed", "expired", "review"], description="pending until the provider confirms by its status API; successful only with a provider transaction id and the recorded payment; review = provider confirmed but the amount could not be applied"),
+        "providerTransactionId": nul("string"), "failureReason": nul("string"), "paymentId": nul("string"), "paymentUrl": nul("string", description="Orange customer payment page"),
+        "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time")}}
+    tag, prod, sec = ["revenue_cycle"], "billing-payments", [{"bearerAuth": []}]
+    b = "/api/v1/revenue-cycle/payment-collections"
+    paths[b] = {"post": {"tags": tag, "operationId": "requestPaymentCollection", "x-opes-product": prod, "security": sec, "parameters": [idp],
+        "description": "Role: admin or cashier (checked before the body). Flag api.provider_adapters (default OFF). Starts a request-to-pay (MTN MoMo Collection API) or web payment (Orange Money Web Payment API); answers 202 with status pending. Success is never reported here.",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaymentCollectionRequest"}}}},
+        "responses": {"202": {"description": "Accepted, pending", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaymentCollection"}}}}, "400": P, "403": P, "404": P, "409": P, "503": P, "default": P}}}
+    paths[b + "/{id}"] = {"get": {"tags": tag, "operationId": "getPaymentCollection", "x-opes-product": prod, "security": sec, "parameters": [pid],
+        "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaymentCollection"}}}}, "403": P, "404": P, "default": P}}}
+    paths[b + "/{id}/refresh"] = {"post": {"tags": tag, "operationId": "refreshPaymentCollection", "x-opes-product": prod, "security": sec, "parameters": [pid],
+        "description": "Asks the provider for the authoritative status (server-to-server). Only a provider-confirmed SUCCESS records the payment (reference = provider transaction id) and reconciles it. 503 when the provider is unreachable; the collection stays pending.",
+        "responses": {"200": {"description": "Current state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PaymentCollection"}}}}, "403": P, "404": P, "503": P, "default": P}}}
+
+
+def typed_device_interop(paths, schemas):
+    """Device interoperability (flag api.device_interop, default OFF): lab analyser interface (HL7 v2.5.1 ORU^R01, ASTM E1394 / CLSI LIS2-A2), imaging study
+    references (DICOM PS3.18 DICOMweb QIDO-RS/WADO-RS, FHIR R4 ImagingStudy) and remote patient monitoring (FHIR R4 Observation, vital-signs profile, LOINC, UCUM).
+    Flag, then role (403), then body (400); Idempotency-Key on creates, If-Match on updates. See docs/CERTIFICATION_REGISTER.md."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items, **k: {"type": "array", "items": items, **k}
+    free = {"type": "object", "additionalProperties": True}
+    problems = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record version (optimistic concurrency)"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    tag = ["device_interop"]
+    lab, img, rpm = "lab-imaging-results", "lab-imaging-results", "clinical-records"
+    base = "/api/v1/device-interop"
+    # --- lab analyser interface ---
+    schemas["LabInterfaceMessageRequest"] = {"type": "object", "required": ["format", "message"], "properties": {
+        "format": s_("string", enum=["hl7v2", "astm"], description="hl7v2 = HL7 v2.5.1 ORU^R01 (segments separated by CR); astm = ASTM E1394-97 / CLSI LIS02-A2 records H P O R L (optionally E1381 framed, checksum verified)"),
+        "message": s_("string", minLength=1, maxLength=262144, description="The raw message. It is parsed and discarded: only its SHA-256 is kept")}}
+    schemas["LabInterfaceMessage"] = {"type": "object", "required": ["id", "standard", "controlId", "orderCount", "preliminaryCount", "parkedCount", "receivedAt", "partnerBindingId", "partnerId"], "properties": {
+        "id": s_("string"), "standard": s_("string", enum=["hl7v2", "astm"]), "controlId": s_("string", description="Message control id: HL7 MSH-10 / ASTM H.3. Unique per partner (idempotency per message id)"), "sender": nul("string"), "orderCount": s_("integer"),
+        "preliminaryCount": s_("integer"), "parkedCount": s_("integer"), "receivedBy": s_("string"), "receivedAt": s_("string", format="date-time"),
+        "partnerBindingId": s_("string"), "partnerId": s_("integer", format="int64", description="Module 86 interop partner that sent the message")}}
+    park = ["NO_ACCESSION", "NO_MATCHING_ORDER", "AMBIGUOUS_ORDER", "ORDER_CLOSED", "NOT_FINAL", "UNSUPPORTED_VALUE", "PATIENT_MISMATCH", "FACILITY_NOT_ALLOWED"]
+    schemas["LabInterfaceOrderResult"] = {"type": "object", "required": ["id", "messageId", "state", "results", "version", "receivedAt"], "description": "One order group of a message. CLINICAL-RISK: matched (state preliminary) only when every result is final (HL7 table 0085 / ASTM R.9 = F), exactly one open order in the partner binding's facility has the accession and any patient identifier matches; otherwise parked with a reason. Nothing reaches the lab order until a person releases it.", "properties": {
+        "id": s_("string"), "messageId": s_("string"), "facilityId": nul("string"), "accessionNumber": nul("string"), "accessionSource": nul("string", description="Which field carried the accession: SPM-30, OBR-3, OBR-2 (HL7) or O.3, O.4 (ASTM)"),
+        "patientRefs": arr(s_("string")), "results": arr(free), "state": s_("string", enum=["preliminary", "parked", "released", "rejected"]), "parkReason": nul("string", enum=park + [None]),
+        "labOrderId": nul("string"), "resolvedBy": nul("string"), "resolvedAt": nul("string", format="date-time"), "rejectReason": nul("string"), "receivedAt": s_("string", format="date-time"), "version": s_("integer", format="int64"),
+        "releasedBy": nul("string"), "releasedAt": nul("string", format="date-time")}}
+    schemas["LabInterfaceIngestResult"] = {"type": "object", "required": ["message", "orders", "replayed"], "properties": {"message": ref("LabInterfaceMessage"), "orders": arr(ref("LabInterfaceOrderResult")), "replayed": s_("boolean", description="true = this partner already sent this control id with the same content; nothing was stored again")}}
+    schemas["LabInterfaceMessagePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("LabInterfaceMessage")), "nextCursor": nul("string")}}
+    schemas["LabInterfaceOrderResultPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("LabInterfaceOrderResult")), "nextCursor": nul("string")}}
+    schemas["LabInterfaceAssignRequest"] = {"type": "object", "required": ["accessionNumber"], "properties": {"accessionNumber": s_("string", minLength=1, maxLength=120)}}
+    schemas["LabInterfaceRejectRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", minLength=1, maxLength=500)}}
+    paths[base + "/lab-interface/messages"] = {
+        "get": {"tags": tag, "operationId": "listLabInterfaceMessages", "x-opes-product": lab, "description": "admin, lab_technician, clinician.", "parameters": cl, "responses": {**jok("200", "Page", ref("LabInterfaceMessagePage")), **bad, **problems}},
+        "post": {"tags": tag, "operationId": "ingestLabInterfaceMessage", "x-opes-product": lab, "description": "CLINICAL-RISK. admin or lab_technician, AND the caller must have an active lab_results partner binding (403 otherwise). HL7 v2.5.1 ORU^R01 or ASTM E1394 / LIS2-A2 result message; results are matched to lab orders of the binding's facility by accession number and land as PRELIMINARY (never written to the order here); unmatched results are parked. Idempotent per (partner, message control id): same id and content = replay, different content = 409.",
+                 "parameters": [idp], "requestBody": jbody("LabInterfaceMessageRequest"), "responses": {**jok("201", "Ingested", ref("LabInterfaceIngestResult")), **bad, **forb, **problems}}}
+    paths[base + "/lab-interface/order-results"] = {"get": {"tags": tag, "operationId": "listLabInterfaceOrderResults", "x-opes-product": lab, "parameters": [{"name": "state", "in": "query", "schema": s_("string", enum=["preliminary", "parked", "released", "rejected"])}] + cl,
+                                                              "responses": {**jok("200", "Page", ref("LabInterfaceOrderResultPage")), **bad, **problems}}}
+    paths[base + "/lab-interface/order-results/{id}"] = {"get": {"tags": tag, "operationId": "getLabInterfaceOrderResult", "x-opes-product": lab, "parameters": [pid], "responses": {**jok("200", "OK", ref("LabInterfaceOrderResult")), **nf, **problems}}}
+    paths[base + "/lab-interface/order-results/{id}/assign"] = {"post": {"tags": tag, "operationId": "assignLabInterfaceOrderResult", "x-opes-product": lab, "description": "CLINICAL-RISK. Parked results only; the same safety rules re-run against the accession given. The result becomes preliminary (it still needs release).",
+        "parameters": [pid, ifm], "requestBody": jbody("LabInterfaceAssignRequest"), "responses": {**jok("200", "Assigned", ref("LabInterfaceOrderResult")), **bad, **forb, **nf, **problems}}}
+    paths[base + "/lab-interface/order-results/{id}/release"] = {"post": {"tags": tag, "operationId": "releaseLabInterfaceOrderResult", "x-opes-product": lab,
+        "description": "CLINICAL-RISK. admin or lab_technician; not the account that sent the message (403). Preliminary results only: the match is re-checked and the results are written to the lab order through the diagnostics lab rules (the releasing actor is the verifier).",
+        "parameters": [pid, ifm], "responses": {**jok("200", "Released", ref("LabInterfaceOrderResult")), **bad, **forb, **nf, **problems}}}
+    paths[base + "/lab-interface/order-results/{id}/reject"] = {"post": {"tags": tag, "operationId": "rejectLabInterfaceOrderResult", "x-opes-product": lab, "description": "Parked or preliminary results only.",
+        "parameters": [pid, ifm], "requestBody": jbody("LabInterfaceRejectRequest"), "responses": {**jok("200", "Rejected", ref("LabInterfaceOrderResult")), **bad, **forb, **nf, **problems}}}
+    # --- partner bindings (authentication against the module 86 interop partner registry; DICOMweb allowed hosts) ---
+    chans = ["lab_results", "vitals", "dicomweb"]
+    schemas["DeviceInteropPartnerBindingRequest"] = {"type": "object", "required": ["partnerId", "channel"], "properties": {
+        "partnerId": s_("integer", format="int64", description="An ACTIVE interop partner (module 86); vitals needs protocol HL7-FHIR-R4"), "channel": s_("string", enum=chans),
+        "actorId": nul("string", maxLength=120, description="JWT subject of the device/middleware service account; required for lab_results and vitals, absent for dicomweb"),
+        "facilityId": nul("string", maxLength=64, description="Required for lab_results and vitals: data is accepted only for this facility")}}
+    schemas["DeviceInteropPartnerBinding"] = {"type": "object", "required": ["id", "partnerId", "channel", "active", "version"], "properties": {
+        "id": s_("string"), "partnerId": s_("integer", format="int64"), "channel": s_("string", enum=chans), "actorId": nul("string"), "facilityId": nul("string"), "active": s_("boolean"),
+        "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["DeviceInteropPartnerBindingPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("DeviceInteropPartnerBinding")), "nextCursor": nul("string")}}
+    schemas["DeviceInteropPartnerBindingUpdate"] = {"type": "object", "required": ["active"], "properties": {"active": s_("boolean")}}
+    pb = base + "/partner-bindings"
+    paths[pb] = {
+        "get": {"tags": tag, "operationId": "listDeviceInteropPartnerBindings", "x-opes-product": lab, "description": "admin.", "parameters": [{"name": "channel", "in": "query", "schema": s_("string", enum=chans)}] + cl,
+                "responses": {**jok("200", "Page", ref("DeviceInteropPartnerBindingPage")), **bad, **problems}},
+        "post": {"tags": tag, "operationId": "createDeviceInteropPartnerBinding", "x-opes-product": lab, "description": "admin. Binds a caller to an active interop partner for lab_results or vitals ingest, or allows a partner's https host as a DICOMweb host (dicomweb).",
+                 "parameters": [idp], "requestBody": jbody("DeviceInteropPartnerBindingRequest"), "responses": {**jok("201", "Created", ref("DeviceInteropPartnerBinding")), **bad, **forb, **nf, **problems}}}
+    paths[pb + "/{id}"] = {
+        "get": {"tags": tag, "operationId": "getDeviceInteropPartnerBinding", "x-opes-product": lab, "parameters": [pid], "responses": {**jok("200", "OK", ref("DeviceInteropPartnerBinding")), **nf, **problems}},
+        "put": {"tags": tag, "operationId": "updateDeviceInteropPartnerBinding", "x-opes-product": lab, "description": "admin. Activate or deactivate (bindings are never deleted).", "parameters": [pid, ifm],
+                "requestBody": jbody("DeviceInteropPartnerBindingUpdate"), "responses": {**jok("200", "Updated", ref("DeviceInteropPartnerBinding")), **bad, **forb, **nf, **problems}}}
+    # --- imaging ---
+    ist = ["registered", "available", "cancelled", "entered-in-error"]
+    img_props = {"patientId": s_("string"), "radiologyStudyId": nul("string", description="Optional link to a diagnostics radiology study of the same patient"),
+                 "studyInstanceUid": s_("string", maxLength=64, pattern="^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))+$", description="DICOM Study Instance UID (PS3.5 section 9.1)"),
+                 "accessionNumber": nul("string"), "modalities": arr(s_("string", pattern="^[A-Z0-9_ ]{1,16}$"), minItems=1, maxItems=8, description="DICOM code strings (PS3.5 VR CS), e.g. CT, MR, US"),
+                 "startedAt": nul("string", format="date-time"), "description": nul("string", maxLength=500), "numberOfSeries": nul("integer", minimum=0), "numberOfInstances": nul("integer", minimum=0),
+                 "dicomWebBaseUrl": s_("string", format="uri", description="https DICOMweb service root (PS3.18); no credentials, query or fragment"), "status": s_("string", enum=ist, default="registered")}
+    schemas["ImagingStudyReferenceRequest"] = {"type": "object", "required": ["patientId", "studyInstanceUid", "modalities", "dicomWebBaseUrl"], "properties": img_props}
+    schemas["ImagingStudyReferenceUpdate"] = {"type": "object", "description": "Only the supplied fields change; patientId and studyInstanceUid are immutable.", "properties": {k: v for k, v in img_props.items() if k not in ("patientId", "studyInstanceUid", "radiologyStudyId")}}
+    schemas["ImagingStudyReference"] = {"type": "object", "required": ["id", "patientId", "studyInstanceUid", "modalities", "dicomWebBaseUrl", "status", "version"], "description": "A reference only: no image bytes are stored or proxied.", "properties": {
+        **img_props, "id": s_("string"), "facilityId": nul("string"), "recordedAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ImagingStudyReferencePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ImagingStudyReference")), "nextCursor": nul("string")}}
+    schemas["DicomWebLinks"] = {"type": "object", "required": ["studyInstanceUid", "qidoSearchStudy", "qidoSearchSeries", "wadoRetrieveStudy", "wadoRetrieveMetadata"], "description": "DICOM PS3.18: QIDO-RS section 10.6, WADO-RS section 10.4.", "properties": {
+        "studyInstanceUid": s_("string"), "qidoSearchStudy": s_("string", format="uri"), "qidoSearchSeries": s_("string", format="uri"), "wadoRetrieveStudy": s_("string", format="uri"), "wadoRetrieveMetadata": s_("string", format="uri")}}
+    schemas["FhirResource"] = {"type": "object", "required": ["resourceType"], "additionalProperties": True, "description": "A HL7 FHIR R4 (4.0.1) resource, JSON", "properties": {"resourceType": s_("string")}}
+    ib = base + "/imaging/study-references"
+    paths[ib] = {
+        "get": {"tags": tag, "operationId": "listImagingStudyReferences", "x-opes-product": img, "description": "admin, clinician, radiographer, saas_admin.", "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string", enum=ist)}] + cl,
+                "responses": {**jok("200", "Page", ref("ImagingStudyReferencePage")), **bad, **problems}},
+        "post": {"tags": tag, "operationId": "createImagingStudyReference", "x-opes-product": img, "description": "admin or clinician. Registers a DICOM study by Study Instance UID and DICOMweb service root. The service root host must be an allowed DICOMweb host of the tenant (an active interop partner bound to the dicomweb channel); none are allowed by default. The platform never calls the host.", "parameters": [idp],
+                 "requestBody": jbody("ImagingStudyReferenceRequest"), "responses": {**jok("201", "Registered", ref("ImagingStudyReference")), **bad, **forb, **nf, **problems}}}
+    paths[ib + "/{id}"] = {
+        "get": {"tags": tag, "operationId": "getImagingStudyReference", "x-opes-product": img, "parameters": [pid], "responses": {**jok("200", "OK", ref("ImagingStudyReference")), **nf, **problems}},
+        "put": {"tags": tag, "operationId": "updateImagingStudyReference", "x-opes-product": img, "parameters": [pid, ifm], "requestBody": jbody("ImagingStudyReferenceUpdate"), "responses": {**jok("200", "Updated", ref("ImagingStudyReference")), **bad, **forb, **nf, **problems}}}
+    paths[ib + "/{id}/fhir"] = {"get": {"tags": tag, "operationId": "getImagingStudyReferenceFhir", "x-opes-product": img, "description": "FHIR R4 ImagingStudy (identifier urn:dicom:uid / urn:oid:, modality from the DICOM DCM system, contained Endpoint dicom-wado-rs).",
+        "parameters": [pid], "responses": {**jok("200", "ImagingStudy", ref("FhirResource")), **nf, **problems}}}
+    paths[ib + "/{id}/dicomweb"] = {"get": {"tags": tag, "operationId": "getImagingStudyReferenceDicomWebLinks", "x-opes-product": img, "parameters": [pid], "responses": {**jok("200", "Links", ref("DicomWebLinks")), **nf, **problems}}}
+    # --- remote patient monitoring ---
+    dtypes = ["blood_pressure_monitor", "pulse_oximeter", "thermometer", "scale", "heart_rate_monitor", "respiratory_monitor", "multi_parameter"]
+    schemas["MonitoringDeviceRequest"] = {"type": "object", "required": ["patientId", "deviceIdentifier", "deviceType"], "properties": {"patientId": s_("string"), "deviceIdentifier": s_("string", minLength=1, maxLength=120, description="Serial number or UDI; unique per tenant"),
+                                          "deviceType": s_("string", enum=dtypes), "manufacturer": nul("string", maxLength=120), "model": nul("string", maxLength=120)}}
+    schemas["MonitoringDeviceUpdate"] = {"type": "object", "properties": {"status": s_("string", enum=["active", "retired"]), "manufacturer": nul("string", maxLength=120), "model": nul("string", maxLength=120)}}
+    schemas["MonitoringDevice"] = {"type": "object", "required": ["id", "patientId", "deviceIdentifier", "deviceType", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "deviceIdentifier": s_("string"),
+                                   "deviceType": s_("string", enum=dtypes), "manufacturer": nul("string"), "model": nul("string"), "status": s_("string", enum=["active", "retired"]), "registeredAt": s_("string", format="date-time"),
+                                   "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["MonitoringDevicePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MonitoringDevice")), "nextCursor": nul("string")}}
+    schemas["MonitoringIngestEntry"] = {"type": "object", "required": ["index", "status"], "properties": {"index": s_("integer"), "status": s_("string", enum=["created", "duplicate", "rejected"]), "id": nul("string"), "issue": nul("string")}}
+    schemas["MonitoringIngestResult"] = {"type": "object", "required": ["entries", "created", "duplicates", "rejected", "pruned"], "properties": {"entries": arr(ref("MonitoringIngestEntry")), "created": s_("integer"), "duplicates": s_("integer"),
+                                         "rejected": s_("integer"), "pruned": s_("integer", description="Oldest observations removed to keep the per-patient window (default 10000)")}}
+    rb = base + "/remote-monitoring"
+    paths[rb + "/devices"] = {
+        "get": {"tags": tag, "operationId": "listMonitoringDevices", "x-opes-product": rpm, "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("MonitoringDevicePage")), **bad, **problems}},
+        "post": {"tags": tag, "operationId": "registerMonitoringDevice", "x-opes-product": rpm, "description": "admin or clinician.", "parameters": [idp], "requestBody": jbody("MonitoringDeviceRequest"), "responses": {**jok("201", "Registered", ref("MonitoringDevice")), **bad, **forb, **nf, **problems}}}
+    paths[rb + "/devices/{id}"] = {
+        "get": {"tags": tag, "operationId": "getMonitoringDevice", "x-opes-product": rpm, "parameters": [pid], "responses": {**jok("200", "OK", ref("MonitoringDevice")), **nf, **problems}},
+        "put": {"tags": tag, "operationId": "updateMonitoringDevice", "x-opes-product": rpm, "description": "Retire a device with status=retired; a retired device's observations are refused.", "parameters": [pid, ifm], "requestBody": jbody("MonitoringDeviceUpdate"),
+                "responses": {**jok("200", "Updated", ref("MonitoringDevice")), **bad, **forb, **nf, **problems}}}
+    paths[rb + "/observations"] = {"post": {"tags": tag, "operationId": "ingestMonitoringObservations", "x-opes-product": rpm, "description": "admin, clinician or fhir_partner, AND the caller must have an active vitals partner binding to an HL7-FHIR-R4 interop partner (403 otherwise); devices must be in the binding's facility. Body: a FHIR R4 (4.0.1) Observation conforming to the Vital Signs profile (http://hl7.org/fhir/R4/vitalsigns.html) or a Bundle of type batch/collection (at most 100 entries). Accepted LOINC codes: 8867-4 heart rate, 9279-1 respiratory rate, 8310-5 body temperature, 59408-5 and 2708-6 oxygen saturation, 29463-7 body weight, 85354-9 blood pressure panel (8480-6 / 8462-4). Units are UCUM. The device must be registered, active and assigned to the subject patient; Observation.identifier makes ingest idempotent per device.",
+        "parameters": [idp], "requestBody": {"required": True, "content": {"application/json": {"schema": ref("FhirResource")}, "application/fhir+json": {"schema": ref("FhirResource")}}},
+        "responses": {**jok("200", "Per-entry outcomes", ref("MonitoringIngestResult")), **bad, **forb, **nf, **problems}}}
+    paths[rb + "/patients/{patientId}/observations"] = {"get": {"tags": tag, "operationId": "listPatientMonitoringObservations", "x-opes-product": rpm, "description": "Patient-scoped retrieval: a FHIR R4 searchset Bundle of this patient's vital-signs Observations, newest first; the next page is the link relation next (an opaque cursor query value).",
+        "parameters": [{"name": "patientId", "in": "path", "required": True, "schema": s_("string")}, {"name": "code", "in": "query", "schema": s_("string", enum=["8867-4", "9279-1", "8310-5", "59408-5", "2708-6", "29463-7", "85354-9"]), "description": "LOINC"},
+                       {"name": "from", "in": "query", "schema": s_("string", format="date-time")}, {"name": "to", "in": "query", "schema": s_("string", format="date-time")}] + cl,
+        "responses": {**jok("200", "Bundle", ref("FhirResource")), **bad, **nf, **problems}}}
 
 
 def typed_tenant_flag_admin(paths, schemas):
     """Tenant api.<module> flag administration (D200-D204). Product 'platform' (no API key access). Flag api.platform_admin on the caller's tenant, then the platform_admin role."""
     s_ = lambda t, **k: {"type": t, **k}
     mods = ["patient_access", "outpatient_clinical", "orders_medication", "diagnostics", "inpatient_acute", "specialties", "public_health", "patient_engagement", "revenue_cycle",
-            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal']
+            "hospital_operations", "workforce", "governance", "research_ctms", "analytics_ai", "platform_admin", "keys", "webhooks"] + ['data_master', 'clinical_media', 'health_information_mgmt', 'long_term_care', 'school_health', 'correctional_health', 'committees_policies', 'patient_relations', 'infection_control', 'medico_legal_roi', 'document_services', 'vigilance', 'analytics_bi'] + MODC_KEYS + ['anatomic_pathology', 'procedure_diagnostics', 'consent', 'clinician_inbox', 'ent', 'ophthalmology', 'dental', 'oncology', 'rehabilitation', 'neurology', 'cardiology', 'nephrology', 'behavioural_health', 'blood_bank', 'emergency', 'theatre', 'neonatal', 'device_interop']
     schemas["CpFlagState"] = {"type": "object", "required": ["module", "enabled", "explicit"], "properties": {"module": s_("string", enum=mods), "enabled": s_("boolean"),
         "explicit": s_("boolean", description="false = no row (default OFF)")}}
     schemas["CpTenantFlags"] = {"type": "object", "required": ["tenantId", "flags"], "description": "Only the fixed module list; no arbitrary flag name is ever returned.",
@@ -6836,6 +7038,73 @@ def typed_w4_money_rules(paths, schemas):
                 "responses": {**jok("200", "Saved", ref("MoneyRules")), "400": P, "403": P, "409": P, "default": P}}}
 
 
+def typed_export_jobs(paths, schemas, tags):
+    """Asynchronous category export job engine (flag api.export_jobs, default OFF): ports the TypeScript /api/exports/jobs, /generate (as a polled job) and the signed download of server.ts."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    prob = {"$ref": "#/components/responses/Problem"}
+    t, prod = "export_jobs", "platform"   # interactive login only: no API-key product may submit or download exports
+    tags.append({"name": t})
+    cats = ["clinical_medicine_research", "ai_machine_learning_training", "drug_betterment_pharmacology", "epidemiological_surveillance", "health_economics_supply_chain"]
+    doms = ["all_combined", "clinical_encounters", "patients_cohort", "pharmacy_dispensations"]
+    roles = "Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. "
+    schemas["CategoryExportJobRequest"] = {"type": "object", "required": ["exportCategory", "domain", "irbProtocol", "intendedUse", "facilityIds"], "properties": {
+        "exportCategory": s_("string", enum=cats), "domain": s_("string", enum=doms, description="Only clinical_medicine_research + patients_cohort has a Java source today; every other combination is refused with 409 SOURCE_NOT_MODELLED or PRODUCER_NOT_WIRED"),
+        "format": s_("string", enum=["json", "csv"], default="json"), "irbProtocol": s_("string", minLength=1, maxLength=120, description="No default; a study salt must exist for it"),
+        "intendedUse": s_("string", minLength=1, maxLength=300), "facilityIds": {**arr(s_("string", maxLength=64)), "minItems": 1, "maxItems": 100}}}
+    schemas["CategoryExportJob"] = {"type": "object", "required": ["id", "status", "exportCategory", "domain", "format", "facilityIds", "kThreshold", "smallCellThreshold", "requestedBy", "requestedAt", "version"], "properties": {
+        "id": s_("string"), "status": s_("string", enum=["queued", "running", "succeeded", "failed", "expired", "cancelled"]), "exportCategory": s_("string", enum=cats), "domain": s_("string", enum=doms),
+        "format": s_("string", enum=["json", "csv"]), "irbProtocol": s_("string"), "intendedUse": s_("string"), "facilityIds": arr(s_("string")), "kThreshold": s_("integer"), "smallCellThreshold": s_("integer"),
+        "maxRows": s_("integer"), "maxBytes": s_("integer", format="int64"), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "startedAt": nul("string", format="date-time"),
+        "finishedAt": nul("string", format="date-time"), "expiresAt": nul("string", format="date-time", description="After this the payload is deleted and the job becomes expired"), "cancelledBy": nul("string"),
+        "errorCode": nul("string"), "errorMessage": nul("string"), "studySaltKeyVersion": nul("integer"), "recordCount": nul("integer", format="int64"), "sourceRecordCount": nul("integer", format="int64"),
+        "removedByKAnonymity": nul("integer", format="int64"), "filename": nul("string", description="Category, date and short job id only"), "mimeType": nul("string"), "checksumSha256": nul("string"),
+        "byteSize": nul("integer", format="int64"), "privacyReport": {"description": "k-anonymity result and small-cell-suppressed aggregate counts"}, "version": s_("integer", format="int64")}}
+    schemas["CategoryExportJobPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("CategoryExportJob")), "nextCursor": nul("string")}}
+    schemas["ExportDownloadLink"] = {"type": "object", "required": ["ref", "expiresAt", "href"], "properties": {"ref": s_("string", description="Short-lived HMAC reference bound to tenant, job and requester"), "expiresAt": s_("string", format="date-time"), "href": s_("string")}}
+    schemas["ExportPrivacyConfigRequest"] = {"type": "object", "required": ["kThreshold", "smallCellThreshold"], "properties": {"kThreshold": s_("integer", minimum=5, maximum=1000), "smallCellThreshold": s_("integer", minimum=1, maximum=1000),
+        "maxRows": nul("integer", minimum=1, description="Optional clinic cap below the deployment cap")}}
+    schemas["ExportPrivacyConfig"] = {"type": "object", "required": ["kThreshold", "smallCellThreshold", "version"], "properties": {"kThreshold": s_("integer"), "smallCellThreshold": s_("integer"), "maxRows": nul("integer"), "version": s_("integer", format="int64")}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    ifm = {"name": "If-Match", "in": "header", "required": False, "schema": s_("string"), "description": "Required when a configuration already exists"}
+    def op(oid, desc, params=None, body=None, ok=("200", "OK", None), codes=("400", "403", "404")):
+        o = {"tags": [t], "operationId": oid, "x-opes-product": prod, "description": desc}
+        if params: o["parameters"] = params
+        if body: o["requestBody"] = jbody(body)
+        code, d, sch = ok
+        o["responses"] = {**(jok(code, d, sch) if sch else {code: {"description": d}}), **{c: prob for c in codes}, "default": prob}
+        return o
+    base = "/api/v1/research-ctms/export-jobs"
+    paths[base] = {"post": op("submitCategoryExportJob", roles + "Queues an asynchronous de-identified export (202). Refused with 409 PRIVACY_CONFIG_UNSET until the clinic sets its k-anonymity and small-cell thresholds, 409 STUDY_SALT_MISSING without a study salt, and 409 SOURCE_NOT_MODELLED / PRODUCER_NOT_WIRED for a category with no Java data source. Identified (raw PHI) export is not offered. Audited EXPORT_DATA.",
+                               [idp], "CategoryExportJobRequest", ("202", "Queued", ref("CategoryExportJob")), ("400", "403", "404", "409")),
+                   "get": op("listCategoryExportJobs", roles + "Own jobs; admin and saas_admin see every job of facilities they can access. No payload.", cl, ok=("200", "Page", ref("CategoryExportJobPage")))}
+    paths[base + "/{id}"] = {"get": op("getCategoryExportJob", roles + "Status and privacy report; never the payload.", [pid], ok=("200", "OK", ref("CategoryExportJob")))}
+    paths[base + "/{id}/cancellation"] = {"post": op("cancelCategoryExportJob", roles + "queued or running -> cancelled (requester, admin or saas_admin). Audited.", [pid], ok=("200", "Cancelled", ref("CategoryExportJob")), codes=("400", "403", "404", "409"))}
+    paths[base + "/{id}/download-links"] = {"post": op("issueCategoryExportDownloadLink", roles + "Requester only, succeeded jobs only. Issues a short-lived signed reference (EXPORT_HMAC_MASTER_SECRET; refused with 409 while it is unset or the shipped placeholder). Audited.",
+                                                       [pid], ok=("201", "Reference", ref("ExportDownloadLink")), codes=("400", "403", "404", "409", "410"))}
+    dl = op("downloadCategoryExport", roles + "Requester only, with a valid unexpired reference. Returns the de-identified payload as an attachment. Audited EXPORT_DATA.",
+            [pid, {"name": "ref", "in": "query", "required": False, "schema": s_("string")}], ok=("200", "Payload", None), codes=("400", "403", "404", "409", "410"))
+    dl["responses"]["200"] = {"description": "The payload", "content": {"application/json": {"schema": {"type": "object"}}, "text/csv": {"schema": s_("string")}}}
+    paths[base + "/{id}/download"] = {"get": dl}
+    cfg = "/api/v1/research-ctms/export-jobs/privacy-config"
+    paths[cfg] = {"get": op("getExportPrivacyConfig", roles + "404 PRIVACY_CONFIG_UNSET while unset.", ok=("200", "OK", ref("ExportPrivacyConfig"))),
+                  "put": op("setExportPrivacyConfig", "Admin or saas_admin. Sets the clinic k-anonymity and small-cell thresholds (no defaults). Audited UPDATE_SYSTEM_CONFIG.", [ifm], "ExportPrivacyConfigRequest",
+                            ("200", "Saved", ref("ExportPrivacyConfig")), codes=("400", "403", "404", "412"))}
+    def extend(node):
+        if isinstance(node, dict):
+            for v in node.values(): extend(v)
+        elif isinstance(node, list):
+            if node and node[-1] != node[0] and "platform_admin" in node and "webhooks" in node and all(isinstance(x, str) for x in node):
+                if t not in node: node.append(t)
+            else:
+                for v in node: extend(v)
+    extend(schemas)
+    extend(paths)
+
+
 def typed_rule_policies(paths, schemas):
     """D1200-D1210: versioned, effective-dated, maker-checker rule policies (every clinical/commercial rule is data). No rule value is defined here: the default is the legacy-ported set."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -7039,6 +7308,7 @@ def build():
     typed_desk_roles(paths, schemas)
     typed_w1_gates(paths, schemas)
     typed_w4_money_rules(paths, schemas)
+    typed_provider_adapters(paths, schemas)
     typed_g1_flow(paths, schemas)
     typed_w4_billing_standing(paths, schemas)
     typed_w4_sensitive_reads(paths, schemas)
@@ -7093,7 +7363,10 @@ def build():
     typed_modules_pack(paths, schemas, tags)
     typed_stock_fefo(paths, schemas)
     typed_stock_control(paths, schemas)
+    typed_device_interop(paths, schemas)
+    tags.append({"name": "device_interop"})
     typed_rule_policies(paths, schemas)
+    typed_export_jobs(paths, schemas, tags)
     typed_standards_pack(paths, schemas)
     # platform sync
     schemas["SyncChange"] = {"type": "object", "required": ["opId", "entity", "recordId", "baseVersion", "action"],
@@ -7237,6 +7510,8 @@ def build():
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "register_record"), (".record.updated", "register_record"), (".record.status_changed", "register_record"), (".catalogue_entry.created", "register_catalogue_entry")]]
     for _m in MODULES_C:
         events["modules"][_m[0]] = [{"eventType": _m[0] + e, "aggregateType": a, "schemaVersion": 1} for e, a in [(".record.created", "modc_record"), (".record.updated", "modc_record"), (".record.status_changed", "modc_record"), (".catalogue_entry.created", "modc_catalogue_entry")]]
+    events["modules"]["device_interop"] = [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("device_interop.lab_message.ingested", "lab_interface_message"), ("device_interop.lab_result.matched", "lab_interface_order_result"), ("device_interop.lab_result.released", "lab_interface_order_result"),
+                                                                                                         ("device_interop.imaging_study.registered", "imaging_study_ref"), ("device_interop.rpm_device.registered", "rpm_device"), ("device_interop.rpm_observation.ingested", "rpm_observation")]]
     for _m in SPECIALTY_PACK_MODULES:   # D5500
         events["modules"].setdefault(_m[0], []).extend({"eventType": _m[0] + e, "aggregateType": "specialty_pack_assessment", "schemaVersion": 1} for e in (".assessment.recorded", ".assessment.reviewed"))
     for _m in OPS_PACK_MODULES:   # D5400
@@ -7253,6 +7528,15 @@ if __name__ == "__main__":
     spec, events = build()
     os.makedirs("openapi", exist_ok=True)
     os.makedirs("docs/events", exist_ok=True)
+    def _flag_enum(node):
+        if isinstance(node, dict):
+            for v in node.values(): _flag_enum(v)
+        elif isinstance(node, list):
+            if "visitor_security" in node and "webhooks" in node and all(isinstance(x, str) for x in node):
+                if "provider_adapters" not in node: node.append("provider_adapters")
+            else:
+                for v in node: _flag_enum(v)
+    _flag_enum(spec)   # api.provider_adapters (ApiModules.ALL, platform.cp_flag_modules())
     json.dump(spec, open("openapi/opes-v1.json", "w"), indent=2)
     json.dump(events, open("docs/events/domain-events-v1.json", "w"), indent=2)
     n = sum(1 for p in spec["paths"].values() for _ in p)

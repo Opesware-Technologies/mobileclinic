@@ -1,6 +1,6 @@
 # analytics-ai
 
-Product slug: `analytics-ai`. 19 operations.
+Product slug: `analytics-ai`. 22 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -22,7 +22,10 @@ Product slug: `analytics-ai`. 19 operations.
 | GET | `/api/v1/analytics-bi/records/{id}` | getAnalyticsBiRecord |
 | PATCH | `/api/v1/analytics-bi/records/{id}` | updateAnalyticsBiRecord |
 | GET | `/api/v1/analytics-bi/reports/counts` | getAnalyticsBiCounts |
+| GET | `/api/v1/population-health/coverage-clusters` | getCoverageClusters |
 | GET | `/api/v1/population-health/registrations` | getPopulationRegistrations |
+| GET | `/api/v1/population-health/reporting-config` | getReportingConfig |
+| PUT | `/api/v1/population-health/reporting-config` | putReportingConfig |
 
 ### `GET /api/v1/analytics-ai/ai-decisions`
 
@@ -430,6 +433,26 @@ Record counts per form and status (plain counts, no formulas).
 | 200 | Counts | AnalyticsBiCounts |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/population-health/coverage-clusters`
+
+Operation: `getCoverageClusters`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size (default 5 when the clinic has not set one; owner decision 2026-11-18). No identifiers or coordinates.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CoverageClusters |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/population-health/registrations`
 
 Operation: `getPopulationRegistrations`  
@@ -450,4 +473,45 @@ Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). Regis
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/population-health/reporting-config`
+
+Operation: `getReportingConfig`  
+Tag: analytics_bi
+
+Flag api.analytics_bi. Admin only. Clinic reporting configuration (minimum cell size).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ReportingConfig |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/population-health/reporting-config`
+
+Operation: `putReportingConfig`  
+Tag: analytics_bi
+
+Flag api.analytics_bi. Admin only. Sets the minimum cell size; reason required; audited (UPDATE_SYSTEM_CONFIG).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | integer (int64) |
+
+Request body: `ReportingConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `minCellSize` | integer | yes |
+| `reason` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ReportingConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

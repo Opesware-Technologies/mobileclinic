@@ -28,6 +28,7 @@ class FlagOffSweepE2eTest extends E2eBase {
     /** Platform operations that carry their own flag; everything else under /platform has none. */
     private static String flagOf(String path, JsonNode op) {
         String tag = op.get("tags").get(0).asString();
+        if ("telehealth".equals(tag)) return "api.video_consultation";   // module 47: the telehealth tag is gated by api.video_consultation (VideoConsultService.FLAG)
         if (!"platform".equals(tag)) return "api." + tag;
         if (path.startsWith("/api/v1/platform/webhooks")) return "api.webhooks";
         if (path.startsWith("/api/v1/platform/api-clients") || path.startsWith("/api/v1/platform/api-keys") || path.startsWith("/api/v1/platform/api-usage")) return "api.keys";

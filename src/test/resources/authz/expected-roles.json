@@ -378,6 +378,66 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/device-interop/imaging/study-references": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/device-interop/imaging/study-references/{id}": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/device-interop/imaging/study-references/{id}/dicomweb": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/device-interop/imaging/study-references/{id}/fhir": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/device-interop/lab-interface/messages": [
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/device-interop/lab-interface/order-results": [
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/device-interop/lab-interface/order-results/{id}": [
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/device-interop/partner-bindings": [
+  "admin"
+ ],
+ "GET /api/v1/device-interop/partner-bindings/{id}": [
+  "admin"
+ ],
+ "GET /api/v1/device-interop/remote-monitoring/devices": [
+  "admin",
+  "clinician",
+  "fhir_partner"
+ ],
+ "GET /api/v1/device-interop/remote-monitoring/devices/{id}": [
+  "admin",
+  "clinician",
+  "fhir_partner"
+ ],
+ "GET /api/v1/device-interop/remote-monitoring/patients/{patientId}/observations": [
+  "admin",
+  "clinician",
+  "fhir_partner"
+ ],
  "GET /api/v1/diagnostics/authorised-signers": [
   "admin",
   "clinician",
@@ -1806,6 +1866,10 @@
   "clinician",
   "saas_admin"
  ],
+ "GET /api/v1/outpatient-clinical/external-physicians": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/fhir-bundle": [
   "saas_admin",
   "admin",
@@ -1868,11 +1932,27 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/referral-settings": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/referrals": [
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/referrals/worklist": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/referrals/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/referrals/{id}/counter-referral": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/referrals/{id}/events": [
   "admin",
   "clinician"
  ],
@@ -2389,7 +2469,13 @@
  "GET /api/v1/policy-control/policy-documents/{id}/acknowledgements": [
   "admin"
  ],
+ "GET /api/v1/population-health/coverage-clusters": [
+  "admin"
+ ],
  "GET /api/v1/population-health/registrations": [
+  "admin"
+ ],
+ "GET /api/v1/population-health/reporting-config": [
   "admin"
  ],
  "GET /api/v1/public-health/public-health-alerts": [
@@ -2421,6 +2507,30 @@
   "clinician"
  ],
  "GET /api/v1/research-ctms/deid-exports/{id}": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs/privacy-config": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs/{id}": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs/{id}/download": [
   "saas_admin",
   "research_officer",
   "admin",
@@ -2669,6 +2779,10 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/revenue-cycle/payment-collections/{id}": [
+  "admin",
+  "cashier"
  ],
  "GET /api/v1/revenue-cycle/payment-gateways": [
   "saas_admin",
@@ -3788,6 +3902,38 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/device-interop/imaging/study-references": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/device-interop/lab-interface/messages": [
+  "admin",
+  "lab_technician"
+ ],
+ "POST /api/v1/device-interop/lab-interface/order-results/{id}/assign": [
+  "admin",
+  "lab_technician"
+ ],
+ "POST /api/v1/device-interop/lab-interface/order-results/{id}/reject": [
+  "admin",
+  "lab_technician"
+ ],
+ "POST /api/v1/device-interop/lab-interface/order-results/{id}/release": [
+  "admin",
+  "lab_technician"
+ ],
+ "POST /api/v1/device-interop/partner-bindings": [
+  "admin"
+ ],
+ "POST /api/v1/device-interop/remote-monitoring/devices": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/device-interop/remote-monitoring/observations": [
+  "admin",
+  "clinician",
+  "fhir_partner"
+ ],
  "POST /api/v1/diagnostics/authorised-signers": [
   "admin"
  ],
@@ -4655,6 +4801,9 @@
  "POST /api/v1/outpatient-clinical/encounters/{id}/addenda": [
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/external-physicians": [
+  "admin"
+ ],
  "POST /api/v1/outpatient-clinical/follow-ups/bulk": [
   "clinician"
  ],
@@ -4711,6 +4860,10 @@
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/referrals/{id}/complete": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/referrals/{id}/counter-referral": [
   "admin",
   "clinician"
  ],
@@ -5079,6 +5232,24 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/research-ctms/export-jobs": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/research-ctms/export-jobs/{id}/cancellation": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/research-ctms/export-jobs/{id}/download-links": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/research-ctms/fhir/dead-letters/{id}/dismissal": [
   "saas_admin",
   "admin",
@@ -5252,6 +5423,14 @@
  ],
  "POST /api/v1/revenue-cycle/payer-conventions": [
   "admin"
+ ],
+ "POST /api/v1/revenue-cycle/payment-collections": [
+  "admin",
+  "cashier"
+ ],
+ "POST /api/v1/revenue-cycle/payment-collections/{id}/refresh": [
+  "admin",
+  "cashier"
  ],
  "POST /api/v1/revenue-cycle/payment-gateways": [
   "admin"
@@ -5715,6 +5894,17 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/device-interop/imaging/study-references/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "PUT /api/v1/device-interop/partner-bindings/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/device-interop/remote-monitoring/devices/{id}": [
+  "admin",
+  "clinician"
+ ],
  "PUT /api/v1/diagnostics/blood-bank/form-records/{id}": [
   "clinician"
  ],
@@ -5899,6 +6089,9 @@
  "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
  ],
+ "PUT /api/v1/outpatient-clinical/external-physicians/{id}": [
+  "admin"
+ ],
  "PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}": [
   "admin"
  ],
@@ -5906,6 +6099,9 @@
   "admin"
  ],
  "PUT /api/v1/outpatient-clinical/referral-directory/{id}/active": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/referral-settings": [
   "admin"
  ],
  "PUT /api/v1/outpatient-clinical/scheduling/settings/{key}": [
@@ -5992,6 +6188,13 @@
   "platform_admin"
  ],
  "PUT /api/v1/platform/webhooks/subscriptions/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/population-health/reporting-config": [
+  "admin"
+ ],
+ "PUT /api/v1/research-ctms/export-jobs/privacy-config": [
+  "saas_admin",
   "admin"
  ],
  "PUT /api/v1/research-ctms/interop-partners/{id}": [

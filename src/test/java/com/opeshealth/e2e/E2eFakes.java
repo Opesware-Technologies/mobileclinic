@@ -32,6 +32,16 @@ class E2eFakes {
         };
     }
 
+    /** Synthetic provider-webhook secrets for the callback receivers (never real values); any other reference falls through to the environment (fail closed). */
+    static final Map<String, String> TEST_SECRETS = Map.of("OPES_PAYMENTS_WEBHOOK_SECRET", "test-payments-secret", "OPES_SMS_WEBHOOK_SECRET", "test-sms-secret",
+            "OPES_WHATSAPP_APP_SECRET", "test-wa-secret", "OPES_WHATSAPP_VERIFY_TOKEN", "test-verify-token");
+
+    @Bean @Primary
+    com.opeshealth.platform.application.SecretResolver fakeSecretResolver() {
+        var env = com.opeshealth.platform.application.SecretResolver.environment();
+        return ref -> TEST_SECRETS.containsKey(ref) ? TEST_SECRETS.get(ref) : env.resolve(ref);
+    }
+
     @Bean @Primary
     WebhookUrlPolicy fakeWebhookUrlPolicy() {
         return new WebhookUrlPolicy(host -> new InetAddress[] {InetAddress.getByAddress(host, new byte[] {8, 8, 8, 8})});

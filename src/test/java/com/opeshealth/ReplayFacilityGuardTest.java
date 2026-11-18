@@ -37,6 +37,8 @@ class ReplayFacilityGuardTest {
             Map.entry("ClaimService:find", "find() is the facility-checked loader (canAccessFacility inside)"),
             Map.entry("CreditNoteService:find", "find() is the facility-checked loader (canAccessFacility inside)"),
             Map.entry("ReferralService:find", "find() is the facility-checked loader (canAccessFacility inside)"),
+            Map.entry("ReferralService:counterNote", "counterNote() calls the facility-checked find() on the referral first"),
+            Map.entry("ReferralService:physician", "external physicians are tenant-wide directory data, no facility"),
             Map.entry("MedicationSafetyService:?", "medication-safety datasets are tenant-wide versioned reference data, no facility"),
             Map.entry("InteropPartnerService:get", "interop partner endpoints are tenant-wide admin settings (module 86), no facility"),
             Map.entry("ClinicalGateService:find", "clinical gates are tenant-wide settings (D1000), no facility"),

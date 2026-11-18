@@ -1,3 +1,23 @@
+# Certification register (provider adapters)
+
+> **VERIFICATION REQUIRED BEFORE CERTIFICATION.** The MTN MoMo Collection, Orange Money WebPay, Africa's Talking SMS and WhatsApp Cloud API adapters were written from the build
+> agent's recollection of the providers' public documentation (no network access to the documentation at build time). Every endpoint path, header, status value and callback
+> format must be checked against the providers' current published documentation and a live sandbox before any real tenant uses these adapters.
+> The provider callback routes (`/api/v1/provider-callbacks/**`) are intentionally unauthenticated by login (providers cannot log in); they rely on a signed token and on re-querying
+> the provider for the status. Security review of that design is required.
+
+Each row: what the adapter implements, the public specification it follows, what is NOT verified. No adapter has been run against a live provider (no contract, no credentials in this repo);
+all behaviour is tested against a deterministic loopback mock server shaped like the public docs. Certification against each provider's sandbox/UAT is an owner action.
+
+| Provider / API | Adapter | Public source followed | Verified here | Not verified / owner action |
+|---|---|---|---|---|
+| MTN MoMo Collection (request-to-pay, status) | `MtnMomoCollectionProvider` | MTN MoMo Developer Portal, Collection API: `POST /collection/token/`, `POST /collection/v1_0/requesttopay` (X-Reference-Id, X-Target-Environment, X-Callback-Url, 202), `GET /collection/v1_0/requesttopay/{id}` (PENDING/SUCCESSFUL/FAILED, financialTransactionId) | mock server: headers, pending until SUCCESSFUL, fail/unreachable never success | MTN sandbox accepts EUR only; production currency/country enablement; callbacks are NOT signed by MTN, so the receiver uses a URL HMAC capability token (or a signing relay) and always re-queries status |
+| Orange Money Web Payment | `OrangeMoneyWebPaymentProvider` | Orange Developer, OM WebPay: oauth `client_credentials`, `.../v1/webpayment` (pay_token, payment_url, notif_token), `.../v1/transactionstatus` (INITIATED/PENDING/EXPIRED/SUCCESS/FAILED, txnid), notif_url POST with notif_token | mock server: initiate, status mapping; notif_token compared as hash in receiver | country path segment, OUV sandbox currency, merchant onboarding; exact notif payload fields to confirm in UAT |
+| Africa's Talking-style SMS | `AfricasTalkingSmsProvider` | Africa's Talking SMS API: `POST /version1/messaging` (apiKey header, form), statusCode 100/101/102 accepted, delivery report form (id, status, failureReason) | mock server: accepted / permanent / transient; report mapping Success->delivered | gateway does not sign reports: URL HMAC token used; sender id registration; other gateways may differ |
+| WhatsApp Business Cloud API | `WhatsAppCloudProvider` | Meta Cloud API: `POST /{ver}/{phone-number-id}/messages`; webhooks `statuses[]` sent/delivered/read/failed; `X-Hub-Signature-256` HMAC-SHA256 with app secret; `hub.challenge` handshake | mock server send; status parsing; signature verify (tamper/wrong secret) | free text only inside the 24 h window; approved templates are not mapped from internal template codes; Graph version pin |
+
+Cross-cutting: credentials are secret references resolved from the environment (`SecretResolver`), never stored or logged; webhook replay protection = timestamp window + stored event keys;
+payments stay `pending` until the provider's status API confirms; relay signatures cover `timestamp.subject.body` (subject = `pay:<tenant>:<collection>`, so no cross-tenant replay); external SMS/WhatsApp sends only for clinic-approved template codes (`opes.messaging.approved-templates`, default empty = nothing leaves); 'delivered' only from a receipt for a 'sent' dispatch; opt-out re-checked at send time.
 # Certification register
 
 Rules implemented from PUBLISHED standards (owner instruction: use published industry standards; do not leave placeholders where one exists). Each row names the standard and edition the code cites. Certification status stays `pending` until a named clinical lead signs; every gate below is per tenant and default OFF, and every output says "clinician review required". The repository has no versioned rule-policy framework yet; when one exists these rows should be bound to it (follow-up).
@@ -225,3 +245,54 @@ Partial (what is missing is stated), Planned (needs a deployment decision).
 | 17 | all | API errors | RFC 9457 Problem Details | `ProblemAdvice`, `TelehealthProblemAdvice`, `MediaProblemAdvice`, `AiProblemAdvice` | Implemented |
 | 18 | all | Conditional update | RFC 9110 s13.1.1 If-Match | `If-Match` on state changes and PUT; stale = 412 | Implemented |
 | 19 | all | Tenant isolation | PostgreSQL forced row level security | `platform.enable_tenant_rls`, tenant-first indexes | Implemented |
+
+## Device interoperability standards (D6021)
+
+Published industry standards the platform implements, with the exact version, where it is implemented, how it is tested, and what is NOT claimed.
+Owner instruction (final): use published standards, no placeholders where a standard exists, cite standard and version in code and OpenAPI.
+
+"Implemented" means the message/resource rules listed are enforced and covered by golden-vector tests. It is NOT a conformance certification: formal
+certification (for example an HL7 or IHE connectathon, a DICOM conformance statement review, or ONC/ISO testing) has not been performed and needs a
+laboratory/authority engagement. Golden vectors are synthetic messages written to the structure of each standard's published examples; they have not yet been
+cross-checked byte for byte against the licensed spec text (HL7 and CLSI text is member-licensed), so that cross-check is an open action for the certifying body.
+
+| ID | Standard | Version | Used for | Implemented in | Tests | Not covered / open |
+|---|---|---|---|---|---|---|
+| DI-1 | HL7 Version 2 Messaging, ORU^R01 unsolicited observation (ch. 7) with ch. 2 encoding rules (MSH-1/2, escape sequences) | v2.5.1 (ANSI/HL7 V2.5.1-2007); 2.5 accepted | Lab analyser results in | `device_interop/domain/Hl7v2OruParser`, OpenAPI `ingestLabInterfaceMessage` | `StandardsGoldenVectorsTest` hl7* | MLLP transport (the API takes the message body); ORC/NTE/ORM and ACK generation; HL7 tables other than 0078 flags and 0085 status are not validated; accession precedence SPM-30, OBR-3, OBR-2 is an implementation rule, confirm per analyser |
+| DI-2 | ASTM E1394-97 / CLSI LIS02-A2, message level records H P O R C L | E1394-97 = LIS2-A2 | Lab analyser results in | `device_interop/domain/AstmE1394Parser` | `StandardsGoldenVectorsTest` astm* | Manufacturer (M), scientific (S) and request (Q) records are ignored; bidirectional query not implemented |
+| DI-3 | ASTM E1381-95 / CLSI LIS01-A2 low-level frame (STX, FN, ETX/ETB, 2 hex checksum) | E1381-95 | Optional framing of DI-2 messages, checksum verified | `AstmE1394Parser.unframe` | `astmE1381FramesChecksumVerified` | ENQ/ACK/NAK line-control handshake is a transport concern, not in the API |
+| DI-4 | HL7 table 0078 abnormal flags and 0085 result status; ASTM E1394 R.7 / R.9 | v2.5.1 / E1394-97 | Only FINAL (F) results are applied to an order; HH/LL/AA map to the existing CRITICAL flag | `LabInterfaceService`, `Adapters.Labs.flag` | `DeviceInteropApiTest` | Corrected (C) results are parked, amendments are not supported by lab orders yet |
+| DI-5 | DICOM PS3.5 (UID, VR CS) | DICOM 2024 edition (identifier rules unchanged across editions) | Study Instance UID and modality validation | `device_interop/domain/DicomWeb` | `dicomUidAndDicomWebUrls` | Other DICOM identifiers (series, SOP) are not stored |
+| DI-6 | DICOM PS3.18 Web Services (DICOMweb): QIDO-RS (10.6), WADO-RS (10.4) | DICOM 2024 edition | Study reference registry and URL generation; no image bytes stored or proxied | `DicomWeb`, `ImagingRegistryService`, `ImagingController` | `dicomUidAndDicomWebUrls`, `imagingReferenceDicomWebAndFhir` | STOW-RS, authentication to the PACS (the viewer authenticates to it), series/instance level registry |
+| DI-7 | HL7 FHIR R4 ImagingStudy | R4 (4.0.1) | Export of a study reference; identifier urn:dicom:uid with urn:oid, ACSN accession (v2-0203), DCM modality, contained Endpoint dicom-wado-rs | `Fhir.imagingStudy` | `fhirImagingStudy` | series/instance elements are omitted (references only); no FHIR server interactions (export is a read) |
+| DI-8 | HL7 FHIR R4 Observation, Vital Signs profile | R4 (4.0.1) | Remote monitoring ingest and retrieval (Bundle searchset) | `Fhir.readObservation/writeObservation/searchset` | `fhirVitalSignsAllSixCodes`, `fhirBloodPressurePanelRoundTrip`, `fhirRejections` | Only the profile subset stored: status, category, code, subject, effectiveDateTime, device, valueQuantity/components; FHIR search parameters other than code/from/to are not offered; `application/fhir+json` accepted on ingest, responses use `application/json` |
+| DI-9 | LOINC | Codes 8867-4, 9279-1, 8310-5, 59408-5, 2708-6, 29463-7, 85354-9 (components 8480-6, 8462-4) | Vital signs codes named by the FHIR vital-signs profile | `VitalSigns` | golden vectors | Height, BMI, head circumference panels not accepted |
+| DI-10 | UCUM | UCUM 2.1 | Units: /min, Cel, [degF], %, kg, g, [lb_av], mm[Hg] | `VitalSigns`, DB CHECK `rpm_observation.unit` | `fhirRejections` | Unit conversion is not performed (values stored as sent) |
+| DI-11 | RFC 9457 Problem Details | RFC 9457 | All module errors | `DeviceInteropProblemAdvice` | `DeviceInteropApiTest` | |
+
+Certification status of every DI row above: **pending**. The code lists, LOINC codes, UCUM unit codes and HL7/ASTM field positions were written from memory of
+the published texts and have NOT been verified against the licensed spec text; verification required before any clinical use:
+
+| Item written from memory | Where | Status |
+|---|---|---|
+| LOINC codes of the FHIR R4 vital-signs profile (8867-4, 9279-1, 8310-5, 59408-5, 2708-6, 29463-7, 85354-9, 8480-6, 8462-4) and their displays | `VitalSigns.SPECS`, DB CHECK `rpm_observation.loinc_code` | pending |
+| UCUM codes allowed per vital sign (/min, Cel, [degF], %, kg, g, [lb_av], mm[Hg]); ingest validates against this list only, no conversion | `VitalSigns.SPECS`, DB CHECK `rpm_observation.unit` | pending |
+| HL7 table 0078 flag mapping (HH/LL/AA to CRITICAL) and table 0085 status F = final | `Adapters.Labs.flag`, `Hl7v2OruParser` | pending |
+| HL7 v2.5.1 MSH-10 and ASTM E1394 H.3 as the message control id used for idempotency | `LabInterfaceService.ingest` | pending |
+| DICOM PS3.5 UID / CS rules and PS3.18 QIDO-RS / WADO-RS paths | `DicomWeb` | pending |
+
+No reference range, unit conversion or clinical threshold is defined by this module: analyser reference ranges, units and flags are stored exactly as sent and shown
+to the person who releases them.
+
+## Data-handling notes (device interoperability)
+
+- Raw analyser messages are not stored, only their SHA-256 and the parsed result groups; parked results carry patient identifiers as sent (needed for review).
+- No image bytes and no patient names are stored by the imaging registry or by remote monitoring.
+- Remote monitoring storage is bounded: at most 100 observations per request and a rolling window per patient (default 10000, `opes.device-interop.rpm.max-observations-per-patient`); the oldest are removed on insert and reported as `pruned`. No clinical thresholds are defined anywhere in this module.
+- Patient-scoped retrieval requires admin, clinician or fhir_partner and access to the patient's facility. The `patient` role is not granted access: the platform has no binding from a patient login to a patient record yet.
+- Partner authentication (D6021 security review): lab and vitals ingest require an active binding of the caller (JWT subject) to an ACTIVE module 86 interop partner
+  for that channel and one facility (`device_interop_partner_binding`); vitals need a partner of protocol HL7-FHIR-R4. Data lands only in the binding's facility.
+- Analyser results never reach a lab order on ingest: they land as `preliminary` and a person (admin or lab_technician, not the sending account) releases them through
+  `diagnostics.LabService.recordResults` (main's lab rules; the releasing actor is the verifier). #255 (lab release controls) plugs in at `Ports.LabOrderGateway.recordResults`.
+- DICOMweb: only hosts of active partners bound to the `dicomweb` channel are accepted (https only, none by default). The platform makes no outbound call; UIDs and URLs are
+  not written to audit messages or logs.
