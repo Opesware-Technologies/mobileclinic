@@ -40,6 +40,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/analytics-ai/ai-services/decisions/{id}` | analytics-ai | api.analytics_ai | admin | scope analytics-ai:read |  |
 | `GET /api/v1/analytics-ai/ai-services/monitoring-records` | analytics-ai | api.analytics_ai | admin | scope analytics-ai:read |  |
 | `POST /api/v1/analytics-ai/ai-services/monitoring-records` | analytics-ai | api.analytics_ai | admin | scope analytics-ai:write |  |
+| `POST /api/v1/analytics-ai/ai-services/suggestions` | analytics-ai | api.analytics_ai | admin, clinician | scope analytics-ai:write | also gated by a tenant/MFA precondition |
+| `GET /api/v1/analytics-ai/ai-services/suggestions/{id}` | analytics-ai | api.analytics_ai | admin, clinician | scope analytics-ai:read |  |
 | `POST /api/v1/analytics-ai/ner-scrub-requests` | analytics-ai | api.analytics_ai | admin, clinician | scope analytics-ai:write | also gated by a tenant/MFA precondition |
 | `GET /api/v1/analytics-bi/catalogue-entries` | analytics-ai | api.analytics_bi | saas_admin, admin, clinician | scope analytics-ai:read |  |
 | `POST /api/v1/analytics-bi/catalogue-entries` | analytics-ai | api.analytics_bi | admin | scope analytics-ai:write |  |
@@ -107,6 +109,13 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/clinical-nutrition/records/{id}` | clinical-records | api.clinical_nutrition | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/clinical-nutrition/records/{id}` | clinical-records | api.clinical_nutrition | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/clinical-nutrition/reports/counts` | clinical-records | api.clinical_nutrition | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/clinical-photography/assets` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/clinical-photography/assets` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/clinical-photography/assets/{id}` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:read |  |
+| `PUT /api/v1/clinical-photography/assets/{id}` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/clinical-photography/assets/{id}/confirm-upload` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/clinical-photography/assets/{id}/download-url` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/clinical-photography/assets/{id}/retire` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/committees-policies/catalogue-entries` | platform-governance | api.committees_policies | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/committees-policies/catalogue-entries` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
 | `GET /api/v1/committees-policies/records` | platform-governance | api.committees_policies | saas_admin, admin, clinician | scope platform-governance:read |  |
@@ -1316,6 +1325,22 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/standards-pack/transplant-management/standards` | clinical-records | api.transplant_management | admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/sync/pull` | (none) | - | admin, clinician | never |  |
 | `POST /api/v1/sync/push` | (none) | - | admin, clinician | never |  |
+| `POST /api/v1/telehealth/join` | clinical-records | api.telehealth | admin, clinician, patient | scope clinical-records:write | also gated by a tenant/MFA precondition |
+| `GET /api/v1/telehealth/sessions` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/telehealth/sessions` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/telehealth/sessions/{id}` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/telehealth/sessions/{id}/cancel` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/telehealth/sessions/{id}/consents` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/telehealth/sessions/{id}/consents` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/telehealth/sessions/{id}/end` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/telehealth/sessions/{id}/participants` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:read |  |
+| `POST /api/v1/telehealth/sessions/{id}/participants` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/telehealth/sessions/{id}/signals` | clinical-records | api.telehealth | admin, clinician, patient | scope clinical-records:read | also gated by a tenant/MFA precondition |
+| `POST /api/v1/telehealth/sessions/{id}/signals` | clinical-records | api.telehealth | admin, clinician, patient | scope clinical-records:write | also gated by a tenant/MFA precondition |
+| `POST /api/v1/telehealth/sessions/{id}/start` | clinical-records | api.telehealth | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/telehealth/settings` | clinical-records | api.telehealth | admin | scope clinical-records:read |  |
+| `PUT /api/v1/telehealth/settings` | clinical-records | api.telehealth | admin | scope clinical-records:write |  |
 | `GET /api/v1/transplant-management/catalogue-entries` | clinical-records | api.transplant_management | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/transplant-management/catalogue-entries` | clinical-records | api.transplant_management | admin | scope clinical-records:write |  |
 | `GET /api/v1/transplant-management/records` | clinical-records | api.transplant_management | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -1386,16 +1411,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1368
-- research_officer: 19 of 1368
-- admin: 1215 of 1368
-- clinician: 919 of 1368
-- patient: 6 of 1368
-- fhir_partner: 4 of 1368
-- platform_admin: 61 of 1368
-- triage_nurse: 87 of 1368
-- pharmacist: 48 of 1368
-- cashier: 36 of 1368
-- lab_technician: 20 of 1368
-- radiographer: 19 of 1368
-- hr_payroll: 20 of 1368
+- saas_admin: 405 of 1393
+- research_officer: 19 of 1393
+- admin: 1240 of 1393
+- clinician: 942 of 1393
+- patient: 9 of 1393
+- fhir_partner: 4 of 1393
+- platform_admin: 61 of 1393
+- triage_nurse: 87 of 1393
+- pharmacist: 48 of 1393
+- cashier: 36 of 1393
+- lab_technician: 20 of 1393
+- radiographer: 19 of 1393
+- hr_payroll: 20 of 1393

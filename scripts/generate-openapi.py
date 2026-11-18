@@ -1878,7 +1878,7 @@ def typed_telehealth_ai_media(paths, schemas):
     imatch = {"name": "If-Match", "in": "header", "required": True, "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412", "schema": s_("string")}
     pid = {"name": "id", "in": "path", "required": True, "schema": s_("string", format="uuid")}
     ppid = {"name": "participantId", "in": "path", "required": True, "schema": s_("string", format="uuid")}
-    lim = [{"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", default=50)}]
+    lim = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
     def page(name, item): schemas[name] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}}
     def op(tag, prod, opid, desc, params=None, body=None, code="200", out=None):
         o = {"tags": [tag], "operationId": opid, "x-opes-product": prod, "description": desc, "parameters": params or [],

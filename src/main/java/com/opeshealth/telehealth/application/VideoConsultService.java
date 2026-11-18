@@ -138,6 +138,7 @@ public class VideoConsultService {
         return tx.execute(ctx, () -> {
             var prior = store.findSessionByKey(ctx.tenantId(), k);
             if (prior.isPresent()) {
+                if (prior.get().facilityId() != null && !ctx.canAccessFacility(prior.get().facilityId())) throw new DocumentStoreException(Kind.FACILITY_FORBIDDEN, "facility not permitted");   // D521 replay re-check
                 if (!prior.get().requestHash().equals(hash)) throw new DocumentStoreException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 return prior.get();
             }
@@ -183,6 +184,7 @@ public class VideoConsultService {
             var prior = store.findParticipant(ctx.tenantId(), id);
             if (prior.isPresent()) {
                 Participant p = prior.get();
+                if (s.facilityId() != null && !ctx.canAccessFacility(s.facilityId())) throw new DocumentStoreException(Kind.FACILITY_FORBIDDEN, "facility not permitted");   // D521 replay re-check
                 if (!p.role().equals(r) || !p.displayName().equals(name) || !java.util.Objects.equals(p.userRef(), ref)) throw new DocumentStoreException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 return p;
             }
@@ -206,6 +208,7 @@ public class VideoConsultService {
             var prior = store.findConsent(ctx.tenantId(), id);
             if (prior.isPresent()) {
                 Consent c = prior.get();
+                if (s.facilityId() != null && !ctx.canAccessFacility(s.facilityId())) throw new DocumentStoreException(Kind.FACILITY_FORBIDDEN, "facility not permitted");   // D521 replay re-check
                 if (c.recording() != recording || !c.givenBy().equals(by) || !c.relationship().equals(rel) || !c.statementVersion().equals(ver)) throw new DocumentStoreException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 return c;
             }

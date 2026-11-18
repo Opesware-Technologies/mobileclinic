@@ -61,6 +61,7 @@ public class AiSuggestionService {
         String req = IdempotencyKeys.sha256("suggest|" + fac + "|" + purp + "|" + IdempotencyKeys.sha256(in) + "|" + patientNameHint);
         var prior = tx.execute(ctx, () -> store.findByKey(ctx.tenantId(), idemKey));
         if (prior.isPresent()) {
+            if (prior.get().facilityId() != null && !ctx.canAccessFacility(prior.get().facilityId())) throw new DocumentStoreException(Kind.FACILITY_FORBIDDEN, "facility not permitted");   // D521 replay re-check
             if (!prior.get().requestHash().equals(req)) throw new DocumentStoreException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
             return tx.execute(ctx, () -> store.find(ctx.tenantId(), prior.get().id())).orElse(prior.get());
         }

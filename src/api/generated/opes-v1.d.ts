@@ -41537,8 +41537,8 @@ export interface operations {
         parameters: {
             query?: {
                 patientId?: string;
-                cursor?: string;
-                limit?: number;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
             };
             header?: never;
             path?: never;
@@ -42068,8 +42068,8 @@ export interface operations {
             query?: {
                 patientId?: string;
                 status?: string;
-                cursor?: string;
-                limit?: number;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
             };
             header?: never;
             path?: never;

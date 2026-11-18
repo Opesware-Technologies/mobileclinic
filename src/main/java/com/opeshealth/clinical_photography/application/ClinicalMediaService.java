@@ -123,6 +123,7 @@ public class ClinicalMediaService {
             var prior = store.findByKey(ctx.tenantId(), k);
             if (prior.isPresent()) {
                 Asset a = prior.get();
+                if (a.facilityId() != null && !ctx.canAccessFacility(a.facilityId())) throw new DocumentStoreException(Kind.FACILITY_FORBIDDEN, "facility not permitted");   // D521 replay re-check
                 if (!a.requestHash().equals(req)) throw new DocumentStoreException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 return new Registered(a, a.status().equals("REGISTERED") ? storage.signUpload(a.storageKey(), a.contentType(), a.sizeBytes(), uploadTtl) : null);
             }
