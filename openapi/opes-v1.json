@@ -56864,6 +56864,1433 @@
         "summary": "putReportingConfig"
       }
     },
+    "/api/v1/clinical-reports": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "listClinicalReports",
+        "description": "Flag api.analytics_bi (default OFF => 404). The clinical and operational reports the caller's role may run (id, EN/FR titles, roles, parameters, columns, and whether a data source exists). A role that may run none is 403. Fixed catalogue, not a list.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportCatalogue"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listClinicalReports"
+      }
+    },
+    "/api/v1/clinical-reports/opd-morbidity": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportOpdMorbidity",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportOpdMorbidity"
+      }
+    },
+    "/api/v1/clinical-reports/lab-turnaround": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportLabTurnaround",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, lab_technician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportLabTurnaround"
+      }
+    },
+    "/api/v1/clinical-reports/lab-critical-notification": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportLabCriticalNotification",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, lab_technician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportLabCriticalNotification"
+      }
+    },
+    "/api/v1/clinical-reports/radiology-turnaround": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportRadiologyTurnaround",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, radiographer. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportRadiologyTurnaround"
+      }
+    },
+    "/api/v1/clinical-reports/inpatient-census": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportInpatientCensus",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, triage_nurse. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportInpatientCensus"
+      }
+    },
+    "/api/v1/clinical-reports/appointment-no-show": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportAppointmentNoShow",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, triage_nurse. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportAppointmentNoShow"
+      }
+    },
+    "/api/v1/clinical-reports/queue-waiting-time": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportQueueWaitingTime",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, triage_nurse. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportQueueWaitingTime"
+      }
+    },
+    "/api/v1/clinical-reports/stock-expiry": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportStockExpiry",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportStockExpiry"
+      }
+    },
+    "/api/v1/clinical-reports/births-deaths": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportBirthsDeaths",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportBirthsDeaths"
+      }
+    },
+    "/api/v1/clinical-reports/ed-door-to-doctor": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportEdDoorToDoctor",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, triage_nurse. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportEdDoorToDoctor"
+      }
+    },
+    "/api/v1/clinical-reports/theatre-utilisation": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportTheatreUtilisation",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportTheatreUtilisation"
+      }
+    },
+    "/api/v1/clinical-reports/controlled-substance-register": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportControlledSubstanceRegister",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportControlledSubstanceRegister"
+      }
+    },
+    "/api/v1/clinical-reports/stock-valuation": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportStockValuation",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportStockValuation"
+      }
+    },
+    "/api/v1/clinical-reports/stock-abc-ven": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportStockAbcVen",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportStockAbcVen"
+      }
+    },
+    "/api/v1/clinical-reports/immunisation-coverage": {
+      "get": {
+        "tags": [
+          "analytics_bi"
+        ],
+        "x-opes-product": "analytics-ai",
+        "operationId": "getClinicalReportImmunisationCoverage",
+        "description": "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive; at most 366 days after from"
+          },
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One facility within the caller's scope (403 otherwise); default all of them"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "fr"
+              ]
+            },
+            "description": "CSV header language"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalReportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClinicalReportImmunisationCoverage"
+      }
+    },
     "/api/v1/standards-pack/charity-donor-grants/standards": {
       "get": {
         "tags": [
@@ -122002,6 +123429,215 @@
           "reason": {
             "type": "string",
             "maxLength": 300
+          }
+        }
+      },
+      "ClinicalReportParam": {
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "required"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "descriptionEn": {
+            "type": "string"
+          },
+          "descriptionFr": {
+            "type": "string"
+          }
+        }
+      },
+      "ClinicalReportColumn": {
+        "type": "object",
+        "required": [
+          "key",
+          "labelEn",
+          "labelFr",
+          "suppressible"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "labelFr": {
+            "type": "string"
+          },
+          "suppressible": {
+            "type": "boolean",
+            "description": "patient counts: 1 to minCellSize-1 are returned as null and listed in the row's suppressed keys"
+          }
+        }
+      },
+      "ClinicalReportDefinition": {
+        "type": "object",
+        "required": [
+          "id",
+          "titleEn",
+          "titleFr",
+          "roles",
+          "parameters",
+          "columns",
+          "dataSource"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleFr": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalReportParam"
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalReportColumn"
+            }
+          },
+          "dataSource": {
+            "type": "boolean"
+          },
+          "noDataSourceReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ClinicalReportCatalogue": {
+        "type": "object",
+        "required": [
+          "minCellSizeFloor",
+          "maxRows",
+          "maxRangeDays",
+          "reports"
+        ],
+        "properties": {
+          "minCellSizeFloor": {
+            "type": "integer"
+          },
+          "maxRows": {
+            "type": "integer"
+          },
+          "maxRangeDays": {
+            "type": "integer"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalReportDefinition"
+            }
+          }
+        }
+      },
+      "ClinicalReportRow": {
+        "type": "object",
+        "required": [
+          "values",
+          "suppressed"
+        ],
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "suppressed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ClinicalReportResult": {
+        "type": "object",
+        "required": [
+          "reportId",
+          "titleEn",
+          "titleFr",
+          "from",
+          "to",
+          "minCellSize",
+          "columns",
+          "rows",
+          "truncated",
+          "notes"
+        ],
+        "properties": {
+          "reportId": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "titleFr": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minCellSize": {
+            "type": "integer"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalReportColumn"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalReportRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "true when more than 500 rows matched; narrow the range"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

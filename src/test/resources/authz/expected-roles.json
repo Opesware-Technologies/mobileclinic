@@ -258,6 +258,79 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/clinical-reports": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
+ "GET /api/v1/clinical-reports/appointment-no-show": [
+  "admin",
+  "triage_nurse"
+ ],
+ "GET /api/v1/clinical-reports/births-deaths": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-reports/controlled-substance-register": [
+  "admin",
+  "pharmacist"
+ ],
+ "GET /api/v1/clinical-reports/ed-door-to-doctor": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/clinical-reports/immunisation-coverage": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-reports/inpatient-census": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "GET /api/v1/clinical-reports/lab-critical-notification": [
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/clinical-reports/lab-turnaround": [
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/clinical-reports/opd-morbidity": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/clinical-reports/queue-waiting-time": [
+  "admin",
+  "triage_nurse"
+ ],
+ "GET /api/v1/clinical-reports/radiology-turnaround": [
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/clinical-reports/stock-abc-ven": [
+  "admin",
+  "pharmacist"
+ ],
+ "GET /api/v1/clinical-reports/stock-expiry": [
+  "admin",
+  "pharmacist"
+ ],
+ "GET /api/v1/clinical-reports/stock-valuation": [
+  "admin",
+  "pharmacist"
+ ],
+ "GET /api/v1/clinical-reports/theatre-utilisation": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/committees-policies/catalogue-entries": [
   "saas_admin",
   "admin",

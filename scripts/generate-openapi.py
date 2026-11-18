@@ -4299,6 +4299,63 @@ def typed_g5_population(paths, schemas):
                 "responses": {**jok("200", "OK", ref("ReportingConfig")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
 
 
+CLINICAL_REPORTS = [
+    # (id, operationId suffix, roles, has data source)
+    ("opd-morbidity", "OpdMorbidity", ["admin", "clinician"], True),
+    ("lab-turnaround", "LabTurnaround", ["admin", "clinician", "lab_technician"], True),
+    ("lab-critical-notification", "LabCriticalNotification", ["admin", "clinician", "lab_technician"], True),
+    ("radiology-turnaround", "RadiologyTurnaround", ["admin", "clinician", "radiographer"], True),
+    ("inpatient-census", "InpatientCensus", ["admin", "clinician", "triage_nurse"], True),
+    ("appointment-no-show", "AppointmentNoShow", ["admin", "triage_nurse"], True),
+    ("queue-waiting-time", "QueueWaitingTime", ["admin", "triage_nurse"], True),
+    ("stock-expiry", "StockExpiry", ["admin", "pharmacist"], True),
+    ("births-deaths", "BirthsDeaths", ["admin", "clinician"], True),
+    ("ed-door-to-doctor", "EdDoorToDoctor", ["admin", "clinician", "triage_nurse"], False),
+    ("theatre-utilisation", "TheatreUtilisation", ["admin", "clinician"], False),
+    ("controlled-substance-register", "ControlledSubstanceRegister", ["admin", "pharmacist"], False),
+    ("stock-valuation", "StockValuation", ["admin", "pharmacist"], False),
+    ("stock-abc-ven", "StockAbcVen", ["admin", "pharmacist"], False),
+    ("immunisation-coverage", "ImmunisationCoverage", ["admin", "clinician"], False),
+]
+
+
+def typed_clinical_reports(paths, schemas):
+    """Clinical and operational reports (flag api.analytics_bi, default OFF => 404). Read-only aggregates with small-cell suppression (platform minimum 5); definitions pending verification."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    schemas["ClinicalReportParam"] = {"type": "object", "required": ["name", "type", "required"], "properties": {"name": s_("string"), "type": s_("string"), "required": s_("boolean"),
+        "descriptionEn": s_("string"), "descriptionFr": s_("string")}}
+    schemas["ClinicalReportColumn"] = {"type": "object", "required": ["key", "labelEn", "labelFr", "suppressible"], "properties": {"key": s_("string"), "labelEn": s_("string"), "labelFr": s_("string"),
+        "suppressible": s_("boolean", description="patient counts: 1 to minCellSize-1 are returned as null and listed in the row's suppressed keys")}}
+    schemas["ClinicalReportDefinition"] = {"type": "object", "required": ["id", "titleEn", "titleFr", "roles", "parameters", "columns", "dataSource"], "properties": {"id": s_("string"), "titleEn": s_("string"),
+        "titleFr": s_("string"), "roles": arr(s_("string")), "parameters": arr({"$ref": "#/components/schemas/ClinicalReportParam"}), "columns": arr({"$ref": "#/components/schemas/ClinicalReportColumn"}),
+        "dataSource": s_("boolean"), "noDataSourceReason": nul("string")}}
+    schemas["ClinicalReportCatalogue"] = {"type": "object", "required": ["minCellSizeFloor", "maxRows", "maxRangeDays", "reports"], "properties": {"minCellSizeFloor": s_("integer"), "maxRows": s_("integer"),
+        "maxRangeDays": s_("integer"), "reports": arr({"$ref": "#/components/schemas/ClinicalReportDefinition"})}}
+    schemas["ClinicalReportRow"] = {"type": "object", "required": ["values", "suppressed"], "properties": {"values": {"type": "object", "additionalProperties": True}, "suppressed": arr(s_("string"))}}
+    schemas["ClinicalReportResult"] = {"type": "object", "required": ["reportId", "titleEn", "titleFr", "from", "to", "minCellSize", "columns", "rows", "truncated", "notes"], "properties": {
+        "reportId": s_("string"), "titleEn": s_("string"), "titleFr": s_("string"), "from": s_("string", format="date"), "to": s_("string", format="date"), "facilityId": nul("string"),
+        "minCellSize": s_("integer"), "columns": arr({"$ref": "#/components/schemas/ClinicalReportColumn"}), "rows": arr({"$ref": "#/components/schemas/ClinicalReportRow"}),
+        "truncated": s_("boolean", description="true when more than 500 rows matched; narrow the range"), "notes": arr(s_("string"))}}
+    paths["/api/v1/clinical-reports"] = {"get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "listClinicalReports",
+        "description": "Flag api.analytics_bi (default OFF => 404). The clinical and operational reports the caller's role may run (id, EN/FR titles, roles, parameters, columns, and whether a data source exists). A role that may run none is 403. Fixed catalogue, not a list.",
+        "responses": {**jok("200", "OK", ref("ClinicalReportCatalogue")), "403": pr, "404": pr, "default": pr}}}
+    params = [{"name": "from", "in": "query", "required": True, "schema": s_("string", format="date")}, {"name": "to", "in": "query", "required": True, "schema": s_("string", format="date"), "description": "Inclusive; at most 366 days after from"},
+              {"name": "facilityId", "in": "query", "schema": s_("string"), "description": "One facility within the caller's scope (403 otherwise); default all of them"},
+              {"name": "format", "in": "query", "schema": s_("string", enum=["json", "csv"])}, {"name": "lang", "in": "query", "schema": s_("string", enum=["en", "fr"]), "description": "CSV header language"}]
+    for rid, op, roles, has in CLINICAL_REPORTS:
+        desc = "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): " + ", ".join(roles) + ". The role is checked before any parameter. "
+        resp = {**jok("200", "OK", ref("ClinicalReportResult")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}
+        if has:
+            desc += "Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification."
+            resp["200"]["content"]["text/csv"] = {"schema": s_("string")}
+        else:
+            desc += "No data source: always 409 with the reason (no number is invented)."
+        paths["/api/v1/clinical-reports/" + rid] = {"get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "getClinicalReport" + op, "description": desc, "parameters": params, "responses": resp}}
+
+
 SPECIALTY_PACK_MODULES = [
     # (flag module, path prefix, PascalCase, product): D5500 standards-based typed depth of modules 13, 15, 25, 26, 27, 30, 31
     ("anatomic_pathology", "/api/v1/diagnostics/standards/anatomic-pathology", "AnatomicPathology", "lab-imaging-results"),
@@ -7361,6 +7418,7 @@ def build():
     typed_g5_vig(paths, schemas)
     typed_g5_mdm(paths, schemas)
     typed_g5_population(paths, schemas)
+    typed_clinical_reports(paths, schemas)
     typed_std_charity_donor_grants(paths, schemas)
     typed_std_budgeting_treasury_assets(paths, schemas)
     typed_std_clinical_coding_cdi(paths, schemas)

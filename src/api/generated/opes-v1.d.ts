@@ -16813,6 +16813,326 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinical-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicalReports
+         * @description Flag api.analytics_bi (default OFF => 404). The clinical and operational reports the caller's role may run (id, EN/FR titles, roles, parameters, columns, and whether a data source exists). A role that may run none is 403. Fixed catalogue, not a list.
+         */
+        get: operations["listClinicalReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/opd-morbidity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportOpdMorbidity
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+         */
+        get: operations["getClinicalReportOpdMorbidity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/lab-turnaround": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportLabTurnaround
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, lab_technician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+         */
+        get: operations["getClinicalReportLabTurnaround"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/lab-critical-notification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportLabCriticalNotification
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, lab_technician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+         */
+        get: operations["getClinicalReportLabCriticalNotification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/radiology-turnaround": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportRadiologyTurnaround
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, radiographer. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+         */
+        get: operations["getClinicalReportRadiologyTurnaround"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/inpatient-census": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportInpatientCensus
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, triage_nurse. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+         */
+        get: operations["getClinicalReportInpatientCensus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/appointment-no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportAppointmentNoShow
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, triage_nurse. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+         */
+        get: operations["getClinicalReportAppointmentNoShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/queue-waiting-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportQueueWaitingTime
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, triage_nurse. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+         */
+        get: operations["getClinicalReportQueueWaitingTime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/stock-expiry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportStockExpiry
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+         */
+        get: operations["getClinicalReportStockExpiry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/births-deaths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportBirthsDeaths
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+         */
+        get: operations["getClinicalReportBirthsDeaths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/ed-door-to-doctor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportEdDoorToDoctor
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, triage_nurse. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+         */
+        get: operations["getClinicalReportEdDoorToDoctor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/theatre-utilisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportTheatreUtilisation
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+         */
+        get: operations["getClinicalReportTheatreUtilisation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/controlled-substance-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportControlledSubstanceRegister
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+         */
+        get: operations["getClinicalReportControlledSubstanceRegister"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/stock-valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportStockValuation
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+         */
+        get: operations["getClinicalReportStockValuation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/stock-abc-ven": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportStockAbcVen
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+         */
+        get: operations["getClinicalReportStockAbcVen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-reports/immunisation-coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getClinicalReportImmunisationCoverage
+         * @description Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+         */
+        get: operations["getClinicalReportImmunisationCoverage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/standards-pack/charity-donor-grants/standards": {
         parameters: {
             query?: never;
@@ -34733,6 +35053,58 @@ export interface components {
         ReportingConfigRequest: {
             minCellSize: number;
             reason: string;
+        };
+        ClinicalReportParam: {
+            name: string;
+            type: string;
+            required: boolean;
+            descriptionEn?: string;
+            descriptionFr?: string;
+        };
+        ClinicalReportColumn: {
+            key: string;
+            labelEn: string;
+            labelFr: string;
+            /** @description patient counts: 1 to minCellSize-1 are returned as null and listed in the row's suppressed keys */
+            suppressible: boolean;
+        };
+        ClinicalReportDefinition: {
+            id: string;
+            titleEn: string;
+            titleFr: string;
+            roles: string[];
+            parameters: components["schemas"]["ClinicalReportParam"][];
+            columns: components["schemas"]["ClinicalReportColumn"][];
+            dataSource: boolean;
+            noDataSourceReason?: string | null;
+        };
+        ClinicalReportCatalogue: {
+            minCellSizeFloor: number;
+            maxRows: number;
+            maxRangeDays: number;
+            reports: components["schemas"]["ClinicalReportDefinition"][];
+        };
+        ClinicalReportRow: {
+            values: {
+                [key: string]: unknown;
+            };
+            suppressed: string[];
+        };
+        ClinicalReportResult: {
+            reportId: string;
+            titleEn: string;
+            titleFr: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            facilityId?: string | null;
+            minCellSize: number;
+            columns: components["schemas"]["ClinicalReportColumn"][];
+            rows: components["schemas"]["ClinicalReportRow"][];
+            /** @description true when more than 500 rows matched; narrow the range */
+            truncated: boolean;
+            notes: string[];
         };
         CharityDonorGrantsAssessmentRequest: {
             facilityId: string;
@@ -69314,6 +69686,548 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listClinicalReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportCatalogue"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportOpdMorbidity: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportLabTurnaround: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportLabCriticalNotification: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportRadiologyTurnaround: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportInpatientCensus: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportAppointmentNoShow: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportQueueWaitingTime: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportStockExpiry: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportBirthsDeaths: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportEdDoorToDoctor: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportTheatreUtilisation: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportControlledSubstanceRegister: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportStockValuation: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportStockAbcVen: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getClinicalReportImmunisationCoverage: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Inclusive; at most 366 days after from */
+                to: string;
+                /** @description One facility within the caller's scope (403 otherwise); default all of them */
+                facilityId?: string;
+                format?: "json" | "csv";
+                /** @description CSV header language */
+                lang?: "en" | "fr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicalReportResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
