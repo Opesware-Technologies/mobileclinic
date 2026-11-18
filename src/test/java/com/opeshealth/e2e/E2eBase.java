@@ -69,7 +69,7 @@ abstract class E2eBase {
             "api.e_signature", "api.access_review", "api.emar", "api.referrals",
             "api.credit_notes", "api.claims_register",
             "api.disease_surveillance", "api.malaria_register", "api.ncd_register",
-            "api.video_consultation", "api.clinical_photography", "api.provider_adapters");
+            "api.video_consultation", "api.clinical_photography", "api.provider_adapters", "api.device_interop");
 
     static {
         try {

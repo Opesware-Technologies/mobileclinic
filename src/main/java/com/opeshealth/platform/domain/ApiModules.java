@@ -28,7 +28,7 @@ public final class ApiModules {
             "retention_policy", "partner_ecosystem", "e_signature", "access_review",
             "emar", "referrals", "credit_notes", "claims_register",
             "disease_surveillance", "malaria_register", "ncd_register",
-            "video_consultation", "clinical_photography", "provider_adapters");
+            "video_consultation", "clinical_photography", "provider_adapters", "device_interop");
 
     private ApiModules() {}
 

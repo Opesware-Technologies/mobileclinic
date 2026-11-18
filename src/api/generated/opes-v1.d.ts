@@ -22643,6 +22643,330 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/device-interop/lab-interface/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listLabInterfaceMessages
+         * @description admin, lab_technician, clinician.
+         */
+        get: operations["listLabInterfaceMessages"];
+        put?: never;
+        /**
+         * ingestLabInterfaceMessage
+         * @description CLINICAL-RISK. admin or lab_technician, AND the caller must have an active lab_results partner binding (403 otherwise). HL7 v2.5.1 ORU^R01 or ASTM E1394 / LIS2-A2 result message; results are matched to lab orders of the binding's facility by accession number and land as PRELIMINARY (never written to the order here); unmatched results are parked. Idempotent per (partner, message control id): same id and content = replay, different content = 409.
+         */
+        post: operations["ingestLabInterfaceMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/lab-interface/order-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listLabInterfaceOrderResults */
+        get: operations["listLabInterfaceOrderResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/lab-interface/order-results/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getLabInterfaceOrderResult */
+        get: operations["getLabInterfaceOrderResult"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/lab-interface/order-results/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * assignLabInterfaceOrderResult
+         * @description CLINICAL-RISK. Parked results only; the same safety rules re-run against the accession given. The result becomes preliminary (it still needs release).
+         */
+        post: operations["assignLabInterfaceOrderResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/lab-interface/order-results/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * releaseLabInterfaceOrderResult
+         * @description CLINICAL-RISK. admin or lab_technician; not the account that sent the message (403). Preliminary results only: the match is re-checked and the results are written to the lab order through the diagnostics lab rules (the releasing actor is the verifier).
+         */
+        post: operations["releaseLabInterfaceOrderResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/lab-interface/order-results/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectLabInterfaceOrderResult
+         * @description Parked or preliminary results only.
+         */
+        post: operations["rejectLabInterfaceOrderResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/partner-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDeviceInteropPartnerBindings
+         * @description admin.
+         */
+        get: operations["listDeviceInteropPartnerBindings"];
+        put?: never;
+        /**
+         * createDeviceInteropPartnerBinding
+         * @description admin. Binds a caller to an active interop partner for lab_results or vitals ingest, or allows a partner's https host as a DICOMweb host (dicomweb).
+         */
+        post: operations["createDeviceInteropPartnerBinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/partner-bindings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getDeviceInteropPartnerBinding */
+        get: operations["getDeviceInteropPartnerBinding"];
+        /**
+         * updateDeviceInteropPartnerBinding
+         * @description admin. Activate or deactivate (bindings are never deleted).
+         */
+        put: operations["updateDeviceInteropPartnerBinding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/imaging/study-references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listImagingStudyReferences
+         * @description admin, clinician, radiographer, saas_admin.
+         */
+        get: operations["listImagingStudyReferences"];
+        put?: never;
+        /**
+         * createImagingStudyReference
+         * @description admin or clinician. Registers a DICOM study by Study Instance UID and DICOMweb service root. The service root host must be an allowed DICOMweb host of the tenant (an active interop partner bound to the dicomweb channel); none are allowed by default. The platform never calls the host.
+         */
+        post: operations["createImagingStudyReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/imaging/study-references/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getImagingStudyReference */
+        get: operations["getImagingStudyReference"];
+        /** updateImagingStudyReference */
+        put: operations["updateImagingStudyReference"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/imaging/study-references/{id}/fhir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getImagingStudyReferenceFhir
+         * @description FHIR R4 ImagingStudy (identifier urn:dicom:uid / urn:oid:, modality from the DICOM DCM system, contained Endpoint dicom-wado-rs).
+         */
+        get: operations["getImagingStudyReferenceFhir"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/imaging/study-references/{id}/dicomweb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getImagingStudyReferenceDicomWebLinks */
+        get: operations["getImagingStudyReferenceDicomWebLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/remote-monitoring/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listMonitoringDevices */
+        get: operations["listMonitoringDevices"];
+        put?: never;
+        /**
+         * registerMonitoringDevice
+         * @description admin or clinician.
+         */
+        post: operations["registerMonitoringDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/remote-monitoring/devices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getMonitoringDevice */
+        get: operations["getMonitoringDevice"];
+        /**
+         * updateMonitoringDevice
+         * @description Retire a device with status=retired; a retired device's observations are refused.
+         */
+        put: operations["updateMonitoringDevice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/remote-monitoring/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * ingestMonitoringObservations
+         * @description admin, clinician or fhir_partner, AND the caller must have an active vitals partner binding to an HL7-FHIR-R4 interop partner (403 otherwise); devices must be in the binding's facility. Body: a FHIR R4 (4.0.1) Observation conforming to the Vital Signs profile (http://hl7.org/fhir/R4/vitalsigns.html) or a Bundle of type batch/collection (at most 100 entries). Accepted LOINC codes: 8867-4 heart rate, 9279-1 respiratory rate, 8310-5 body temperature, 59408-5 and 2708-6 oxygen saturation, 29463-7 body weight, 85354-9 blood pressure panel (8480-6 / 8462-4). Units are UCUM. The device must be registered, active and assigned to the subject patient; Observation.identifier makes ingest idempotent per device.
+         */
+        post: operations["ingestMonitoringObservations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/device-interop/remote-monitoring/patients/{patientId}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPatientMonitoringObservations
+         * @description Patient-scoped retrieval: a FHIR R4 searchset Bundle of this patient's vital-signs Observations, newest first; the next page is the link relation next (an opaque cursor query value).
+         */
+        get: operations["listPatientMonitoringObservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/rule-policies": {
         parameters: {
             query?: never;
@@ -28122,7 +28446,7 @@ export interface components {
         };
         CpFlagState: {
             /** @enum {string} */
-            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal" | "quality_incidents" | "clinical_comms" | "ctms_studies" | "ai_services" | "e_signature" | "access_review" | "emar" | "referrals" | "credit_notes" | "claims_register";
+            module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal" | "device_interop" | "quality_incidents" | "clinical_comms" | "ctms_studies" | "ai_services" | "e_signature" | "access_review" | "emar" | "referrals" | "credit_notes" | "claims_register";
             enabled: boolean;
             /** @description false = no row (default OFF) */
             explicit: boolean;
@@ -36865,6 +37189,275 @@ export interface components {
              * @enum {string|null}
              */
             signerRole?: "pharmacist" | "clinic_lead" | null;
+        };
+        LabInterfaceMessageRequest: {
+            /**
+             * @description hl7v2 = HL7 v2.5.1 ORU^R01 (segments separated by CR); astm = ASTM E1394-97 / CLSI LIS02-A2 records H P O R L (optionally E1381 framed, checksum verified)
+             * @enum {string}
+             */
+            format: "hl7v2" | "astm";
+            /** @description The raw message. It is parsed and discarded: only its SHA-256 is kept */
+            message: string;
+        };
+        LabInterfaceMessage: {
+            id: string;
+            /** @enum {string} */
+            standard: "hl7v2" | "astm";
+            /** @description Message control id: HL7 MSH-10 / ASTM H.3. Unique per partner (idempotency per message id) */
+            controlId: string;
+            sender?: string | null;
+            orderCount: number;
+            preliminaryCount: number;
+            parkedCount: number;
+            receivedBy?: string;
+            /** Format: date-time */
+            receivedAt: string;
+            partnerBindingId: string;
+            /**
+             * Format: int64
+             * @description Module 86 interop partner that sent the message
+             */
+            partnerId: number;
+        };
+        /** @description One order group of a message. CLINICAL-RISK: matched (state preliminary) only when every result is final (HL7 table 0085 / ASTM R.9 = F), exactly one open order in the partner binding's facility has the accession and any patient identifier matches; otherwise parked with a reason. Nothing reaches the lab order until a person releases it. */
+        LabInterfaceOrderResult: {
+            id: string;
+            messageId: string;
+            facilityId?: string | null;
+            accessionNumber?: string | null;
+            /** @description Which field carried the accession: SPM-30, OBR-3, OBR-2 (HL7) or O.3, O.4 (ASTM) */
+            accessionSource?: string | null;
+            patientRefs?: string[];
+            results: {
+                [key: string]: unknown;
+            }[];
+            /** @enum {string} */
+            state: "preliminary" | "parked" | "released" | "rejected";
+            /** @enum {string|null} */
+            parkReason?: "NO_ACCESSION" | "NO_MATCHING_ORDER" | "AMBIGUOUS_ORDER" | "ORDER_CLOSED" | "NOT_FINAL" | "UNSUPPORTED_VALUE" | "PATIENT_MISMATCH" | "FACILITY_NOT_ALLOWED" | null;
+            labOrderId?: string | null;
+            resolvedBy?: string | null;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            rejectReason?: string | null;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: int64 */
+            version: number;
+            releasedBy?: string | null;
+            /** Format: date-time */
+            releasedAt?: string | null;
+        };
+        LabInterfaceIngestResult: {
+            message: components["schemas"]["LabInterfaceMessage"];
+            orders: components["schemas"]["LabInterfaceOrderResult"][];
+            /** @description true = this partner already sent this control id with the same content; nothing was stored again */
+            replayed: boolean;
+        };
+        LabInterfaceMessagePage: {
+            items: components["schemas"]["LabInterfaceMessage"][];
+            nextCursor?: string | null;
+        };
+        LabInterfaceOrderResultPage: {
+            items: components["schemas"]["LabInterfaceOrderResult"][];
+            nextCursor?: string | null;
+        };
+        LabInterfaceAssignRequest: {
+            accessionNumber: string;
+        };
+        LabInterfaceRejectRequest: {
+            reason: string;
+        };
+        DeviceInteropPartnerBindingRequest: {
+            /**
+             * Format: int64
+             * @description An ACTIVE interop partner (module 86); vitals needs protocol HL7-FHIR-R4
+             */
+            partnerId: number;
+            /** @enum {string} */
+            channel: "lab_results" | "vitals" | "dicomweb";
+            /** @description JWT subject of the device/middleware service account; required for lab_results and vitals, absent for dicomweb */
+            actorId?: string | null;
+            /** @description Required for lab_results and vitals: data is accepted only for this facility */
+            facilityId?: string | null;
+        };
+        DeviceInteropPartnerBinding: {
+            id: string;
+            /** Format: int64 */
+            partnerId: number;
+            /** @enum {string} */
+            channel: "lab_results" | "vitals" | "dicomweb";
+            actorId?: string | null;
+            facilityId?: string | null;
+            active: boolean;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        DeviceInteropPartnerBindingPage: {
+            items: components["schemas"]["DeviceInteropPartnerBinding"][];
+            nextCursor?: string | null;
+        };
+        DeviceInteropPartnerBindingUpdate: {
+            active: boolean;
+        };
+        ImagingStudyReferenceRequest: {
+            patientId: string;
+            /** @description Optional link to a diagnostics radiology study of the same patient */
+            radiologyStudyId?: string | null;
+            /** @description DICOM Study Instance UID (PS3.5 section 9.1) */
+            studyInstanceUid: string;
+            accessionNumber?: string | null;
+            /** @description DICOM code strings (PS3.5 VR CS), e.g. CT, MR, US */
+            modalities: string[];
+            /** Format: date-time */
+            startedAt?: string | null;
+            description?: string | null;
+            numberOfSeries?: number | null;
+            numberOfInstances?: number | null;
+            /**
+             * Format: uri
+             * @description https DICOMweb service root (PS3.18); no credentials, query or fragment
+             */
+            dicomWebBaseUrl: string;
+            /**
+             * @default registered
+             * @enum {string}
+             */
+            status: "registered" | "available" | "cancelled" | "entered-in-error";
+        };
+        /** @description Only the supplied fields change; patientId and studyInstanceUid are immutable. */
+        ImagingStudyReferenceUpdate: {
+            accessionNumber?: string | null;
+            /** @description DICOM code strings (PS3.5 VR CS), e.g. CT, MR, US */
+            modalities?: string[];
+            /** Format: date-time */
+            startedAt?: string | null;
+            description?: string | null;
+            numberOfSeries?: number | null;
+            numberOfInstances?: number | null;
+            /**
+             * Format: uri
+             * @description https DICOMweb service root (PS3.18); no credentials, query or fragment
+             */
+            dicomWebBaseUrl?: string;
+            /**
+             * @default registered
+             * @enum {string}
+             */
+            status: "registered" | "available" | "cancelled" | "entered-in-error";
+        };
+        /** @description A reference only: no image bytes are stored or proxied. */
+        ImagingStudyReference: {
+            patientId: string;
+            /** @description Optional link to a diagnostics radiology study of the same patient */
+            radiologyStudyId?: string | null;
+            /** @description DICOM Study Instance UID (PS3.5 section 9.1) */
+            studyInstanceUid: string;
+            accessionNumber?: string | null;
+            /** @description DICOM code strings (PS3.5 VR CS), e.g. CT, MR, US */
+            modalities: string[];
+            /** Format: date-time */
+            startedAt?: string | null;
+            description?: string | null;
+            numberOfSeries?: number | null;
+            numberOfInstances?: number | null;
+            /**
+             * Format: uri
+             * @description https DICOMweb service root (PS3.18); no credentials, query or fragment
+             */
+            dicomWebBaseUrl: string;
+            /**
+             * @default registered
+             * @enum {string}
+             */
+            status: "registered" | "available" | "cancelled" | "entered-in-error";
+            id: string;
+            facilityId?: string | null;
+            /** Format: date-time */
+            recordedAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ImagingStudyReferencePage: {
+            items: components["schemas"]["ImagingStudyReference"][];
+            nextCursor?: string | null;
+        };
+        /** @description DICOM PS3.18: QIDO-RS section 10.6, WADO-RS section 10.4. */
+        DicomWebLinks: {
+            studyInstanceUid: string;
+            /** Format: uri */
+            qidoSearchStudy: string;
+            /** Format: uri */
+            qidoSearchSeries: string;
+            /** Format: uri */
+            wadoRetrieveStudy: string;
+            /** Format: uri */
+            wadoRetrieveMetadata: string;
+        };
+        /** @description A HL7 FHIR R4 (4.0.1) resource, JSON */
+        FhirResource: {
+            resourceType: string;
+        } & {
+            [key: string]: unknown;
+        };
+        MonitoringDeviceRequest: {
+            patientId: string;
+            /** @description Serial number or UDI; unique per tenant */
+            deviceIdentifier: string;
+            /** @enum {string} */
+            deviceType: "blood_pressure_monitor" | "pulse_oximeter" | "thermometer" | "scale" | "heart_rate_monitor" | "respiratory_monitor" | "multi_parameter";
+            manufacturer?: string | null;
+            model?: string | null;
+        };
+        MonitoringDeviceUpdate: {
+            /** @enum {string} */
+            status?: "active" | "retired";
+            manufacturer?: string | null;
+            model?: string | null;
+        };
+        MonitoringDevice: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            deviceIdentifier: string;
+            /** @enum {string} */
+            deviceType: "blood_pressure_monitor" | "pulse_oximeter" | "thermometer" | "scale" | "heart_rate_monitor" | "respiratory_monitor" | "multi_parameter";
+            manufacturer?: string | null;
+            model?: string | null;
+            /** @enum {string} */
+            status: "active" | "retired";
+            /** Format: date-time */
+            registeredAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        MonitoringDevicePage: {
+            items: components["schemas"]["MonitoringDevice"][];
+            nextCursor?: string | null;
+        };
+        MonitoringIngestEntry: {
+            index: number;
+            /** @enum {string} */
+            status: "created" | "duplicate" | "rejected";
+            id?: string | null;
+            issue?: string | null;
+        };
+        MonitoringIngestResult: {
+            entries: components["schemas"]["MonitoringIngestEntry"][];
+            created: number;
+            duplicates: number;
+            rejected: number;
+            /** @description Oldest observations removed to keep the per-patient window (default 10000) */
+            pruned: number;
         };
         RulePolicyFamily: {
             family: string;
@@ -48680,7 +49273,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal" | "quality_incidents" | "clinical_comms" | "ctms_studies" | "ai_services" | "e_signature" | "access_review" | "emar" | "referrals" | "credit_notes" | "claims_register";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal" | "device_interop" | "quality_incidents" | "clinical_comms" | "ctms_studies" | "ai_services" | "e_signature" | "access_review" | "emar" | "referrals" | "credit_notes" | "claims_register";
             };
             cookie?: never;
         };
@@ -48714,7 +49307,7 @@ export interface operations {
             };
             path: {
                 id: string;
-                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal" | "quality_incidents" | "clinical_comms" | "ctms_studies" | "ai_services" | "e_signature" | "access_review" | "emar" | "referrals" | "credit_notes" | "claims_register";
+                module: "patient_access" | "outpatient_clinical" | "orders_medication" | "diagnostics" | "inpatient_acute" | "specialties" | "public_health" | "patient_engagement" | "revenue_cycle" | "hospital_operations" | "workforce" | "governance" | "research_ctms" | "analytics_ai" | "platform_admin" | "keys" | "webhooks" | "data_master" | "clinical_media" | "health_information_mgmt" | "long_term_care" | "school_health" | "correctional_health" | "committees_policies" | "patient_relations" | "infection_control" | "medico_legal_roi" | "document_services" | "vigilance" | "analytics_bi" | "biomedical_equipment" | "inventory_procurement" | "linen_laundry" | "housekeeping" | "cssd" | "budgeting_treasury_assets" | "charity_donor_grants" | "clinical_coding_cdi" | "contact_centre" | "chw_mobile" | "immunisation_cold_chain" | "dermatology_wound_care" | "sports_pain_integrative" | "occupational_health" | "fertility_ivf" | "forensic_medico_legal" | "transplant_management" | "clinical_nutrition" | "home_health_palliative" | "dietary_food_services" | "anatomic_pathology" | "procedure_diagnostics" | "consent" | "clinician_inbox" | "ent" | "ophthalmology" | "dental" | "oncology" | "rehabilitation" | "neurology" | "cardiology" | "nephrology" | "behavioural_health" | "blood_bank" | "emergency" | "theatre" | "neonatal" | "device_interop" | "quality_incidents" | "clinical_comms" | "ctms_studies" | "ai_services" | "e_signature" | "access_review" | "emar" | "referrals" | "credit_notes" | "claims_register";
             };
             cookie?: never;
         };
@@ -79590,6 +80183,667 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLabInterfaceMessages: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabInterfaceMessagePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    ingestLabInterfaceMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabInterfaceMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Ingested */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabInterfaceIngestResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listLabInterfaceOrderResults: {
+        parameters: {
+            query?: {
+                state?: "preliminary" | "parked" | "released" | "rejected";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabInterfaceOrderResultPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLabInterfaceOrderResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabInterfaceOrderResult"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    assignLabInterfaceOrderResult: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabInterfaceAssignRequest"];
+            };
+        };
+        responses: {
+            /** @description Assigned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabInterfaceOrderResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    releaseLabInterfaceOrderResult: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Released */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabInterfaceOrderResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectLabInterfaceOrderResult: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabInterfaceRejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabInterfaceOrderResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDeviceInteropPartnerBindings: {
+        parameters: {
+            query?: {
+                channel?: "lab_results" | "vitals" | "dicomweb";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceInteropPartnerBindingPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDeviceInteropPartnerBinding: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceInteropPartnerBindingRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceInteropPartnerBinding"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDeviceInteropPartnerBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceInteropPartnerBinding"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDeviceInteropPartnerBinding: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceInteropPartnerBindingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceInteropPartnerBinding"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listImagingStudyReferences: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: "registered" | "available" | "cancelled" | "entered-in-error";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImagingStudyReferencePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createImagingStudyReference: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImagingStudyReferenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImagingStudyReference"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getImagingStudyReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImagingStudyReference"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateImagingStudyReference: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImagingStudyReferenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImagingStudyReference"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getImagingStudyReferenceFhir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ImagingStudy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirResource"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getImagingStudyReferenceDicomWebLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Links */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DicomWebLinks"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMonitoringDevices: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringDevicePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerMonitoringDevice: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonitoringDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringDevice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMonitoringDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringDevice"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMonitoringDevice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonitoringDeviceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringDevice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    ingestMonitoringObservations: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FhirResource"];
+                "application/fhir+json": components["schemas"]["FhirResource"];
+            };
+        };
+        responses: {
+            /** @description Per-entry outcomes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringIngestResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatientMonitoringObservations: {
+        parameters: {
+            query?: {
+                /** @description LOINC */
+                code?: "8867-4" | "9279-1" | "8310-5" | "59408-5" | "2708-6" | "29463-7" | "85354-9";
+                from?: string;
+                to?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bundle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirResource"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
