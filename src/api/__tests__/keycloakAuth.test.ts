@@ -13,7 +13,7 @@ const cfg: KeycloakConfig = { issuer: ISS, clientId: 'opes-web', redirectUri: 'h
 const enc = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const jwt = (c: object) => `${enc({ alg: 'RS256' })}.${enc(c)}.sig`;
 
-function mockProvider(opts: { refreshError?: string } = {}) {
+function mockProvider(opts: { refreshError?: string; noIdToken?: boolean } = {}) {
   const calls: { url: string; body: URLSearchParams | null }[] = [];
   let n = 0, nonce = '';
   const fetchImpl = (async (url: string, init?: RequestInit) => {
@@ -25,13 +25,13 @@ function mockProvider(opts: { refreshError?: string } = {}) {
     n++;
     return json(200, {
       access_token: jwt({ sub: 'u1', name: 'Dr A', email: 'a@x.invalid', realm_access: { roles: ['clinician'] }, tenant_id: 't1', amr: ['pwd', 'otp'], n }),
-      refresh_token: `r${n}`, id_token: jwt({ iss: ISS, aud: 'opes-web', nonce, sub: 'u1' }), expires_in: 300, refresh_expires_in: 1800,
+      refresh_token: `r${n}`, id_token: opts.noIdToken ? undefined : jwt({ iss: ISS, aud: 'opes-web', nonce, sub: 'u1' }), expires_in: 300, refresh_expires_in: 1800,
     });
   }) as unknown as typeof fetch;
   return { fetchImpl, calls, setNonce: (v: string) => { nonce = v; } };
 }
 
-function setup(opts: { refreshError?: string } = {}) {
+function setup(opts: { refreshError?: string; noIdToken?: boolean } = {}) {
   const p = mockProvider(opts);
   const store = new Map<string, string>();
   const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
@@ -90,6 +90,13 @@ describe('Keycloak OIDC client (mocked provider)', () => {
     const st = new URL(s.redirects.at(-1)!).searchParams.get('state');
     s.p.setNonce('someone-elses-nonce');
     expect((await s.c.handleRedirect(`https://app.test/?code=abc&state=${st}`)).error).toBe('id_token_invalid');
+    expect(s.c.isSignedIn()).toBe(false);
+  });
+
+  it('refuses a code exchange that returns no ID token (nonce cannot be checked)', async () => {
+    const s = setup({ noIdToken: true });
+    const { res } = await s.signIn();
+    expect(res.error).toBe('id_token_invalid');
     expect(s.c.isSignedIn()).toBe(false);
   });
 

@@ -71,5 +71,9 @@ env -i PATH="$PATH" bash "$ROOT/scripts/preflight-check.sh" --profile does-not-e
 if [ $? = 1 ] && grep -q "opes.security.mode must be keycloak or firebase" "$TMP/default.out"; then pass=$((pass+1)); echo "  ok    shipped-defaults-fail"
 else bad=$((bad+1)); echo "  FAIL  shipped-defaults-fail"; fi
 
+# Every Flyway module folder must be covered by the compose migrate steps and the backup rehearsal (scripts/check-migrate-locations.sh).
+if bash "$ROOT/scripts/check-migrate-locations.sh" > "$TMP/migrate-locations.out" 2>&1; then pass=$((pass+1)); echo "  ok    migrate-locations-cover-every-folder"
+else bad=$((bad+1)); echo "  FAIL  migrate-locations-cover-every-folder"; cat "$TMP/migrate-locations.out"; fi
+
 echo "result: $pass passed, $bad failed"
 [ "$bad" = 0 ]

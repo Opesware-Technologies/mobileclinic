@@ -34,11 +34,25 @@ services:
     volumes:
       - ./src/main/resources/db/migration:/migrations:ro
     # Per-module folders only. NOT the folder root (db/migration/V1__init_15_domains_schema.sql is the legacy H2-era baseline) and NOT db/demo.
-    # Flyway orders by version across locations: platform 1000s, patient_access 2000s ... governance 15000s.
-    command: >
-      -url=jdbc:postgresql://db:5432/opes -user=opes_owner_local -password=local-synthetic-owner-pw
-      -locations=filesystem:/migrations/platform,filesystem:/migrations/patient_access,filesystem:/migrations/outpatient_clinical,filesystem:/migrations/orders_medication,filesystem:/migrations/diagnostics,filesystem:/migrations/inpatient_acute,filesystem:/migrations/specialties,filesystem:/migrations/public_health,filesystem:/migrations/patient_engagement,filesystem:/migrations/revenue_cycle,filesystem:/migrations/hospital_operations,filesystem:/migrations/workforce,filesystem:/migrations/research_ctms,filesystem:/migrations/analytics_ai,filesystem:/migrations/governance
-      -connectRetries=5 migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/opes
+      FLYWAY_USER: opes_owner_local
+      FLYWAY_PASSWORD: local-synthetic-owner-pw
+    # Discovers EVERY per-module folder under /migrations at run time (not the folder root's V1 baseline; db/demo is never mounted and is skipped by name).
+    # scripts/check-migrate-locations.sh runs this snippet against the real tree.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        L=""
+        for d in /migrations/*/; do
+          n=$${d%/}; n=$${n##*/}
+          [ "$$n" = demo ] && continue
+          L="$${L:+$$L,}filesystem:/migrations/$$n"
+        done
+        [ -n "$$L" ] || { echo "no migration folders under /migrations" >&2; exit 1; }
+        echo "flyway locations: $$L"
+        exec flyway -url="$$FLYWAY_URL" -user="$$FLYWAY_USER" -password="$$FLYWAY_PASSWORD" -locations="$$L" -connectRetries=5 migrate
 
   roles:
     image: postgres:16-alpine

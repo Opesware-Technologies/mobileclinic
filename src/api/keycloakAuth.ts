@@ -181,11 +181,11 @@ export function createKeycloakClient(cfg: KeycloakConfig, deps: KeycloakDeps = {
     if (!verifier) return { handled: true, error: 'missing_verifier' };
     try {
       const t = await tokenRequest({ grant_type: 'authorization_code', code: code!, redirect_uri: cfg.redirectUri, code_verifier: verifier });
-      if (t.id) {
-        const c = decodeJwtPayload(t.id);
-        const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
-        if (c.iss !== cfg.issuer || !aud.includes(cfg.clientId) || c.nonce !== nonce) throw new KeycloakError('id_token_invalid');
-      }
+      // scope=openid always yields an ID token; without one the nonce cannot be checked, so the response is refused.
+      if (!t.id || !nonce) throw new KeycloakError('id_token_invalid');
+      const c = decodeJwtPayload(t.id);
+      const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
+      if (c.iss !== cfg.issuer || !aud.includes(cfg.clientId) || c.nonce !== nonce) throw new KeycloakError('id_token_invalid');
       tokens = t;
       safe.set(K_FLAG, '1');
       schedule();

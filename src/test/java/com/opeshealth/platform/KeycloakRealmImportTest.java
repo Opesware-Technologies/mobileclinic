@@ -35,6 +35,14 @@ class KeycloakRealmImportTest {
             if ("oidc-audience-mapper".equals(m.get("protocolMapper").asText())) assertThat(m.at("/config/included.client.audience").asText()).isEqualTo("opes-api");
         }
         assertThat(realm().get("clients").findValuesAsText("clientId")).contains("opes-web", "opes-api");
+        for (JsonNode c : realm().get("clients")) {
+            if (!"opes-web".equals(c.get("clientId").asText())) continue;
+            assertThat(c.get("publicClient").asBoolean()).isTrue(); // SPA: no client secret
+            assertThat(c.get("directAccessGrantsEnabled").asBoolean()).isFalse();
+            assertThat(c.get("implicitFlowEnabled").asBoolean()).isFalse();
+            assertThat(c.at("/attributes/pkce.code.challenge.method").asText()).isEqualTo("S256");
+            c.get("redirectUris").forEach(u -> assertThat(u.asText()).startsWith("https://").doesNotContain("*")); // exact redirect URI, no wildcard
+        }
     }
 
     @Test

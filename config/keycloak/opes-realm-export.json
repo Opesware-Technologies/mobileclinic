@@ -154,10 +154,11 @@
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://${OPES_DOMAIN}/"
       },
       "redirectUris": [
-        "https://${OPES_DOMAIN}/*"
+        "https://${OPES_DOMAIN}/"
       ],
       "webOrigins": [
         "https://${OPES_DOMAIN}"
