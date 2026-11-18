@@ -6,8 +6,8 @@
  */
 
 import React from 'react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, within, cleanup } from '@testing-library/react';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
 import {
   calculateSafeHarborAgeBand,
@@ -21,6 +21,21 @@ import { clinicalDeidentifier } from '../../services/clinicalDeidentifierService
 import { IngestedPharmacyRecord } from '../../types/index.ts';
 
 describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
+  // Determinism: the view calls /api/... with fetch and falls back to the offline engine on failure. Under jsdom a real fetch
+  // resolves against the page origin and may wait on a socket/proxy, so its timing depended on machine load. Reject at once
+  // so every test takes the offline path deterministically (the assertions already describe that path).
+  beforeAll(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline (test)'))));
+    // The first mount of this very large view pays one-off module/JIT cost (~3 s cold, more under load). Pay it here,
+    // in awaited setup, so no single test's budget depends on whether it happens to be the first to render.
+    render(<PharmacyDataEngineView language="en" />);
+    cleanup();
+    window.localStorage.clear();
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
     // Reset state before each test
     window.localStorage.clear();

@@ -163,7 +163,7 @@ commit;
 -- rollback of a step: the same statement with false
 ```
 Once a `platform_admin` token exists, the same step is `PUT /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}` with `{"enabled": true}` and an `Idempotency-Key` (audited; `DELETE` clears it back to OFF); the owner-SQL path stays valid and is not audited.
-Verify as the tenant's user: `GET /api/v1/platform/api-flags` lists the 14 module flags.
+Verify as the tenant's user: `GET /api/v1/platform/api-flags` lists the 92 module flags of `ApiModules.ALL` (including `platform_admin`).
 
 Gate for EVERY step: the clinic's legacy browser export for that module has been imported and reconciled (section 7.2) BEFORE the flag is switched, per `docs/FRONTEND_SWITCH_PLAN.md` ("enable a flag only after the browser export was imported"). Smoke-test with one user, then the rest of the clinic.
 
@@ -182,7 +182,9 @@ Gate for EVERY step: the clinic's legacy browser export for that module has been
 | 11 | `api.specialties` | HIV confidentiality decision (blocker P3) | HIV enrolments readable by synced devices (D77) | **OFF** until decided |
 | 12 | `api.public_health` | publish-role decision | `Protocol acknowledgement` refused in API mode | optional |
 | 13 | `api.research_ctms`, `api.analytics_ai`, `api.keys`, `api.webhooks` | see section 10 | | **OFF** |
-| 14 | `api.platform_admin` | blocker I6 | control plane; read on the OPERATOR's own tenant only, never on a clinic tenant (it is not in the 14-flag list of `GET /api/v1/platform/api-flags`) | **OFF** on all four clinic tenants |
+| 14 | `api.platform_admin` | blocker I6 | control plane; read on the OPERATOR's own tenant only, never on a clinic tenant (it is one of the 92 flags returned by `GET /api/v1/platform/api-flags` and stays OFF there) | **OFF** on all four clinic tenants |
+
+The table orders the original 14 rows only. The remaining flags of `ApiModules.ALL` (specialty, standards, operations and governance packs and later typed modules) have no enable order yet: keep them OFF until the owner adds them here.
 
 ### 7.1 Data import order (per clinic, per facility; admin token; every call has `dryRun`)
 Endpoints are `POST /api/v1/<module>/migrations` (revenue cycle also `/migrations/cash`). Body: `{ "facilityId": "...", "dryRun": true|false, "data": <the legacy export JSON> }`. The export is the legacy `exportJson` browser state, produced on the clinic's existing device. Max 10,000 records per entity per call; rejections list capped at 200.
@@ -210,7 +212,7 @@ Specialties, public health, research and analytics have no importer: they start 
 
 ## 9. Smoke checks (after every deployment and after each flag step)
 1. `GET /actuator/health/readiness` returns UP (docs/HEALTHCHECK.md).
-2. `GET /api/v1/platform/api-flags` without a token returns 401; with a clinic admin token returns the 14 flags, all `false` before section 7.
+2. `GET /api/v1/platform/api-flags` without a token returns 401; with a clinic admin token returns the 92 flags of `ApiModules.ALL`, all `false` before section 7.
 3. `GET /h2-console` and `/swagger-ui.html` return 404/401 (not a page).
 4. A token for tenant A cannot read tenant B data (use two staging tenants; RLS read and write isolation is asserted by the test suite, this is the end-to-end confirmation).
 5. After flag 1: register one SYNTHETIC test patient via the SPA in staging (never in production), confirm the clinic number follows the configured prefix, then confirm a retry with the same Idempotency-Key does not duplicate.
