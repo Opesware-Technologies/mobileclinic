@@ -1,6 +1,6 @@
 # analytics-ai
 
-Product slug: `analytics-ai`. 18 operations.
+Product slug: `analytics-ai`. 19 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -22,6 +22,7 @@ Product slug: `analytics-ai`. 18 operations.
 | GET | `/api/v1/analytics-bi/records/{id}` | getAnalyticsBiRecord |
 | PATCH | `/api/v1/analytics-bi/records/{id}` | updateAnalyticsBiRecord |
 | GET | `/api/v1/analytics-bi/reports/counts` | getAnalyticsBiCounts |
+| GET | `/api/v1/population-health/registrations` | getPopulationRegistrations |
 
 ### `GET /api/v1/analytics-ai/ai-decisions`
 
@@ -427,4 +428,26 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | AnalyticsBiCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/population-health/registrations`
+
+Operation: `getPopulationRegistrations`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). Registration counts per facility, gender and age band with small-cell suppression; aggregates only, no complementary suppression. Verification required against the CMS cell size suppression policy and 45 CFR 164.514(b).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `bandWidthYears` | query | yes | integer |
+| `minCellSize` | query | yes | integer |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PopulationRegistrations |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

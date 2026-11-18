@@ -46,4 +46,10 @@ public class AnalyticsAiConfig {
     AiGovernanceService aiGovernanceService(TenantFeatureFlags flags, TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.platform.application.AuditRecorder audit) {
         return new AiGovernanceService(flags, tx, new JdbcAiGovernanceStore(jdbc), audit);
     }
+
+    /** Module 82 population health read model (flag api.analytics_bi). */
+    @Bean
+    com.opeshealth.analytics_ai.application.PopulationReadModelService populationReadModelService(TenantScopedTransactions tx, JdbcTemplate jdbc) {
+        return new com.opeshealth.analytics_ai.application.PopulationReadModelService(tx, new JdbcPopulationReadModel(jdbc));
+    }
 }

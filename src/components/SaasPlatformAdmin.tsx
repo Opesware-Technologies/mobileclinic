@@ -78,6 +78,7 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { usePlanPrices } from '../pricing/usePlanPrices.ts';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { TenantFlagsPanel } from './TenantFlagsPanel.tsx';
+import { BillingTermsPanel, SubscriptionPaymentsPanel } from './BillingAdminPanel.tsx';
 import { createControlPlaneApi, type CpTenant, type CpImpersonationGrant, type CpProvisionRequest } from '../api/controlPlaneApi';
 
 /** Server tenant -> registry row. Fields the control plane does not report stay empty/zero and are listed in D191 (never estimated). */
@@ -103,6 +104,7 @@ interface SaasPlatformAdminProps {
 }
 
 export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
+  language,
   onSelectTab,
   onDataMutated,
 }) => {
@@ -525,6 +527,9 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       {cp && cpTenants.items && (
         <TenantFlagsPanel cp={cp} tenants={cpTenants.items.map((t) => ({ id: t.id, name: t.name }))} />
       )}
+      {/* api.platform_admin ON only: both render nothing when OFF */}
+      <BillingTermsPanel language={language} tenants={cpTenants.items?.map((t) => ({ id: t.id, name: t.name }))} />
+      <SubscriptionPaymentsPanel language={language} tenants={cpTenants.items?.map((t) => ({ id: t.id, name: t.name }))} />
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 p-3.5 rounded-xl bg-teal-900 text-white border border-teal-700 shadow-xl flex items-center gap-2.5 text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">

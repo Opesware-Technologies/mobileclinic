@@ -5,6 +5,7 @@
  * Developed by Opes Health Systems
  */
 
+import { wpT } from '../i18n/wiringScreens';
 import React from 'react';
 import {
   ClipboardList,
@@ -38,6 +39,8 @@ import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useApiFlag } from '../api/apiFlags';
 import { useEnabledRegisterModules } from '../api/useRegisterModules';
+import { useEnabledStandardsModules } from '../api/useStandardsModules';
+import { standardsT } from '../i18n/standardsScreens';
 import { useEnabledClinicalModules } from '../api/useClinicalModules';
 import { clinicalModuleName, clinT } from '../i18n/clinicalScreens';
 import { registerModuleName, regT } from '../i18n/registerScreens';
@@ -68,7 +71,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const opsOn = useApiFlag('hospital_operations'); // paperless workflow desks (D730): visible only when the tenant flag is ON
   const revenueOn = useApiFlag('revenue_cycle');
+  const clinicalOn = useApiFlag('outpatient_clinical');
+  const ordersOn = useApiFlag('orders_medication');
+  const wp = wpT(language);
   const clinicalModules = useEnabledClinicalModules(role); // patient-bound clinical form screens (D800): only ON modules whose records this role may read
+  const standardsModules = useEnabledStandardsModules(); // generic standards-assessment screen: listed only when at least one pack module's flag is ON
   const registerModules = useEnabledRegisterModules(); // generic register screens (D780): only modules whose api.<module> flag is ON
   const baseMenu =
     role === 'clinician'
@@ -131,6 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'pharmacy-data-engine', label: 'Data Engine & Licensing', icon: Pill },
               { id: 'platform-admin', label: 'SaaS Platform Admin', icon: Globe2 },
               { id: 'prices-setup', label: prT(language)('Prices and setup'), icon: Coins },
+              { id: 'approvals', label: language === 'fr' ? 'Approbations' : 'Approvals', icon: ShieldCheck },
               { id: 'salaries-setup', label: language === 'fr' ? 'Salaires' : 'Salaries', icon: Wallet },
               { id: 'api-access', label: 'API Keys & Webhooks', icon: Network },
               { id: 'go-live', label: 'Go-live Status', icon: Network },
@@ -174,6 +182,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               { id: 'user-memberships', label: 'User Memberships', icon: Users },
               { id: 'sync-review', label: 'Sync Review Queue', icon: ShieldCheck },
               { id: 'tenant-onboarding', label: 'Tenant Onboarding', icon: Globe2 },
+              { id: 'approvals', label: language === 'fr' ? 'Approbations' : 'Approvals', icon: ShieldCheck },
               { id: 'platform-pricing', label: language === 'fr' ? 'Tarification plateforme' : 'Platform pricing', icon: Coins },
               { id: 'facility', label: 'Active Facility EMR', icon: LayoutGrid },
               { id: 'admin-hub', label: 'Facility Admin & Tariffs', icon: Building2 },
@@ -201,14 +210,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
     ] : []),
     ...(revenueOn && (role === 'clinician' || role === 'admin') ? [{ id: 'catalogue', label: w('Clinic catalogue'), icon: Coins }] : []),
   ];
+  const staff = role === 'clinician' || role === 'admin';
+  const wiringItems = [
+    ...(staff && (revenueOn || ordersOn) ? [{ id: 'approvals-inbox', label: wp('Approvals inbox'), icon: ClipboardList }] : []),
+    ...(revenueOn && staff ? [{ id: 'money-controls', label: wp('Money controls'), icon: Coins }] : []),
+    ...(clinicalOn && staff ? [{ id: 'scheduling-desk', label: wp('Appointments, queue and referrals'), icon: ClipboardList }] : []),
+    ...(ordersOn && staff ? [{ id: 'ordering-desk', label: wp('Orders and medication reconciliation'), icon: PackageCheck }] : []),
+    ...(staff ? [{ id: 'rule-policies', label: wp('Rule policies'), icon: Settings }] : []),
+  ];
   const regLang = language === 'fr' ? 'fr' : 'en';
   const moreItems = role === 'patient' ? [] : registerModules
     .map((m) => ({ id: `reg-${m.module}`, label: registerModuleName(m.module, regLang), icon: ClipboardList }))
+    .concat(standardsModules.length ? [{ id: 'standards', label: standardsT(regLang)('Standards assessments'), icon: ClipboardList }] : [])
     .sort((a, b) => a.label.localeCompare(b.label, regLang));
   const clinicalItems = role === 'patient' ? [] : clinicalModules
     .map((m) => ({ id: `clin-${m.module}`, label: clinicalModuleName(m.module, regLang), icon: Stethoscope, n: m.number }))
     .sort((a, b) => a.n - b.n);
-  const withWorkflow = workflowItems.length ? [...baseMenu, { section: w('Clinic workflow'), items: workflowItems }] : baseMenu;
+  const allWorkflow = [...workflowItems, ...wiringItems];
+  const withWorkflow = allWorkflow.length ? [...baseMenu, { section: w('Clinic workflow'), items: allWorkflow }] : baseMenu;
   const withClinical = clinicalItems.length ? [...withWorkflow, { section: clinT(regLang)('Clinical modules'), items: clinicalItems }] : withWorkflow;
   const menuItems = moreItems.length ? [...withClinical, { section: regT(regLang)('More modules'), items: moreItems }] : withClinical;
 

@@ -1,0 +1,913 @@
+{
+  "ingest": {
+    "happy": {
+      "input": {
+        "resourceType": "Bundle",
+        "entry": [
+          {
+            "resource": {
+              "resourceType": "Patient",
+              "id": "pt-1",
+              "gender": "female",
+              "birthDate": "1985-03-09",
+              "name": [
+                {
+                  "given": [
+                    "Aline",
+                    "Marie"
+                  ],
+                  "family": "Test"
+                }
+              ],
+              "telecom": [
+                {
+                  "value": "+000 0"
+                }
+              ],
+              "address": [
+                {
+                  "state": "Littoral",
+                  "city": "CityA",
+                  "district": "DistA"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "Condition",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "code": {
+                "coding": [
+                  {
+                    "code": "B54",
+                    "display": "Malaria"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "MedicationDispense",
+              "id": "d1",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "medicationCodeableConcept": {
+                "text": "Med d1",
+                "coding": [
+                  {
+                    "code": "P01BF01",
+                    "display": "Gen d1"
+                  }
+                ]
+              },
+              "quantity": {
+                "value": 12,
+                "unit": "caps"
+              },
+              "daysSupply": {
+                "value": 3
+              },
+              "dosageInstruction": [
+                {
+                  "text": "2 caps TID"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "MedicationDispense",
+              "id": "d2",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "medicationCodeableConcept": {
+                "text": "Med d2",
+                "coding": [
+                  {
+                    "code": "J01CA04",
+                    "display": "Gen d2"
+                  }
+                ]
+              },
+              "quantity": {
+                "value": 12,
+                "unit": "caps"
+              },
+              "daysSupply": {
+                "value": 3
+              },
+              "dosageInstruction": [
+                {
+                  "text": "2 caps TID"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "MedicationDispense",
+              "id": "d3",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "medicationCodeableConcept": {
+                "text": "Med d3",
+                "coding": [
+                  {
+                    "code": "J05AR01",
+                    "display": "Gen d3"
+                  }
+                ]
+              },
+              "quantity": {
+                "value": 12,
+                "unit": "caps"
+              },
+              "daysSupply": {
+                "value": 3
+              },
+              "dosageInstruction": [
+                {
+                  "text": "2 caps TID"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "MedicationDispense",
+              "id": "d4",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "medicationCodeableConcept": {
+                "text": "Med d4",
+                "coding": [
+                  {
+                    "code": "C09AA05",
+                    "display": "Gen d4"
+                  }
+                ]
+              },
+              "quantity": {
+                "value": 12,
+                "unit": "caps"
+              },
+              "daysSupply": {
+                "value": 3
+              },
+              "dosageInstruction": [
+                {
+                  "text": "2 caps TID"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "MedicationDispense",
+              "id": "d5",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "medicationCodeableConcept": {
+                "text": "Med d5",
+                "coding": [
+                  {
+                    "code": "A10BA02",
+                    "display": "Gen d5"
+                  }
+                ]
+              },
+              "quantity": {
+                "value": 12,
+                "unit": "caps"
+              },
+              "daysSupply": {
+                "value": 3
+              },
+              "dosageInstruction": [
+                {
+                  "text": "2 caps TID"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "MedicationDispense",
+              "id": "d6",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "medicationCodeableConcept": {
+                "text": "Med d6",
+                "coding": [
+                  {
+                    "code": "N02BE01",
+                    "display": "Gen d6"
+                  }
+                ]
+              },
+              "quantity": {
+                "value": 12,
+                "unit": "caps"
+              },
+              "daysSupply": {
+                "value": 3
+              },
+              "dosageInstruction": [
+                {
+                  "text": "2 caps TID"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "MedicationDispense",
+              "id": "d1",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "medicationCodeableConcept": {
+                "text": "Med d1",
+                "coding": [
+                  {
+                    "code": "P01BF01",
+                    "display": "Gen d1"
+                  }
+                ]
+              },
+              "quantity": {
+                "value": 12,
+                "unit": "caps"
+              },
+              "daysSupply": {
+                "value": 3
+              },
+              "dosageInstruction": [
+                {
+                  "text": "2 caps TID"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "errors": [],
+      "records": [
+        {
+          "facilityId": "th-hgy-001",
+          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
+          "facilityCode": "MIN-FHIR-GW01",
+          "facilityRegion": "Littoral",
+          "patientName": "Aline Marie Test",
+          "dateOfBirth": "1985-03-09",
+          "gender": "female",
+          "phone": "+000 0",
+          "nationalHealthId": "FHIR-pt-1",
+          "clinicNumber": "FHIR-CLN-pt-1",
+          "village": "CityA",
+          "healthDistrict": "DistA",
+          "allergies": [],
+          "prescriberId": "fhir-ext-doc",
+          "prescriberName": "Partner Pharmacy FHIR Clinician",
+          "prescriberRole": "pharmacist",
+          "medicationName": "Med d1",
+          "genericName": "Gen d1",
+          "atcCode": "P01BF01",
+          "drugCategory": "antimalarial",
+          "formulation": "tablet",
+          "dosage": "2 caps TID",
+          "frequency": "BID",
+          "durationDays": 3,
+          "quantityDispensed": 12,
+          "unit": "caps",
+          "expiryDate": "2028-12-31",
+          "indicationIcd10": "B54",
+          "indicationDescription": "Malaria",
+          "adverseReactionObserved": false,
+          "therapeuticOutcome": "ongoing",
+          "paymentMethod": "momo",
+          "fhirExternalKey": "th-hgy-001::d1",
+          "patientIdGiven": "pt-1"
+        },
+        {
+          "facilityId": "th-hgy-001",
+          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
+          "facilityCode": "MIN-FHIR-GW01",
+          "facilityRegion": "Littoral",
+          "patientName": "Aline Marie Test",
+          "dateOfBirth": "1985-03-09",
+          "gender": "female",
+          "phone": "+000 0",
+          "nationalHealthId": "FHIR-pt-1",
+          "clinicNumber": "FHIR-CLN-pt-1",
+          "village": "CityA",
+          "healthDistrict": "DistA",
+          "allergies": [],
+          "prescriberId": "fhir-ext-doc",
+          "prescriberName": "Partner Pharmacy FHIR Clinician",
+          "prescriberRole": "pharmacist",
+          "medicationName": "Med d2",
+          "genericName": "Gen d2",
+          "atcCode": "J01CA04",
+          "drugCategory": "antibiotic",
+          "formulation": "tablet",
+          "dosage": "2 caps TID",
+          "frequency": "BID",
+          "durationDays": 3,
+          "quantityDispensed": 12,
+          "unit": "caps",
+          "expiryDate": "2028-12-31",
+          "indicationIcd10": "B54",
+          "indicationDescription": "Malaria",
+          "adverseReactionObserved": false,
+          "therapeuticOutcome": "ongoing",
+          "paymentMethod": "momo",
+          "fhirExternalKey": "th-hgy-001::d2",
+          "patientIdGiven": "pt-1"
+        },
+        {
+          "facilityId": "th-hgy-001",
+          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
+          "facilityCode": "MIN-FHIR-GW01",
+          "facilityRegion": "Littoral",
+          "patientName": "Aline Marie Test",
+          "dateOfBirth": "1985-03-09",
+          "gender": "female",
+          "phone": "+000 0",
+          "nationalHealthId": "FHIR-pt-1",
+          "clinicNumber": "FHIR-CLN-pt-1",
+          "village": "CityA",
+          "healthDistrict": "DistA",
+          "allergies": [],
+          "prescriberId": "fhir-ext-doc",
+          "prescriberName": "Partner Pharmacy FHIR Clinician",
+          "prescriberRole": "pharmacist",
+          "medicationName": "Med d3",
+          "genericName": "Gen d3",
+          "atcCode": "J05AR01",
+          "drugCategory": "antiretroviral",
+          "formulation": "tablet",
+          "dosage": "2 caps TID",
+          "frequency": "BID",
+          "durationDays": 3,
+          "quantityDispensed": 12,
+          "unit": "caps",
+          "expiryDate": "2028-12-31",
+          "indicationIcd10": "B54",
+          "indicationDescription": "Malaria",
+          "adverseReactionObserved": false,
+          "therapeuticOutcome": "ongoing",
+          "paymentMethod": "momo",
+          "fhirExternalKey": "th-hgy-001::d3",
+          "patientIdGiven": "pt-1"
+        },
+        {
+          "facilityId": "th-hgy-001",
+          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
+          "facilityCode": "MIN-FHIR-GW01",
+          "facilityRegion": "Littoral",
+          "patientName": "Aline Marie Test",
+          "dateOfBirth": "1985-03-09",
+          "gender": "female",
+          "phone": "+000 0",
+          "nationalHealthId": "FHIR-pt-1",
+          "clinicNumber": "FHIR-CLN-pt-1",
+          "village": "CityA",
+          "healthDistrict": "DistA",
+          "allergies": [],
+          "prescriberId": "fhir-ext-doc",
+          "prescriberName": "Partner Pharmacy FHIR Clinician",
+          "prescriberRole": "pharmacist",
+          "medicationName": "Med d4",
+          "genericName": "Gen d4",
+          "atcCode": "C09AA05",
+          "drugCategory": "antihypertensive",
+          "formulation": "tablet",
+          "dosage": "2 caps TID",
+          "frequency": "BID",
+          "durationDays": 3,
+          "quantityDispensed": 12,
+          "unit": "caps",
+          "expiryDate": "2028-12-31",
+          "indicationIcd10": "B54",
+          "indicationDescription": "Malaria",
+          "adverseReactionObserved": false,
+          "therapeuticOutcome": "ongoing",
+          "paymentMethod": "momo",
+          "fhirExternalKey": "th-hgy-001::d4",
+          "patientIdGiven": "pt-1"
+        },
+        {
+          "facilityId": "th-hgy-001",
+          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
+          "facilityCode": "MIN-FHIR-GW01",
+          "facilityRegion": "Littoral",
+          "patientName": "Aline Marie Test",
+          "dateOfBirth": "1985-03-09",
+          "gender": "female",
+          "phone": "+000 0",
+          "nationalHealthId": "FHIR-pt-1",
+          "clinicNumber": "FHIR-CLN-pt-1",
+          "village": "CityA",
+          "healthDistrict": "DistA",
+          "allergies": [],
+          "prescriberId": "fhir-ext-doc",
+          "prescriberName": "Partner Pharmacy FHIR Clinician",
+          "prescriberRole": "pharmacist",
+          "medicationName": "Med d5",
+          "genericName": "Gen d5",
+          "atcCode": "A10BA02",
+          "drugCategory": "antidiabetic",
+          "formulation": "tablet",
+          "dosage": "2 caps TID",
+          "frequency": "BID",
+          "durationDays": 3,
+          "quantityDispensed": 12,
+          "unit": "caps",
+          "expiryDate": "2028-12-31",
+          "indicationIcd10": "B54",
+          "indicationDescription": "Malaria",
+          "adverseReactionObserved": false,
+          "therapeuticOutcome": "ongoing",
+          "paymentMethod": "momo",
+          "fhirExternalKey": "th-hgy-001::d5",
+          "patientIdGiven": "pt-1"
+        },
+        {
+          "facilityId": "th-hgy-001",
+          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
+          "facilityCode": "MIN-FHIR-GW01",
+          "facilityRegion": "Littoral",
+          "patientName": "Aline Marie Test",
+          "dateOfBirth": "1985-03-09",
+          "gender": "female",
+          "phone": "+000 0",
+          "nationalHealthId": "FHIR-pt-1",
+          "clinicNumber": "FHIR-CLN-pt-1",
+          "village": "CityA",
+          "healthDistrict": "DistA",
+          "allergies": [],
+          "prescriberId": "fhir-ext-doc",
+          "prescriberName": "Partner Pharmacy FHIR Clinician",
+          "prescriberRole": "pharmacist",
+          "medicationName": "Med d6",
+          "genericName": "Gen d6",
+          "atcCode": "N02BE01",
+          "drugCategory": "analgesic",
+          "formulation": "tablet",
+          "dosage": "2 caps TID",
+          "frequency": "BID",
+          "durationDays": 3,
+          "quantityDispensed": 12,
+          "unit": "caps",
+          "expiryDate": "2028-12-31",
+          "indicationIcd10": "B54",
+          "indicationDescription": "Malaria",
+          "adverseReactionObserved": false,
+          "therapeuticOutcome": "ongoing",
+          "paymentMethod": "momo",
+          "fhirExternalKey": "th-hgy-001::d6",
+          "patientIdGiven": "pt-1"
+        },
+        {
+          "facilityId": "th-hgy-001",
+          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
+          "facilityCode": "MIN-FHIR-GW01",
+          "facilityRegion": "Littoral",
+          "patientName": "Aline Marie Test",
+          "dateOfBirth": "1985-03-09",
+          "gender": "female",
+          "phone": "+000 0",
+          "nationalHealthId": "FHIR-pt-1",
+          "clinicNumber": "FHIR-CLN-pt-1",
+          "village": "CityA",
+          "healthDistrict": "DistA",
+          "allergies": [],
+          "prescriberId": "fhir-ext-doc",
+          "prescriberName": "Partner Pharmacy FHIR Clinician",
+          "prescriberRole": "pharmacist",
+          "medicationName": "Med d1",
+          "genericName": "Gen d1",
+          "atcCode": "P01BF01",
+          "drugCategory": "antimalarial",
+          "formulation": "tablet",
+          "dosage": "2 caps TID",
+          "frequency": "BID",
+          "durationDays": 3,
+          "quantityDispensed": 12,
+          "unit": "caps",
+          "expiryDate": "2028-12-31",
+          "indicationIcd10": "B54",
+          "indicationDescription": "Malaria",
+          "adverseReactionObserved": false,
+          "therapeuticOutcome": "ongoing",
+          "paymentMethod": "momo",
+          "fhirExternalKey": "th-hgy-001::d1",
+          "patientIdGiven": "pt-1"
+        }
+      ]
+    },
+    "noIdentifier": {
+      "input": {
+        "resourceType": "Bundle",
+        "entry": [
+          {
+            "resource": {
+              "resourceType": "Patient",
+              "id": "pt-1",
+              "gender": "female",
+              "birthDate": "1985-03-09",
+              "name": [
+                {
+                  "given": [
+                    "Aline",
+                    "Marie"
+                  ],
+                  "family": "Test"
+                }
+              ],
+              "telecom": [
+                {
+                  "value": "+000 0"
+                }
+              ],
+              "address": [
+                {
+                  "state": "Littoral",
+                  "city": "CityA",
+                  "district": "DistA"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "MedicationDispense",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "medicationCodeableConcept": {
+                "text": "Med ",
+                "coding": [
+                  {
+                    "code": "N02BE01",
+                    "display": "Gen "
+                  }
+                ]
+              },
+              "quantity": {
+                "value": 12,
+                "unit": "caps"
+              },
+              "daysSupply": {
+                "value": 3
+              },
+              "dosageInstruction": [
+                {
+                  "text": "2 caps TID"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "errors": [],
+      "records": [
+        {
+          "facilityId": "th-hgy-001",
+          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
+          "facilityCode": "MIN-FHIR-GW01",
+          "facilityRegion": "Littoral",
+          "patientName": "Aline Marie Test",
+          "dateOfBirth": "1985-03-09",
+          "gender": "female",
+          "phone": "+000 0",
+          "nationalHealthId": "FHIR-pt-1",
+          "clinicNumber": "FHIR-CLN-pt-1",
+          "village": "CityA",
+          "healthDistrict": "DistA",
+          "allergies": [],
+          "prescriberId": "fhir-ext-doc",
+          "prescriberName": "Partner Pharmacy FHIR Clinician",
+          "prescriberRole": "pharmacist",
+          "medicationName": "Med ",
+          "genericName": "Gen ",
+          "atcCode": "N02BE01",
+          "drugCategory": "analgesic",
+          "formulation": "tablet",
+          "dosage": "2 caps TID",
+          "frequency": "BID",
+          "durationDays": 3,
+          "quantityDispensed": 12,
+          "unit": "caps",
+          "expiryDate": "2028-12-31",
+          "indicationIcd10": "R69",
+          "indicationDescription": "FHIR Imported Clinical Indication",
+          "adverseReactionObserved": false,
+          "therapeuticOutcome": "ongoing",
+          "paymentMethod": "momo",
+          "patientIdGiven": "pt-1"
+        }
+      ]
+    },
+    "identifierValue": {
+      "input": {
+        "resourceType": "Bundle",
+        "entry": [
+          {
+            "resource": {
+              "resourceType": "Patient",
+              "id": "pt-1",
+              "gender": "female",
+              "birthDate": "1985-03-09",
+              "name": [
+                {
+                  "given": [
+                    "Aline",
+                    "Marie"
+                  ],
+                  "family": "Test"
+                }
+              ],
+              "telecom": [
+                {
+                  "value": "+000 0"
+                }
+              ],
+              "address": [
+                {
+                  "state": "Littoral",
+                  "city": "CityA",
+                  "district": "DistA"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "MedicationDispense",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "medicationCodeableConcept": {
+                "text": "Med ",
+                "coding": [
+                  {
+                    "code": "N02BE01",
+                    "display": "Gen "
+                  }
+                ]
+              },
+              "quantity": {
+                "value": 12,
+                "unit": "caps"
+              },
+              "daysSupply": {
+                "value": 3
+              },
+              "dosageInstruction": [
+                {
+                  "text": "2 caps TID"
+                }
+              ],
+              "identifier": [
+                {
+                  "value": "EXT-9"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "errors": [],
+      "records": [
+        {
+          "facilityId": "th-hgy-001",
+          "facilityName": "Hôpital Général de Yaoundé (FHIR Partner Gateway)",
+          "facilityCode": "MIN-FHIR-GW01",
+          "facilityRegion": "Littoral",
+          "patientName": "Aline Marie Test",
+          "dateOfBirth": "1985-03-09",
+          "gender": "female",
+          "phone": "+000 0",
+          "nationalHealthId": "FHIR-pt-1",
+          "clinicNumber": "FHIR-CLN-pt-1",
+          "village": "CityA",
+          "healthDistrict": "DistA",
+          "allergies": [],
+          "prescriberId": "fhir-ext-doc",
+          "prescriberName": "Partner Pharmacy FHIR Clinician",
+          "prescriberRole": "pharmacist",
+          "medicationName": "Med ",
+          "genericName": "Gen ",
+          "atcCode": "N02BE01",
+          "drugCategory": "analgesic",
+          "formulation": "tablet",
+          "dosage": "2 caps TID",
+          "frequency": "BID",
+          "durationDays": 3,
+          "quantityDispensed": 12,
+          "unit": "caps",
+          "expiryDate": "2028-12-31",
+          "indicationIcd10": "R69",
+          "indicationDescription": "FHIR Imported Clinical Indication",
+          "adverseReactionObserved": false,
+          "therapeuticOutcome": "ongoing",
+          "paymentMethod": "momo",
+          "fhirExternalKey": "th-hgy-001::EXT-9",
+          "patientIdGiven": "pt-1"
+        }
+      ]
+    },
+    "notBundle": {
+      "input": {
+        "resourceType": "Patient"
+      },
+      "errors": [
+        "Expected resourceType 'Bundle', got 'Patient'.",
+        "FHIR R4 Bundle must contain a non-empty entry array."
+      ],
+      "records": []
+    },
+    "emptyEntry": {
+      "input": {
+        "resourceType": "Bundle",
+        "entry": []
+      },
+      "errors": [
+        "FHIR R4 Bundle must contain a non-empty entry array."
+      ],
+      "records": []
+    },
+    "noDispense": {
+      "input": {
+        "resourceType": "Bundle",
+        "entry": [
+          {
+            "resource": {
+              "resourceType": "Patient",
+              "id": "pt-1",
+              "gender": "female",
+              "birthDate": "1985-03-09",
+              "name": [
+                {
+                  "given": [
+                    "Aline",
+                    "Marie"
+                  ],
+                  "family": "Test"
+                }
+              ],
+              "telecom": [
+                {
+                  "value": "+000 0"
+                }
+              ],
+              "address": [
+                {
+                  "state": "Littoral",
+                  "city": "CityA",
+                  "district": "DistA"
+                }
+              ]
+            }
+          },
+          {
+            "resource": {
+              "resourceType": "Condition",
+              "subject": {
+                "reference": "Patient/pt-1"
+              },
+              "code": {
+                "coding": [
+                  {
+                    "code": "B54",
+                    "display": "Malaria"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "errors": [
+        "No MedicationDispense resources found in FHIR R4 Bundle."
+      ],
+      "records": []
+    },
+    "notObject": {
+      "input": null,
+      "errors": [
+        "Payload must be a valid JSON FHIR R4 Bundle object."
+      ],
+      "records": []
+    }
+  },
+  "salts": [
+    {
+      "protocolId": "IRB-2026-MINSANTE-084",
+      "masterKey": "OPES-STUDY-KMS-MASTER",
+      "initialSalt": "OPES-HMAC-IRB-2026-MINSANTE-084-V1-A970635472FB145989127211",
+      "entropyHex": "01080f161d242b323940474e555c636a",
+      "rotatedSalt": "OPES-HMAC-IRB-2026-MINSANTE-084-V2-F87BA85CA138C45EC06264BB",
+      "rotatedVersion": 2
+    },
+    {
+      "protocolId": "STUDY-X",
+      "masterKey": "OPES-STUDY-KMS-MASTER",
+      "initialSalt": "OPES-HMAC-STUDY-X-V1-BF68ABC239EFB127A5715F63",
+      "entropyHex": "01080f161d242b323940474e555c636a",
+      "rotatedSalt": "OPES-HMAC-STUDY-X-V2-B26CB4166A75AB39C13EFACF",
+      "rotatedVersion": 2
+    }
+  ],
+  "scrubbing": {
+    "logs": [
+      {
+        "logId": "SCRUB-20261112-101",
+        "timestamp": "2026-11-12T08:00:00.000Z",
+        "operationType": "RESEARCH_EXPORT_DOWNLOAD",
+        "selectedCategory": "clinical_medicine_research",
+        "categoryLabel": "Clinical, Medicine Research",
+        "outputFormat": "csv",
+        "recordCount": 5,
+        "piiFieldsScrubbedCount": 20,
+        "complianceStandard": "HIPAA \"Safe\" Harbor",
+        "rulesApplied": [
+          "a",
+          "b"
+        ],
+        "schemaValidationStatus": "VERIFIED",
+        "certificateDigestShort": "abc123",
+        "zeroPhiAttested": true
+      },
+      {
+        "logId": "SCRUB-20261112-102",
+        "timestamp": "2026-11-12T09:00:00.000Z",
+        "operationType": "PHARMACY_DATASET_DOWNLOAD",
+        "selectedCategory": "pharmacy_safe_harbor",
+        "categoryLabel": "Pharmacy",
+        "outputFormat": "json",
+        "recordCount": 0,
+        "piiFieldsScrubbedCount": 0,
+        "complianceStandard": "X",
+        "rulesApplied": [],
+        "schemaValidationStatus": "NOT_APPLICABLE",
+        "certificateDigestShort": "def456",
+        "zeroPhiAttested": false
+      }
+    ],
+    "csv": "logId,timestampUtc,operationType,selectedCategory,categoryLabel,outputFormat,recordCount,piiFieldsScrubbedCount,complianceStandard,schemaValidationStatus,zeroPhiAttested,certificateDigestShort,rulesApplied\nSCRUB-20261112-101,2026-11-12T08:00:00.000Z,RESEARCH_EXPORT_DOWNLOAD,clinical_medicine_research,\"Clinical, Medicine Research\",CSV,5,20,\"HIPAA \"\"Safe\"\" Harbor\",VERIFIED,true,abc123,a | b\nSCRUB-20261112-102,2026-11-12T09:00:00.000Z,PHARMACY_DATASET_DOWNLOAD,pharmacy_safe_harbor,Pharmacy,JSON,0,0,X,NOT_APPLICABLE,false,def456,",
+    "json": {
+      "ledgerType": "NON_SENSITIVE_SCRUBBING_AUDIT_LOG",
+      "exportedAt": "<injected>",
+      "totalEntries": 2,
+      "containsPhiOrPii": false,
+      "entries": [
+        {
+          "logId": "SCRUB-20261112-101",
+          "timestamp": "2026-11-12T08:00:00.000Z",
+          "operationType": "RESEARCH_EXPORT_DOWNLOAD",
+          "selectedCategory": "clinical_medicine_research",
+          "categoryLabel": "Clinical, Medicine Research",
+          "outputFormat": "csv",
+          "recordCount": 5,
+          "piiFieldsScrubbedCount": 20,
+          "complianceStandard": "HIPAA \"Safe\" Harbor",
+          "rulesApplied": [
+            "a",
+            "b"
+          ],
+          "schemaValidationStatus": "VERIFIED",
+          "certificateDigestShort": "abc123",
+          "zeroPhiAttested": true
+        },
+        {
+          "logId": "SCRUB-20261112-102",
+          "timestamp": "2026-11-12T09:00:00.000Z",
+          "operationType": "PHARMACY_DATASET_DOWNLOAD",
+          "selectedCategory": "pharmacy_safe_harbor",
+          "categoryLabel": "Pharmacy",
+          "outputFormat": "json",
+          "recordCount": 0,
+          "piiFieldsScrubbedCount": 0,
+          "complianceStandard": "X",
+          "rulesApplied": [],
+          "schemaValidationStatus": "NOT_APPLICABLE",
+          "certificateDigestShort": "def456",
+          "zeroPhiAttested": false
+        }
+      ]
+    }
+  }
+}

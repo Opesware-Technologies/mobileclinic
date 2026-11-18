@@ -49,6 +49,7 @@ function installApi(opts: { flagOn: boolean; writeStatus?: number; readStatus?: 
       if (opts.readStatus && opts.readStatus >= 400) return reply(opts.readStatus, { title: 'ERR', detail: 'read failed' });
       if (path.startsWith(`${OP}/preconsults`)) return reply(200, { items: [{ preconsult }], nextCursor: null });
       if (path.startsWith(`${OP}/follow-ups`)) return reply(200, { items: [followUp], nextCursor: null });
+      if (path.includes('/vitals-history')) return reply(200, { items: [], nextCursor: null });
     }
     if (opts.writeStatus && opts.writeStatus >= 400) return reply(opts.writeStatus, { title: 'ERR', status: opts.writeStatus, detail: 'server refused the write' });
     if (path === `${OP}/preconsults`) return reply(201, { preconsult, score: { score: 5, acuity: 'urgent', label: 'Urgent', triggers: [], rationale: '', recommendedAction: '' }, alerts: [] });

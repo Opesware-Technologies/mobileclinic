@@ -360,4 +360,88 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - The route table gates the named APIs only. The generic `/api/v1/domain-a..n` blueprint controllers (other than `domain-h` telehealth) and the per-module `form-records` endpoints are not mapped to a gate; the owner must say which of them are "clinical forms" or other trial-off scope.
 - `e_signature` currently guards only the research licensing-agreement signature. Clinician note/result signing is NOT blocked (it is clinical signing, not the e-signature product); owner to confirm that reading.
 - The sign-off reference and policy version for each gate are supplied by the named signer at turn-on; none exists yet. The partner API key policy values (lifetime, rotation, rate) stay configuration; no key is activated.
+## W4 money rules (D1110-D1117): open items for finance / owner
+- A separate supervisor role does not exist: "supervisor" is the `admin` role. The owner must name the supervisor roles, and whether finance reconciliation needs its own role.
+- Tariff matching for off-list detection is by tariff code, else by name; the owner must confirm how packages, bundles, insurance co-pay prices (`subsidizedPriceXaf`) and negotiated payer prices count as "on the list".
+- Whether an approved refund must also reduce the open cashier shift's expected cash (`refundsDisbursedXaf`) and which payment methods may be refunded by which route (cash vs mobile money reversal).
+- Refund approval does not limit by age of the payment, number per day or amount: any such limit is clinic configuration to be defined by finance (none invented).
+- Which mobile-money provider names are accepted, and what counts as proof (screenshot, SMS id, receipt number): free text today.
+- The reconciliation step does not import a merchant statement; it records that a person checked it. Statement import is future work.
+## W4 sensitive-read audit (D1105-D1109): open items
+- Which other record kinds count as sensitive (for example mental-health-type, substance use, sexual and reproductive health, forensic) and their category names: owner/clinical lead; none seeded. A kind row needs a matching recording call in that module's read path before it is audited.
+- Who may read HIV data ("explicitly authorised care-team roles") is still the existing role gate (D38); the named care-team role list is an owner decision.
+- Retention period for the sensitive-read log and who may export it: owner/legal.
+- The offline client (browser app) may still hold an HIV entity in its local queue; removing it there is a frontend task (the server now refuses the push and never pulls it).
+## W4/W5 platform billing standing (D1120-D1124): open items for the owner
+- Grace days and the action after grace are NOT set for any tenant (UNCONFIGURED). Each signed contract must state them; the operator then configures them in the control plane.
+- Billing frequency stays on the subscription (`billing_cycle`, required since D1075-D1079); only the grace and consequence are per-contract here.
+- READ_ONLY currently lets care, patient registration, user administration and sync push through and blocks other writes (revenue cycle, workforce, research, analytics, governance, messaging, data master and similar). The owner and clinical lead must confirm that list (for example whether collecting patient payments or ordering stock may continue) and the wording of the banner shown to staff.
+- Whether and how a suspended subscription (`status = suspended`) maps to read-only instead of the identity layer's blocked statuses: the identity default blocks only deprovisioned tenants; confirm that suspended must never lock out existing records.
+- Overdue detection is manual (the operator records the date); linking it to the platform invoice due date is future work.
 
+## G3 module 76 incident, risk and quality (D1420-D1424): placeholders
+- Severity scale, which levels need an RCA, who may report/triage (roles are placeholders: any desk reports, admin manages), RCA method, CAPA deadlines and reminders, accreditation checklists (JCI, ISO), peer review, M&M review: all clinic content, none bundled. Accreditation checklists, peer review and M&M forms are NOT built.
+
+## Module 89 placeholders (platform/clinic-entered; NOT set by engineering)
+- Per-plan quota numbers (seats, API calls, storage): UNSET, to be entered by platform admin.
+- Billing amounts, currency, tax and invoicing cadence per plan: UNSET, to be entered by platform finance.
+- Partner registry, plugin catalogue and white-label settings: no seed data; entered per tenant/platform.
+- Module 87 retention periods: clinic-entered per record class; no defaults invented. Legal minimums need clinical/legal review.
+
+## G1 modules 8, 9, 10 (D1330-D1344): placeholders and open items
+- Order-set contents, CDS rules (interaction pairs, allergy and condition rules, critical-value bounds, preventive reminders) are clinic-authored; the platform ships none. The `severity` label is a display choice, not a clinical grading.
+- Verbal-order co-signature window and refill expiry are UNSET until the clinic sets them.
+- Controlled-substance policy, PDMP checks, 2FA for controlled prescribing, eRx to retail/mail-order pharmacies: not built.
+- Medication reconciliation has no drug-matching or allergy cross-check.
+- **D1362 modules 19/21/23**: roles (read admin|clinician, write clinician) are placeholders. Clinical lead must define the fields of each form and any scoring (Braden, Morse, GCS, pain, VTE, SOFA, APACHE II, RASS, CAM-ICU, partograph alert lines, ANC schedule, PMTCT rules) as versioned configuration before any is computed. A typed eMAR administration record (given/held/refused) is not built yet.
+- **D5300-D5302 modules 24 and 28**: roles are placeholders; the clinic must import the WHO LMS tables, EPI schedule, TNM grouping tables and CTCAE catalogue with their sources, and a verifier must sign every `pending` row of `docs/CERTIFICATION_REGISTER.md` (PAED-001..007, ONC-001..006) before clinical use.
+
+## Module 32 Behavioural health and psychiatry (D5320): verification required
+- Every rule in `BehaviouralHealthInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. Confidential module: platform staff never read.
+
+## Module 33 Rehabilitation and physiotherapy (D5330): verification required
+- Every rule in `RehabilitationInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 34 Clinical nutrition and dietetics (D5340): verification required
+- Every rule in `ClinicalNutritionInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 35 Dermatology and wound care (D5350): verification required
+- Every rule in `DermatologyWoundCareInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 36 Fertility, IVF and reproductive health (D5360): verification required
+- Every rule in `FertilityIvfInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 37 Sports medicine, pain and integrative care (D5370): verification required
+- Every rule in `SportsPainIntegrativeInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 38 Transplant management (D5380): verification required
+- Every rule in `TransplantManagementInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 39 Home health and palliative care (D5390): verification required
+- Every rule in `HomeHealthPalliativeInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 40 Occupational health (D5400): verification required
+- Every rule in `OccupationalHealthInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 41 Forensic and medico-legal medicine (D5410): verification required
+- Every rule in `ForensicMedicoLegalInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician) are placeholders. 
+
+## Module 44 Community health worker mobile (D5440): verification required
+- Every rule in `ChwMobileInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 49 Contact centre and tele-triage (D5490): verification required
+- Every rule in `ContactCentreInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write clinician/triage_nurse) are placeholders. 
+
+## Module 54 Clinical coding and CDI (D5540): verification required
+- Every rule in `ClinicalCodingCdiInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write admin/clinician) are placeholders. Format and chapter checks only: no code-to-diagnosis mapping is performed (the licensed ICD-10 tabular list is not bundled).
+
+## Module 56 Budgeting, treasury and fixed assets (D5560): verification required
+- Every rule in `BudgetingTreasuryAssetsInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write admin) are placeholders. Rates, lives and amounts are inputs; the module ships none.
+
+## Module 57 Charity, donor and grant management (D5570): verification required
+- Every rule in `CharityDonorGrantsInstruments` was written from the published standard without the printed text: verify thresholds and citations (docs/CERTIFICATION_REGISTER.md). Roles (write admin) are placeholders. Tolerances and fund names are inputs; the module ships none.
+## Specialty pack, modules 13, 15, 25, 26, 27, 30, 31 (D5500): verification required
+- Every rule in `SpecialtyRules` and `CapChecklist` was written from memory of the published standard: verify thresholds, bands and citations (docs/CERTIFICATION_REGISTER.md). Specifically confirm: ATS/ERS 2019 repeatability (0.150 L / 0.100 L) and the 2022 severity z-score cut-points; ICD-11 vision impairment categories and the qualitative logMAR equivalents; WHO 2021 hearing grades; ESC 2020 CHA2DS2-VASc recommendation thresholds; HEART score risk-factor and troponin points; NIHSS item bounds and bands.
+- Clinic decisions needed before a flag is switched on: ECG reference ranges and QT correction formula, spirometry fixed-ratio cut-off, periodontal alert depth and bleeding percentage, IOP limits, air-bone gap criterion; the CAP protocols the clinic is licensed to import. Roles are placeholders.
+- Not modelled (documented in rule details): NIHSS untestable items, GCS untestable components, percent-predicted spirometry (reference equation values are inputs), periodontal staging/grading at patient level.
+- **D5400/D5401 operations pack (modules 60-69, 72, 73, 75)**: every rule in docs/CERTIFICATION_REGISTER.md (operations pack rows) is `pending`; a named authority (CSSD lead, infection-prevention lead, waste officer, mortuary supervisor, facilities and education leads) must verify each rule against the licensed text and set the clinic parameters (hold temperatures, culture thresholds, escort numbers, colour scheme, visiting hours, validity months, duty-hour limits) before the module flag is switched on. Roles (read admin|clinician|saas_admin, write/review admin|clinician, parameters admin) are placeholders.
