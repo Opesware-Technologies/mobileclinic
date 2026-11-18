@@ -59,14 +59,17 @@ public class SyncService {
         this.maxBatch = maxBatch;
     }
 
-    public List<Result> push(TenantContext ctx, List<Change> changes) {
+    public List<Result> push(TenantContext ctx, List<Change> changes) { return push(ctx, changes, null, true); }
+
+    /** deviceId (optional, from X-Device-Id) is recorded with each operation; recordRejections=false is used by the manual recovery retry so a refused retry does not queue a new entry. */
+    public List<Result> push(TenantContext ctx, List<Change> changes, String deviceId, boolean recordRejections) {
         metrics.syncRequest(OpesMetrics.SyncRequest.PUSH);
         if (changes.size() > maxBatch) {
             throw new IllegalArgumentException("batch exceeds " + maxBatch);
         }
         List<Result> results = tx.execute(ctx, () -> {
             List<Result> out = new ArrayList<>();
-            for (Change c : changes) out.add(applyOne(ctx, c));
+            for (Change c : changes) out.add(applyOne(ctx, c, deviceId, recordRejections));
             return out;
         });
         // counted after commit, so a rolled-back batch is not reported
@@ -74,15 +77,24 @@ public class SyncService {
         return results;
     }
 
-    private Result applyOne(TenantContext ctx, Change c) {
+    private Result applyOne(TenantContext ctx, Change c, String deviceId, boolean recordRejections) {
         List<String> prior = jdbc.queryForList(
                 "select result->>'status' from platform.sync_ops where op_id = ?", String.class, c.opId());
         if (!prior.isEmpty()) {
             return new Result(c.opId(), Status.DUPLICATE, null, "already processed: " + prior.get(0));
         }
         Result r = decide(ctx, c);
-        jdbc.update("insert into platform.sync_ops (tenant_id, op_id, result) values (?, ?, ?::jsonb)",
-                ctx.tenantId(), c.opId(), "{\"status\":\"" + r.status() + "\"}");
+        jdbc.update("insert into platform.sync_ops (tenant_id, op_id, result, device_id, facility_id) values (?, ?, ?::jsonb, ?, ?)",
+                ctx.tenantId(), c.opId(), "{\"status\":\"" + r.status() + "\"}", deviceId, c.facilityId());
+        // online-only entities (D1109) are never kept for recovery: their payload must not be stored outside the online path
+        if (recordRejections && r.status() == Status.REJECTED && !OFFLINE_BLOCKED_ENTITIES.contains(c.entity())) {
+            // the payload is kept as received (sync_ops has none) so an admin can retry or discard it (sync recovery)
+            jdbc.update("insert into platform.sync_rejected_op (rejected_id, tenant_id, op_id, device_id, facility_id, entity, record_id, base_version, action, payload, reason) "
+                            + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?) on conflict (tenant_id, op_id) do nothing",
+                    UUID.randomUUID(), ctx.tenantId(), c.opId(), deviceId, c.facilityId(), c.entity(), c.recordId(), c.baseVersion(),
+                    c.action() == null ? "" : c.action().length() > 20 ? c.action().substring(0, 20) : c.action(), storablePayload(c.payloadJson()),
+                    r.detail() == null ? "rejected" : r.detail().length() > 300 ? r.detail().substring(0, 300) : r.detail());
+        }
         return r;
     }
 
@@ -158,5 +170,14 @@ public class SyncService {
                     }, cursor, n);
             return new PullPage(recs, recs.isEmpty() ? cursor : recs.get(recs.size() - 1).serverSeq());
         });
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
+    /** The payload as received, as valid JSON: a malformed body (itself a rejection reason) is kept as a JSON string so recording it can never fail the push. */
+    static String storablePayload(String raw) {
+        if (raw == null) return "{}";
+        if (raw.isBlank()) return JSON.writeValueAsString(raw);
+        try { JSON.readTree(raw); return raw; } catch (RuntimeException e) { return JSON.writeValueAsString(raw); }
     }
 }

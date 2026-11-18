@@ -23,7 +23,7 @@ also on failure (`trap`).
 1. Starts container SRC. Its `POSTGRES_USER` (`opes_owner_rehearsal`) plays the migration/owner role; as in `docker-compose.local.yml` it is
    a superuser of the throw-away database (in production the migration role is NOT a superuser, runbook 3.3).
 2. Creates the runtime login role `opes_app_login_rehearsal` (LOGIN, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOBYPASSRLS), runs Flyway as the
-   owner over the 15 per-module locations (never the folder root, never `db/demo`), then `GRANT opes_app TO` the runtime role (runbook 3.1-3.3).
+   owner over every per-module location (discovered from `db/migration` at run time) (never the folder root, never `db/demo`), then `GRANT opes_app TO` the runtime role (runbook 3.1-3.3).
 3. Seeds two synthetic tenants (`ten_rehearsal_a`, `ten_rehearsal_b`): `platform.tenants`/`facilities` by the owner (provisioning path), then
    3 `platform.idempotency_keys` and 2 `platform.outbox_events` rows per tenant written by the RUNTIME role with
    `set_config('app.tenant_id', ..., true)` in the same transaction, exactly what `RlsTenantScopedTransactions` does.
@@ -38,7 +38,7 @@ also on failure (`trap`).
 | (b) every table with `relrowsecurity`/`relforcerowsecurity` keeps identical flags, and each is both enabled AND forced | RLS survives dump/restore; nothing became enabled-but-not-forced (OPERATIONS 3.3) |
 | (c) runtime role is NOSUPERUSER, NOBYPASSRLS, LOGIN, member of `opes_app`, owns 0 relations; `opes_app` NOBYPASSRLS | the role restore did not silently turn isolation off by making the app login an owner or a bypasser |
 | (d) as the runtime role with tenant A bound: 0 tenant-B rows visible, its own 3 rows visible, an INSERT for tenant B fails with a row-level security error | tenant isolation actually holds on the restored database, not just the flags |
-| (e) `flyway_schema_history` restored, no failed rows, and each of the 15 module folders has at least one of its versions applied | the next `flyway migrate` will not try to re-apply scripts (OPERATIONS 3.1) |
+| (e) `flyway_schema_history` restored, no failed rows, and each module folder has at least one of its versions applied | the next `flyway migrate` will not try to re-apply scripts (OPERATIONS 3.1) |
 
 ## Expected output (shape)
 ```

@@ -1,0 +1,2218 @@
+{
+ "parse": {
+  "basic": {
+   "input": {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "entry": [
+     {
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p1",
+       "gender": "female",
+       "birthDate": "1990-05-14",
+       "name": [
+        {
+         "family": "Famille",
+         "given": [
+          "Test"
+         ]
+        }
+       ],
+       "telecom": [
+        {
+         "value": "000"
+        }
+       ],
+       "address": [
+        {
+         "state": "Centre",
+         "city": "X"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B50.9",
+          "display": "Malaria"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "id": "d1",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "medicationCodeableConcept": {
+        "text": "Coartem 20/120",
+        "coding": [
+         {
+          "code": "P01BF01",
+          "display": "Artemether/Lumefantrine"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 24,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "errors": [],
+   "records": [
+    {
+     "fhirExternalKey": "fac-test-1::d1",
+     "patientId": "p1",
+     "dateOfBirth": "1990-05-14",
+     "gender": "female",
+     "facilityRegion": "Centre",
+     "medicationName": "Coartem 20/120",
+     "genericName": "Artemether/Lumefantrine",
+     "atcCode": "P01BF01",
+     "drugCategory": "antimalarial",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 24,
+     "unit": "tablets",
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
+    }
+   ]
+  },
+  "two_patients": {
+   "input": {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "entry": [
+     {
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p1",
+       "gender": "female",
+       "birthDate": "1990-05-14",
+       "name": [
+        {
+         "family": "Famille",
+         "given": [
+          "Test"
+         ]
+        }
+       ],
+       "telecom": [
+        {
+         "value": "000"
+        }
+       ],
+       "address": [
+        {
+         "state": "Centre",
+         "city": "X"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p2",
+       "gender": "male",
+       "birthDate": "1950-01-31",
+       "name": [
+        {
+         "family": "Famille",
+         "given": [
+          "Test"
+         ]
+        }
+       ],
+       "telecom": [
+        {
+         "value": "000"
+        }
+       ],
+       "address": [
+        {
+         "city": "Y"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B50.9",
+          "display": "Malaria"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p2"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "I10",
+          "display": "Hypertension"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "id": "d1",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "medicationCodeableConcept": {
+        "text": "Coartem 20/120",
+        "coding": [
+         {
+          "code": "P01BF01",
+          "display": "Artemether/Lumefantrine"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 24,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "id": "d2",
+       "subject": {
+        "reference": "Patient/p2"
+       },
+       "medicationCodeableConcept": {
+        "coding": [
+         {
+          "code": "C08CA01",
+          "display": "Amlodipine"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 30,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "errors": [],
+   "records": [
+    {
+     "fhirExternalKey": "fac-test-1::d1",
+     "patientId": "p1",
+     "dateOfBirth": "1990-05-14",
+     "gender": "female",
+     "facilityRegion": "Centre",
+     "medicationName": "Coartem 20/120",
+     "genericName": "Artemether/Lumefantrine",
+     "atcCode": "P01BF01",
+     "drugCategory": "antimalarial",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 24,
+     "unit": "tablets",
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
+    },
+    {
+     "fhirExternalKey": "fac-test-1::d2",
+     "patientId": "p2",
+     "dateOfBirth": "1950-01-31",
+     "gender": "male",
+     "facilityRegion": "Littoral",
+     "medicationName": "Amlodipine",
+     "genericName": "Amlodipine",
+     "atcCode": "C08CA01",
+     "drugCategory": "antihypertensive",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 30,
+     "unit": "tablets",
+     "indicationIcd10": "I10",
+     "indicationDescription": "Hypertension"
+    }
+   ]
+  },
+  "unknown_gender": {
+   "input": {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "entry": [
+     {
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p9",
+       "gender": "unknown",
+       "birthDate": "1990-05-14",
+       "name": [
+        {
+         "family": "Famille",
+         "given": [
+          "Test"
+         ]
+        }
+       ],
+       "telecom": [
+        {
+         "value": "000"
+        }
+       ],
+       "address": [
+        {
+         "state": "Centre",
+         "city": "X"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p9"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "J18.9",
+          "display": "Pneumonia"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "id": "d3",
+       "subject": {
+        "reference": "Patient/p9"
+       },
+       "medicationCodeableConcept": {
+        "text": "Coartem 20/120",
+        "coding": [
+         {
+          "code": "P01BF01",
+          "display": "Artemether/Lumefantrine"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 24,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "errors": [],
+   "records": [
+    {
+     "fhirExternalKey": "fac-test-1::d3",
+     "patientId": "p9",
+     "dateOfBirth": "1990-05-14",
+     "gender": "other",
+     "facilityRegion": "Centre",
+     "medicationName": "Coartem 20/120",
+     "genericName": "Artemether/Lumefantrine",
+     "atcCode": "P01BF01",
+     "drugCategory": "antimalarial",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 24,
+     "unit": "tablets",
+     "indicationIcd10": "J18.9",
+     "indicationDescription": "Pneumonia"
+    }
+   ]
+  },
+  "identifier_key": {
+   "input": {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "entry": [
+     {
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p1",
+       "gender": "female",
+       "birthDate": "1990-05-14",
+       "name": [
+        {
+         "family": "Famille",
+         "given": [
+          "Test"
+         ]
+        }
+       ],
+       "telecom": [
+        {
+         "value": "000"
+        }
+       ],
+       "address": [
+        {
+         "state": "Centre",
+         "city": "X"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B50.9",
+          "display": "Malaria"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "medicationCodeableConcept": {
+        "text": "Coartem 20/120",
+        "coding": [
+         {
+          "code": "P01BF01",
+          "display": "Artemether/Lumefantrine"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 24,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ],
+       "identifier": [
+        {
+         "value": " ext-77 "
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "errors": [],
+   "records": [
+    {
+     "fhirExternalKey": "fac-test-1::ext-77",
+     "patientId": "p1",
+     "dateOfBirth": "1990-05-14",
+     "gender": "female",
+     "facilityRegion": "Centre",
+     "medicationName": "Coartem 20/120",
+     "genericName": "Artemether/Lumefantrine",
+     "atcCode": "P01BF01",
+     "drugCategory": "antimalarial",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 24,
+     "unit": "tablets",
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
+    }
+   ]
+  },
+  "no_key": {
+   "input": {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "entry": [
+     {
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p1",
+       "gender": "female",
+       "birthDate": "1990-05-14",
+       "name": [
+        {
+         "family": "Famille",
+         "given": [
+          "Test"
+         ]
+        }
+       ],
+       "telecom": [
+        {
+         "value": "000"
+        }
+       ],
+       "address": [
+        {
+         "state": "Centre",
+         "city": "X"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B50.9",
+          "display": "Malaria"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "medicationCodeableConcept": {
+        "text": "Coartem 20/120",
+        "coding": [
+         {
+          "code": "P01BF01",
+          "display": "Artemether/Lumefantrine"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 24,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "errors": [],
+   "records": [
+    {
+     "fhirExternalKey": null,
+     "patientId": "p1",
+     "dateOfBirth": "1990-05-14",
+     "gender": "female",
+     "facilityRegion": "Centre",
+     "medicationName": "Coartem 20/120",
+     "genericName": "Artemether/Lumefantrine",
+     "atcCode": "P01BF01",
+     "drugCategory": "antimalarial",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 24,
+     "unit": "tablets",
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
+    }
+   ]
+  },
+  "bare_ref": {
+   "input": {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "entry": [
+     {
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p1",
+       "gender": "female",
+       "birthDate": "1990-05-14",
+       "name": [
+        {
+         "family": "Famille",
+         "given": [
+          "Test"
+         ]
+        }
+       ],
+       "telecom": [
+        {
+         "value": "000"
+        }
+       ],
+       "address": [
+        {
+         "state": "Centre",
+         "city": "X"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B20",
+          "display": "HIV disease"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "id": "d4",
+       "subject": {
+        "reference": "p1"
+       },
+       "medicationCodeableConcept": {
+        "coding": [
+         {
+          "code": "J05AR10",
+          "display": "DTG/3TC/TDF"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 24,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "errors": [],
+   "records": [
+    {
+     "fhirExternalKey": "fac-test-1::d4",
+     "patientId": "p1",
+     "dateOfBirth": "1990-05-14",
+     "gender": "female",
+     "facilityRegion": "Centre",
+     "medicationName": "DTG/3TC/TDF",
+     "genericName": "DTG/3TC/TDF",
+     "atcCode": "J05AR10",
+     "drugCategory": "antiretroviral",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 24,
+     "unit": "tablets",
+     "indicationIcd10": "B20",
+     "indicationDescription": "HIV disease"
+    }
+   ]
+  },
+  "other_atc": {
+   "input": {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "entry": [
+     {
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p1",
+       "gender": "female",
+       "birthDate": "1990-05-14",
+       "name": [
+        {
+         "family": "Famille",
+         "given": [
+          "Test"
+         ]
+        }
+       ],
+       "telecom": [
+        {
+         "value": "000"
+        }
+       ],
+       "address": [
+        {
+         "state": "Centre",
+         "city": "X"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B50.9",
+          "display": "Malaria"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "id": "d5",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "medicationCodeableConcept": {
+        "text": "Metformin",
+        "coding": [
+         {
+          "code": "A10BA02"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 24,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "id": "d6",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "medicationCodeableConcept": {
+        "text": "Amox",
+        "coding": [
+         {
+          "code": "J01CR02",
+          "display": "amoxi"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 24,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "MedicationDispense",
+       "id": "d7",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "medicationCodeableConcept": {
+        "text": "Ibuprofen",
+        "coding": [
+         {
+          "code": "M01AE01"
+         }
+        ]
+       },
+       "quantity": {
+        "value": 24,
+        "unit": "tablets"
+       },
+       "daysSupply": {
+        "value": 3
+       },
+       "dosageInstruction": [
+        {
+         "text": "4 tablets twice daily"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "errors": [],
+   "records": [
+    {
+     "fhirExternalKey": "fac-test-1::d5",
+     "patientId": "p1",
+     "dateOfBirth": "1990-05-14",
+     "gender": "female",
+     "facilityRegion": "Centre",
+     "medicationName": "Metformin",
+     "genericName": "Metformin",
+     "atcCode": "A10BA02",
+     "drugCategory": "antidiabetic",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 24,
+     "unit": "tablets",
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
+    },
+    {
+     "fhirExternalKey": "fac-test-1::d6",
+     "patientId": "p1",
+     "dateOfBirth": "1990-05-14",
+     "gender": "female",
+     "facilityRegion": "Centre",
+     "medicationName": "Amox",
+     "genericName": "amoxi",
+     "atcCode": "J01CR02",
+     "drugCategory": "antibiotic",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 24,
+     "unit": "tablets",
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
+    },
+    {
+     "fhirExternalKey": "fac-test-1::d7",
+     "patientId": "p1",
+     "dateOfBirth": "1990-05-14",
+     "gender": "female",
+     "facilityRegion": "Centre",
+     "medicationName": "Ibuprofen",
+     "genericName": "Ibuprofen",
+     "atcCode": "M01AE01",
+     "drugCategory": "analgesic",
+     "dosage": "4 tablets twice daily",
+     "durationDays": 3,
+     "quantityDispensed": 24,
+     "unit": "tablets",
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
+    }
+   ]
+  },
+  "err_not_object": {
+   "input": "nope",
+   "errors": [
+    "Payload must be a valid JSON FHIR R4 Bundle object."
+   ],
+   "records": []
+  },
+  "err_not_bundle": {
+   "input": {
+    "resourceType": "Patient"
+   },
+   "errors": [
+    "Expected resourceType 'Bundle', got 'Patient'.",
+    "FHIR R4 Bundle must contain a non-empty entry array."
+   ],
+   "records": []
+  },
+  "err_no_resource_type": {
+   "input": {
+    "entry": [
+     {}
+    ]
+   },
+   "errors": [
+    "Expected resourceType 'Bundle', got 'undefined'."
+   ],
+   "records": []
+  },
+  "err_empty_entry": {
+   "input": {
+    "resourceType": "Bundle",
+    "entry": []
+   },
+   "errors": [
+    "FHIR R4 Bundle must contain a non-empty entry array."
+   ],
+   "records": []
+  },
+  "err_no_dispense": {
+   "input": {
+    "resourceType": "Bundle",
+    "type": "collection",
+    "entry": [
+     {
+      "resource": {
+       "resourceType": "Patient",
+       "id": "p1",
+       "gender": "female",
+       "birthDate": "1990-05-14",
+       "name": [
+        {
+         "family": "Famille",
+         "given": [
+          "Test"
+         ]
+        }
+       ],
+       "telecom": [
+        {
+         "value": "000"
+        }
+       ],
+       "address": [
+        {
+         "state": "Centre",
+         "city": "X"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "errors": [
+    "No MedicationDispense resources found in FHIR R4 Bundle."
+   ],
+   "records": []
+  },
+  "err_both": {
+   "input": {
+    "resourceType": "Bundle"
+   },
+   "errors": [
+    "FHIR R4 Bundle must contain a non-empty entry array."
+   ],
+   "records": []
+  }
+ },
+ "salt": "GOLDEN-PHARM-SALT-0001",
+ "deid": [
+  {
+   "id": "rec-0-0",
+   "patientId": "pt-0",
+   "dateOfBirth": "1990-05-14",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "male",
+   "atcCode": "P01BF01",
+   "recordToken": "PHARM-REC-2AC0FD32B413A87038F55DB7DDCF51A6CEADF37F96878725DDDE1D836723479E",
+   "pseudonymPatientToken": "PT-SH-16F545EE9E551E6D15D270F97E8E8715612C3070AAB49889A1F2F6EE0E86CD1D",
+   "ageBand": "35-39",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-0-1",
+   "patientId": "pt-0",
+   "dateOfBirth": "1990-05-14",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "female",
+   "atcCode": "J01CR02",
+   "recordToken": "PHARM-REC-46B8ACE77CF892D49F2778A48CDB4BF1503251CDB973190A5F32A48E17B2FD53",
+   "pseudonymPatientToken": "PT-SH-16F545EE9E551E6D15D270F97E8E8715612C3070AAB49889A1F2F6EE0E86CD1D",
+   "ageBand": "35-39",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-0-2",
+   "patientId": "pt-0",
+   "dateOfBirth": "1990-05-14",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "other",
+   "atcCode": "C08CA01",
+   "recordToken": "PHARM-REC-6B7BA6F56D826B719CBDF43FEB729A82B38D0A26F14E036F3A98A5EA5B89444C",
+   "pseudonymPatientToken": "PT-SH-16F545EE9E551E6D15D270F97E8E8715612C3070AAB49889A1F2F6EE0E86CD1D",
+   "ageBand": "35-39",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-0-3",
+   "patientId": "pt-0",
+   "dateOfBirth": "1990-05-14",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "male",
+   "atcCode": "A10BA02",
+   "recordToken": "PHARM-REC-811B59B60AF43CA884D1032BE28116DBCB9E79A6F009C55839CB5C5190649925",
+   "pseudonymPatientToken": "PT-SH-16F545EE9E551E6D15D270F97E8E8715612C3070AAB49889A1F2F6EE0E86CD1D",
+   "ageBand": "35-39",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-0-4",
+   "patientId": "pt-0",
+   "dateOfBirth": "1990-05-14",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "female",
+   "atcCode": "J05AR10",
+   "recordToken": "PHARM-REC-B5CC406D56A90603AB2A3B295D3542BC67CC119C87654BDAB6D14C2773BA86B1",
+   "pseudonymPatientToken": "PT-SH-16F545EE9E551E6D15D270F97E8E8715612C3070AAB49889A1F2F6EE0E86CD1D",
+   "ageBand": "35-39",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-0-5",
+   "patientId": "pt-0",
+   "dateOfBirth": "1990-05-14",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "other",
+   "atcCode": "N02BE01",
+   "recordToken": "PHARM-REC-5D744875FACC38C639A9CAF27C70ED3E0F5820E59819D524F18A2040661F3F3A",
+   "pseudonymPatientToken": "PT-SH-16F545EE9E551E6D15D270F97E8E8715612C3070AAB49889A1F2F6EE0E86CD1D",
+   "ageBand": "35-39",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-0-6",
+   "patientId": "pt-0",
+   "dateOfBirth": "1990-05-14",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "male",
+   "atcCode": "M01AE01",
+   "recordToken": "PHARM-REC-19106DF92B43AB515EE6E765F97224C084DACD3DF5E4AF3F5FABCE20FAC58F61",
+   "pseudonymPatientToken": "PT-SH-16F545EE9E551E6D15D270F97E8E8715612C3070AAB49889A1F2F6EE0E86CD1D",
+   "ageBand": "35-39",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-1-0",
+   "patientId": "pt-1",
+   "dateOfBirth": "1936-11-12",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "female",
+   "atcCode": "J01CR02",
+   "recordToken": "PHARM-REC-909C6EB3E47E950A963D8BE8C792A75EE7853920C84460B10865C038CF09A3AA",
+   "pseudonymPatientToken": "PT-SH-F9BD48E05B4A747444BC485CA1C24D8066FC36CCDDF4F15178B215B132F2079B",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-1-1",
+   "patientId": "pt-1",
+   "dateOfBirth": "1936-11-12",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "other",
+   "atcCode": "C08CA01",
+   "recordToken": "PHARM-REC-899A2A9A9013A9B18F66F4BD0F8F2F74FB5466FB3C439DA9BAC4779857098E55",
+   "pseudonymPatientToken": "PT-SH-F9BD48E05B4A747444BC485CA1C24D8066FC36CCDDF4F15178B215B132F2079B",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-1-2",
+   "patientId": "pt-1",
+   "dateOfBirth": "1936-11-12",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "male",
+   "atcCode": "A10BA02",
+   "recordToken": "PHARM-REC-3F324595937EF6ACAB51172286367713B3A822FEC18FE14DAAF90161F46B8735",
+   "pseudonymPatientToken": "PT-SH-F9BD48E05B4A747444BC485CA1C24D8066FC36CCDDF4F15178B215B132F2079B",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-1-3",
+   "patientId": "pt-1",
+   "dateOfBirth": "1936-11-12",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "female",
+   "atcCode": "J05AR10",
+   "recordToken": "PHARM-REC-46C47168DE774C88F553DACDCC2BA38C6EFC18C9A6B4703D0F6DA50BB9A03E88",
+   "pseudonymPatientToken": "PT-SH-F9BD48E05B4A747444BC485CA1C24D8066FC36CCDDF4F15178B215B132F2079B",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-1-4",
+   "patientId": "pt-1",
+   "dateOfBirth": "1936-11-12",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "other",
+   "atcCode": "N02BE01",
+   "recordToken": "PHARM-REC-E7FDB29DB17D41CF5977BA3B03B1FF7234D4A86FF27A6FE051D153BF512AF1BB",
+   "pseudonymPatientToken": "PT-SH-F9BD48E05B4A747444BC485CA1C24D8066FC36CCDDF4F15178B215B132F2079B",
+   "ageBand": "90+",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-1-5",
+   "patientId": "pt-1",
+   "dateOfBirth": "1936-11-12",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "male",
+   "atcCode": "M01AE01",
+   "recordToken": "PHARM-REC-935DC02C2B3674E2E5DEF7A5AE7376B9C9E417350BF09F871F25905EEF38A7B9",
+   "pseudonymPatientToken": "PT-SH-F9BD48E05B4A747444BC485CA1C24D8066FC36CCDDF4F15178B215B132F2079B",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-1-6",
+   "patientId": "pt-1",
+   "dateOfBirth": "1936-11-12",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "female",
+   "atcCode": "J01CR02X",
+   "recordToken": "PHARM-REC-E52FB336F777753F2C9DF228208BB1AE69C230A3E00BDAD404C185D23362E9B6",
+   "pseudonymPatientToken": "PT-SH-F9BD48E05B4A747444BC485CA1C24D8066FC36CCDDF4F15178B215B132F2079B",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-2-0",
+   "patientId": "pt-2",
+   "dateOfBirth": "1936-11-13",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "other",
+   "atcCode": "C08CA01",
+   "recordToken": "PHARM-REC-881CB416A8DEB06B3DDE94D479A4E602B507EFB6D359B695AD61A17465581D31",
+   "pseudonymPatientToken": "PT-SH-ED090EB03A15FCD61847F84DBC29640DEB73270A8DC3520F0C8A04EAFFC8F55E",
+   "ageBand": "85-89",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-2-1",
+   "patientId": "pt-2",
+   "dateOfBirth": "1936-11-13",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "male",
+   "atcCode": "A10BA02",
+   "recordToken": "PHARM-REC-0C0CEE378B16C6113D4E08CFCB51961B73B06C54D484CD39E5033B955FD026F1",
+   "pseudonymPatientToken": "PT-SH-ED090EB03A15FCD61847F84DBC29640DEB73270A8DC3520F0C8A04EAFFC8F55E",
+   "ageBand": "85-89",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-2-2",
+   "patientId": "pt-2",
+   "dateOfBirth": "1936-11-13",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "female",
+   "atcCode": "J05AR10",
+   "recordToken": "PHARM-REC-F0D444EBF9932666CB77CFD12FD677CCE111BD68D74DDFFC523B9AF37E1913D6",
+   "pseudonymPatientToken": "PT-SH-ED090EB03A15FCD61847F84DBC29640DEB73270A8DC3520F0C8A04EAFFC8F55E",
+   "ageBand": "85-89",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-2-3",
+   "patientId": "pt-2",
+   "dateOfBirth": "1936-11-13",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "other",
+   "atcCode": "N02BE01",
+   "recordToken": "PHARM-REC-18243EAAE91E056FCDEA38B4A7C18AEDFF015608DDB59F0455854B883231751A",
+   "pseudonymPatientToken": "PT-SH-ED090EB03A15FCD61847F84DBC29640DEB73270A8DC3520F0C8A04EAFFC8F55E",
+   "ageBand": "85-89",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-2-4",
+   "patientId": "pt-2",
+   "dateOfBirth": "1936-11-13",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "male",
+   "atcCode": "M01AE01",
+   "recordToken": "PHARM-REC-661993159F1B94F5AD76D4FB4C4BF1EE444ECEF24EB260D9C1D4C4DE58DD9F2D",
+   "pseudonymPatientToken": "PT-SH-ED090EB03A15FCD61847F84DBC29640DEB73270A8DC3520F0C8A04EAFFC8F55E",
+   "ageBand": "85-89",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-2-5",
+   "patientId": "pt-2",
+   "dateOfBirth": "1936-11-13",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "female",
+   "atcCode": "J01CR02X",
+   "recordToken": "PHARM-REC-C9CC47EE960FBBB581EF6B98DCBFCF5E4716B4E3FFA6556DF390DD2A23FE1F75",
+   "pseudonymPatientToken": "PT-SH-ED090EB03A15FCD61847F84DBC29640DEB73270A8DC3520F0C8A04EAFFC8F55E",
+   "ageBand": "85-89",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-2-6",
+   "patientId": "pt-2",
+   "dateOfBirth": "1936-11-13",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "other",
+   "atcCode": "B",
+   "recordToken": "PHARM-REC-CE3C05C36FD6369A95B5DCEBB72F6263F3B6BA3753C3CC9787B8FCCB71993A9B",
+   "pseudonymPatientToken": "PT-SH-ED090EB03A15FCD61847F84DBC29640DEB73270A8DC3520F0C8A04EAFFC8F55E",
+   "ageBand": "85-89",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-3-0",
+   "patientId": "pt-3",
+   "dateOfBirth": "1900-01-01",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "male",
+   "atcCode": "A10BA02",
+   "recordToken": "PHARM-REC-99B5A1838D155CBAA38486C8A0A1BF64A71449A3946F3F53BD2C1430BC2BE545",
+   "pseudonymPatientToken": "PT-SH-3A4885FD654E323A4AA430519BAEDBA6811C191FD7BFE5F740195BAAC8D0A6A1",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-3-1",
+   "patientId": "pt-3",
+   "dateOfBirth": "1900-01-01",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "female",
+   "atcCode": "J05AR10",
+   "recordToken": "PHARM-REC-0B7EBFDACEDDCEE6300706AD8E12C9CB1B362B471BA73AB48FA2CB6EAA1198B6",
+   "pseudonymPatientToken": "PT-SH-3A4885FD654E323A4AA430519BAEDBA6811C191FD7BFE5F740195BAAC8D0A6A1",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-3-2",
+   "patientId": "pt-3",
+   "dateOfBirth": "1900-01-01",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "other",
+   "atcCode": "N02BE01",
+   "recordToken": "PHARM-REC-28648E562A857174C2BDB33AACEF63472A6EF6971FFAA7129636E37C3477B899",
+   "pseudonymPatientToken": "PT-SH-3A4885FD654E323A4AA430519BAEDBA6811C191FD7BFE5F740195BAAC8D0A6A1",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-3-3",
+   "patientId": "pt-3",
+   "dateOfBirth": "1900-01-01",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "male",
+   "atcCode": "M01AE01",
+   "recordToken": "PHARM-REC-690677C36C45A0A28B096A5335020A67C1288DD96927C022933FEDC6B5352A02",
+   "pseudonymPatientToken": "PT-SH-3A4885FD654E323A4AA430519BAEDBA6811C191FD7BFE5F740195BAAC8D0A6A1",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-3-4",
+   "patientId": "pt-3",
+   "dateOfBirth": "1900-01-01",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "female",
+   "atcCode": "J01CR02X",
+   "recordToken": "PHARM-REC-50A094D205992CFDD8273D45688244F6B3568C83293707F9C8EC4C53847D4995",
+   "pseudonymPatientToken": "PT-SH-3A4885FD654E323A4AA430519BAEDBA6811C191FD7BFE5F740195BAAC8D0A6A1",
+   "ageBand": "90+",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-3-5",
+   "patientId": "pt-3",
+   "dateOfBirth": "1900-01-01",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "other",
+   "atcCode": "B",
+   "recordToken": "PHARM-REC-AD5BAB6B66ECF39DA6893931B0F70B3D8F55FD57DE52CC19AC1729C0F541C408",
+   "pseudonymPatientToken": "PT-SH-3A4885FD654E323A4AA430519BAEDBA6811C191FD7BFE5F740195BAAC8D0A6A1",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-3-6",
+   "patientId": "pt-3",
+   "dateOfBirth": "1900-01-01",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "male",
+   "atcCode": "S01",
+   "recordToken": "PHARM-REC-1C53E65AD8994B433C129584634FAD55F36EAF7F57A83DAD2AF45034267AAF22",
+   "pseudonymPatientToken": "PT-SH-3A4885FD654E323A4AA430519BAEDBA6811C191FD7BFE5F740195BAAC8D0A6A1",
+   "ageBand": "90+",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-4-0",
+   "patientId": "pt-4",
+   "dateOfBirth": "2026-11-12",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "female",
+   "atcCode": "J05AR10",
+   "recordToken": "PHARM-REC-34151AF746446A7EDC2D1C7509B4ADDB1509E105B674AFD372BDA7F99C7D4904",
+   "pseudonymPatientToken": "PT-SH-0C1FC2D27D40072865559CFB604EE6E4AA9DBC53287165656644CEE3659B3B49",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-4-1",
+   "patientId": "pt-4",
+   "dateOfBirth": "2026-11-12",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "other",
+   "atcCode": "N02BE01",
+   "recordToken": "PHARM-REC-5E919CE411016AD7471FD20550D66C9CBEC5D459691B57636D7806E6E5059FAF",
+   "pseudonymPatientToken": "PT-SH-0C1FC2D27D40072865559CFB604EE6E4AA9DBC53287165656644CEE3659B3B49",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-4-2",
+   "patientId": "pt-4",
+   "dateOfBirth": "2026-11-12",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "male",
+   "atcCode": "M01AE01",
+   "recordToken": "PHARM-REC-5F12E6C3E6B1E5A0304874AD36483ADFCAA0A3445D66B86C70553F60623AF604",
+   "pseudonymPatientToken": "PT-SH-0C1FC2D27D40072865559CFB604EE6E4AA9DBC53287165656644CEE3659B3B49",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-4-3",
+   "patientId": "pt-4",
+   "dateOfBirth": "2026-11-12",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "female",
+   "atcCode": "J01CR02X",
+   "recordToken": "PHARM-REC-09479C8C0BB0A2A0DB6317804F258C8826D034CC1DA3D77580690ECAC0529ACB",
+   "pseudonymPatientToken": "PT-SH-0C1FC2D27D40072865559CFB604EE6E4AA9DBC53287165656644CEE3659B3B49",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-4-4",
+   "patientId": "pt-4",
+   "dateOfBirth": "2026-11-12",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "other",
+   "atcCode": "B",
+   "recordToken": "PHARM-REC-F53FC68E95112C3F4CCC7E213D522CB73BDFCDA2DDF6EDE1F165616342BF8C06",
+   "pseudonymPatientToken": "PT-SH-0C1FC2D27D40072865559CFB604EE6E4AA9DBC53287165656644CEE3659B3B49",
+   "ageBand": "0-4",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-4-5",
+   "patientId": "pt-4",
+   "dateOfBirth": "2026-11-12",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "male",
+   "atcCode": "S01",
+   "recordToken": "PHARM-REC-489D5EF88868BB9407E73A5CAF6A917DD7AD502C53C6706DC4C0E0ADECBBC6CC",
+   "pseudonymPatientToken": "PT-SH-0C1FC2D27D40072865559CFB604EE6E4AA9DBC53287165656644CEE3659B3B49",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-4-6",
+   "patientId": "pt-4",
+   "dateOfBirth": "2026-11-12",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "female",
+   "atcCode": "P01BF01",
+   "recordToken": "PHARM-REC-22089E28BA4110114C6B98E772E25963BA7F89E126A0920A7067D08D423E9CE9",
+   "pseudonymPatientToken": "PT-SH-0C1FC2D27D40072865559CFB604EE6E4AA9DBC53287165656644CEE3659B3B49",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-5-0",
+   "patientId": "pt-5",
+   "dateOfBirth": "2026-11-13",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "other",
+   "atcCode": "N02BE01",
+   "recordToken": "PHARM-REC-E3CBF504EC78109A4E3F16EB0FA2DE3AC95870D3D18F3B6C6463EB9E81EC88BB",
+   "pseudonymPatientToken": "PT-SH-73ECFC12A896FD6DF539C68177A59AA3014F405162DC7C41C2704740C87BD8BC",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-5-1",
+   "patientId": "pt-5",
+   "dateOfBirth": "2026-11-13",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "male",
+   "atcCode": "M01AE01",
+   "recordToken": "PHARM-REC-CEBFB89072233FFBCBCA316DA4BBE4B482361ABEDC0CDF16061AB68763B9023B",
+   "pseudonymPatientToken": "PT-SH-73ECFC12A896FD6DF539C68177A59AA3014F405162DC7C41C2704740C87BD8BC",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-5-2",
+   "patientId": "pt-5",
+   "dateOfBirth": "2026-11-13",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "female",
+   "atcCode": "J01CR02X",
+   "recordToken": "PHARM-REC-7D0BCDDBAB5BC155A916C7261E12F386EB0B15A5334242C8626D49BC99958301",
+   "pseudonymPatientToken": "PT-SH-73ECFC12A896FD6DF539C68177A59AA3014F405162DC7C41C2704740C87BD8BC",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-5-3",
+   "patientId": "pt-5",
+   "dateOfBirth": "2026-11-13",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "other",
+   "atcCode": "B",
+   "recordToken": "PHARM-REC-64B9C3A46DCEE823C8C8E668A83000275E1274BB22B415DEC3BF9F47764004F4",
+   "pseudonymPatientToken": "PT-SH-73ECFC12A896FD6DF539C68177A59AA3014F405162DC7C41C2704740C87BD8BC",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-5-4",
+   "patientId": "pt-5",
+   "dateOfBirth": "2026-11-13",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "male",
+   "atcCode": "S01",
+   "recordToken": "PHARM-REC-5B89C01B4AD221D4A41AD45591E3F0997EEA2685A4802BA2DC564CD791AB7A94",
+   "pseudonymPatientToken": "PT-SH-73ECFC12A896FD6DF539C68177A59AA3014F405162DC7C41C2704740C87BD8BC",
+   "ageBand": "0-4",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-5-5",
+   "patientId": "pt-5",
+   "dateOfBirth": "2026-11-13",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "female",
+   "atcCode": "P01BF01",
+   "recordToken": "PHARM-REC-C99B9A890A5D21C03EDF430D270A31E5B15BBB0E2F16EBA5B49AF95C71F2EA2A",
+   "pseudonymPatientToken": "PT-SH-73ECFC12A896FD6DF539C68177A59AA3014F405162DC7C41C2704740C87BD8BC",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-5-6",
+   "patientId": "pt-5",
+   "dateOfBirth": "2026-11-13",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "other",
+   "atcCode": "J01CR02",
+   "recordToken": "PHARM-REC-D516D8659D6D80C518A6179B0B75AA281D3EE2AE1E4EB1F0519E8F9E1DA7B6C0",
+   "pseudonymPatientToken": "PT-SH-73ECFC12A896FD6DF539C68177A59AA3014F405162DC7C41C2704740C87BD8BC",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-6-0",
+   "patientId": "pt-6",
+   "dateOfBirth": "2025-11-13",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "male",
+   "atcCode": "M01AE01",
+   "recordToken": "PHARM-REC-F4C24B64FD77C060F388B0364EED2A5020087599D919F5329594A25C09BA5C2C",
+   "pseudonymPatientToken": "PT-SH-100691B870AC415CB9AB39BAD8B2979EE61E0CA889EA7582321D23DA7204C554",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-6-1",
+   "patientId": "pt-6",
+   "dateOfBirth": "2025-11-13",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "female",
+   "atcCode": "J01CR02X",
+   "recordToken": "PHARM-REC-116278E286371B6491FB90D34F8D47812E0D947C2438936DFEE0B3BE3ED803C4",
+   "pseudonymPatientToken": "PT-SH-100691B870AC415CB9AB39BAD8B2979EE61E0CA889EA7582321D23DA7204C554",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-6-2",
+   "patientId": "pt-6",
+   "dateOfBirth": "2025-11-13",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "other",
+   "atcCode": "B",
+   "recordToken": "PHARM-REC-6F4F372128D010D49D05B46A35A659E52A7382E5C9A205B8D529B7AF6F768FCD",
+   "pseudonymPatientToken": "PT-SH-100691B870AC415CB9AB39BAD8B2979EE61E0CA889EA7582321D23DA7204C554",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-6-3",
+   "patientId": "pt-6",
+   "dateOfBirth": "2025-11-13",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "male",
+   "atcCode": "S01",
+   "recordToken": "PHARM-REC-90DC25EE661C02D25671BF5ADCABAFF6F1F763EFB72790277FC8D38690E3B756",
+   "pseudonymPatientToken": "PT-SH-100691B870AC415CB9AB39BAD8B2979EE61E0CA889EA7582321D23DA7204C554",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-6-4",
+   "patientId": "pt-6",
+   "dateOfBirth": "2025-11-13",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "female",
+   "atcCode": "P01BF01",
+   "recordToken": "PHARM-REC-1CB50B5AC9C822BE9B79E3A6C3B0304A0281A38A1CB6A76F343C7258E17FD41F",
+   "pseudonymPatientToken": "PT-SH-100691B870AC415CB9AB39BAD8B2979EE61E0CA889EA7582321D23DA7204C554",
+   "ageBand": "0-4",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-6-5",
+   "patientId": "pt-6",
+   "dateOfBirth": "2025-11-13",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "other",
+   "atcCode": "J01CR02",
+   "recordToken": "PHARM-REC-B599FE151ACCA8F6AE0C8C32F2FA75E305D1FF03128656EA14BC436453B145E3",
+   "pseudonymPatientToken": "PT-SH-100691B870AC415CB9AB39BAD8B2979EE61E0CA889EA7582321D23DA7204C554",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-6-6",
+   "patientId": "pt-6",
+   "dateOfBirth": "2025-11-13",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "male",
+   "atcCode": "C08CA01",
+   "recordToken": "PHARM-REC-47E713265F45AA70B2E306A5B3E96D95D48EF2C9143DBD77BBA9FD72965DB039",
+   "pseudonymPatientToken": "PT-SH-100691B870AC415CB9AB39BAD8B2979EE61E0CA889EA7582321D23DA7204C554",
+   "ageBand": "0-4",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-7-0",
+   "patientId": "pt-7",
+   "dateOfBirth": "2010-02-28",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "female",
+   "atcCode": "J01CR02X",
+   "recordToken": "PHARM-REC-F38A5517F3A3E820D05269120D9C6D3E36625F3866DECB7D6DCAD6CE6AE19581",
+   "pseudonymPatientToken": "PT-SH-58C82CACE5AB162F7E147CC5CF8C11D09F50CB42F97A948E6DAC69125C345005",
+   "ageBand": "15-19",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-7-1",
+   "patientId": "pt-7",
+   "dateOfBirth": "2010-02-28",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "other",
+   "atcCode": "B",
+   "recordToken": "PHARM-REC-ACC1D4859F5E217D742148EFD19F6461CB5F43DB232A33E22E2F816E819E0BCC",
+   "pseudonymPatientToken": "PT-SH-58C82CACE5AB162F7E147CC5CF8C11D09F50CB42F97A948E6DAC69125C345005",
+   "ageBand": "15-19",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-7-2",
+   "patientId": "pt-7",
+   "dateOfBirth": "2010-02-28",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "male",
+   "atcCode": "S01",
+   "recordToken": "PHARM-REC-C0A9458C8DDB13BBD832278BC62D51FCEC6A5ED9808093E554DB11CBC0D76C8F",
+   "pseudonymPatientToken": "PT-SH-58C82CACE5AB162F7E147CC5CF8C11D09F50CB42F97A948E6DAC69125C345005",
+   "ageBand": "15-19",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-7-3",
+   "patientId": "pt-7",
+   "dateOfBirth": "2010-02-28",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "female",
+   "atcCode": "P01BF01",
+   "recordToken": "PHARM-REC-163B150980219978EF27D2D76DA608278A8FA2180A1F8A2E6DA56E05280F4154",
+   "pseudonymPatientToken": "PT-SH-58C82CACE5AB162F7E147CC5CF8C11D09F50CB42F97A948E6DAC69125C345005",
+   "ageBand": "15-19",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-7-4",
+   "patientId": "pt-7",
+   "dateOfBirth": "2010-02-28",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "other",
+   "atcCode": "J01CR02",
+   "recordToken": "PHARM-REC-79A94C8A276AD3065A5037C42A33C7665C7438347B8CA12B2428E1A5D376E1E1",
+   "pseudonymPatientToken": "PT-SH-58C82CACE5AB162F7E147CC5CF8C11D09F50CB42F97A948E6DAC69125C345005",
+   "ageBand": "15-19",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-7-5",
+   "patientId": "pt-7",
+   "dateOfBirth": "2010-02-28",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "male",
+   "atcCode": "C08CA01",
+   "recordToken": "PHARM-REC-1F8159DCB127272DD2DC0A56DF6FE285EEF7E3941966BA943BD72550E2CA7356",
+   "pseudonymPatientToken": "PT-SH-58C82CACE5AB162F7E147CC5CF8C11D09F50CB42F97A948E6DAC69125C345005",
+   "ageBand": "15-19",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-7-6",
+   "patientId": "pt-7",
+   "dateOfBirth": "2010-02-28",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "female",
+   "atcCode": "A10BA02",
+   "recordToken": "PHARM-REC-608F7F7281A3C14308314BEA4FAB3B7E4B4D69FBFED6C259F3D8F3B6F7EFDA4B",
+   "pseudonymPatientToken": "PT-SH-58C82CACE5AB162F7E147CC5CF8C11D09F50CB42F97A948E6DAC69125C345005",
+   "ageBand": "15-19",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-8-0",
+   "patientId": "pt-8",
+   "dateOfBirth": "1971-12-31",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "other",
+   "atcCode": "B",
+   "recordToken": "PHARM-REC-87FC51428800768979EE84B075201EAEA23A8E8A31585C81C11CD0E174CA4209",
+   "pseudonymPatientToken": "PT-SH-B8356BB8FD13F74D622DC957DB286153A23F3027D225C9A00B4FF745A1986706",
+   "ageBand": "50-54",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-8-1",
+   "patientId": "pt-8",
+   "dateOfBirth": "1971-12-31",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "male",
+   "atcCode": "S01",
+   "recordToken": "PHARM-REC-DAE3264D15742BF8EA7AE50BCE90B8480A92CA22373E0EF9EBA71D2A5FD9023E",
+   "pseudonymPatientToken": "PT-SH-B8356BB8FD13F74D622DC957DB286153A23F3027D225C9A00B4FF745A1986706",
+   "ageBand": "50-54",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-8-2",
+   "patientId": "pt-8",
+   "dateOfBirth": "1971-12-31",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "female",
+   "atcCode": "P01BF01",
+   "recordToken": "PHARM-REC-35090D2095F0120DD96BE29009AF6810AD924824AA5BDD8BA7B13E8305371C64",
+   "pseudonymPatientToken": "PT-SH-B8356BB8FD13F74D622DC957DB286153A23F3027D225C9A00B4FF745A1986706",
+   "ageBand": "50-54",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-8-3",
+   "patientId": "pt-8",
+   "dateOfBirth": "1971-12-31",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "other",
+   "atcCode": "J01CR02",
+   "recordToken": "PHARM-REC-A8B1337EC534C592EEEA4A375FDBC45572259759A1FDD74E8952EB8F71E1D3C7",
+   "pseudonymPatientToken": "PT-SH-B8356BB8FD13F74D622DC957DB286153A23F3027D225C9A00B4FF745A1986706",
+   "ageBand": "50-54",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-8-4",
+   "patientId": "pt-8",
+   "dateOfBirth": "1971-12-31",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "male",
+   "atcCode": "C08CA01",
+   "recordToken": "PHARM-REC-9244DB2A07F31CE7CF122F7651FF281776B9A0131F2DBFAAB873ED91D0652861",
+   "pseudonymPatientToken": "PT-SH-B8356BB8FD13F74D622DC957DB286153A23F3027D225C9A00B4FF745A1986706",
+   "ageBand": "50-54",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-8-5",
+   "patientId": "pt-8",
+   "dateOfBirth": "1971-12-31",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "female",
+   "atcCode": "A10BA02",
+   "recordToken": "PHARM-REC-6D1BF81BC8AD5B8DD63C990FA9235E213C3D6659A9F8C01188A6634A4BDE9F6C",
+   "pseudonymPatientToken": "PT-SH-B8356BB8FD13F74D622DC957DB286153A23F3027D225C9A00B4FF745A1986706",
+   "ageBand": "50-54",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-8-6",
+   "patientId": "pt-8",
+   "dateOfBirth": "1971-12-31",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "other",
+   "atcCode": "J05AR10",
+   "recordToken": "PHARM-REC-1336A009F8C4B47AC934035841506BCAE2931EF160D500BA7D469AA00F3A8C9D",
+   "pseudonymPatientToken": "PT-SH-B8356BB8FD13F74D622DC957DB286153A23F3027D225C9A00B4FF745A1986706",
+   "ageBand": "50-54",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-9-0",
+   "patientId": "pt-9",
+   "dateOfBirth": "2000-02-29",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "male",
+   "atcCode": "S01",
+   "recordToken": "PHARM-REC-DFC55ED77BD4DC48EDC47D47C4B8B53D7B1062B3C5557C45538B8328BA39C9A0",
+   "pseudonymPatientToken": "PT-SH-E3BDF2FDA89B9A903FDAD6DAD1A42D050F7AD28A7287DBFB7D684C31A97B227C",
+   "ageBand": "25-29",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-9-1",
+   "patientId": "pt-9",
+   "dateOfBirth": "2000-02-29",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "female",
+   "atcCode": "P01BF01",
+   "recordToken": "PHARM-REC-3A61A2613E906B18B388A27645276C3F756A2CD4034250035C566B0FA00EA966",
+   "pseudonymPatientToken": "PT-SH-E3BDF2FDA89B9A903FDAD6DAD1A42D050F7AD28A7287DBFB7D684C31A97B227C",
+   "ageBand": "25-29",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-9-2",
+   "patientId": "pt-9",
+   "dateOfBirth": "2000-02-29",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "other",
+   "atcCode": "J01CR02",
+   "recordToken": "PHARM-REC-CB368F72C4C0602E4730E0D61E5FDDFFC74DD79629663B834D3A7D96432233D0",
+   "pseudonymPatientToken": "PT-SH-E3BDF2FDA89B9A903FDAD6DAD1A42D050F7AD28A7287DBFB7D684C31A97B227C",
+   "ageBand": "25-29",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-9-3",
+   "patientId": "pt-9",
+   "dateOfBirth": "2000-02-29",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "male",
+   "atcCode": "C08CA01",
+   "recordToken": "PHARM-REC-DC94D2F6693F1954871FD6D5A7BE27E8BBE614A681474F850258A7C537CA3E90",
+   "pseudonymPatientToken": "PT-SH-E3BDF2FDA89B9A903FDAD6DAD1A42D050F7AD28A7287DBFB7D684C31A97B227C",
+   "ageBand": "25-29",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-9-4",
+   "patientId": "pt-9",
+   "dateOfBirth": "2000-02-29",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "female",
+   "atcCode": "A10BA02",
+   "recordToken": "PHARM-REC-E5E387C7CB7B2817FA9B9FAFAC85DA6DDE1590705F4D21860D61674B9EC3AD24",
+   "pseudonymPatientToken": "PT-SH-E3BDF2FDA89B9A903FDAD6DAD1A42D050F7AD28A7287DBFB7D684C31A97B227C",
+   "ageBand": "25-29",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-9-5",
+   "patientId": "pt-9",
+   "dateOfBirth": "2000-02-29",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "other",
+   "atcCode": "J05AR10",
+   "recordToken": "PHARM-REC-83DB5AD0DF789EEEB938EA2738CEA4B86B56EF774DD382350C355833EA77EF35",
+   "pseudonymPatientToken": "PT-SH-E3BDF2FDA89B9A903FDAD6DAD1A42D050F7AD28A7287DBFB7D684C31A97B227C",
+   "ageBand": "25-29",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-9-6",
+   "patientId": "pt-9",
+   "dateOfBirth": "2000-02-29",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "male",
+   "atcCode": "N02BE01",
+   "recordToken": "PHARM-REC-3931FCEDAD4989A466FD7C16EC2F44EDF05C6DC694BB934A3075F417A802A357",
+   "pseudonymPatientToken": "PT-SH-E3BDF2FDA89B9A903FDAD6DAD1A42D050F7AD28A7287DBFB7D684C31A97B227C",
+   "ageBand": "25-29",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  },
+  {
+   "id": "rec-10-0",
+   "patientId": "pt-10",
+   "dateOfBirth": "1980-11-12",
+   "dispensedAt": "2026-01-01T00:00:00Z",
+   "gender": "female",
+   "atcCode": "P01BF01",
+   "recordToken": "PHARM-REC-20F6785BABD79EA408F1F66B5B92BE4A70F999ED12CA54B6ACA9A0995DE5D6AE",
+   "pseudonymPatientToken": "PT-SH-A811D9190C2C068B1A0F5EFF7D28A2CEEA2F3A78F406BCCD5746A7CF765CA4E6",
+   "ageBand": "45-49",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 1
+  },
+  {
+   "id": "rec-10-1",
+   "patientId": "pt-10",
+   "dateOfBirth": "1980-11-12",
+   "dispensedAt": "2026-03-31T23:59:59Z",
+   "gender": "other",
+   "atcCode": "J01CR02",
+   "recordToken": "PHARM-REC-DC91E12181EAFBB7C8092A4D54BBA83B20A9FC775B5B390DC460C4CE06403806",
+   "pseudonymPatientToken": "PT-SH-A811D9190C2C068B1A0F5EFF7D28A2CEEA2F3A78F406BCCD5746A7CF765CA4E6",
+   "ageBand": "45-49",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q1",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-10-2",
+   "patientId": "pt-10",
+   "dateOfBirth": "1980-11-12",
+   "dispensedAt": "2026-04-15T10:00:00Z",
+   "gender": "male",
+   "atcCode": "C08CA01",
+   "recordToken": "PHARM-REC-5480EEC947CFBE44896CB3B3A214AA9BF24DE476EACC554D42E5B5C3DBEB81E6",
+   "pseudonymPatientToken": "PT-SH-A811D9190C2C068B1A0F5EFF7D28A2CEEA2F3A78F406BCCD5746A7CF765CA4E6",
+   "ageBand": "45-49",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q2",
+   "relativeDayOffset": 15
+  },
+  {
+   "id": "rec-10-3",
+   "patientId": "pt-10",
+   "dateOfBirth": "1980-11-12",
+   "dispensedAt": "2026-11-12T08:30:00Z",
+   "gender": "female",
+   "atcCode": "A10BA02",
+   "recordToken": "PHARM-REC-5FB2F552AAE7D160B22520894BB0FD060DBFABC73B70AF2571255BB260FEB8E0",
+   "pseudonymPatientToken": "PT-SH-A811D9190C2C068B1A0F5EFF7D28A2CEEA2F3A78F406BCCD5746A7CF765CA4E6",
+   "ageBand": "45-49",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q4",
+   "relativeDayOffset": 42
+  },
+  {
+   "id": "rec-10-4",
+   "patientId": "pt-10",
+   "dateOfBirth": "1980-11-12",
+   "dispensedAt": "2025-12-31T23:00:00Z",
+   "gender": "other",
+   "atcCode": "J05AR10",
+   "recordToken": "PHARM-REC-CDBEF006B8D326E7BBE92DBC046C51B0FFEC806F5A925E8650D5FC031BDF5BA3",
+   "pseudonymPatientToken": "PT-SH-A811D9190C2C068B1A0F5EFF7D28A2CEEA2F3A78F406BCCD5746A7CF765CA4E6",
+   "ageBand": "45-49",
+   "dispensationYear": 2025,
+   "dispensationQuarter": "2025-Q4",
+   "relativeDayOffset": 91
+  },
+  {
+   "id": "rec-10-5",
+   "patientId": "pt-10",
+   "dateOfBirth": "1980-11-12",
+   "dispensedAt": "2026-07-31T12:00:00Z",
+   "gender": "male",
+   "atcCode": "N02BE01",
+   "recordToken": "PHARM-REC-EA82178CC28E79081D2E4982637EEA65B4EB254CAA46940A45918CCDD30A1D48",
+   "pseudonymPatientToken": "PT-SH-A811D9190C2C068B1A0F5EFF7D28A2CEEA2F3A78F406BCCD5746A7CF765CA4E6",
+   "ageBand": "45-49",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 31
+  },
+  {
+   "id": "rec-10-6",
+   "patientId": "pt-10",
+   "dateOfBirth": "1980-11-12",
+   "dispensedAt": "2026-09-30T12:00:00Z",
+   "gender": "female",
+   "atcCode": "M01AE01",
+   "recordToken": "PHARM-REC-CD3357BC5426AAC39B14B13AC53B54CCB7755E4894DC4159F64678E01F9D0980",
+   "pseudonymPatientToken": "PT-SH-A811D9190C2C068B1A0F5EFF7D28A2CEEA2F3A78F406BCCD5746A7CF765CA4E6",
+   "ageBand": "45-49",
+   "dispensationYear": 2026,
+   "dispensationQuarter": "2026-Q3",
+   "relativeDayOffset": 90
+  }
+ ],
+ "ageBands": [
+  {
+   "dob": "1990-05-14",
+   "band": "35-39"
+  },
+  {
+   "dob": "1936-11-12",
+   "band": "90+"
+  },
+  {
+   "dob": "1936-11-13",
+   "band": "85-89"
+  },
+  {
+   "dob": "1900-01-01",
+   "band": "90+"
+  },
+  {
+   "dob": "2026-11-12",
+   "band": "0-4"
+  },
+  {
+   "dob": "2026-11-13",
+   "band": "0-4"
+  },
+  {
+   "dob": "2025-11-13",
+   "band": "0-4"
+  },
+  {
+   "dob": "2010-02-28",
+   "band": "15-19"
+  },
+  {
+   "dob": "1971-12-31",
+   "band": "50-54"
+  },
+  {
+   "dob": "2000-02-29",
+   "band": "25-29"
+  },
+  {
+   "dob": "1980-11-12",
+   "band": "45-49"
+  }
+ ],
+ "atc": [
+  {
+   "code": "P01BF01",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "P - ANTIPARASITIC PRODUCTS, INSECTICIDES AND REPELLENTS",
+    "level2_therapeutic": "P01 - ANTIPROTOZOALS",
+    "level3_pharmacological": "P01B - ANTIMALARIALS",
+    "level4_chemical": "P01BF - ARTEMISININ AND DERIVATIVES, COMBINATIONS",
+    "level5_substance": "P01BF01 - ARTEMETHER AND LUMEFANTRINE"
+   }
+  },
+  {
+   "code": "J01CR02",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "J - ANTIINFECTIVES FOR SYSTEMIC USE",
+    "level2_therapeutic": "J01 - ANTIBACTERIALS FOR SYSTEMIC USE",
+    "level3_pharmacological": "J01C - BETA-LACTAM ANTIBACTERIALS, PENICILLINS",
+    "level4_chemical": "J01CR - COMBINATIONS OF PENICILLINS, INCL. BETA-LACTAMASE INHIBITORS",
+    "level5_substance": "J01CR02 - AMOXICILLIN AND BETA-LACTAMASE INHIBITOR"
+   }
+  },
+  {
+   "code": "C08CA01",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "C - CARDIOVASCULAR SYSTEM",
+    "level2_therapeutic": "C08 - CALCIUM CHANNEL BLOCKERS",
+    "level3_pharmacological": "C08C - SELECTIVE CALCIUM CHANNEL BLOCKERS WITH MAINLY VASCULAR EFFECTS",
+    "level4_chemical": "C08CA - DIHYDROPYRIDINE DERIVATIVES",
+    "level5_substance": "C08CA01 - AMLODIPINE BESYLATE"
+   }
+  },
+  {
+   "code": "A10BA02",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "A - ALIMENTARY TRACT AND METABOLISM",
+    "level2_therapeutic": "A10 - DRUGS USED IN DIABETES",
+    "level3_pharmacological": "A10B - BLOOD GLUCOSE LOWERING DRUGS, EXCL. INSULINS",
+    "level4_chemical": "A10BA - BIGUANIDES",
+    "level5_substance": "A10BA02 - METFORMIN HYDROCHLORIDE"
+   }
+  },
+  {
+   "code": "J05AR10",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "J - ANTIINFECTIVES FOR SYSTEMIC USE",
+    "level2_therapeutic": "J05 - ANTIVIRALS FOR SYSTEMIC USE",
+    "level3_pharmacological": "J05A - DIRECT ACTING ANTIVIRALS",
+    "level4_chemical": "J05AR - ANTIVIRALS FOR TREATMENT OF HIV INFECTIONS, COMBINATIONS",
+    "level5_substance": "J05AR10 - DOLUTEGRAVIR, LAMIVUDINE AND TENOFOVIR DISOPROXIL"
+   }
+  },
+  {
+   "code": "N02BE01",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "N - NERVOUS SYSTEM",
+    "level2_therapeutic": "N02 - ANALGESICS",
+    "level3_pharmacological": "N02B - OTHER ANALGESICS AND ANTIPYRETICS",
+    "level4_chemical": "N02BE - ANILIDES",
+    "level5_substance": "N02BE01 - PARACETAMOL"
+   }
+  },
+  {
+   "code": "M01AE01",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "M - WHO ANATOMICAL MAIN GROUP",
+    "level2_therapeutic": "M01 - THERAPEUTIC SUBGROUP",
+    "level3_pharmacological": "M01A - PHARMACOLOGICAL SUBGROUP",
+    "level4_chemical": "M01AE - CHEMICAL SUBGROUP",
+    "level5_substance": "M01AE01 - GEN NAME"
+   }
+  },
+  {
+   "code": "J01CR02X",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "J - ANTIINFECTIVES FOR SYSTEMIC USE",
+    "level2_therapeutic": "J01 - ANTIBACTERIALS FOR SYSTEMIC USE",
+    "level3_pharmacological": "J01C - BETA-LACTAM ANTIBACTERIALS, PENICILLINS",
+    "level4_chemical": "J01CR - COMBINATIONS OF PENICILLINS, INCL. BETA-LACTAMASE INHIBITORS",
+    "level5_substance": "J01CR02 - AMOXICILLIN AND BETA-LACTAMASE INHIBITOR"
+   }
+  },
+  {
+   "code": "B",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "B - WHO ANATOMICAL MAIN GROUP",
+    "level2_therapeutic": "B - THERAPEUTIC SUBGROUP",
+    "level3_pharmacological": "B - PHARMACOLOGICAL SUBGROUP",
+    "level4_chemical": "B - CHEMICAL SUBGROUP",
+    "level5_substance": "B - GEN NAME"
+   }
+  },
+  {
+   "code": "S01",
+   "genericName": "Gen name",
+   "hierarchy": {
+    "level1_anatomical": "S - WHO ANATOMICAL MAIN GROUP",
+    "level2_therapeutic": "S01 - THERAPEUTIC SUBGROUP",
+    "level3_pharmacological": "S01 - PHARMACOLOGICAL SUBGROUP",
+    "level4_chemical": "S01 - CHEMICAL SUBGROUP",
+    "level5_substance": "S01 - GEN NAME"
+   }
+  }
+ ]
+}

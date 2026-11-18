@@ -39,6 +39,8 @@ public class SyncReviewService {
 
     public record Resolution(String decision, String resolvedBy, String note, String resultStatus, Long resultVersion, String resultDetail, Instant resolvedAt) {}
 
+    public record Health(long pending, long resolved, Instant oldestPendingAt, long resolvedLast24h, long rejectedLast24h) {}
+
     public record Page(List<Item> items, String nextCursor) {}
 
     private final TenantScopedTransactions tx;
@@ -83,6 +85,26 @@ public class SyncReviewService {
             return new Page(out, next);
         });
     }
+
+    /** Facility-scoped counts for the sync health screen; only items the caller may see are counted. */
+    public Health health(TenantContext ctx) {
+        requireAdmin(ctx);
+        return tx.execute(ctx, () -> {
+            long pending = 0, resolved = 0, res24 = 0, rej24 = 0; Instant oldest = null;
+            Instant since = Instant.now().minusSeconds(86400);
+            for (String id : jdbc.queryForList("select review_id::text from platform.sync_review_queue order by created_at, review_id", String.class)) {
+                Item it = load(id);
+                if (!visible(ctx, it.facilityId())) continue;
+                if (it.resolution() == null) { pending++; if (oldest == null) oldest = it.createdAt(); }
+                else { resolved++;
+                    if (it.resolution().resolvedAt() != null && it.resolution().resolvedAt().isAfter(since)) { res24++; if ("rejected".equals(it.resolution().resultStatus())) rej24++; } }
+            }
+            return new Health(pending, resolved, oldest, res24, rej24);
+        });
+    }
+
+    /** Version tag of an item for If-Match: changes when the item is resolved. */
+    public static String etag(Item it) { return "\"" + it.reviewId() + "-" + it.status() + "\""; }
 
     public Item get(TenantContext ctx, String reviewId) {
         requireAdmin(ctx);

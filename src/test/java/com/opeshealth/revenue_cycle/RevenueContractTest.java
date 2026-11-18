@@ -51,9 +51,12 @@ class RevenueContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(80);   // typed pack: + credit notes (5) + claims register (8); + the 7 general-ledger operations (module 55); 52 on main + the 8 W4 money-rule operations (D1110-D1117); + the 5 tariff maker-checker operations (D1080: retire, list/get/approve/reject changes); + the 6 pricing-configuration operations (D801-D809: readiness, export, import, starter template, settings get/put); + price-an-unpriced-invoice-line (D764, intentional contract extension); incl. the 7 payment-gateway operations (D401-D405, Pass 10A, intentional contract extension) and the legacy-export importers (billing, cash, tariff+journal) + the 5 clinic-catalogue operations (D372, intentional contract extension)
+        assertThat(declared).hasSize(81);   // + the patient-scoped invoice list (listPatientInvoices); typed pack: + credit notes (5) + claims register (8); + the 7 general-ledger operations (module 55); 52 on main + the 8 W4 money-rule operations (D1110-D1117); + the 5 tariff maker-checker operations (D1080: retire, list/get/approve/reject changes); + the 6 pricing-configuration operations (D801-D809: readiness, export, import, starter template, settings get/put); + price-an-unpriced-invoice-line (D764, intentional contract extension); incl. the 7 payment-gateway operations (D401-D405, Pass 10A, intentional contract extension) and the legacy-export importers (billing, cash, tariff+journal) + the 5 clinic-catalogue operations (D372, intentional contract extension)
         for (String create : new String[] {"/api/v1/revenue-cycle/invoices", "/api/v1/revenue-cycle/invoices/{id}/payments", "/api/v1/revenue-cycle/payer-conventions", "/api/v1/revenue-cycle/letters-of-guarantee", "/api/v1/revenue-cycle/cashier-shifts", "/api/v1/revenue-cycle/tariff-prices", "/api/v1/revenue-cycle/journal-entries"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }
+        // cursor pagination on the patient-scoped invoice list
+        String byPatient = spec.at("/paths/" + "/api/v1/revenue-cycle/invoices/by-patient/{patientId}".replace("/", "~1") + "/get").toString();
+        assertThat(byPatient).contains("#/components/parameters/Cursor").contains("#/components/parameters/Limit").contains("InvoicePage");
     }
 }

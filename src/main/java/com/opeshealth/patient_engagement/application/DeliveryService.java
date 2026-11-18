@@ -64,6 +64,7 @@ public class DeliveryService {
                     case SENT -> { sent++; publish(ctx, d, "sent", next); }
                     case FAILED -> { failed++; publish(ctx, d, "failed", next); }
                     case QUEUED -> retry++;
+                    case DELIVERED -> { }   // the engine never produces this; only a receipt does
                 }
             }
             return new RunResult(enqueued, attempted, sent, retry, failed, skipped);
@@ -76,6 +77,42 @@ public class DeliveryService {
             var log = logs.findLog(ctx.tenantId(), logId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "log entry not found"));
             if (!ctx.canAccessFacility(log.facilityId())) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             return repo.find(ctx.tenantId(), logId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "no delivery record yet"));
+        });
+    }
+
+    /** Admin only until the owner decides whether the internal "system" role may also record receipts (D1480). */
+    public static final Set<String> RECEIPT_ROLES = Set.of("admin");
+
+    private com.opeshealth.platform.application.AuditRecorder audit = com.opeshealth.platform.application.AuditRecorder.NONE;
+
+    public DeliveryService withAudit(com.opeshealth.platform.application.AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
+
+    /**
+     * Records a provider delivery receipt (D1480). Role check first. Only a SENT delivery can receive one, and the receipt must quote the provider reference stored when it was
+     * sent (so a receipt for another message cannot be applied). Replaying the same outcome returns the stored state unchanged; a different outcome after a final one is refused.
+     * {@code reason} (failed receipts) is a short machine code, never message content.
+     */
+    public State receipt(TenantContext ctx, String logId, String providerRef, ReceiptOutcome outcome, String reason) {
+        if (ctx.roles().stream().noneMatch(RECEIPT_ROLES::contains)) throw new EngagementException(Kind.FORBIDDEN, "role not permitted");
+        if (outcome == null) throw new EngagementException(Kind.INVALID, "outcome is required");
+        if (providerRef == null || providerRef.isBlank()) throw new EngagementException(Kind.INVALID, "providerRef is required");
+        String code = reason == null || reason.isBlank() ? (outcome == ReceiptOutcome.FAILED ? "unspecified" : null) : reason.trim().substring(0, Math.min(reason.trim().length(), 100));
+        return tx.execute(ctx, () -> {
+            var log = logs.findLog(ctx.tenantId(), logId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "log entry not found"));
+            if (!ctx.canAccessFacility(log.facilityId())) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            State cur = repo.find(ctx.tenantId(), logId).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "no delivery record yet"));
+            Status target = Status.valueOf(outcome.name());
+            if (cur.providerRef() == null || !cur.providerRef().equals(providerRef)) throw new EngagementException(Kind.INVALID, "providerRef does not match this message");
+            if (cur.receiptAt() != null) {
+                if (cur.status() == target) return cur;   // replay
+                throw new EngagementException(Kind.CONFLICT, "a receipt is already recorded for this message");
+            }
+            if (cur.status() != Status.SENT) throw new EngagementException(Kind.CONFLICT, "only a sent message can receive a receipt");
+            Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+            repo.saveReceipt(ctx.tenantId(), logId, target, code, now, ctx.actorId());
+            events.publish(ctx, log.facilityId(), logId, "notification", "patient_engagement.notification." + outcome.db(), "{\"logId\":\"" + logId + "\",\"channel\":\"" + log.channel().db() + "\"}");
+            audit.record(ctx, log.facilityId(), "UPDATE_PATIENT", logId, "Delivery receipt " + outcome.db() + " for notification " + logId);
+            return repo.find(ctx.tenantId(), logId).orElseThrow();
         });
     }
 

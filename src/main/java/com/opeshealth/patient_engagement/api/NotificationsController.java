@@ -30,6 +30,14 @@ public class NotificationsController extends EngagementApi {
     @GetMapping("/{id}/delivery")
     public DeliveryView delivery(@PathVariable String id) { return EngagementDtos.view(delivery.state(gate(), id)); }
 
+    /** Provider delivery receipt (sent -> delivered | failed), D1480. Admin or system; the receipt must quote the provider reference stored at send time. Idempotent per outcome. */
+    @PostMapping("/{id}/receipt")
+    public DeliveryView receipt(@PathVariable String id, @RequestBody ReceiptRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate();
+        requireKey(key);
+        return EngagementDtos.view(delivery.receipt(ctx, id, in.providerRef(), parse(in.outcome(), com.opeshealth.patient_engagement.domain.Delivery.ReceiptOutcome::fromDb, "outcome"), in.reason()));
+    }
+
     @GetMapping
     public NotificationLogPage list(@RequestParam(required = false) String patientId, @RequestParam(required = false) String status, @RequestParam(required = false) String cursor,
                                     @RequestParam(defaultValue = "50") int limit) {

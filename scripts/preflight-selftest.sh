@@ -12,6 +12,7 @@ OPES_DB_URL=jdbc:postgresql://db.internal.invalid:5432/opes
 OPES_DB_USER=opes_runtime
 OPES_DB_PASSWORD=synthetic-db-password-not-real
 OPES_JWT_ISSUER_URI=https://idp.internal.invalid/realms/opes
+OPES_KEYCLOAK_AUDIENCE=opes-api
 OPES_SECURITY_STEP_UP_SECRET=synthetic-step-up-secret-0123456789abcdef
 EXPORT_HMAC_MASTER_SECRET=synthetic-hmac-secret-0123456789abcdef
 ENV
@@ -40,6 +41,10 @@ expect 1 permit-all-by-typo                OPES_SECURITY_MODE=Keycloak-off
 expect 1 header-auth                       OPES_SECURITY_HEADER_AUTH_ENABLED=true
 expect 1 demo-environment                  OPES_SECURITY_ENVIRONMENT=demo
 expect 1 missing-issuer                    OPES_JWT_ISSUER_URI=__UNSET__
+expect 1 missing-audience                  OPES_KEYCLOAK_AUDIENCE=__UNSET__
+expect 1 issuer-without-realm-path         OPES_JWT_ISSUER_URI=https://idp.internal.invalid/auth
+expect 1 issuer-trailing-slash             OPES_JWT_ISSUER_URI=https://idp.internal.invalid/realms/opes/
+expect 1 issuer-localhost                  OPES_JWT_ISSUER_URI=https://localhost/realms/opes
 expect 1 unknown-claim-source              OPES_IDENTITY_CLAIM_SOURCE=header
 expect 0 keycloak-membership               OPES_IDENTITY_CLAIM_SOURCE=membership
 expect 1 keycloak-with-exchange            OPES_IDENTITY_EXCHANGE_ENABLED=true OPES_IDENTITY_EXCHANGE_SECRET=synthetic-exchange-secret-0123456789abcdef
@@ -65,6 +70,10 @@ expect 1 body-limit-too-large              OPES_HTTP_MAX_BODY_BYTES=999999999
 env -i PATH="$PATH" bash "$ROOT/scripts/preflight-check.sh" --profile does-not-exist --root "$ROOT" > "$TMP/default.out" 2>&1
 if [ $? = 1 ] && grep -q "opes.security.mode must be keycloak or firebase" "$TMP/default.out"; then pass=$((pass+1)); echo "  ok    shipped-defaults-fail"
 else bad=$((bad+1)); echo "  FAIL  shipped-defaults-fail"; fi
+
+# Every Flyway module folder must be covered by the compose migrate steps and the backup rehearsal (scripts/check-migrate-locations.sh).
+if bash "$ROOT/scripts/check-migrate-locations.sh" > "$TMP/migrate-locations.out" 2>&1; then pass=$((pass+1)); echo "  ok    migrate-locations-cover-every-folder"
+else bad=$((bad+1)); echo "  FAIL  migrate-locations-cover-every-folder"; cat "$TMP/migrate-locations.out"; fi
 
 echo "result: $pass passed, $bad failed"
 [ "$bad" = 0 ]

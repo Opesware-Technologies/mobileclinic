@@ -56,7 +56,11 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     static final Map<String, String> ALLOWED_BUT_GATED = Map.of(
             "POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant",
             "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "",
-            "POST /api/v1/diagnostics/radiology-studies/{id}/final-report", "authorised radiologist or responsible doctor");   // W3 D1058: a clinician must also be in the clinic's signer list (empty by default)
+            "POST /api/v1/diagnostics/radiology-studies/{id}/final-report", "authorised radiologist or responsible doctor",   // W3 D1058: a clinician must also be in the clinic's signer list (empty by default)
+            "POST /api/v1/telehealth/join", "join token is invalid",
+            "POST /api/v1/telehealth/sessions/{id}/signals", "has not joined",
+            "GET /api/v1/telehealth/sessions/{id}/signals", "has not joined",
+            "POST /api/v1/analytics-ai/ai-services/suggestions", "AI is disabled for this tenant");
     /** DESK roles (D760) pass the route gate but may meet a 403 on an item of ANOTHER desk's queue: the text such a refusal must carry (the same table row still asserts the role gate for everyone else). */
     static final Map<String, String> OWN_QUEUE_ONLY = Map.of(
             "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",

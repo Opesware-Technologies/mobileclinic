@@ -188,12 +188,12 @@ class AiDecisionLogTest {
     @Test
     void specAndControllerAgree() throws Exception {
         Set<String> routes = new TreeSet<>();
-        for (Class<?> controller : new Class<?>[] {AiNerScrubController.class, AiServicesController.class}) {
+        for (Class<?> controller : new Class<?>[] {AiNerScrubController.class, AiServicesController.class, com.opeshealth.analytics_ai.api.AiSuggestionsController.class}) {
             String base = controller.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : controller.getDeclaredMethods()) {
-                if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + base + m.getAnnotation(GetMapping.class).value()[0]);
-                if (m.getAnnotation(PostMapping.class) != null) routes.add("POST " + base + m.getAnnotation(PostMapping.class).value()[0]);
-                if (m.getAnnotation(PutMapping.class) != null) routes.add("PUT " + base + m.getAnnotation(PutMapping.class).value()[0]);
+                if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + base + first(m.getAnnotation(GetMapping.class).value()));
+                if (m.getAnnotation(PostMapping.class) != null) routes.add("POST " + base + first(m.getAnnotation(PostMapping.class).value()));
+                if (m.getAnnotation(PutMapping.class) != null) routes.add("PUT " + base + first(m.getAnnotation(PutMapping.class).value()));
             }
         }
         JsonNode spec = JsonMapper.builder().build().readTree(Files.readString(Path.of("openapi/opes-v1.json")));
@@ -207,4 +207,6 @@ class AiDecisionLogTest {
         }
         assertThat(routes).containsExactlyInAnyOrderElementsOf(declared);
     }
+
+    private static String first(String[] v) { return v.length == 0 ? "" : v[0]; }
 }

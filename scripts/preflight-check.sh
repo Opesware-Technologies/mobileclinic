@@ -215,6 +215,15 @@ if mode == "firebase":
              "runbook 6b); never proven against a real identity provider (docs/IDENTITY_THREAT_MODEL.md R8)")
 elif exchange:
     fail("opes.security.identity.exchange.enabled needs opes.security.mode=firebase (the application refuses to start)")
+if mode == "keycloak":
+    aud = require_set("opes.security.keycloak-audience", "the API client id the realm audience mapper puts in aud (OPES_KEYCLOAK_AUDIENCE); without it a token minted for another client of the realm would be accepted (D1510)", secret=False)
+    if aud and not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", aud):
+        fail("opes.security.keycloak-audience is not a plausible client id")
+    if iss and not re.search(r"/realms/[^/]+$", iss):
+        fail("spring.security.oauth2.resourceserver.jwt.issuer-uri must end in /realms/<realm> without a trailing slash (it must equal the token iss exactly)")
+    if iss and "localhost" in iss.lower():
+        fail("spring.security.oauth2.resourceserver.jwt.issuer-uri must not point at localhost in production")
+    ok("keycloak mode: issuer, audience and claim source (" + cs + ") configured; mfaVerified needs the realm's amr mapper (config/keycloak/opes-realm-export.json)")
 bl, blsrc = get("opes.security.identity.blocked-tenant-statuses")
 if bl and "deprovisioned" not in [x.strip() for x in bl.split(",")]:
     fail(f"opes.security.identity.blocked-tenant-statuses must include deprovisioned (from {blsrc})")

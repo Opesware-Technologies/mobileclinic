@@ -152,6 +152,15 @@
       "name": "dietary_food_services"
     },
     {
+      "name": "disease_surveillance"
+    },
+    {
+      "name": "malaria_register"
+    },
+    {
+      "name": "ncd_register"
+    },
+    {
       "name": "data_master"
     },
     {
@@ -4677,6 +4686,60 @@
         },
         "description": "Also the cashier (D760).",
         "summary": "listPayments"
+      }
+    },
+    "/api/v1/revenue-cycle/invoices/by-patient/{patientId}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "listPatientInvoices",
+        "x-opes-product": "billing-payments",
+        "description": "Invoices of one patient, newest first (patient chart use; staff roles only). The patient must exist in the caller's facility scope.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoicePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientInvoices"
       }
     },
     "/api/v1/revenue-cycle/payments/{id}": {
@@ -13018,6 +13081,1416 @@
         "summary": "listAiServicesMonitoring"
       }
     },
+    "/api/v1/telehealth/sessions": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "createVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Flag api.video_consultation (404 when OFF). Creates a session record; no media is stored. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoSessionRequest"
+              }
+            }
+          }
+        },
+        "summary": "createVideoSession"
+      },
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "listVideoSessions",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Newest first.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSessionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVideoSessions"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}": {
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "getVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getVideoSession"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/participants": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "addVideoParticipant",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Adds a roster entry while the session is SCHEDULED or ACTIVE. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoParticipant"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoParticipantRequest"
+              }
+            }
+          }
+        },
+        "summary": "addVideoParticipant"
+      },
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "listVideoParticipants",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. The roster.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Roster",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VideoParticipant"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVideoParticipants"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/consents": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "captureVideoConsent",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Consent to video (and optionally recording) MUST be captured before start; insert-only. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoConsent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoConsentRequest"
+              }
+            }
+          }
+        },
+        "summary": "captureVideoConsent"
+      },
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "listVideoConsents",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VideoConsent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listVideoConsents"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/start": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "startVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Needs consent to video (and to recording when requested) and a CLINICIAN on the roster; SCHEDULED to ACTIVE. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "startVideoSession"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/end": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "endVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. ACTIVE to ENDED; the SDP/ICE messages are purged. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "endVideoSession"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/cancel": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "cancelVideoSession",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. SCHEDULED to CANCELLED. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "cancelVideoSession"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "issueVideoJoinToken",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Issues a NEW single-use token each call (by design it is not idempotent: the plaintext is never stored). TTL from configuration, at most 15 minutes.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "participantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoJoinToken"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "issueVideoJoinToken"
+      }
+    },
+    "/api/v1/telehealth/join": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "redeemVideoJoinToken",
+        "x-opes-product": "clinical-records",
+        "description": "Admin, clinician or patient. Redeems a token once; the session must be ACTIVE. Unknown, used, expired or wrong-user tokens all answer the same 403. Returns the STUN/TURN list from configuration (RFC 8489, RFC 8656).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoJoin"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoJoinRequest"
+              }
+            }
+          }
+        },
+        "summary": "redeemVideoJoinToken"
+      }
+    },
+    "/api/v1/telehealth/sessions/{id}/signals": {
+      "post": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "sendVideoSignal",
+        "x-opes-product": "clinical-records",
+        "description": "Admin, clinician or patient who has joined. Relays one WebRTC signalling message to another roster participant (RFC 8825 / RFC 8829). Not media.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSignal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoSignalRequest"
+              }
+            }
+          }
+        },
+        "summary": "sendVideoSignal"
+      },
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "receiveVideoSignals",
+        "x-opes-product": "clinical-records",
+        "description": "Messages addressed to the caller's participant, oldest first (poll with after=<last seq>).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSignalList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "receiveVideoSignals"
+      }
+    },
+    "/api/v1/telehealth/settings": {
+      "get": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "getVideoSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getVideoSettings"
+      },
+      "put": {
+        "tags": [
+          "telehealth"
+        ],
+        "operationId": "putVideoSettings",
+        "x-opes-product": "clinical-records",
+        "description": "Admin only. Turns tenant recording permission on or off (default off). If-Match required (0 to create).",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoSettingsRequest"
+              }
+            }
+          }
+        },
+        "summary": "putVideoSettings"
+      }
+    },
+    "/api/v1/analytics-ai/ai-services/suggestions": {
+      "post": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "createAiSuggestion",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin or clinician. Flag api.ai_services (404 when OFF), tenant AI terms and a configured model are all required (else 403/503); no inference otherwise. Text is PHI-scrubbed first. Idempotency-Key required. The result is a draft that a clinician must ACCEPT / EDIT / REJECT via the decision log.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSuggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiSuggestionRequest"
+              }
+            }
+          }
+        },
+        "summary": "createAiSuggestion"
+      }
+    },
+    "/api/v1/analytics-ai/ai-services/suggestions/{id}": {
+      "get": {
+        "tags": [
+          "analytics_ai"
+        ],
+        "operationId": "getAiSuggestion",
+        "x-opes-product": "analytics-ai",
+        "description": "Admin or clinician. Includes the status derived from the newest decision.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSuggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getAiSuggestion"
+      }
+    },
+    "/api/v1/clinical-photography/assets": {
+      "post": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "registerMediaAsset",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Flag api.clinical_photography (404 when OFF). Registers metadata, consent link and SHA-256 and returns a short-lived signed upload URL; no bytes pass through the server or database. Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaRegistered"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetRequest"
+              }
+            }
+          }
+        },
+        "summary": "registerMediaAsset"
+      },
+      "get": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "listMediaAssets",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Newest first.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMediaAssets"
+      }
+    },
+    "/api/v1/clinical-photography/assets/{id}": {
+      "get": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "getMediaAsset",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMediaAsset"
+      },
+      "put": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "updateMediaAsset",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Only bodySite and description can change; hash, size, consent link and storage key are immutable. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaAssetUpdate"
+              }
+            }
+          }
+        },
+        "summary": "updateMediaAsset"
+      }
+    },
+    "/api/v1/clinical-photography/assets/{id}/confirm-upload": {
+      "post": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "confirmMediaUpload",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Compares the size and SHA-256 that object storage reports with the registered values; a mismatch answers 409 and the asset stays REGISTERED. If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "confirmMediaUpload"
+      }
+    },
+    "/api/v1/clinical-photography/assets/{id}/retire": {
+      "post": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "retireMediaAsset",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Soft retire with a reason (nothing is deleted). If-Match required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaRetireRequest"
+              }
+            }
+          }
+        },
+        "summary": "retireMediaAsset"
+      }
+    },
+    "/api/v1/clinical-photography/assets/{id}/download-url": {
+      "post": {
+        "tags": [
+          "clinical_photography"
+        ],
+        "operationId": "issueMediaDownloadUrl",
+        "x-opes-product": "clinical-records",
+        "description": "Admin or clinician. Issues a short-lived signed GET for a VERIFIED asset; each issuance is audited. Not idempotent by design (a fresh URL each time).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedUrl"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "issueMediaDownloadUrl"
+      }
+    },
     "/api/v1/outpatient-clinical/migrations": {
       "post": {
         "tags": [
@@ -13904,7 +15377,7 @@
         ],
         "operationId": "ingestPharmacyDispensations",
         "x-opes-product": "de-identified-research-data",
-        "description": "Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.",
+        "description": "Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured. The bundle is validated strictly against FHIR R4 JSON typing (object Bundle, string elements as JSON strings, decimals as JSON numbers, required subject / medication code and name / quantity > 0, bounded lengths); nothing is defaulted or coerced. facilityId is required unless the caller is scoped to exactly one facility.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKeyRequired"
@@ -15637,6 +17110,487 @@
         "summary": "dryRunFhirBundle"
       }
     },
+    "/api/v1/research-ctms/fhir/ingest": {
+      "post": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "ingestFhirBundle",
+        "x-opes-product": "de-identified-research-data",
+        "description": "CLINICAL-RISK. FHIR_INGEST role. Ingests MedicationDispense resources idempotently (key facility::id). A bundle that fails validation is stored whole in the dead-letter queue and answers 400 with an OperationOutcome; nothing is invented for missing fields.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FhirIngestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ingested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirIngestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected bundle (OperationOutcome); kept in the dead-letter queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirOperationOutcome"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "ingestFhirBundle"
+      }
+    },
+    "/api/v1/research-ctms/fhir/dead-letters": {
+      "get": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "listFhirDeadLetters",
+        "x-opes-product": "de-identified-research-data",
+        "description": "FHIR_INGEST role. Newest first; facility-scoped.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_replay",
+                "replayed",
+                "dismissed"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirDeadLetterPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listFhirDeadLetters"
+      }
+    },
+    "/api/v1/research-ctms/fhir/dead-letters/{id}": {
+      "get": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "getFhirDeadLetter",
+        "x-opes-product": "de-identified-research-data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirDeadLetter"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getFhirDeadLetter"
+      }
+    },
+    "/api/v1/research-ctms/fhir/dead-letters/{id}/replay": {
+      "post": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "replayFhirDeadLetter",
+        "x-opes-product": "de-identified-research-data",
+        "description": "FHIR_INGEST role. Replays a pending entry (stored or corrected bundle). Success clears the stored payload; a still-invalid bundle leaves the entry pending (400).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FhirReplayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirIngestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected bundle (OperationOutcome); kept in the dead-letter queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirOperationOutcome"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "replayFhirDeadLetter"
+      }
+    },
+    "/api/v1/research-ctms/fhir/dead-letters/{id}/dismissal": {
+      "post": {
+        "tags": [
+          "interop_partners"
+        ],
+        "operationId": "dismissFhirDeadLetter",
+        "x-opes-product": "de-identified-research-data",
+        "description": "FHIR_INGEST role. Dismisses a pending entry and clears its stored payload.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dismissed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FhirDeadLetter"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "dismissFhirDeadLetter"
+      }
+    },
+    "/api/v1/research-ctms/pharmacy-exports": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "listPharmacyExports",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of RESEARCH_DEID_EXPORT. Newest first; only jobs whose facilities the caller may access.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyExportJobPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPharmacyExports"
+      },
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "createPharmacyExport",
+        "x-opes-product": "de-identified-research-data",
+        "description": "CLINICAL-RISK. Generates a drug-betterment or epidemiological dataset from FHIR-ingested dispensations with the study-protocol salt, k-anonymity and a residual identifier scan, in one transaction; records the artefact, the scrubbing-log entry and the audit trail. Never returns, downloads or releases the payload. AI-training and clinical-research datasets need encounters (no Java source) and are refused.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PharmacyExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created (completed or failed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyExportJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createPharmacyExport"
+      }
+    },
+    "/api/v1/research-ctms/pharmacy-exports/{id}": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "getPharmacyExport",
+        "x-opes-product": "de-identified-research-data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyExportJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPharmacyExport"
+      }
+    },
+    "/api/v1/research-ctms/pharmacy-exports/privacy-audit": {
+      "post": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "generatePharmacyPrivacyAudit",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of RESEARCH_DEID_EXPORT. Category privacy audit with counts from the real dispensations; audited.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PharmacyPrivacyAuditRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Audit report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyPrivacyAudit"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "generatePharmacyPrivacyAudit"
+      }
+    },
+    "/api/v1/research-ctms/pharmacy-exports/preview": {
+      "get": {
+        "tags": [
+          "research_ctms"
+        ],
+        "operationId": "previewPharmacyExport",
+        "x-opes-product": "de-identified-research-data",
+        "description": "Holders of RESEARCH_DEID_EXPORT. Aggregate counts only (cells below 5 suppressed); the TypeScript row-level preview stream is not ported (D139).",
+        "parameters": [
+          {
+            "name": "facilityIds",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated facility ids"
+          },
+          {
+            "name": "drugCategory",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyExportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "previewPharmacyExport"
+      }
+    },
     "/api/v1/platform/api-clients": {
       "get": {
         "tags": [
@@ -16539,6 +18493,40 @@
         "summary": "listSyncReviewItems"
       }
     },
+    "/api/v1/platform/sync-review/health": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getSyncReviewHealth",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Counts only items the caller may see.",
+        "responses": {
+          "200": {
+            "description": "Sync review health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncReviewHealth"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getSyncReviewHealth"
+      }
+    },
     "/api/v1/platform/sync-review/{reviewId}": {
       "get": {
         "tags": [
@@ -16609,6 +18597,24 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ETag from GET of the item; a stale tag on a pending item is 412."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
           }
         ],
         "requestBody": {
@@ -16644,11 +18650,409 @@
           "409": {
             "$ref": "#/components/responses/Problem"
           },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
           "default": {
             "$ref": "#/components/responses/Problem"
           }
         },
         "summary": "resolveSyncReviewItem"
+      }
+    },
+    "/api/v1/platform/sync-recovery/operations": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listSyncRejectedOperations",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Oldest first; limit is 1-200; cursor = last rejectedId of the previous page.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "retried",
+                "discarded"
+              ]
+            }
+          },
+          {
+            "name": "entity",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deviceId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of rejected operations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRejectedOpPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSyncRejectedOperations"
+      }
+    },
+    "/api/v1/platform/sync-recovery/operations/{id}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getSyncRejectedOperation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Returns an ETag for If-Match.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rejected operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRejectedOp"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getSyncRejectedOperation"
+      }
+    },
+    "/api/v1/platform/sync-recovery/operations/{id}/retry": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "retrySyncRejectedOperation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Re-submits the stored change ONCE through the normal sync path (operation id retry:<id>, original base version); the outcome is stored on the row. A refused retry is not queued again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ETag from GET of the operation; stale is 412, missing is 428."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRecoveryHandleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Handled operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRejectedOp"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "retrySyncRejectedOperation"
+      }
+    },
+    "/api/v1/platform/sync-recovery/operations/{id}/discard": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "discardSyncRejectedOperation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Marks the operation discarded; nothing is re-submitted.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ETag from GET of the operation; stale is 412, missing is 428."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRecoveryHandleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Handled operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRejectedOp"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "discardSyncRejectedOperation"
+      }
+    },
+    "/api/v1/platform/sync/devices": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listSyncDevices",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only; devices that sent X-Device-Id on push, facility-scoped. Ordered by deviceId; limit 1-200; cursor = last deviceId.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of devices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncDevicePage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSyncDevices"
+      }
+    },
+    "/api/v1/platform/sync/devices/{deviceId}/operations": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listSyncDeviceOperations",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only; operations one device pushed, oldest first; limit 1-200; cursor = last opId.",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of operations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncDeviceOperationPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSyncDeviceOperations"
       }
     },
     "/api/v1/patient-access/gateway/nodes": {
@@ -19083,6 +21487,67 @@
           }
         },
         "summary": "getNotificationDelivery"
+      }
+    },
+    "/api/v1/patient-engagement/notifications/{id}/receipt": {
+      "post": {
+        "tags": [
+          "patient_engagement"
+        ],
+        "operationId": "recordNotificationReceipt",
+        "x-opes-product": "patient-messaging",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "description": "Admin only; flag api.patient_engagement and gate messaging. Records a provider delivery receipt for a SENT message (sent -> delivered | failed). The receipt must quote the stored provider reference (400 otherwise). Replaying the same outcome returns the stored state; a different outcome after a final one is 409. Audited; outbox event patient_engagement.notification.delivered|failed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationReceiptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Receipt recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDelivery"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "recordNotificationReceipt"
       }
     },
     "/api/v1/governance/terminology-imports": {
@@ -30629,6 +33094,1554 @@
           }
         },
         "summary": "getDietaryFoodServicesCounts"
+      }
+    },
+    "/api/v1/disease-surveillance/catalogue": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "getDiseaseSurveillanceCatalogue",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Versioned priority-disease catalogue with suspected/probable/confirmed case definitions and the effective alert/epidemic thresholds. Standard: WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1. Roles admin, clinician, saas_admin.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDiseaseSurveillanceCatalogue"
+      }
+    },
+    "/api/v1/disease-surveillance/thresholds/{diseaseCode}": {
+      "put": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "putDiseaseSurveillanceThreshold",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin only. Per-disease override of the IDSR threshold approach (FIXED_COUNT, HISTORICAL = third quartile alert and mean + 2 SD epidemic, INCIDENCE_PER_100K). WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1",
+        "parameters": [
+          {
+            "name": "diseaseCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putDiseaseSurveillanceThreshold"
+      }
+    },
+    "/api/v1/disease-surveillance/case-reports": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "listDiseaseSurveillanceCaseReports",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Newest first, facility scoped. Roles admin, clinician, saas_admin.",
+        "parameters": [
+          {
+            "name": "diseaseCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "classification",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "suspected",
+                "probable",
+                "confirmed"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listDiseaseSurveillanceCaseReports"
+      },
+      "post": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "createDiseaseSurveillanceCaseReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. Classification must be defined for the disease in WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createDiseaseSurveillanceCaseReport"
+      }
+    },
+    "/api/v1/disease-surveillance/case-reports/{id}": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "getDiseaseSurveillanceCaseReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Facility scoped.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDiseaseSurveillanceCaseReport"
+      },
+      "patch": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "updateDiseaseSurveillanceCaseReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. If-Match = record version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateDiseaseSurveillanceCaseReport"
+      }
+    },
+    "/api/v1/disease-surveillance/reports/weekly": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "getDiseaseSurveillanceWeeklyReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Weekly IDSR aggregate (ISO 8601 week): cases (suspected/probable/confirmed) and deaths per disease and IDSR age band under5/over5. WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1",
+        "parameters": [
+          {
+            "name": "isoYear",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "isoWeek",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDiseaseSurveillanceWeeklyReport"
+      }
+    },
+    "/api/v1/disease-surveillance/alerts": {
+      "get": {
+        "tags": [
+          "disease_surveillance"
+        ],
+        "operationId": "getDiseaseSurveillanceAlerts",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Alert/epidemic threshold evaluation per disease for the week (NORMAL, ALERT, EPIDEMIC, INSUFFICIENT_DATA). WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1",
+        "parameters": [
+          {
+            "name": "isoYear",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "isoWeek",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDiseaseSurveillanceAlerts"
+      }
+    },
+    "/api/v1/malaria-register/catalogue": {
+      "get": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "getMalariaRegisterCatalogue",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Allowed values: test methods, species, WHO severe-malaria criteria, case origins, treatment record fields. Standard: WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMalariaRegisterCatalogue"
+      }
+    },
+    "/api/v1/malaria-register/cases": {
+      "get": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "listMalariaRegisterCases",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Newest first, facility scoped.",
+        "parameters": [
+          {
+            "name": "classification",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "suspected",
+                "uncomplicated",
+                "severe",
+                "not_malaria"
+              ]
+            }
+          },
+          {
+            "name": "species",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMalariaRegisterCases"
+      },
+      "post": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "createMalariaRegisterCase",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. Severe/uncomplicated require a positive RDT or microscopy. Treatment is stored as data fields only; no dose is computed. WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createMalariaRegisterCase"
+      }
+    },
+    "/api/v1/malaria-register/cases/{id}": {
+      "get": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "getMalariaRegisterCase",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Facility scoped.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMalariaRegisterCase"
+      },
+      "patch": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "updateMalariaRegisterCase",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. If-Match = record version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateMalariaRegisterCase"
+      }
+    },
+    "/api/v1/malaria-register/reports/monthly": {
+      "get": {
+        "tags": [
+          "malaria_register"
+        ],
+        "operationId": "getMalariaRegisterMonthlyReport",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Monthly summary: tested, confirmed, test positivity rate (confirmed / tested), uncomplicated, severe, deaths, by species, test method, age band, origin. WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMalariaRegisterMonthlyReport"
+      }
+    },
+    "/api/v1/ncd-register/catalogue": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "getNcdRegisterCatalogue",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Standards version, conditions, BP categories and the effective glycaemic scheme. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNcdRegisterCatalogue"
+      }
+    },
+    "/api/v1/ncd-register/settings": {
+      "put": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "putNcdRegisterSettings",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin only. glycaemicScheme WHO (impaired fasting glucose 6.1-6.9 mmol/L) or ADA (prediabetes 5.6-6.9 mmol/L, HbA1c 5.7-6.4 %). If-Match 0 creates.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putNcdRegisterSettings"
+      }
+    },
+    "/api/v1/ncd-register/enrolments": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "listNcdRegisterEnrolments",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Newest first, facility scoped.",
+        "parameters": [
+          {
+            "name": "condition",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hypertension",
+                "diabetes",
+                "both"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNcdRegisterEnrolments"
+      },
+      "post": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "createNcdRegisterEnrolment",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. WHO STEPS core risk-factor fields; BMI and WHO BMI class are computed. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createNcdRegisterEnrolment"
+      }
+    },
+    "/api/v1/ncd-register/enrolments/{id}": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "getNcdRegisterEnrolment",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Facility scoped.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNcdRegisterEnrolment"
+      },
+      "patch": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "updateNcdRegisterEnrolment",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. If-Match = record version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateNcdRegisterEnrolment"
+      }
+    },
+    "/api/v1/ncd-register/enrolments/{id}/visits": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "listNcdRegisterVisits",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Follow-up visits of one enrolment, newest first.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listNcdRegisterVisits"
+      },
+      "post": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "createNcdRegisterVisit",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. BP = STEPS mean of readings, WHO/ISH category; glucose/HbA1c units converted; control status (BP below 140/90; HbA1c below 7.0 %) computed. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createNcdRegisterVisit"
+      }
+    },
+    "/api/v1/ncd-register/visits/{id}": {
+      "patch": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "updateNcdRegisterVisit",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. If-Match = record version.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record or configuration version (optimistic concurrency)"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "updateNcdRegisterVisit"
+      }
+    },
+    "/api/v1/ncd-register/reports/control-status": {
+      "get": {
+        "tags": [
+          "ncd_register"
+        ],
+        "operationId": "getNcdRegisterControlStatus",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Control status of the latest visit per enrolment (controlled, uncontrolled, not assessed), enrolments without a visit and follow-ups overdue. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1",
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "condition",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hypertension",
+                "diabetes",
+                "both"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getNcdRegisterControlStatus"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/schedule": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "getImmunisationSchedule",
+        "x-opes-product": "public-health-surveillance",
+        "description": "The clinic's active imported immunisation schedule (read-only here; imported with importPaediatricImmunisationSchedule, the only copy). 422 when none has been imported. WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getImmunisationSchedule"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/due-calculation": {
+      "post": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "calculateImmunisationDue",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Due/overdue per dose (GIVEN, UPCOMING, DUE, OVERDUE) of the imported schedule from date of birth, as-of date and doses given; subjectRef also reads the vaccination register. Same arithmetic as assessPaediatricImmunisation. Read-only. 422 when no schedule has been imported. WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "calculateImmunisationDue"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/vaccinations": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "listImmunisationVaccinations",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Newest first, facility scoped.",
+        "parameters": [
+          {
+            "name": "subjectRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vaccine",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listImmunisationVaccinations"
+      },
+      "post": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "createImmunisationVaccination",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. The vaccine must be in the clinic's imported schedule (422 when none has been imported).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createImmunisationVaccination"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/stock-log": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "listImmunisationStockLog",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Vaccine stock and cold-chain log, newest first.",
+        "parameters": [
+          {
+            "name": "vaccine",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recorded",
+                "excursion"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listImmunisationStockLog"
+      },
+      "post": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "createImmunisationStockLogEntry",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Admin or clinician. Idempotent. Lot, expiry, VVM stage 1-4, wastage reason, storage temperature min/max with excursion outside +2 to +8 C. WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhsRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "createImmunisationStockLogEntry"
+      }
+    },
+    "/api/v1/immunisation-cold-chain/stock-balance": {
+      "get": {
+        "tags": [
+          "immunisation_cold_chain"
+        ],
+        "operationId": "getImmunisationStockBalance",
+        "x-opes-product": "public-health-surveillance",
+        "description": "Balance and wastage doses per vaccine and lot.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhsReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getImmunisationStockBalance"
       }
     },
     "/api/v1/hospital-operations/worklist-items/{id}/bed-assignment": {
@@ -46951,6 +50964,175 @@
         "summary": "signClinicianInboxTask"
       }
     },
+    "/api/v1/outpatient-clinical/clinician-inbox-rules": {
+      "get": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "listClinicianInboxRules",
+        "description": "Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only (placeholder role).",
+        "responses": {
+          "200": {
+            "description": "Rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxRuleList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listClinicianInboxRules"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}": {
+      "put": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "putClinicianInboxRule",
+        "description": "Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only. Create without If-Match; change with If-Match = current version (412 otherwise).",
+        "parameters": [
+          {
+            "name": "eventType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.]{0,79}$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicianInboxRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putClinicianInboxRule"
+      }
+    },
+    "/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger": {
+      "post": {
+        "tags": [
+          "clinician_inbox"
+        ],
+        "x-opes-product": "clinical-records",
+        "operationId": "triggerClinicianInboxRule",
+        "description": "Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). admin|clinician. Creates a pending task once per (eventType, sourceId); 200 with the existing task on repeat; 404 when no active rule exists.",
+        "parameters": [
+          {
+            "name": "eventType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.]{0,79}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicianInboxTriggerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxTask"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Already created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicianInboxTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "triggerClinicianInboxRule"
+      }
+    },
     "/api/v1/governance/quality-severity-levels": {
       "get": {
         "tags": [
@@ -47810,6 +51992,51 @@
           }
         },
         "summary": "updateQualityCapaStatus"
+      }
+    },
+    "/api/v1/specialties/nephrology-scores/ckd-classification": {
+      "post": {
+        "tags": [
+          "nephrology"
+        ],
+        "x-opes-product": "specialty-programs",
+        "operationId": "classifyCkd",
+        "description": "Flag api.nephrology (default OFF => 404). KDIGO 2012/2024 GFR (G1-G5) and albuminuria (A1-A3) categories and the heat-map risk. Stateless; clinician review required. Roles admin|clinician (placeholders).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CkdClassificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Classification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CkdClassification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "classifyCkd"
       }
     },
     "/api/v1/policy-control/policy-documents": {
@@ -73879,6 +78106,19 @@
         ],
         "operationId": "syncPush",
         "description": "Feature-flagged (opes.sync.enabled).",
+        "parameters": [
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            },
+            "description": "Optional device identifier recorded with each operation (sync recovery, per-device listing)."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -85742,6 +89982,849 @@
           }
         }
       },
+      "VideoSessionRequest": {
+        "type": "object",
+        "required": [
+          "patientId"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "consultRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recordingRequested": {
+            "type": "boolean",
+            "default": false,
+            "description": "Rejected unless the tenant setting recordingAllowed is true"
+          }
+        }
+      },
+      "VideoSession": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "status",
+          "recordingRequested",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "consultRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scheduledFor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ACTIVE",
+              "ENDED",
+              "CANCELLED"
+            ]
+          },
+          "recordingRequested": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VideoSessionPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSession"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VideoParticipantRequest": {
+        "type": "object",
+        "required": [
+          "role",
+          "displayName"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "CLINICIAN",
+              "PATIENT",
+              "INTERPRETER",
+              "OBSERVER"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "userRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When set, only this authenticated actor can redeem a join token for the participant"
+          }
+        }
+      },
+      "VideoParticipant": {
+        "type": "object",
+        "required": [
+          "id",
+          "sessionId",
+          "role",
+          "displayName",
+          "joined"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "userRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "joined": {
+            "type": "boolean"
+          },
+          "joinedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "addedBy": {
+            "type": "string"
+          }
+        }
+      },
+      "VideoConsentRequest": {
+        "type": "object",
+        "required": [
+          "consentToVideo",
+          "givenBy",
+          "relationship",
+          "statementVersion"
+        ],
+        "properties": {
+          "consentToVideo": {
+            "type": "boolean",
+            "description": "Must be true; a refusal is recorded by cancelling the session"
+          },
+          "consentToRecording": {
+            "type": "boolean",
+            "default": false
+          },
+          "givenBy": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "description": "self, parent, guardian, representative ..."
+          },
+          "statementVersion": {
+            "type": "string",
+            "description": "Version of the consent wording shown to the patient"
+          }
+        }
+      },
+      "VideoConsent": {
+        "type": "object",
+        "required": [
+          "id",
+          "sessionId",
+          "consentToVideo",
+          "consentToRecording",
+          "givenBy",
+          "capturedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "consentToVideo": {
+            "type": "boolean"
+          },
+          "consentToRecording": {
+            "type": "boolean"
+          },
+          "givenBy": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "statementVersion": {
+            "type": "string"
+          },
+          "capturedBy": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VideoJoinToken": {
+        "type": "object",
+        "required": [
+          "token",
+          "sessionId",
+          "participantId",
+          "expiresAt"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Shown ONCE. 256 random bits, base64url (RFC 4648 s5). Only its SHA-256 is stored. Single use, expires in minutes."
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VideoJoinRequest": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "VideoIceServer": {
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "TURN only: expiry:participantId"
+          },
+          "credential": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "TURN only: time-limited HMAC credential"
+          }
+        }
+      },
+      "VideoJoin": {
+        "type": "object",
+        "required": [
+          "session",
+          "participant",
+          "iceServers"
+        ],
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/VideoSession"
+          },
+          "participant": {
+            "$ref": "#/components/schemas/VideoParticipant"
+          },
+          "iceServers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoIceServer"
+            }
+          }
+        }
+      },
+      "VideoSignalRequest": {
+        "type": "object",
+        "required": [
+          "toParticipantId",
+          "kind",
+          "payload"
+        ],
+        "properties": {
+          "toParticipantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "OFFER",
+              "ANSWER",
+              "PRANSWER",
+              "ROLLBACK",
+              "CANDIDATE",
+              "BYE"
+            ],
+            "description": "JSEP description types (RFC 8829) plus ICE candidate (RFC 8839) and BYE"
+          },
+          "payload": {
+            "type": "string",
+            "maxLength": 16384,
+            "description": "SDP (starts v=0, RFC 8866) for OFFER/ANSWER/PRANSWER; candidate-attribute or empty (end of candidates) for CANDIDATE"
+          }
+        }
+      },
+      "VideoSignal": {
+        "type": "object",
+        "required": [
+          "seq",
+          "sessionId",
+          "fromParticipantId",
+          "toParticipantId",
+          "kind",
+          "payload"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromParticipantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toParticipantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VideoSignalList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VideoSignal"
+            }
+          }
+        }
+      },
+      "VideoSettings": {
+        "type": "object",
+        "required": [
+          "recordingAllowed",
+          "version"
+        ],
+        "properties": {
+          "recordingAllowed": {
+            "type": "boolean",
+            "description": "Default false"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 = never set; send If-Match: 0 to create"
+          }
+        }
+      },
+      "VideoSettingsRequest": {
+        "type": "object",
+        "required": [
+          "recordingAllowed"
+        ],
+        "properties": {
+          "recordingAllowed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AiSuggestionRequest": {
+        "type": "object",
+        "required": [
+          "purpose",
+          "text"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8000,
+            "description": "Scrubbed server-side before any model call; never stored"
+          },
+          "patientNameHint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AiSuggestion": {
+        "type": "object",
+        "required": [
+          "id",
+          "purpose",
+          "modelName",
+          "suggestion",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "adapter": {
+            "type": "string"
+          },
+          "redactionCount": {
+            "type": "integer"
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "Scrubbed model output; a DRAFT for clinician review"
+          },
+          "status": {
+            "type": "string",
+            "description": "PENDING_REVIEW until a clinician records ACCEPT / EDIT / REJECT in the decision log with suggestionRef = id"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaAssetRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "contentType",
+          "consentRef",
+          "consentScope",
+          "sha256",
+          "sizeBytes"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/heic",
+              "image/tiff",
+              "video/mp4",
+              "video/webm"
+            ]
+          },
+          "bodySite": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consentRef": {
+            "type": "string",
+            "description": "Reference to the consent record that covers this capture"
+          },
+          "consentScope": {
+            "type": "string",
+            "enum": [
+              "CLINICAL_RECORD",
+              "EDUCATION",
+              "PUBLICATION"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 (FIPS 180-4) of the bytes, lowercase hex"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "capturedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaAsset": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "status",
+          "sha256",
+          "sizeBytes",
+          "consentRef",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "encounterRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "VIDEO"
+            ]
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "bodySite": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consentRef": {
+            "type": "string"
+          },
+          "consentScope": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REGISTERED",
+              "VERIFIED",
+              "RETIRED"
+            ]
+          },
+          "retireReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "capturedBy": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaAssetPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaAsset"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SignedUrl": {
+        "type": "object",
+        "required": [
+          "url",
+          "method",
+          "expiresAt"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Short-lived signed object-storage URL; do not log or store it"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "PUT"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaRegistered": {
+        "type": "object",
+        "required": [
+          "asset"
+        ],
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/MediaAsset"
+          },
+          "upload": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SignedUrl"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MediaAssetUpdate": {
+        "type": "object",
+        "properties": {
+          "bodySite": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MediaRetireRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      },
       "ReconciliationEntityReport": {
         "type": "object",
         "required": [
@@ -88536,6 +93619,606 @@
           }
         }
       },
+      "FhirIngestRequest": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "bundle"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The facility the dispenses belong to; the caller must have access to it"
+          },
+          "facilityRegion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Region used when a Patient carries no address.state"
+          },
+          "bundle": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "HL7 FHIR R4 Bundle with at least one MedicationDispense. Validated strictly: string elements must be JSON strings, quantity.value a JSON number > 0 (at most 9 integer and 3 decimal digits), daysSupply.value a whole number, each dispense must reference a Patient of the bundle; nothing is defaulted or coerced. Any error refuses the whole bundle (dead-lettered with the reasons)."
+          }
+        }
+      },
+      "FhirIngestResult": {
+        "type": "object",
+        "required": [
+          "resourceType",
+          "ingestedCount",
+          "skippedDuplicatesCount",
+          "recordIds"
+        ],
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "enum": [
+              "OperationOutcome"
+            ]
+          },
+          "ingestedCount": {
+            "type": "integer"
+          },
+          "skippedDuplicatesCount": {
+            "type": "integer",
+            "description": "Dispenses whose facility::id key was already ingested (idempotent skip)"
+          },
+          "recordIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FhirOperationOutcome": {
+        "type": "object",
+        "required": [
+          "resourceType",
+          "issue"
+        ],
+        "description": "A rejected bundle: stored whole in the dead-letter queue, nothing ingested.",
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "enum": [
+              "OperationOutcome"
+            ]
+          },
+          "deadLetterId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent when a replay of a still-invalid bundle left the entry pending"
+          },
+          "issue": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "severity",
+                "code",
+                "diagnostics"
+              ],
+              "properties": {
+                "severity": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "diagnostics": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "FhirDeadLetter": {
+        "type": "object",
+        "required": [
+          "id",
+          "facilityId",
+          "receivedAt",
+          "sourceActor",
+          "errors",
+          "payloadBytes",
+          "status",
+          "version"
+        ],
+        "description": "The stored payload is never returned.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourceActor": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "payloadBytes": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_replay",
+              "replayed",
+              "dismissed"
+            ]
+          },
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "FhirDeadLetterPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FhirDeadLetter"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FhirReplayRequest": {
+        "type": "object",
+        "properties": {
+          "bundle": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "A corrected bundle; omit to replay the stored one"
+          }
+        }
+      },
+      "PharmacyExportRequest": {
+        "type": "object",
+        "required": [
+          "exportCategory",
+          "irbProtocol",
+          "intendedUse",
+          "kAnonymityThreshold",
+          "facilityIds"
+        ],
+        "properties": {
+          "exportCategory": {
+            "type": "string",
+            "enum": [
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance"
+            ]
+          },
+          "irbProtocol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Study protocol whose salt (research_ctms.study_protocol_salts) pseudonymises the records; must exist, there is no default"
+          },
+          "intendedUse": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "kAnonymityThreshold": {
+            "type": "integer",
+            "minimum": 5,
+            "description": "Required, at least 5"
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "More than one facility needs a research role and only facilities with an active licensing agreement are included."
+          }
+        }
+      },
+      "PharmacyExportJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "exportCategory",
+          "irbProtocol",
+          "studySaltKeyVersion",
+          "intendedUse",
+          "kAnonymityThreshold",
+          "requestedFacilityIds",
+          "includedFacilityIds",
+          "excludedFacilityIds",
+          "requestedBy",
+          "requestedAt",
+          "recordCount",
+          "sourceRecordCount",
+          "removedByKAnonymity",
+          "zeroPhiAttested"
+        ],
+        "description": "The artefact RECORD. The payload is never returned and there is no download or release route (owner decision D139).",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "failed"
+            ]
+          },
+          "exportCategory": {
+            "type": "string",
+            "enum": [
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance"
+            ]
+          },
+          "irbProtocol": {
+            "type": "string"
+          },
+          "studySaltKeyVersion": {
+            "type": "integer"
+          },
+          "intendedUse": {
+            "type": "string"
+          },
+          "kAnonymityThreshold": {
+            "type": "integer"
+          },
+          "requestedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "includedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedFacilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "NO_ELIGIBLE_FACILITY",
+              "NO_RECORDS",
+              "K_ANONYMITY_REMOVED_ALL",
+              "PHI_RESIDUAL_DETECTED",
+              null
+            ]
+          },
+          "errorMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sourceRecordCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "removedByKAnonymity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "checksumSha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "byteSize": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "zeroPhiAttested": {
+            "type": "boolean",
+            "description": "True only when the residual identifier scan found nothing"
+          },
+          "certificateId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scrubbingLogId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PharmacyExportJobPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PharmacyExportJob"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PharmacyPrivacyAuditRequest": {
+        "type": "object",
+        "required": [
+          "exportCategory",
+          "irbProtocol",
+          "facilityIds"
+        ],
+        "properties": {
+          "exportCategory": {
+            "type": "string",
+            "enum": [
+              "clinical_medicine_research",
+              "ai_machine_learning_training",
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance",
+              "health_economics_supply_chain"
+            ]
+          },
+          "outputFormat": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "json",
+              "jsonl",
+              "sql",
+              "fhir_json"
+            ]
+          },
+          "irbProtocol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        }
+      },
+      "PharmacyPrivacyAuditField": {
+        "type": "object",
+        "required": [
+          "hipaaIdentifierCategory",
+          "rawPiiFields",
+          "scrubbingMethod",
+          "removalAction",
+          "recordsAffectedCount",
+          "beforeExample",
+          "afterExample"
+        ],
+        "properties": {
+          "hipaaIdentifierCategory": {
+            "type": "string"
+          },
+          "rawPiiFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scrubbingMethod": {
+            "type": "string"
+          },
+          "removalAction": {
+            "type": "string"
+          },
+          "recordsAffectedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "beforeExample": {
+            "type": "string"
+          },
+          "afterExample": {
+            "type": "string"
+          }
+        }
+      },
+      "PharmacyPrivacyAudit": {
+        "type": "object",
+        "required": [
+          "auditId",
+          "generatedAt",
+          "exportCategory",
+          "categoryLabel",
+          "recordsAuditedCount",
+          "totalPiiFieldsRemovedCount",
+          "sha256AuditDigest",
+          "zeroPhiAttestation",
+          "piiFieldsRemoved"
+        ],
+        "description": "Lists the transformations of a category with counts from the real data. It never attests zero PHI: only an export job's residual identifier scan does.",
+        "properties": {
+          "auditId": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "auditorActor": {
+            "type": "string"
+          },
+          "exportCategory": {
+            "type": "string",
+            "enum": [
+              "clinical_medicine_research",
+              "ai_machine_learning_training",
+              "drug_betterment_pharmacology",
+              "epidemiological_surveillance",
+              "health_economics_supply_chain"
+            ]
+          },
+          "categoryLabel": {
+            "type": "string"
+          },
+          "outputFormat": {
+            "type": "string"
+          },
+          "facilityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "irbProtocol": {
+            "type": "string"
+          },
+          "recordsAuditedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPiiFieldsRemovedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sha256AuditDigest": {
+            "type": "string"
+          },
+          "categorySummaryNote": {
+            "type": "string"
+          },
+          "zeroPhiAttestation": {
+            "type": "string"
+          },
+          "piiFieldsRemoved": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PharmacyPrivacyAuditField"
+            }
+          }
+        }
+      },
+      "PharmacyExportPreview": {
+        "type": "object",
+        "required": [
+          "recordCount",
+          "kThreshold",
+          "byDrugCategory",
+          "byAgeBand",
+          "byGender"
+        ],
+        "description": "Aggregates only: no row-level record is returned.",
+        "properties": {
+          "recordCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kThreshold": {
+            "type": "integer"
+          },
+          "byDrugCategory": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Counts per value; a cell below 5 is reported as -1 (suppressed)"
+          },
+          "byAgeBand": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Counts per value; a cell below 5 is reported as -1 (suppressed)"
+          },
+          "byGender": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Counts per value; a cell below 5 is reported as -1 (suppressed)"
+          }
+        }
+      },
       "ApiClientRequest": {
         "type": "object",
         "required": [
@@ -89261,6 +94944,305 @@
               "null"
             ],
             "maxLength": 500
+          }
+        }
+      },
+      "SyncReviewHealth": {
+        "type": "object",
+        "required": [
+          "pending",
+          "resolved",
+          "resolvedLast24h",
+          "rejectedLast24h"
+        ],
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resolved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "oldestPendingAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolvedLast24h": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejectedLast24h": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SyncRejectedOp": {
+        "type": "object",
+        "required": [
+          "rejectedId",
+          "opId",
+          "entity",
+          "recordId",
+          "baseVersion",
+          "action",
+          "payloadJson",
+          "reason",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "rejectedId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "opId": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entity": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "payloadJson": {
+            "type": "string",
+            "description": "The rejected change, as received"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "retried",
+              "discarded"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "handledBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "handledNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retryStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "APPLIED",
+              "DUPLICATE",
+              "CONFLICT",
+              "REVIEW_QUEUED",
+              "REJECTED",
+              null
+            ]
+          },
+          "retryVersion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "retryDetail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SyncRejectedOpPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncRejectedOp"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SyncRecoveryHandleRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "SyncDevice": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "operations",
+          "pendingRejected"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "operations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastOperationAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "pendingRejected": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SyncDevicePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncDevice"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SyncDeviceOperation": {
+        "type": "object",
+        "required": [
+          "opId",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "opId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rejectedId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "rejectedStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending",
+              "retried",
+              "discarded",
+              null
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SyncDeviceOperationPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncDeviceOperation"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -91442,9 +97424,10 @@
             "enum": [
               "queued",
               "sent",
-              "failed"
+              "failed",
+              "delivered"
             ],
-            "description": "sent only with a provider reference; never delivered without a provider receipt"
+            "description": "sent only with a provider reference; delivered only through a provider receipt (POST .../receipt, D1480)"
           },
           "attempts": {
             "type": "integer"
@@ -91476,6 +97459,42 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "receiptAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Set when a provider receipt was recorded"
+          }
+        }
+      },
+      "NotificationReceiptRequest": {
+        "type": "object",
+        "required": [
+          "outcome",
+          "providerRef"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "failed"
+            ]
+          },
+          "providerRef": {
+            "type": "string",
+            "description": "Must equal the reference stored when the message was sent"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100,
+            "description": "Machine code for a failed receipt; never message content"
           }
         }
       },
@@ -101980,6 +107999,173 @@
           }
         }
       },
+      "PhsRecordRequest": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Fields defined by the module's published standard; derived values (week, BP category, control status, excursion) are computed by the server and cannot be supplied."
+          }
+        }
+      },
+      "PhsRecordPatch": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Merge patch (null removes a field); the whole record is re-validated under the standard."
+          }
+        }
+      },
+      "PhsRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "code",
+          "classification",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subjectRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "eventDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "isoYear": {
+            "type": "integer"
+          },
+          "isoWeek": {
+            "type": "integer"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PhsRecordPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhsRecord"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PhsConfigRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Configuration value validated by the standard's rules; sent with If-Match (0 creates, n updates version n)."
+      },
+      "PhsConfig": {
+        "type": "object",
+        "required": [
+          "value",
+          "version"
+        ],
+        "properties": {
+          "value": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PhsReport": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Standard-derived report; carries the standard and catalogue version it was computed under."
+      },
       "BedAssignmentRequest": {
         "type": "object",
         "required": [
@@ -110262,6 +116448,170 @@
           }
         }
       },
+      "ClinicianInboxRuleRequest": {
+        "type": "object",
+        "required": [
+          "taskType",
+          "priority",
+          "assigneeMode",
+          "summaryEn",
+          "summaryFr"
+        ],
+        "properties": {
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "result_sign_off",
+              "resident_cosign",
+              "verbal_order",
+              "shift_handoff"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "routine"
+            ]
+          },
+          "assigneeMode": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "supplied"
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required for fixed, empty for supplied"
+          },
+          "summaryEn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "summaryFr": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClinicianInboxRule": {
+        "type": "object",
+        "required": [
+          "eventType",
+          "taskType",
+          "priority",
+          "assigneeMode",
+          "summaryEn",
+          "summaryFr",
+          "active",
+          "updatedBy",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "eventType": {
+            "type": "string"
+          },
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "result_sign_off",
+              "resident_cosign",
+              "verbal_order",
+              "shift_handoff"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "routine"
+            ]
+          },
+          "assigneeMode": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "supplied"
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summaryEn": {
+            "type": "string"
+          },
+          "summaryFr": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ClinicianInboxRuleList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicianInboxRule"
+            }
+          }
+        }
+      },
+      "ClinicianInboxTriggerRequest": {
+        "type": "object",
+        "required": [
+          "patientId",
+          "sourceId"
+        ],
+        "properties": {
+          "patientId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Id of the source record or event; one task per (eventType, sourceId)"
+          },
+          "assignedClinician": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required when the rule's assigneeMode is supplied"
+          }
+        }
+      },
       "QualityReportRequest": {
         "type": "object",
         "required": [
@@ -110806,6 +117156,94 @@
             "items": {
               "$ref": "#/components/schemas/QualityCapa"
             }
+          }
+        }
+      },
+      "CkdClassificationRequest": {
+        "type": "object",
+        "required": [
+          "egfr"
+        ],
+        "properties": {
+          "egfr": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Supplied eGFR in mL/min/1.73 m2; never computed here"
+          },
+          "acr": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Albumin-creatinine ratio; give this or albuminuriaCategory"
+          },
+          "acrUnit": {
+            "type": "string",
+            "enum": [
+              "mg_per_g",
+              "mg_per_mmol"
+            ],
+            "description": "Default mg_per_g"
+          },
+          "albuminuriaCategory": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "A3"
+            ]
+          }
+        }
+      },
+      "CkdClassification": {
+        "type": "object",
+        "required": [
+          "gfrCategory",
+          "standard",
+          "note"
+        ],
+        "properties": {
+          "gfrCategory": {
+            "type": "string",
+            "enum": [
+              "G1",
+              "G2",
+              "G3a",
+              "G3b",
+              "G4",
+              "G5"
+            ]
+          },
+          "albuminuriaCategory": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A1",
+              "A2",
+              "A3",
+              null
+            ]
+          },
+          "riskLevel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "low",
+              "moderately_increased",
+              "high",
+              "very_high",
+              null
+            ],
+            "description": "KDIGO heat map; null when no albuminuria was given"
+          },
+          "standard": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "Always says clinician review is required"
           }
         }
       },

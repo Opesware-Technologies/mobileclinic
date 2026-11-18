@@ -67,7 +67,9 @@ abstract class E2eBase {
             "api.ai_services", "api.quality_incidents", "api.clinical_comms", "api.ctms_studies",
             "api.secure_comms", "api.general_ledger", "api.retention_policy", "api.partner_ecosystem",
             "api.e_signature", "api.access_review", "api.emar", "api.referrals",
-            "api.credit_notes", "api.claims_register");
+            "api.credit_notes", "api.claims_register",
+            "api.disease_surveillance", "api.malaria_register", "api.ncd_register",
+            "api.video_consultation", "api.clinical_photography");
 
     static {
         try {

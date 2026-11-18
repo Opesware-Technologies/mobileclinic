@@ -5,7 +5,7 @@ Prepared, NOT executed. Works on any Linux VPS (Namecheap, Hetzner, etc.) with D
 1. Server: a recent Ubuntu/Debian LTS, firewall allowing only 22, 80, 443. Sizing is the owner's call: the JVM, the Postgres and the SPA build run on one host, so check RAM before choosing a plan (build the images elsewhere or add swap if memory is tight).
 2. DNS: point an A/AAAA record for the chosen domain at the server BEFORE first start (Caddy needs it to obtain a certificate).
 3. `git clone` the repo, `cd deploy/compose`, `cp .env.example .env`, `chmod 600 .env`, fill every value (see checklist). Never commit `.env`.
-4. Start: `docker compose --env-file .env up -d --build`. Order is automatic: db -> migrate (Flyway as owner, 15 module folders) -> roles (runtime login role joins `opes_app`) -> app -> web (Caddy). Check `docker compose ps` and `docker compose logs migrate app`.
+4. Start: `docker compose --env-file .env up -d --build`. Order is automatic: db -> migrate (Flyway as owner; every per-module folder under `db/migration` is discovered at run time, see `scripts/check-migrate-locations.sh`) -> roles (runtime login role joins `opes_app`) -> app -> web (Caddy). Check `docker compose ps` and `docker compose logs migrate app`.
 5. Verify: `curl -fsS https://<domain>/actuator/health/liveness`; `curl -i https://<domain>/api/v1/platform/api-flags` must answer 401 without a token.
 6. First platform admin and flags: follow the checklist (all module flags stay OFF).
 7. Backups: the `backup` service runs `pg_dump` (custom format) every 24 h into `deploy/compose/backups/`, deleting dumps older than 30 days. This is a logical backup on the SAME disk: copy `backups/` off the server (object storage or another host) and enable provider snapshots. There is no point-in-time recovery in this setup (RPO up to 24 h).
@@ -13,3 +13,40 @@ Prepared, NOT executed. Works on any Linux VPS (Namecheap, Hetzner, etc.) with D
 9. Update: `git pull`, `docker compose --env-file .env up -d --build` (migrate re-runs, forward-only). Take a manual backup first: `docker compose exec backup /bin/sh /usr/local/bin/backup.sh`.
 10. Rollback: check out the previous git tag and rebuild; for schema problems restore from the pre-update dump (Flyway has no undo).
 11. Logs contain no PHI by design (`config/application-prod.yml`); do not lower logger levels.
+
+## Keycloak (primary identity broker, D1510)
+12. Services `keycloak-db` (separate Postgres, never the clinical DB) and `keycloak` (image `quay.io/keycloak/keycloak:26.0`, `start --import-realm`) are in `docker-compose.yml`. The realm comes from `config/keycloak/opes-realm-export.json` (roles equal the app's role names; `tenant_id`, `allowed_facility_ids`, `realm_access.roles`, `amr` mappers; audience mapper `opes-api`; public SPA client `opes-web` with PKCE S256 and an exact redirect URI `https://<domain>/`; TOTP required for every user without the `patient` role). The file contains no users, no credentials and no client secrets.
+13. Caddy serves Keycloak under `/auth` and answers 404 for `/auth/admin*` and `/auth/realms/master*`. Administer Keycloak through an SSH tunnel or `docker compose exec keycloak /opt/keycloak/bin/kcadm.sh` (the compose file publishes no Keycloak port). Change the bootstrap admin password after first login and remove the bootstrap user once a named admin with TOTP exists.
+14. The import runs only when the realm does not exist yet. A later change to the realm file is applied by hand in the admin console (or `kcadm.sh`), never by wiping `kcdata`. Back up the Keycloak database too (`docker compose exec keycloak-db pg_dump -U $KEYCLOAK_DB_USER keycloak > keycloak.dump`); the `backup` service covers the clinical database only.
+15. Revocation: set the user's membership to suspended (platform user-memberships admin API) and the next API call is refused (with `OPES_IDENTITY_CLAIM_SOURCE=membership`, the default in this compose file); then also disable the Keycloak user and log out their sessions so no new token is issued. With `claim-source=token` a suspension takes effect only when the access token expires (realm setting: 5 minutes).
+
+## Bring-up on one VPS for testing (db, migrate, roles, keycloak, app, web)
+NOT EXECUTED HERE: there was no Docker daemon where this was written. `docker compose config` and the migrate folder-discovery snippet were checked; nothing below has been started.
+
+A. Prerequisites: DNS A/AAAA record for `<domain>` pointing at the VPS, ports 80/443 open, Docker Engine + Compose v2. Caddy obtains the TLS certificate on first start; Keycloak and the app both depend on that public https URL (the app fetches the realm keys from `https://<domain>/auth/realms/opes`, so the VPS must be able to reach its own public name).
+
+B. `.env` (copy `.env.example`, `chmod 600`; values only on the server):
+   - `OPES_DOMAIN`, `ACME_EMAIL`; `OPES_DB_NAME`, `OPES_DB_OWNER_USER`/`_PASSWORD`, `OPES_DB_USER`/`_PASSWORD` (runtime role, different from the owner).
+   - `OPES_SECURITY_MODE=keycloak`, `OPES_JWT_ISSUER_URI=https://<domain>/auth/realms/opes` (no trailing slash), `OPES_KEYCLOAK_AUDIENCE=opes-api`, `OPES_IDENTITY_CLAIM_SOURCE=membership`.
+   - `KEYCLOAK_DB_USER`/`_PASSWORD`, `KEYCLOAK_ADMIN_USER`/`_PASSWORD` (bootstrap admin, temporary).
+   - `OPES_SECURITY_STEP_UP_SECRET`, `EXPORT_HMAC_MASTER_SECRET` (32+ random bytes each), `OPES_CORS_ALLOWED_ORIGINS=https://<domain>`.
+   - SPA: `VITE_OPES_API_BASE_URL=` (empty = same origin), `VITE_OPES_API_AUTH_MODE=keycloak`, `VITE_OPES_KEYCLOAK_ISSUER=https://<domain>/auth/realms/opes`, `VITE_OPES_KEYCLOAK_CLIENT_ID=opes-web`. Leave the issuer empty to keep the existing Firebase/offline login only.
+   - Then `bash ../../scripts/preflight-check.sh --env-file .env`: 0 FAIL required.
+
+C. Start: `docker compose --env-file .env up -d --build`. Order: db -> migrate -> roles -> app; keycloak-db -> keycloak; web (Caddy) last. `docker compose logs migrate` prints the discovered `flyway locations:` list (every module folder) before migrating.
+
+D. Realm import: on the first start `keycloak` imports `opes` from the mounted realm file (`${OPES_DOMAIN}` is substituted from the container environment). Check `docker compose logs keycloak | grep -i import` and `curl -fsS https://<domain>/auth/realms/opes/.well-known/openid-configuration` (its `issuer` must equal `OPES_JWT_ISSUER_URI` exactly).
+
+E. First admin user (tenant admin, not platform_admin):
+   1. Tunnel to the admin console (`ssh -L 8080:<keycloak container ip>:8080 <vps>` or use `kcadm.sh` inside the container) and sign in to the master realm with the bootstrap admin.
+   2. In realm `opes`: Users -> Create; set username and email; Attributes: `tenant_id=<tenant id>` and `allowed_facility_ids=<facility id>` (one value per facility); Role mapping: realm role `admin`; Required user actions: `Configure OTP` (the `opes-browser` flow also forces TOTP enrolment for every non-patient user); Credentials: set a temporary password.
+   3. Create the tenant and the matching `platform.user_memberships` row for that user's Keycloak `sub` (docs/GO_LIVE_RUNBOOK.md section 6, owner-role SQL); with `claim-source=membership` the row decides tenant, facilities and roles on every request and the token's `tenant_id` must agree.
+   4. Sign in at `https://<domain>/` with "Sign in with Keycloak (MFA)", change the password and enrol TOTP.
+
+F. Verify:
+   - `curl -fsS https://<domain>/actuator/health/liveness` -> `{"status":"UP"}`.
+   - `curl -i https://<domain>/api/v1/platform/api-flags` without a token -> `401`.
+   - `curl -i https://<domain>/auth/admin/` and `/auth/realms/master` -> `404`.
+   - With a token of the user from E: decode it and confirm `iss`, `aud` contains `opes-api`, `tenant_id`, `allowed_facility_ids`, `realm_access.roles`, and `amr` contains `otp` after a TOTP login.
+
+G. Open owner decisions (not settled by this repo): (1) how `platform_admin` is issued (blocker I6: deliberately not in the realm, so no token carries it and the control plane stays unreachable); (2) confirming on a real Keycloak 26 token that `amr` contains `otp` after TOTP (the backend sets `mfaVerified` only from `amr`; without it MFA-gated steps refuse, i.e. fail closed); (3) Keycloak 26 hostname/proxy behaviour behind Caddy and the first import on a clean volume are unproven.

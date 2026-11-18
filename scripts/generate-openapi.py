@@ -787,6 +787,8 @@ def typed_revenue_cycle(paths, schemas):
         "post": {"tags": tag, "operationId": "recordPayment", "x-opes-product": prod, "description": "CLINICAL-RISK (billing). Locks the invoice; only unpaid/partial invoices accept payments; overpayment is rejected (TypeScript silently clamped it).",
                  "parameters": [pid, idp], "requestBody": jbody("PaymentRequest"), "responses": {**jok("201", "Recorded", ref("Payment")), **bad, **forb, **nf, **err}}}
     paths[base + "/payments"] = {"get": {"tags": tag, "operationId": "listPayments", "x-opes-product": prod, "parameters": [{"name": "invoiceId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("PaymentPage")), **bad, **err}}}
+    paths[base + "/invoices/by-patient/{patientId}"] = {"get": {"tags": tag, "operationId": "listPatientInvoices", "x-opes-product": prod, "description": "Invoices of one patient, newest first (patient chart use; staff roles only). The patient must exist in the caller's facility scope.",
+        "parameters": [{"name": "patientId", "in": "path", "required": True, "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("InvoicePage")), **bad, **forb, **nf, **err}}}
     paths[base + "/payments/{id}"] = {"get": {"tags": tag, "operationId": "getPayment", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("Payment")), **nf, **err}}}
 
 
@@ -2104,6 +2106,7 @@ def typed_audit_and_ai(paths, schemas):
         "facilityId": nul("string"), "modelName": s_("string"), "modelVersion": nul("string"), "metricName": s_("string"), "metricValue": s_("number"), "sampleSize": nul("integer"), "periodStart": s_("string", format="date"),
         "periodEnd": s_("string", format="date"), "notes": nul("string"), "recordedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
     page("AiServicesMonitoringPage", "AiServicesMonitoringRecord")
+    lim = [{"name": "cursor", "in": "query", "schema": s_("string")}, {"name": "limit", "in": "query", "schema": s_("integer", default=50)}]
     lim = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
     sb = base + "/ai-services"
     paths[sb + "/decisions"] = {
@@ -2116,6 +2119,99 @@ def typed_audit_and_ai(paths, schemas):
         "post": {"tags": tag, "operationId": "recordAiServicesMonitoring", "x-opes-product": prod, "description": "Admin only. Flag api.ai_services (404 when OFF). A clinic-entered model metric; insert-only. Idempotency-Key required.",
                  "parameters": [idem], "requestBody": jbody("AiServicesMonitoringRequest"), "responses": {**jok("201", "Recorded", ref("AiServicesMonitoringRecord")), **bad, **forb, **nf, **err}},
         "get": {"tags": tag, "operationId": "listAiServicesMonitoring", "x-opes-product": prod, "description": "Admin only. Newest first.", "parameters": lim, "responses": {**jok("200", "Page", ref("AiServicesMonitoringPage")), **bad, **forb, **nf, **err}}}
+def typed_telehealth_ai_media(paths, schemas):
+    """Module 47 video consultation (flag api.video_consultation), module 84 AI suggestions (flag api.ai_services) and module 100 clinical photography
+    (flag api.clinical_photography). All default OFF (404). Standards cited in docs/CERTIFICATION_REGISTER.md."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    prob = {"$ref": "#/components/responses/Problem"}
+    errs = {"400": prob, "403": prob, "404": prob, "409": prob, "default": prob}
+    idem = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": s_("string", maxLength=120)}
+    imatch = {"name": "If-Match", "in": "header", "required": True, "description": "Current version (RFC 9110 s13.1.1); a stale value answers 412", "schema": s_("string")}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string", format="uuid")}
+    ppid = {"name": "participantId", "in": "path", "required": True, "schema": s_("string", format="uuid")}
+    lim = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    def page(name, item): schemas[name] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref(item)), "nextCursor": nul("string")}}
+    def op(tag, prod, opid, desc, params=None, body=None, code="200", out=None):
+        o = {"tags": [tag], "operationId": opid, "x-opes-product": prod, "description": desc, "parameters": params or [],
+             "responses": {**(jok(code, "OK", ref(out)) if out else {code: {"description": "OK"}}), **errs}}
+        if body: o["requestBody"] = jbody(body)
+        return o
+    # ---- module 47
+    t, pr = "telehealth", "clinical-records"
+    schemas["VideoSessionRequest"] = {"type": "object", "required": ["patientId"], "properties": {"facilityId": nul("string"), "patientId": s_("string", maxLength=120), "consultRef": nul("string", maxLength=200), "scheduledFor": nul("string", format="date-time"), "recordingRequested": s_("boolean", default=False, description="Rejected unless the tenant setting recordingAllowed is true")}}
+    schemas["VideoSession"] = {"type": "object", "required": ["id", "patientId", "status", "recordingRequested", "version"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"), "patientId": s_("string"), "consultRef": nul("string"), "scheduledFor": nul("string", format="date-time"),
+        "status": s_("string", enum=["SCHEDULED", "ACTIVE", "ENDED", "CANCELLED"]), "recordingRequested": s_("boolean"), "createdBy": s_("string"), "startedAt": nul("string", format="date-time"), "endedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time")}}
+    page("VideoSessionPage", "VideoSession")
+    schemas["VideoParticipantRequest"] = {"type": "object", "required": ["role", "displayName"], "properties": {"role": s_("string", enum=["CLINICIAN", "PATIENT", "INTERPRETER", "OBSERVER"]), "displayName": s_("string", maxLength=120), "userRef": nul("string", description="When set, only this authenticated actor can redeem a join token for the participant")}}
+    schemas["VideoParticipant"] = {"type": "object", "required": ["id", "sessionId", "role", "displayName", "joined"], "properties": {"id": s_("string", format="uuid"), "sessionId": s_("string", format="uuid"), "role": s_("string"), "displayName": s_("string"), "userRef": nul("string"), "joined": s_("boolean"), "joinedAt": nul("string", format="date-time"), "addedBy": s_("string")}}
+    schemas["VideoConsentRequest"] = {"type": "object", "required": ["consentToVideo", "givenBy", "relationship", "statementVersion"], "properties": {"consentToVideo": s_("boolean", description="Must be true; a refusal is recorded by cancelling the session"), "consentToRecording": s_("boolean", default=False), "givenBy": s_("string"), "relationship": s_("string", description="self, parent, guardian, representative ..."), "statementVersion": s_("string", description="Version of the consent wording shown to the patient")}}
+    schemas["VideoConsent"] = {"type": "object", "required": ["id", "sessionId", "consentToVideo", "consentToRecording", "givenBy", "capturedAt"], "properties": {"id": s_("string", format="uuid"), "sessionId": s_("string", format="uuid"), "consentToVideo": s_("boolean"), "consentToRecording": s_("boolean"), "givenBy": s_("string"), "relationship": s_("string"), "statementVersion": s_("string"), "capturedBy": s_("string"), "capturedAt": s_("string", format="date-time")}}
+    schemas["VideoJoinToken"] = {"type": "object", "required": ["token", "sessionId", "participantId", "expiresAt"], "properties": {"token": s_("string", description="Shown ONCE. 256 random bits, base64url (RFC 4648 s5). Only its SHA-256 is stored. Single use, expires in minutes."), "sessionId": s_("string", format="uuid"), "participantId": s_("string", format="uuid"), "expiresAt": s_("string", format="date-time")}}
+    schemas["VideoJoinRequest"] = {"type": "object", "required": ["token"], "properties": {"token": s_("string")}}
+    schemas["VideoIceServer"] = {"type": "object", "required": ["urls"], "properties": {"urls": arr(s_("string")), "username": nul("string", description="TURN only: expiry:participantId"), "credential": nul("string", description="TURN only: time-limited HMAC credential")}}
+    schemas["VideoJoin"] = {"type": "object", "required": ["session", "participant", "iceServers"], "properties": {"session": ref("VideoSession"), "participant": ref("VideoParticipant"), "iceServers": arr(ref("VideoIceServer"))}}
+    schemas["VideoSignalRequest"] = {"type": "object", "required": ["toParticipantId", "kind", "payload"], "properties": {"toParticipantId": s_("string", format="uuid"), "kind": s_("string", enum=["OFFER", "ANSWER", "PRANSWER", "ROLLBACK", "CANDIDATE", "BYE"], description="JSEP description types (RFC 8829) plus ICE candidate (RFC 8839) and BYE"),
+        "payload": s_("string", maxLength=16384, description="SDP (starts v=0, RFC 8866) for OFFER/ANSWER/PRANSWER; candidate-attribute or empty (end of candidates) for CANDIDATE")}}
+    schemas["VideoSignal"] = {"type": "object", "required": ["seq", "sessionId", "fromParticipantId", "toParticipantId", "kind", "payload"], "properties": {"seq": s_("integer", format="int64"), "sessionId": s_("string", format="uuid"), "fromParticipantId": s_("string", format="uuid"), "toParticipantId": s_("string", format="uuid"), "kind": s_("string"), "payload": s_("string"), "createdAt": s_("string", format="date-time")}}
+    schemas["VideoSignalList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("VideoSignal"))}}
+    schemas["VideoSettings"] = {"type": "object", "required": ["recordingAllowed", "version"], "properties": {"recordingAllowed": s_("boolean", description="Default false"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set; send If-Match: 0 to create")}}
+    schemas["VideoSettingsRequest"] = {"type": "object", "required": ["recordingAllowed"], "properties": {"recordingAllowed": s_("boolean")}}
+    b = "/api/v1/telehealth"
+    paths[b + "/sessions"] = {
+        "post": op(t, pr, "createVideoSession", "Admin or clinician. Flag api.video_consultation (404 when OFF). Creates a session record; no media is stored. Idempotency-Key required.", [idem], "VideoSessionRequest", "201", "VideoSession"),
+        "get": op(t, pr, "listVideoSessions", "Admin or clinician. Newest first.", [{"name": "patientId", "in": "query", "schema": s_("string")}] + lim, None, "200", "VideoSessionPage")}
+    paths[b + "/sessions/{id}"] = {"get": op(t, pr, "getVideoSession", "Admin or clinician.", [pid], None, "200", "VideoSession")}
+    paths[b + "/sessions/{id}/participants"] = {
+        "post": op(t, pr, "addVideoParticipant", "Admin or clinician. Adds a roster entry while the session is SCHEDULED or ACTIVE. Idempotency-Key required.", [pid, idem], "VideoParticipantRequest", "201", "VideoParticipant"),
+        "get": op(t, pr, "listVideoParticipants", "Admin or clinician. The roster.", [pid], None, "200", None)}
+    paths[b + "/sessions/{id}/participants"]["get"]["responses"]["200"] = {"description": "Roster", "content": {"application/json": {"schema": arr(ref("VideoParticipant"))}}}
+    paths[b + "/sessions/{id}/consents"] = {
+        "post": op(t, pr, "captureVideoConsent", "Admin or clinician. Consent to video (and optionally recording) MUST be captured before start; insert-only. Idempotency-Key required.", [pid, idem], "VideoConsentRequest", "201", "VideoConsent"),
+        "get": op(t, pr, "listVideoConsents", "Admin or clinician.", [pid], None, "200", None)}
+    paths[b + "/sessions/{id}/consents"]["get"]["responses"]["200"] = {"description": "Consents", "content": {"application/json": {"schema": arr(ref("VideoConsent"))}}}
+    for name, opid, d in (("start", "startVideoSession", "Needs consent to video (and to recording when requested) and a CLINICIAN on the roster; SCHEDULED to ACTIVE."), ("end", "endVideoSession", "ACTIVE to ENDED; the SDP/ICE messages are purged."), ("cancel", "cancelVideoSession", "SCHEDULED to CANCELLED.")):
+        paths[b + "/sessions/{id}/" + name] = {"post": op(t, pr, opid, "Admin or clinician. " + d + " If-Match required.", [pid, imatch], None, "200", "VideoSession")}
+    paths[b + "/sessions/{id}/participants/{participantId}/join-token"] = {"post": op(t, pr, "issueVideoJoinToken", "Admin or clinician. Issues a NEW single-use token each call (by design it is not idempotent: the plaintext is never stored). TTL from configuration, at most 15 minutes.", [pid, ppid], None, "201", "VideoJoinToken")}
+    paths[b + "/join"] = {"post": op(t, pr, "redeemVideoJoinToken", "Admin, clinician or patient. Redeems a token once; the session must be ACTIVE. Unknown, used, expired or wrong-user tokens all answer the same 403. Returns the STUN/TURN list from configuration (RFC 8489, RFC 8656).", [], "VideoJoinRequest", "200", "VideoJoin")}
+    paths[b + "/sessions/{id}/signals"] = {
+        "post": op(t, pr, "sendVideoSignal", "Admin, clinician or patient who has joined. Relays one WebRTC signalling message to another roster participant (RFC 8825 / RFC 8829). Not media.", [pid], "VideoSignalRequest", "201", "VideoSignal"),
+        "get": op(t, pr, "receiveVideoSignals", "Messages addressed to the caller's participant, oldest first (poll with after=<last seq>).", [pid, {"name": "after", "in": "query", "schema": s_("integer", format="int64", default=0)}, {"name": "limit", "in": "query", "schema": s_("integer", default=100)}], None, "200", "VideoSignalList")}
+    paths[b + "/settings"] = {
+        "get": op(t, pr, "getVideoSettings", "Admin only.", [], None, "200", "VideoSettings"),
+        "put": op(t, pr, "putVideoSettings", "Admin only. Turns tenant recording permission on or off (default off). If-Match required (0 to create).", [imatch], "VideoSettingsRequest", "200", "VideoSettings")}
+    # ---- module 84 suggestions
+    ta, pa = "analytics_ai", "analytics-ai"
+    schemas["AiSuggestionRequest"] = {"type": "object", "required": ["purpose", "text"], "properties": {"facilityId": nul("string"), "purpose": s_("string", maxLength=80), "text": s_("string", maxLength=8000, description="Scrubbed server-side before any model call; never stored"), "patientNameHint": nul("string")}}
+    schemas["AiSuggestion"] = {"type": "object", "required": ["id", "purpose", "modelName", "suggestion", "status"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"), "purpose": s_("string"), "modelName": s_("string"), "adapter": s_("string"), "redactionCount": s_("integer"),
+        "suggestion": s_("string", description="Scrubbed model output; a DRAFT for clinician review"), "status": s_("string", description="PENDING_REVIEW until a clinician records ACCEPT / EDIT / REJECT in the decision log with suggestionRef = id"), "requestedBy": s_("string"), "createdAt": s_("string", format="date-time")}}
+    sb = "/api/v1/analytics-ai/ai-services/suggestions"
+    paths[sb] = {"post": op(ta, pa, "createAiSuggestion", "Admin or clinician. Flag api.ai_services (404 when OFF), tenant AI terms and a configured model are all required (else 403/503); no inference otherwise. Text is PHI-scrubbed first. Idempotency-Key required. The result is a draft that a clinician must ACCEPT / EDIT / REJECT via the decision log.", [idem], "AiSuggestionRequest", "201", "AiSuggestion")}
+    paths[sb + "/{id}"] = {"get": op(ta, pa, "getAiSuggestion", "Admin or clinician. Includes the status derived from the newest decision.", [pid], None, "200", "AiSuggestion")}
+    # ---- module 100
+    tm = "clinical_photography"
+    schemas["MediaAssetRequest"] = {"type": "object", "required": ["patientId", "contentType", "consentRef", "consentScope", "sha256", "sizeBytes"], "properties": {"facilityId": nul("string"), "patientId": s_("string"), "encounterRef": nul("string"), "contentType": s_("string", enum=["image/jpeg", "image/png", "image/webp", "image/heic", "image/tiff", "video/mp4", "video/webm"]),
+        "bodySite": nul("string"), "description": nul("string"), "consentRef": s_("string", description="Reference to the consent record that covers this capture"), "consentScope": s_("string", enum=["CLINICAL_RECORD", "EDUCATION", "PUBLICATION"]),
+        "sha256": s_("string", pattern="^[0-9a-f]{64}$", description="SHA-256 (FIPS 180-4) of the bytes, lowercase hex"), "sizeBytes": s_("integer", format="int64", minimum=1), "capturedAt": nul("string", format="date-time")}}
+    schemas["MediaAsset"] = {"type": "object", "required": ["id", "patientId", "status", "sha256", "sizeBytes", "consentRef", "version"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"), "patientId": s_("string"), "encounterRef": nul("string"), "mediaType": s_("string", enum=["IMAGE", "VIDEO"]), "contentType": s_("string"),
+        "bodySite": nul("string"), "description": nul("string"), "consentRef": s_("string"), "consentScope": s_("string"), "sha256": s_("string"), "sizeBytes": s_("integer", format="int64"), "status": s_("string", enum=["REGISTERED", "VERIFIED", "RETIRED"]),
+        "retireReason": nul("string"), "capturedBy": s_("string"), "capturedAt": s_("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time")}}
+    page("MediaAssetPage", "MediaAsset")
+    schemas["SignedUrl"] = {"type": "object", "required": ["url", "method", "expiresAt"], "properties": {"url": s_("string", description="Short-lived signed object-storage URL; do not log or store it"), "method": s_("string", enum=["GET", "PUT"]), "expiresAt": s_("string", format="date-time")}}
+    schemas["MediaRegistered"] = {"type": "object", "required": ["asset"], "properties": {"asset": ref("MediaAsset"), "upload": {"oneOf": [ref("SignedUrl"), {"type": "null"}]}}}
+    schemas["MediaAssetUpdate"] = {"type": "object", "properties": {"bodySite": nul("string"), "description": nul("string")}}
+    schemas["MediaRetireRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", maxLength=1000)}}
+    mb = "/api/v1/clinical-photography/assets"
+    paths[mb] = {
+        "post": op(tm, pr, "registerMediaAsset", "Admin or clinician. Flag api.clinical_photography (404 when OFF). Registers metadata, consent link and SHA-256 and returns a short-lived signed upload URL; no bytes pass through the server or database. Idempotency-Key required.", [idem], "MediaAssetRequest", "201", "MediaRegistered"),
+        "get": op(tm, pr, "listMediaAssets", "Admin or clinician. Newest first.", [{"name": "patientId", "in": "query", "schema": s_("string")}, {"name": "status", "in": "query", "schema": s_("string")}] + lim, None, "200", "MediaAssetPage")}
+    paths[mb + "/{id}"] = {
+        "get": op(tm, pr, "getMediaAsset", "Admin or clinician.", [pid], None, "200", "MediaAsset"),
+        "put": op(tm, pr, "updateMediaAsset", "Admin or clinician. Only bodySite and description can change; hash, size, consent link and storage key are immutable. If-Match required.", [pid, imatch], "MediaAssetUpdate", "200", "MediaAsset")}
+    paths[mb + "/{id}/confirm-upload"] = {"post": op(tm, pr, "confirmMediaUpload", "Admin or clinician. Compares the size and SHA-256 that object storage reports with the registered values; a mismatch answers 409 and the asset stays REGISTERED. If-Match required.", [pid, imatch], None, "200", "MediaAsset")}
+    paths[mb + "/{id}/retire"] = {"post": op(tm, pr, "retireMediaAsset", "Admin or clinician. Soft retire with a reason (nothing is deleted). If-Match required.", [pid, imatch], "MediaRetireRequest", "200", "MediaAsset")}
+    paths[mb + "/{id}/download-url"] = {"post": op(tm, pr, "issueMediaDownloadUrl", "Admin or clinician. Issues a short-lived signed GET for a VERIFIED asset; each issuance is audited. Not idempotent by design (a fresh URL each time).", [pid], None, "200", "SignedUrl")}
 
 
 def typed_migrations(paths, schemas):
@@ -2491,7 +2587,7 @@ def typed_research(paths, schemas):
     schemas["PharmacyIngestResult"] = {"type": "object", "required": ["ingestedCount", "skippedDuplicatesCount", "deadLettered", "errors"], "properties": {"ingestedCount": s_("integer", minimum=0), "skippedDuplicatesCount": s_("integer", minimum=0),
         "deadLettered": s_("boolean", description="A rejected bundle is dead-lettered (digest only) and ingests nothing"), "errors": arr(s_("string"))}}
     schemas["StudySaltRotation"] = {"type": "object", "required": ["protocolId", "keyVersion", "rotatedAt"], "properties": {"protocolId": s_("string"), "keyVersion": s_("integer", minimum=2, description="Never returns the salt value"), "rotatedAt": s_("string", format="date-time")}}
-    paths[base + "/pharmacy-dispensations/ingest"] = {"post": {"tags": tag, "operationId": "ingestPharmacyDispensations", "x-opes-product": prod, "description": "Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.",
+    paths[base + "/pharmacy-dispensations/ingest"] = {"post": {"tags": tag, "operationId": "ingestPharmacyDispensations", "x-opes-product": prod, "description": "Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured. The bundle is validated strictly against FHIR R4 JSON typing (object Bundle, string elements as JSON strings, decimals as JSON numbers, required subject / medication code and name / quantity > 0, bounded lengths); nothing is defaulted or coerced. facilityId is required unless the caller is scoped to exactly one facility.",
         "parameters": [idp], "requestBody": jbody("PharmacyIngestRequest"), "responses": {**jok("200", "Ingested", ref("PharmacyIngestResult")), **bad, **forb, **err}}}
     paths[base + "/study-salts/{protocolId}/rotation"] = {"post": {"tags": tag, "operationId": "rotateStudySalt", "x-opes-product": prod, "description": "Admin only. Starts a new salt version: new pseudonyms are unlinkable to earlier versions by design; issued pseudonyms stay tied to their version. The salt value is never returned.",
         "parameters": [idp, {"name": "protocolId", "in": "path", "required": True, "schema": s_("string")}], "responses": {**jok("200", "Rotated", ref("StudySaltRotation")), **bad, **forb, **err}}}
@@ -2617,8 +2713,9 @@ def typed_ops_remainders_10c(paths, schemas):
     nul = lambda t, **k: {"type": [t, "null"], **k}
     arr = lambda items: {"type": "array", "items": items}
     schemas["NotificationDispatchRequest"]["properties"]["scheduledFor"] = nul("string", format="date-time", description="Optional. Not in the past. The delivery engine does not send before this time")
-    schemas["NotificationDelivery"] = {"type": "object", "required": ["logId", "status", "attempts", "nextAttemptAt", "updatedAt"], "properties": {"logId": s_("string"), "status": s_("string", enum=["queued", "sent", "failed"], description="sent only with a provider reference; never delivered without a provider receipt"),
-        "attempts": s_("integer"), "scheduledFor": nul("string", format="date-time"), "nextAttemptAt": s_("string", format="date-time"), "lastError": nul("string", description="Machine code only, never message content"), "providerRef": nul("string"), "updatedAt": s_("string", format="date-time")}}
+    schemas["NotificationDelivery"] = {"type": "object", "required": ["logId", "status", "attempts", "nextAttemptAt", "updatedAt"], "properties": {"logId": s_("string"), "status": s_("string", enum=["queued", "sent", "failed", "delivered"], description="sent only with a provider reference; delivered only through a provider receipt (POST .../receipt, D1480)"),
+        "attempts": s_("integer"), "scheduledFor": nul("string", format="date-time"), "nextAttemptAt": s_("string", format="date-time"), "lastError": nul("string", description="Machine code only, never message content"), "providerRef": nul("string"), "updatedAt": s_("string", format="date-time"), "receiptAt": nul("string", format="date-time", description="Set when a provider receipt was recorded")}}
+    schemas["NotificationReceiptRequest"] = {"type": "object", "required": ["outcome", "providerRef"], "properties": {"outcome": s_("string", enum=["delivered", "failed"]), "providerRef": s_("string", description="Must equal the reference stored when the message was sent"), "reason": nul("string", maxLength=100, description="Machine code for a failed receipt; never message content")}}
     schemas["TerminologyImportRequest"] = {"type": "object", "required": ["codeSystem", "domain", "minsanteCategory", "codeColumn", "displayEnColumn", "csv"], "properties": {"codeSystem": s_("string", enum=["ICD-10", "ICD-11", "SNOMED-CT", "LOINC", "ATC", "CENAME-EML"]),
         "domain": s_("string", enum=["diagnosis", "laboratory", "medication", "procedure"]), "minsanteCategory": s_("string", minLength=1, description="Applied to every imported concept; supplied by the owner, never guessed"),
         "codeColumn": s_("string", description="Header name of the code column (case-insensitive)"), "displayEnColumn": s_("string"), "displayFrColumn": nul("string", description="Omit only together with displayFrFallsBackToEn"),
@@ -2634,6 +2731,9 @@ def typed_ops_remainders_10c(paths, schemas):
     pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
     paths["/api/v1/patient-engagement/notifications/{id}/delivery"] = {"get": {"tags": ["patient_engagement"], "operationId": "getNotificationDelivery", "x-opes-product": "patient-messaging", "parameters": [pid],
         "description": "Admin only. Delivery state of a dispatch. No messaging provider ships: until the owner supplies one for the channel the dispatch stays queued.", "responses": {**jok("200", "OK", ref("NotificationDelivery")), **forb, **nf, **err}}}
+    paths["/api/v1/patient-engagement/notifications/{id}/receipt"] = {"post": {"tags": ["patient_engagement"], "operationId": "recordNotificationReceipt", "x-opes-product": "patient-messaging", "parameters": [pid, {"$ref": "#/components/parameters/IdempotencyKeyRequired"}],
+        "description": "Admin only; flag api.patient_engagement and gate messaging. Records a provider delivery receipt for a SENT message (sent -> delivered | failed). The receipt must quote the stored provider reference (400 otherwise). Replaying the same outcome returns the stored state; a different outcome after a final one is 409. Audited; outbox event patient_engagement.notification.delivered|failed.",
+        "requestBody": jbody("NotificationReceiptRequest"), "responses": {**jok("200", "Receipt recorded", ref("NotificationDelivery")), **bad, **forb, **nf, **err}}}
     paths["/api/v1/governance/terminology-imports"] = {"post": {"tags": ["governance"], "operationId": "importTerminologyCodes", "x-opes-product": "platform-governance",
         "description": "Admin only; flag api.governance. Generic importer for an owner-supplied code-system file (ICD-10, LOINC, ATC...). Existing codes are skipped, invalid rows are reported by row number, dryRun writes nothing.",
         "requestBody": jbody("TerminologyImportRequest"), "responses": {**jok("200", "Import result", ref("TerminologyImportResult")), **bad, **forb, **err}}}
@@ -2760,6 +2860,92 @@ def typed_interop_partners(paths, schemas):
                 "responses": {"200": ok("Updated", "InteropPartnerView"), "403": prob, "default": prob}}}
     paths[base + "/fhir-dry-run"] = {"post": {**common, "operationId": "dryRunFhirBundle", "description": "Admin only. DRY RUN: validates the structure of a FHIR R4 Bundle; stores nothing, calls nothing.",
         "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": True}}}}, "responses": {"200": ok("Validation result", "FhirDryRunResult"), "403": prob, "default": prob}}}
+
+
+def typed_fhir_ingest(paths, schemas):
+    """Module 86 FHIR R4 Bundle ingest with dead-letter queue and replay (BR-021, D1650). Flag api.interop_partners (default OFF). Role FHIR_INGEST (saas_admin, admin, fhir_partner) before the body."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    st = s_("string", enum=["pending_replay", "replayed", "dismissed"])
+    schemas["FhirIngestRequest"] = {"type": "object", "required": ["facilityId", "bundle"], "properties": {"facilityId": s_("string", minLength=1, description="The facility the dispenses belong to; the caller must have access to it"),
+        "facilityRegion": nul("string", description="Region used when a Patient carries no address.state"), "bundle": {"type": "object", "additionalProperties": True, "description": "HL7 FHIR R4 Bundle with at least one MedicationDispense. Validated strictly: string elements must be JSON strings, quantity.value a JSON number > 0 (at most 9 integer and 3 decimal digits), daysSupply.value a whole number, each dispense must reference a Patient of the bundle; nothing is defaulted or coerced. Any error refuses the whole bundle (dead-lettered with the reasons)."}}}
+    schemas["FhirIngestResult"] = {"type": "object", "required": ["resourceType", "ingestedCount", "skippedDuplicatesCount", "recordIds"], "properties": {"resourceType": s_("string", enum=["OperationOutcome"]), "ingestedCount": s_("integer"),
+        "skippedDuplicatesCount": s_("integer", description="Dispenses whose facility::id key was already ingested (idempotent skip)"), "recordIds": arr(s_("string"))}}
+    schemas["FhirOperationOutcome"] = {"type": "object", "required": ["resourceType", "issue"], "description": "A rejected bundle: stored whole in the dead-letter queue, nothing ingested.", "properties": {"resourceType": s_("string", enum=["OperationOutcome"]),
+        "deadLetterId": nul("string", description="Absent when a replay of a still-invalid bundle left the entry pending"), "issue": arr({"type": "object", "required": ["severity", "code", "diagnostics"], "properties": {"severity": s_("string"), "code": s_("string"), "diagnostics": s_("string")}})}}
+    schemas["FhirDeadLetter"] = {"type": "object", "required": ["id", "facilityId", "receivedAt", "sourceActor", "errors", "payloadBytes", "status", "version"], "description": "The stored payload is never returned.", "properties": {"id": s_("string"), "facilityId": s_("string"),
+        "receivedAt": s_("string", format="date-time"), "sourceActor": s_("string"), "errors": arr(s_("string")), "payloadBytes": s_("integer"), "status": st, "resolvedAt": nul("string", format="date-time"), "resolvedBy": nul("string"), "version": s_("integer", format="int64")}}
+    schemas["FhirDeadLetterPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("FhirDeadLetter")), "nextCursor": nul("string")}}
+    schemas["FhirReplayRequest"] = {"type": "object", "properties": {"bundle": {"type": "object", "additionalProperties": True, "description": "A corrected bundle; omit to replay the stored one"}}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["interop_partners"], "de-identified-research-data"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    rej = {"400": {"description": "Rejected bundle (OperationOutcome); kept in the dead-letter queue", "content": {"application/json": {"schema": ref("FhirOperationOutcome")}}}}
+    base = "/api/v1/research-ctms/fhir"
+    paths[base + "/ingest"] = {"post": {"tags": tag, "operationId": "ingestFhirBundle", "x-opes-product": prod, "description": "CLINICAL-RISK. FHIR_INGEST role. Ingests MedicationDispense resources idempotently (key facility::id). A bundle that fails validation is stored whole in the dead-letter queue and answers 400 with an OperationOutcome; nothing is invented for missing fields.",
+        "parameters": [idp], "requestBody": jbody("FhirIngestRequest"), "responses": {**jok("201", "Ingested", ref("FhirIngestResult")), **rej, **forb, **err}}}
+    paths[base + "/dead-letters"] = {"get": {"tags": tag, "operationId": "listFhirDeadLetters", "x-opes-product": prod, "description": "FHIR_INGEST role. Newest first; facility-scoped.",
+        "parameters": [{"name": "status", "in": "query", "schema": st}] + cl, "responses": {**jok("200", "Page", ref("FhirDeadLetterPage")), **bad, **err}}}
+    paths[base + "/dead-letters/{id}"] = {"get": {"tags": tag, "operationId": "getFhirDeadLetter", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("FhirDeadLetter")), **nf, **err}}}
+    paths[base + "/dead-letters/{id}/replay"] = {"post": {"tags": tag, "operationId": "replayFhirDeadLetter", "x-opes-product": prod, "description": "FHIR_INGEST role. Replays a pending entry (stored or corrected bundle). Success clears the stored payload; a still-invalid bundle leaves the entry pending (400).",
+        "parameters": [pid, idp], "requestBody": {"required": False, "content": {"application/json": {"schema": ref("FhirReplayRequest")}}}, "responses": {**jok("200", "Replayed", ref("FhirIngestResult")), **rej, **forb, **nf, **err}}}
+    paths[base + "/dead-letters/{id}/dismissal"] = {"post": {"tags": tag, "operationId": "dismissFhirDeadLetter", "x-opes-product": prod, "description": "FHIR_INGEST role. Dismisses a pending entry and clears its stored payload.",
+        "parameters": [pid], "responses": {**jok("200", "Dismissed", ref("FhirDeadLetter")), **forb, **nf, **err}}}
+
+
+def typed_pharmacy_exports(paths, schemas):
+    """Pharmacy category exports over FHIR-ingested dispensations (D1651-D1655). Flag api.research_ctms (default OFF). Role RESEARCH_DEID_EXPORT before the body. No payload, download or release route (D139)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    cat = s_("string", enum=["drug_betterment_pharmacology", "epidemiological_surveillance"])
+    allcat = s_("string", enum=["clinical_medicine_research", "ai_machine_learning_training", "drug_betterment_pharmacology", "epidemiological_surveillance", "health_economics_supply_chain"])
+    fac = {**arr(s_("string", minLength=1)), "minItems": 1, "maxItems": 100}
+    schemas["PharmacyExportRequest"] = {"type": "object", "required": ["exportCategory", "irbProtocol", "intendedUse", "kAnonymityThreshold", "facilityIds"], "properties": {
+        "exportCategory": cat, "irbProtocol": s_("string", minLength=1, maxLength=120, description="Study protocol whose salt (research_ctms.study_protocol_salts) pseudonymises the records; must exist, there is no default"),
+        "intendedUse": s_("string", minLength=1, maxLength=300), "kAnonymityThreshold": s_("integer", minimum=5, description="Required, at least 5"),
+        "facilityIds": {**fac, "description": "More than one facility needs a research role and only facilities with an active licensing agreement are included."}}}
+    schemas["PharmacyExportJob"] = {"type": "object", "required": ["id", "status", "exportCategory", "irbProtocol", "studySaltKeyVersion", "intendedUse", "kAnonymityThreshold", "requestedFacilityIds", "includedFacilityIds", "excludedFacilityIds", "requestedBy", "requestedAt",
+        "recordCount", "sourceRecordCount", "removedByKAnonymity", "zeroPhiAttested"], "description": "The artefact RECORD. The payload is never returned and there is no download or release route (owner decision D139).", "properties": {
+        "id": s_("string"), "status": s_("string", enum=["completed", "failed"]), "exportCategory": cat, "irbProtocol": s_("string"), "studySaltKeyVersion": s_("integer"), "intendedUse": s_("string"), "kAnonymityThreshold": s_("integer"),
+        "requestedFacilityIds": arr(s_("string")), "includedFacilityIds": arr(s_("string")), "excludedFacilityIds": arr(s_("string")), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"),
+        "errorCode": nul("string", enum=["NO_ELIGIBLE_FACILITY", "NO_RECORDS", "K_ANONYMITY_REMOVED_ALL", "PHI_RESIDUAL_DETECTED", None]), "errorMessage": nul("string"), "recordCount": s_("integer", format="int64"), "sourceRecordCount": s_("integer", format="int64"),
+        "removedByKAnonymity": s_("integer", format="int64"), "checksumSha256": nul("string", pattern="^[0-9a-f]{64}$"), "byteSize": nul("integer", format="int64"), "zeroPhiAttested": s_("boolean", description="True only when the residual identifier scan found nothing"),
+        "certificateId": nul("string"), "scrubbingLogId": nul("string")}}
+    schemas["PharmacyExportJobPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PharmacyExportJob")), "nextCursor": nul("string")}}
+    schemas["PharmacyPrivacyAuditRequest"] = {"type": "object", "required": ["exportCategory", "irbProtocol", "facilityIds"], "properties": {"exportCategory": allcat, "outputFormat": s_("string", enum=["csv", "json", "jsonl", "sql", "fhir_json"]), "irbProtocol": s_("string", minLength=1, maxLength=120), "facilityIds": fac}}
+    schemas["PharmacyPrivacyAuditField"] = {"type": "object", "required": ["hipaaIdentifierCategory", "rawPiiFields", "scrubbingMethod", "removalAction", "recordsAffectedCount", "beforeExample", "afterExample"], "properties": {"hipaaIdentifierCategory": s_("string"),
+        "rawPiiFields": arr(s_("string")), "scrubbingMethod": s_("string"), "removalAction": s_("string"), "recordsAffectedCount": s_("integer", format="int64"), "beforeExample": s_("string"), "afterExample": s_("string")}}
+    schemas["PharmacyPrivacyAudit"] = {"type": "object", "required": ["auditId", "generatedAt", "exportCategory", "categoryLabel", "recordsAuditedCount", "totalPiiFieldsRemovedCount", "sha256AuditDigest", "zeroPhiAttestation", "piiFieldsRemoved"],
+        "description": "Lists the transformations of a category with counts from the real data. It never attests zero PHI: only an export job's residual identifier scan does.", "properties": {"auditId": s_("string"), "generatedAt": s_("string", format="date-time"), "auditorActor": s_("string"),
+        "exportCategory": allcat, "categoryLabel": s_("string"), "outputFormat": s_("string"), "facilityIds": arr(s_("string")), "irbProtocol": s_("string"), "recordsAuditedCount": s_("integer", format="int64"), "totalPiiFieldsRemovedCount": s_("integer", format="int64"),
+        "sha256AuditDigest": s_("string"), "categorySummaryNote": s_("string"), "zeroPhiAttestation": s_("string"), "piiFieldsRemoved": arr(ref("PharmacyPrivacyAuditField"))}}
+    cnt = {"type": "object", "additionalProperties": s_("integer", format="int64"), "description": "Counts per value; a cell below 5 is reported as -1 (suppressed)"}
+    schemas["PharmacyExportPreview"] = {"type": "object", "required": ["recordCount", "kThreshold", "byDrugCategory", "byAgeBand", "byGender"], "description": "Aggregates only: no row-level record is returned.", "properties": {"recordCount": s_("integer", format="int64"), "kThreshold": s_("integer"),
+        "byDrugCategory": cnt, "byAgeBand": cnt, "byGender": cnt}}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}}
+    tag, prod = ["research_ctms"], "de-identified-research-data"
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    base = "/api/v1/research-ctms/pharmacy-exports"
+    paths[base] = {
+        "get": {"tags": tag, "operationId": "listPharmacyExports", "x-opes-product": prod, "description": "Holders of RESEARCH_DEID_EXPORT. Newest first; only jobs whose facilities the caller may access.", "parameters": cl, "responses": {**jok("200", "Page", ref("PharmacyExportJobPage")), **bad, **err}},
+        "post": {"tags": tag, "operationId": "createPharmacyExport", "x-opes-product": prod, "description": "CLINICAL-RISK. Generates a drug-betterment or epidemiological dataset from FHIR-ingested dispensations with the study-protocol salt, k-anonymity and a residual identifier scan, in one transaction; records the artefact, the scrubbing-log entry and the audit trail. Never returns, downloads or releases the payload. AI-training and clinical-research datasets need encounters (no Java source) and are refused.",
+                 "parameters": [idp], "requestBody": jbody("PharmacyExportRequest"), "responses": {**jok("201", "Created (completed or failed)", ref("PharmacyExportJob")), **bad, **forb, **nf, **err}}}
+    paths[base + "/{id}"] = {"get": {"tags": tag, "operationId": "getPharmacyExport", "x-opes-product": prod, "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string")}], "responses": {**jok("200", "OK", ref("PharmacyExportJob")), **nf, **err}}}
+    paths[base + "/privacy-audit"] = {"post": {"tags": tag, "operationId": "generatePharmacyPrivacyAudit", "x-opes-product": prod, "description": "Holders of RESEARCH_DEID_EXPORT. Category privacy audit with counts from the real dispensations; audited.",
+        "requestBody": jbody("PharmacyPrivacyAuditRequest"), "responses": {**jok("200", "Audit report", ref("PharmacyPrivacyAudit")), **bad, **forb, **err}}}
+    paths[base + "/preview"] = {"get": {"tags": tag, "operationId": "previewPharmacyExport", "x-opes-product": prod, "description": "Holders of RESEARCH_DEID_EXPORT. Aggregate counts only (cells below 5 suppressed); the TypeScript row-level preview stream is not ported (D139).",
+        "parameters": [{"name": "facilityIds", "in": "query", "required": True, "schema": s_("string"), "description": "Comma-separated facility ids"}, {"name": "drugCategory", "in": "query", "schema": s_("string")}], "responses": {**jok("200", "Aggregates", ref("PharmacyExportPreview")), **bad, **forb, **err}}}
 
 
 def typed_remote_consults(paths, schemas):
@@ -2942,12 +3128,62 @@ def typed_sync_review(paths, schemas):
         "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=["pending", "resolved"])}, {"name": "entity", "in": "query", "schema": s_("string")},
                        {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
         "responses": {**jok("200", "Page of review items", ref("SyncReviewPage")), "400": P, "403": P, "default": P}}}
+    schemas["SyncReviewHealth"] = {"type": "object", "required": ["pending", "resolved", "resolvedLast24h", "rejectedLast24h"], "properties": {
+        "pending": s_("integer", format="int64"), "resolved": s_("integer", format="int64"), "oldestPendingAt": nul("string", format="date-time"),
+        "resolvedLast24h": s_("integer", format="int64"), "rejectedLast24h": s_("integer", format="int64")}}
+    paths[base + "/health"] = {"get": {"tags": tag, "operationId": "getSyncReviewHealth", "x-opes-product": prod, "security": sec, "description": adm + " Counts only items the caller may see.",
+        "responses": {**jok("200", "Sync review health", ref("SyncReviewHealth")), "403": P, "default": P}}}
     paths[base + "/{reviewId}"] = {"get": {"tags": tag, "operationId": "getSyncReviewItem", "x-opes-product": prod, "security": sec, "description": adm, "parameters": [rid],
         "responses": {**jok("200", "Review item", ref("SyncReviewItem")), "403": P, "404": P, "default": P}}}
     paths[base + "/{reviewId}/resolution"] = {"post": {"tags": tag, "operationId": "resolveSyncReviewItem", "x-opes-product": prod, "security": sec,
         "description": adm + " Resolves once and appends a resolution record. accept_server / reject write nothing to business data; reapply_client pushes the parked change again through the normal sync path against the current server version (the module handler validates it). Repeating the same decision returns the existing resolution; a different one is 409.",
-        "parameters": [rid], "requestBody": jbody("SyncReviewResolveRequest"),
-        "responses": {**jok("200", "Resolved item", ref("SyncReviewItem")), "400": P, "403": P, "404": P, "409": P, "default": P}}}
+        "parameters": [rid, {"name": "If-Match", "in": "header", "required": False, "schema": s_("string"), "description": "ETag from GET of the item; a stale tag on a pending item is 412."},
+                       {"name": "Idempotency-Key", "in": "header", "required": False, "schema": s_("string", maxLength=128)}], "requestBody": jbody("SyncReviewResolveRequest"),
+        "responses": {**jok("200", "Resolved item", ref("SyncReviewItem")), "400": P, "403": P, "404": P, "409": P, "412": P, "default": P}}}
+
+    # Sync recovery: rejected operations (retry once manually / discard) and per-device listing
+    OPST = ["pending", "retried", "discarded"]
+    schemas["SyncRejectedOp"] = {"type": "object", "required": ["rejectedId", "opId", "entity", "recordId", "baseVersion", "action", "payloadJson", "reason", "status", "createdAt"], "properties": {
+        "rejectedId": s_("string", format="uuid"), "opId": s_("string"), "deviceId": nul("string"), "facilityId": nul("string"), "entity": s_("string"), "recordId": s_("string"),
+        "baseVersion": s_("integer", format="int64"), "action": s_("string"), "payloadJson": s_("string", description="The rejected change, as received"), "reason": s_("string"),
+        "status": s_("string", enum=OPST), "createdAt": s_("string", format="date-time"), "handledBy": nul("string"), "handledAt": nul("string", format="date-time"), "handledNote": nul("string"),
+        "retryStatus": nul("string", enum=["APPLIED", "DUPLICATE", "CONFLICT", "REVIEW_QUEUED", "REJECTED", None]), "retryVersion": nul("integer", format="int64"), "retryDetail": nul("string")}}
+    schemas["SyncRejectedOpPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("SyncRejectedOp")), "nextCursor": nul("string")}}
+    schemas["SyncRecoveryHandleRequest"] = {"type": "object", "properties": {"note": nul("string", maxLength=500)}}
+    schemas["SyncDevice"] = {"type": "object", "required": ["deviceId", "operations", "pendingRejected"], "properties": {"deviceId": s_("string"), "operations": s_("integer", format="int64"),
+        "lastOperationAt": nul("string", format="date-time"), "pendingRejected": s_("integer", format="int64")}}
+    schemas["SyncDevicePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("SyncDevice")), "nextCursor": nul("string")}}
+    schemas["SyncDeviceOperation"] = {"type": "object", "required": ["opId", "status", "createdAt"], "properties": {"opId": s_("string"), "status": s_("string"), "facilityId": nul("string"),
+        "createdAt": s_("string", format="date-time"), "rejectedId": nul("string", format="uuid"), "rejectedStatus": nul("string", enum=OPST + [None]), "reason": nul("string")}}
+    schemas["SyncDeviceOperationPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("SyncDeviceOperation")), "nextCursor": nul("string")}}
+    rec = "/api/v1/platform/sync-recovery/operations"
+    oid = {"name": "id", "in": "path", "required": True, "schema": s_("string", format="uuid")}
+    hdrs = [{"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "ETag from GET of the operation; stale is 412, missing is 428."},
+            {"name": "Idempotency-Key", "in": "header", "required": True, "schema": s_("string", maxLength=128), "description": "Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409."}]
+    rad = "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists."
+    paths[rec] = {"get": {"tags": tag, "operationId": "listSyncRejectedOperations", "x-opes-product": prod, "security": sec,
+        "description": rad + " Oldest first; limit is 1-200; cursor = last rejectedId of the previous page.",
+        "parameters": [{"name": "status", "in": "query", "schema": s_("string", enum=OPST)}, {"name": "entity", "in": "query", "schema": s_("string")}, {"name": "deviceId", "in": "query", "schema": s_("string")},
+                       {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {**jok("200", "Page of rejected operations", ref("SyncRejectedOpPage")), "400": P, "403": P, "404": P, "default": P}}}
+    paths[rec + "/{id}"] = {"get": {"tags": tag, "operationId": "getSyncRejectedOperation", "x-opes-product": prod, "security": sec, "description": rad + " Returns an ETag for If-Match.", "parameters": [oid],
+        "responses": {**jok("200", "Rejected operation", ref("SyncRejectedOp")), "403": P, "404": P, "default": P}}}
+    paths[rec + "/{id}/retry"] = {"post": {"tags": tag, "operationId": "retrySyncRejectedOperation", "x-opes-product": prod, "security": sec,
+        "description": rad + " Re-submits the stored change ONCE through the normal sync path (operation id retry:<id>, original base version); the outcome is stored on the row. A refused retry is not queued again.",
+        "parameters": [oid] + hdrs, "requestBody": {"required": False, "content": {"application/json": {"schema": ref("SyncRecoveryHandleRequest")}}},
+        "responses": {**jok("200", "Handled operation", ref("SyncRejectedOp")), "400": P, "403": P, "404": P, "409": P, "412": P, "428": P, "default": P}}}
+    paths[rec + "/{id}/discard"] = {"post": {"tags": tag, "operationId": "discardSyncRejectedOperation", "x-opes-product": prod, "security": sec,
+        "description": rad + " Marks the operation discarded; nothing is re-submitted.", "parameters": [oid] + hdrs,
+        "requestBody": {"required": False, "content": {"application/json": {"schema": ref("SyncRecoveryHandleRequest")}}},
+        "responses": {**jok("200", "Handled operation", ref("SyncRejectedOp")), "400": P, "403": P, "404": P, "409": P, "412": P, "428": P, "default": P}}}
+    paths["/api/v1/platform/sync/devices"] = {"get": {"tags": tag, "operationId": "listSyncDevices", "x-opes-product": prod, "security": sec,
+        "description": "Tenant admin only; devices that sent X-Device-Id on push, facility-scoped. Ordered by deviceId; limit 1-200; cursor = last deviceId.",
+        "parameters": [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {**jok("200", "Page of devices", ref("SyncDevicePage")), "403": P, "default": P}}}
+    paths["/api/v1/platform/sync/devices/{deviceId}/operations"] = {"get": {"tags": tag, "operationId": "listSyncDeviceOperations", "x-opes-product": prod, "security": sec,
+        "description": "Tenant admin only; operations one device pushed, oldest first; limit 1-200; cursor = last opId.",
+        "parameters": [{"name": "deviceId", "in": "path", "required": True, "schema": s_("string")}, {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+        "responses": {**jok("200", "Page of operations", ref("SyncDeviceOperationPage")), "403": P, "404": P, "default": P}}}
 
 
 def typed_roles(paths, schemas):
@@ -3498,6 +3734,26 @@ def typed_11a_a(paths, schemas):
     paths[ib + "/{id}/sign"] = {"post": {**ic, "operationId": "signClinicianInboxTask", "description": fl + "Pending or escalated -> signed; signedBy = the verified actor, signedAt = now. 409 when already signed.",
         "parameters": [pid, ifm], "responses": {**jok("200", "Signed", ref("ClinicianInboxTask")), "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
 
+    rb = "/api/v1/outpatient-clinical/clinician-inbox-rules"
+    ev = {"name": "eventType", "in": "path", "required": True, "schema": s_("string", pattern="^[a-z][a-z0-9_.]{0,79}$")}
+    ttl, prl = ["result_sign_off", "resident_cosign", "verbal_order", "shift_handoff"], ["critical", "high", "routine"]
+    schemas["ClinicianInboxRuleRequest"] = {"type": "object", "required": ["taskType", "priority", "assigneeMode", "summaryEn", "summaryFr"], "properties": {"taskType": s_("string", enum=ttl), "priority": s_("string", enum=prl),
+        "assigneeMode": s_("string", enum=["fixed", "supplied"]), "assignee": nul("string", description="Required for fixed, empty for supplied"), "summaryEn": s_("string", minLength=1, maxLength=1000),
+        "summaryFr": s_("string", minLength=1, maxLength=1000), "active": s_("boolean")}}
+    schemas["ClinicianInboxRule"] = {"type": "object", "required": ["eventType", "taskType", "priority", "assigneeMode", "summaryEn", "summaryFr", "active", "updatedBy", "updatedAt", "version"], "properties": {
+        "eventType": s_("string"), "taskType": s_("string", enum=ttl), "priority": s_("string", enum=prl), "assigneeMode": s_("string", enum=["fixed", "supplied"]), "assignee": nul("string"),
+        "summaryEn": s_("string"), "summaryFr": s_("string"), "active": s_("boolean"), "updatedBy": s_("string"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ClinicianInboxRuleList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ClinicianInboxRule"))}}
+    schemas["ClinicianInboxTriggerRequest"] = {"type": "object", "required": ["patientId", "sourceId"], "properties": {"patientId": s_("string"), "sourceId": s_("string", maxLength=120, description="Id of the source record or event; one task per (eventType, sourceId)"),
+        "assignedClinician": nul("string", description="Required when the rule's assigneeMode is supplied")}}
+    rfl = "Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). "
+    paths[rb] = {"get": {**ic, "operationId": "listClinicianInboxRules", "description": rfl + "Admin only (placeholder role).", "responses": {**jok("200", "Rules", ref("ClinicianInboxRuleList")), "403": pr, "404": pr, "default": pr}}}
+    paths[rb + "/{eventType}"] = {"put": {**ic, "operationId": "putClinicianInboxRule", "description": rfl + "Admin only. Create without If-Match; change with If-Match = current version (412 otherwise).",
+        "parameters": [ev, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}], "requestBody": jbody("ClinicianInboxRuleRequest"),
+        "responses": {**jok("200", "Saved", ref("ClinicianInboxRule")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
+    paths[rb + "/{eventType}/trigger"] = {"post": {**ic, "operationId": "triggerClinicianInboxRule", "description": rfl + "admin|clinician. Creates a pending task once per (eventType, sourceId); 200 with the existing task on repeat; 404 when no active rule exists.",
+        "parameters": [ev], "requestBody": jbody("ClinicianInboxTriggerRequest"), "responses": {**jok("201", "Created", ref("ClinicianInboxTask")), **jok("200", "Already created", ref("ClinicianInboxTask")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+
     # the fixed api.<module> flag list grows with these modules (ApiModules.ALL, platform.cp_flag_modules())
     def extend(node):
         if isinstance(node, dict):
@@ -3510,6 +3766,23 @@ def typed_11a_a(paths, schemas):
                 for v in node: extend(v)
     extend(schemas)
     extend(paths)
+
+
+def typed_m29_ckd(paths, schemas):
+    """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    pr = {"$ref": "#/components/responses/Problem"}
+    schemas["CkdClassificationRequest"] = {"type": "object", "required": ["egfr"], "properties": {"egfr": s_("number", minimum=0, description="Supplied eGFR in mL/min/1.73 m2; never computed here"),
+        "acr": s_("number", minimum=0, description="Albumin-creatinine ratio; give this or albuminuriaCategory"), "acrUnit": s_("string", enum=["mg_per_g", "mg_per_mmol"], description="Default mg_per_g"),
+        "albuminuriaCategory": s_("string", enum=["A1", "A2", "A3"])}}
+    schemas["CkdClassification"] = {"type": "object", "required": ["gfrCategory", "standard", "note"], "properties": {"gfrCategory": s_("string", enum=["G1", "G2", "G3a", "G3b", "G4", "G5"]),
+        "albuminuriaCategory": nul("string", enum=["A1", "A2", "A3", None]), "riskLevel": nul("string", enum=["low", "moderately_increased", "high", "very_high", None], description="KDIGO heat map; null when no albuminuria was given"),
+        "standard": s_("string"), "note": s_("string", description="Always says clinician review is required")}}
+    paths["/api/v1/specialties/nephrology-scores/ckd-classification"] = {"post": {"tags": ["nephrology"], "x-opes-product": "specialty-programs", "operationId": "classifyCkd",
+        "description": "Flag api.nephrology (default OFF => 404). KDIGO 2012/2024 GFR (G1-G5) and albuminuria (A1-A3) categories and the heat-map risk. Stateless; clinician review required. Roles admin|clinician (placeholders).",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("CkdClassificationRequest")}}},
+        "responses": {**jok("200", "Classification", ref("CkdClassification")), "400": pr, "403": pr, "404": pr, "default": pr}}}
 
 
 def typed_g3_quality(paths, schemas):
@@ -5460,6 +5733,93 @@ def typed_modules_c(paths, schemas):
         paths[base + "/reports/counts"] = {"get": {"tags": tag, "operationId": "get" + P + "Counts", "x-opes-product": prod, "description": "Record counts per form and status (plain counts, no formulas).", "responses": {**jok("200", "Counts", ref(P + "Counts")), **err}}}
 
 
+def typed_phs_standards(paths, schemas):
+    """Public-health standards registers (modules 45 disease surveillance, 42 malaria, NCD register, 43 immunisation). Rules cite published standards (see docs/CERTIFICATION_REGISTER.md, status pending); flags api.disease_surveillance, api.malaria_register, api.ncd_register (default OFF) and api.immunisation_cold_chain."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    obj = {"type": "object", "additionalProperties": True}
+    schemas["PhsRecordRequest"] = {"type": "object", "required": ["data"], "properties": {"facilityId": nul("string"), "subjectRef": nul("string", maxLength=120), "parentId": nul("string"), "data": {**obj, "description": "Fields defined by the module's published standard; derived values (week, BP category, control status, excursion) are computed by the server and cannot be supplied."}}}
+    schemas["PhsRecordPatch"] = {"type": "object", "required": ["data"], "properties": {"data": {**obj, "description": "Merge patch (null removes a field); the whole record is re-validated under the standard."}}}
+    schemas["PhsRecord"] = {"type": "object", "required": ["id", "kind", "code", "classification", "status", "version"], "properties": {"id": s_("string"), "kind": s_("string"), "facilityId": nul("string"), "subjectRef": nul("string"), "parentId": nul("string"),
+        "code": s_("string"), "eventDate": s_("string", format="date"), "isoYear": s_("integer"), "isoWeek": s_("integer"), "classification": s_("string"), "status": s_("string"), "data": obj,
+        "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["PhsRecordPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("PhsRecord")}, "nextCursor": nul("string")}}
+    schemas["PhsConfigRequest"] = {**obj, "description": "Configuration value validated by the standard's rules; sent with If-Match (0 creates, n updates version n)."}
+    schemas["PhsConfig"] = {"type": "object", "required": ["value", "version"], "properties": {"value": obj, "version": s_("integer", format="int64")}}
+    schemas["PhsReport"] = {**obj, "description": "Standard-derived report; carries the standard and catalogue version it was computed under."}
+    err = {"default": {"$ref": "#/components/responses/Problem"}}
+    bad = {"400": {"$ref": "#/components/responses/Problem"}}
+    nf = {"404": {"$ref": "#/components/responses/Problem"}}
+    forb = {"403": {"$ref": "#/components/responses/Problem"}, "409": {"$ref": "#/components/responses/Problem"}, "412": {"$ref": "#/components/responses/Problem"}}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Record or configuration version (optimistic concurrency)"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    q = lambda n, **k: {"name": n, "in": "query", "schema": s_("string", **k)}
+    qreq = lambda n, t="integer": {"name": n, "in": "query", "required": True, "schema": s_(t)}
+    prod = "public-health-surveillance"
+    ok = lambda sc: jok("200", "OK", ref(sc))
+    def op(tag, oid, desc, params=None, body=None, resp="PhsReport", code="200", extra=None):
+        o = {"tags": [tag], "operationId": oid, "x-opes-product": prod, "description": desc}
+        if params: o["parameters"] = params
+        if body: o["requestBody"] = jbody(body)
+        o["responses"] = {**jok(code, "Created" if code == "201" else "OK", ref(resp)), **(extra or {}), **err}
+        return o
+    IDSR = "WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1"
+    MAL = "WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1"
+    NCD = "WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1"
+    EPI = "WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C"
+    def reg(tag, base, std, mod_desc, items):
+        for path, ops in items.items():
+            paths[base + path] = ops
+    t = "disease_surveillance"; b = "/api/v1/disease-surveillance"
+    paths[b + "/catalogue"] = {"get": op(t, "getDiseaseSurveillanceCatalogue", "Versioned priority-disease catalogue with suspected/probable/confirmed case definitions and the effective alert/epidemic thresholds. Standard: " + IDSR + ". Roles admin, clinician, saas_admin.")}
+    paths[b + "/thresholds/{diseaseCode}"] = {"put": op(t, "putDiseaseSurveillanceThreshold", "Admin only. Per-disease override of the IDSR threshold approach (FIXED_COUNT, HISTORICAL = third quartile alert and mean + 2 SD epidemic, INCIDENCE_PER_100K). " + IDSR, [{"name": "diseaseCode", "in": "path", "required": True, "schema": s_("string")}, ifm], "PhsConfigRequest", "PhsConfig", extra={**bad, **forb})}
+    paths[b + "/case-reports"] = {
+        "get": op(t, "listDiseaseSurveillanceCaseReports", "Newest first, facility scoped. Roles admin, clinician, saas_admin.", [q("diseaseCode"), q("classification", enum=["suspected", "probable", "confirmed"]), q("from", format="date"), q("to", format="date")] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createDiseaseSurveillanceCaseReport", "Admin or clinician. Idempotent. Classification must be defined for the disease in " + IDSR, [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb})}
+    paths[b + "/case-reports/{id}"] = {
+        "get": op(t, "getDiseaseSurveillanceCaseReport", "Facility scoped.", [pid], resp="PhsRecord", extra=nf),
+        "patch": op(t, "updateDiseaseSurveillanceCaseReport", "Admin or clinician. If-Match = record version.", [pid, ifm], "PhsRecordPatch", "PhsRecord", extra={**bad, **forb, **nf})}
+    paths[b + "/reports/weekly"] = {"get": op(t, "getDiseaseSurveillanceWeeklyReport", "Weekly IDSR aggregate (ISO 8601 week): cases (suspected/probable/confirmed) and deaths per disease and IDSR age band under5/over5. " + IDSR, [qreq("isoYear"), qreq("isoWeek")], extra=bad)}
+    paths[b + "/alerts"] = {"get": op(t, "getDiseaseSurveillanceAlerts", "Alert/epidemic threshold evaluation per disease for the week (NORMAL, ALERT, EPIDEMIC, INSUFFICIENT_DATA). " + IDSR, [qreq("isoYear"), qreq("isoWeek")], extra=bad)}
+    t = "malaria_register"; b = "/api/v1/malaria-register"
+    paths[b + "/catalogue"] = {"get": op(t, "getMalariaRegisterCatalogue", "Allowed values: test methods, species, WHO severe-malaria criteria, case origins, treatment record fields. Standard: " + MAL)}
+    paths[b + "/cases"] = {
+        "get": op(t, "listMalariaRegisterCases", "Newest first, facility scoped.", [q("classification", enum=["suspected", "uncomplicated", "severe", "not_malaria"]), q("species"), q("from", format="date"), q("to", format="date")] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createMalariaRegisterCase", "Admin or clinician. Idempotent. Severe/uncomplicated require a positive RDT or microscopy. Treatment is stored as data fields only; no dose is computed. " + MAL, [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb})}
+    paths[b + "/cases/{id}"] = {
+        "get": op(t, "getMalariaRegisterCase", "Facility scoped.", [pid], resp="PhsRecord", extra=nf),
+        "patch": op(t, "updateMalariaRegisterCase", "Admin or clinician. If-Match = record version.", [pid, ifm], "PhsRecordPatch", "PhsRecord", extra={**bad, **forb, **nf})}
+    paths[b + "/reports/monthly"] = {"get": op(t, "getMalariaRegisterMonthlyReport", "Monthly summary: tested, confirmed, test positivity rate (confirmed / tested), uncomplicated, severe, deaths, by species, test method, age band, origin. " + MAL, [{"name": "month", "in": "query", "required": True, "schema": s_("string", pattern="^[0-9]{4}-[0-9]{2}$")}], extra=bad)}
+    t = "ncd_register"; b = "/api/v1/ncd-register"
+    paths[b + "/catalogue"] = {"get": op(t, "getNcdRegisterCatalogue", "Standards version, conditions, BP categories and the effective glycaemic scheme. " + NCD)}
+    paths[b + "/settings"] = {"put": op(t, "putNcdRegisterSettings", "Admin only. glycaemicScheme WHO (impaired fasting glucose 6.1-6.9 mmol/L) or ADA (prediabetes 5.6-6.9 mmol/L, HbA1c 5.7-6.4 %). If-Match 0 creates.", [ifm], "PhsConfigRequest", "PhsConfig", extra={**bad, **forb})}
+    paths[b + "/enrolments"] = {
+        "get": op(t, "listNcdRegisterEnrolments", "Newest first, facility scoped.", [q("condition", enum=["hypertension", "diabetes", "both"])] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createNcdRegisterEnrolment", "Admin or clinician. Idempotent. WHO STEPS core risk-factor fields; BMI and WHO BMI class are computed. " + NCD, [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb})}
+    paths[b + "/enrolments/{id}"] = {
+        "get": op(t, "getNcdRegisterEnrolment", "Facility scoped.", [pid], resp="PhsRecord", extra=nf),
+        "patch": op(t, "updateNcdRegisterEnrolment", "Admin or clinician. If-Match = record version.", [pid, ifm], "PhsRecordPatch", "PhsRecord", extra={**bad, **forb, **nf})}
+    paths[b + "/enrolments/{id}/visits"] = {
+        "get": op(t, "listNcdRegisterVisits", "Follow-up visits of one enrolment, newest first.", [pid] + cl, resp="PhsRecordPage", extra={**bad, **nf}),
+        "post": op(t, "createNcdRegisterVisit", "Admin or clinician. Idempotent. BP = STEPS mean of readings, WHO/ISH category; glucose/HbA1c units converted; control status (BP below 140/90; HbA1c below 7.0 %) computed. " + NCD, [pid, idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb, **nf})}
+    paths[b + "/visits/{id}"] = {"patch": op(t, "updateNcdRegisterVisit", "Admin or clinician. If-Match = record version.", [pid, ifm], "PhsRecordPatch", "PhsRecord", extra={**bad, **forb, **nf})}
+    paths[b + "/reports/control-status"] = {"get": op(t, "getNcdRegisterControlStatus", "Control status of the latest visit per enrolment (controlled, uncontrolled, not assessed), enrolments without a visit and follow-ups overdue. " + NCD, [q("asOf", format="date"), q("condition", enum=["hypertension", "diabetes", "both"])], extra=bad)}
+    t = "immunisation_cold_chain"; b = "/api/v1/immunisation-cold-chain"
+    unset = {"422": {"$ref": "#/components/responses/Problem"}}
+    paths[b + "/schedule"] = {
+        "get": op(t, "getImmunisationSchedule", "The clinic's active imported immunisation schedule (read-only here; imported with importPaediatricImmunisationSchedule, the only copy). 422 when none has been imported. " + EPI, extra=unset)}
+    paths[b + "/due-calculation"] = {"post": op(t, "calculateImmunisationDue", "Due/overdue per dose (GIVEN, UPCOMING, DUE, OVERDUE) of the imported schedule from date of birth, as-of date and doses given; subjectRef also reads the vaccination register. Same arithmetic as assessPaediatricImmunisation. Read-only. 422 when no schedule has been imported. " + EPI, None, "PhsReport", extra={**bad, **unset})}
+    paths[b + "/vaccinations"] = {
+        "get": op(t, "listImmunisationVaccinations", "Newest first, facility scoped.", [q("subjectRef"), q("vaccine")] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createImmunisationVaccination", "Admin or clinician. Idempotent. The vaccine must be in the clinic's imported schedule (422 when none has been imported).", [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb, **unset})}
+    paths[b + "/stock-log"] = {
+        "get": op(t, "listImmunisationStockLog", "Vaccine stock and cold-chain log, newest first.", [q("vaccine"), q("status", enum=["recorded", "excursion"])] + cl, resp="PhsRecordPage", extra=bad),
+        "post": op(t, "createImmunisationStockLogEntry", "Admin or clinician. Idempotent. Lot, expiry, VVM stage 1-4, wastage reason, storage temperature min/max with excursion outside +2 to +8 C. " + EPI, [idp], "PhsRecordRequest", "PhsRecord", "201", {**bad, **forb, **unset})}
+    paths[b + "/stock-balance"] = {"get": op(t, "getImmunisationStockBalance", "Balance and wastage doses per vaccine and lot.")}
+
+
 def typed_desk_roles(paths, schemas):
     """Desk login roles (D760-D766): the bed check-in action (hospital_operations), pricing an unpriced invoice line (revenue_cycle) and the server-side dry run of the catalogue import.
     Also records, on the operations the five DESK roles may call, which desk role is allowed (docs only: the roles themselves live in the services and in the expected-roles table)."""
@@ -6660,6 +7020,7 @@ def build():
     typed_care_workflow(paths, schemas)
     typed_payment_gateways(paths, schemas)
     typed_audit_and_ai(paths, schemas)
+    typed_telehealth_ai_media(paths, schemas)
     typed_migrations(paths, schemas)
     typed_research(paths, schemas)
     typed_deid_exports(paths, schemas)
@@ -6672,6 +7033,8 @@ def build():
     typed_migrations_6e_admin(paths, schemas)
     typed_migrations_6j_research(paths, schemas)
     typed_interop_partners(paths, schemas)
+    typed_fhir_ingest(paths, schemas)
+    typed_pharmacy_exports(paths, schemas)
     typed_api_keys(paths, schemas)
     typed_roles(paths, schemas)
     typed_sync_review(paths, schemas)
@@ -6696,6 +7059,7 @@ def build():
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
     typed_modules_c(paths, schemas)
+    typed_phs_standards(paths, schemas)
     typed_desk_roles(paths, schemas)
     typed_w1_gates(paths, schemas)
     typed_w4_money_rules(paths, schemas)
@@ -6709,10 +7073,13 @@ def build():
     tags.extend({"name": r[0]} for r in REGISTERS)
     for _m in MODULES_C:
         tags.append({"name": _m[0]})
+    for _n in ("disease_surveillance", "malaria_register", "ncd_register"):
+        tags.append({"name": _n})
     for _m in REGISTER_MODULES:
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
     typed_g3_quality(paths, schemas)
+    typed_m29_ckd(paths, schemas)
     typed_g5_policy(paths, schemas)
     typed_g5_docservices(paths, schemas)
     typed_g5_roi(paths, schemas)
@@ -6767,6 +7134,7 @@ def build():
     tags.append({"name": "platform"})
     paths["/api/v1/sync/push"] = {"post": {
         "tags": ["platform"], "operationId": "syncPush", "description": "Feature-flagged (opes.sync.enabled).",
+        "parameters": [{"name": "X-Device-Id", "in": "header", "required": False, "schema": {"type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]{1,128}$"}, "description": "Optional device identifier recorded with each operation (sync recovery, per-device listing)."}],
         "requestBody": {"required": True, "content": {"application/json": {"schema": {
             "type": "object", "properties": {"changes": {"type": "array", "items": {"$ref": "#/components/schemas/SyncChange"}}}}}}},
         "responses": {"200": {"description": "Per-change results", "content": {"application/json": {"schema": {
@@ -6848,7 +7216,7 @@ def build():
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record"), ("specialties.tb_dots.enrolled", "tb_dots_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]
-    events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}, {"eventType": "patient_engagement.notification.sent", "aggregateType": "notification", "schemaVersion": 1}, {"eventType": "patient_engagement.notification.failed", "aggregateType": "notification", "schemaVersion": 1}]
+    events["modules"]["patient_engagement"] += [{"eventType": "patient_engagement.notification.queued", "aggregateType": "notification", "schemaVersion": 1}, {"eventType": "patient_engagement.notification.sent", "aggregateType": "notification", "schemaVersion": 1}, {"eventType": "patient_engagement.notification.failed", "aggregateType": "notification", "schemaVersion": 1}, {"eventType": "patient_engagement.notification.delivered", "aggregateType": "notification", "schemaVersion": 1}]
     events["modules"]["governance"] += [{"eventType": "governance.terminology.imported", "aggregateType": "terminology_import", "schemaVersion": 1}]
     events["modules"]["governance"] += [{"eventType": e, "aggregateType": a, "schemaVersion": 1} for e, a in [("governance.form.published", "form"), ("governance.form.submitted", "form_submission"), ("governance.rule.toggled", "workflow_rule"),
         ("governance.change_request.logged", "change_request"), ("governance.change_request.pending_approval", "change_request"), ("governance.change_request.approved_deployed", "change_request"), ("governance.change_request.rolled_back", "change_request")]]

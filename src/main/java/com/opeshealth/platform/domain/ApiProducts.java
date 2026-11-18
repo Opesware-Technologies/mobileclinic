@@ -36,7 +36,7 @@ public final class ApiProducts {
         PREFIXES.put(api + "patient-access/gateway", "patient-health-id");
         for (String r : new String[] {"patients", "numbering", "migrations", "duplicate-candidates", "merge-requests", "portal-links", "portal"}) PREFIXES.put(api + "patient-access/" + r, "patient-health-id");
         PREFIXES.put(api + "analytics-ai", "analytics-ai");
-        for (String r : new String[] {"licensing-agreements", "pipelines", "scrubbing-logs", "deid-exports", "migrations", "interop-partners", "pharmacy-dispensations", "study-salts"}) PREFIXES.put(api + "research-ctms/" + r, "de-identified-research-data");
+        for (String r : new String[] {"licensing-agreements", "pipelines", "scrubbing-logs", "deid-exports", "migrations", "interop-partners", "pharmacy-dispensations", "study-salts", "fhir", "pharmacy-exports"}) PREFIXES.put(api + "research-ctms/" + r, "de-identified-research-data");
         PREFIXES.put(api + "outpatient-clinical", "clinical-records");
         for (String r : new String[] {"stock-lots", "stock-shortfalls", "stock-summaries", "migrations", "stock-dispenses", "stock-item-thresholds", "stock-counts", "medication-safety"}) PREFIXES.put(api + "orders-medication/" + r, "e-prescribing-pharmacy");
         PREFIXES.put(api + "orders-medication/emar", "e-prescribing-pharmacy");
@@ -82,6 +82,8 @@ public final class ApiProducts {
         PREFIXES.put(api + "data-master", "platform-governance");
         PREFIXES.put(api + "health-information-mgmt", "platform-governance");
         PREFIXES.put(api + "clinical-media", "clinical-records");
+        PREFIXES.put(api + "telehealth", "clinical-records");   // module 47 video consultation
+        PREFIXES.put(api + "clinical-photography", "clinical-records");   // module 100 media registry
         PREFIXES.put(api + "long-term-care", "clinical-records");
         PREFIXES.put(api + "school-health", "clinical-records");
         PREFIXES.put(api + "correctional-health", "clinical-records");
@@ -116,6 +118,9 @@ public final class ApiProducts {
         PREFIXES.put(api + "contact-centre", "clinical-records");
         PREFIXES.put(api + "chw-mobile", "public-health-surveillance");
         PREFIXES.put(api + "immunisation-cold-chain", "public-health-surveillance");
+        PREFIXES.put(api + "disease-surveillance", "public-health-surveillance");
+        PREFIXES.put(api + "malaria-register", "public-health-surveillance");
+        PREFIXES.put(api + "ncd-register", "public-health-surveillance");
         PREFIXES.put(api + "dermatology-wound-care", "clinical-records");
         PREFIXES.put(api + "sports-pain-integrative", "clinical-records");
         PREFIXES.put(api + "occupational-health", "clinical-records");

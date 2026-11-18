@@ -91,3 +91,14 @@ secret should become an asymmetric KMS key first. This refines, and does not con
 5. What the `roles` custom claim should carry if claim mode is kept (finding F1 of the threat model).
 6. Offline rules O-1..O-4 in `OFFLINE_AUTH_PROTOCOL.md`.
 7. Exit criterion of I1: a staging proof with a synthetic account (never done here: no live system was touched).
+
+---
+
+# Part 3 (D1510-D1514): owner decision 2026-11-15 - Keycloak OIDC is the primary identity broker
+
+Owner baseline item 38. Option C (Keycloak) is the production path; Firebase remains only as a fallback. Not deployed or run anywhere yet.
+- D1510: `opes.security.mode=keycloak` is the primary path. Tokens are verified by `KeycloakTokens`: RS256 signature from the realm keys (alg none / HS* refused), issuer pinned to the realm, audience must contain `opes-api`, exp/nbf with 60 s skew, non-empty sub. Activated by `opes.security.keycloak-audience` (`OPES_KEYCLOAK_AUDIENCE`); under a strict profile with a realm issuer-uri the app refuses to start without it.
+- D1511: realm as code in `config/keycloak/opes-realm-export.json`: realm roles equal `KeycloakJwtConverter.KNOWN_ROLES` (platform_admin deliberately absent, blocker I6), claim mappers `tenant_id`, `allowed_facility_ids`, `realm_access.roles`, audience `opes-api`; browser flow `opes-browser` requires TOTP for every user without the `patient` role.
+- D1512: compose deployment defaults to `OPES_IDENTITY_CLAIM_SOURCE=membership`: tenant, facilities and roles are read from the membership row on every request and the token's `tenant_id` must agree; a suspended user, a removed facility or a blocked tenant is refused on the next request (tested in `KeycloakIdentityChainTest`).
+- D1513: with `claim-source=token` the signed claims decide (unchanged); revocation then waits for the 5 minute token lifetime.
+- D1514: open for staging: Keycloak `amr` emission (MFA flag is false without it, fail closed), hostname/proxy behaviour behind Caddy, first import on a clean volume.

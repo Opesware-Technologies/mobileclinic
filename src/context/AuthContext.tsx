@@ -14,6 +14,8 @@ import { apiIdToken, getApiAuthMode, setIdTokenSource } from '../api/idTokenProv
 import { biometricService } from '../services/biometricService.ts';
 import { auth, db, googleAuthProvider, testFirestoreConnection } from '../lib/firebase.ts';
 import { configureApiRuntime, apiBaseUrlFromEnv } from '../api/apiRuntime';
+import { createKeycloakClient, keycloakConfigFromEnv, type KeycloakClient, type KeycloakSession } from '../api/keycloakAuth';
+import { reportAuthProblem } from '../api/authState';
 import { createIdentityBridge, identityBridgeModeFromEnv } from '../api/identityBridge';
 
 interface AuthContextType {
@@ -24,6 +26,8 @@ interface AuthContextType {
   login: (email: string, password: string, rememberMe?: boolean) => { success: boolean; user?: UserAccount; error?: string };
   loginWithGoogle: () => Promise<{ success: boolean; user?: UserAccount; error?: string }>;
   getFirebaseIdToken: () => Promise<string | null>;
+  loginWithKeycloak: () => Promise<void>;
+  keycloakError: string | null;
   logout: () => void;
   switchRole: (newRole: AppRole) => void;
   updateCurrentUser: (user: UserAccount) => void;
@@ -155,9 +159,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // every request (the SDK refreshes it), never cached or stored by this app.
   // Option B (D243): only when VITE_OPES_IDENTITY_BRIDGE=exchange as well, that Firebase token is swapped for a short-lived backend
   // bearer instead of being sent to the API. Unset = the D264 wiring, unchanged.
+  const kcRef = React.useRef<KeycloakClient | null>(null);
+  const [keycloakError, setKeycloakError] = useState<string | null>(null);
+  if (kcRef.current === null && getApiAuthMode() === 'keycloak') {
+    const cfg = keycloakConfigFromEnv();
+    if (cfg) kcRef.current = createKeycloakClient(cfg, { onSessionExpired: () => { reportAuthProblem(401, 'GET', '/session-expired'); } });
+  }
   const bridgeRef = React.useRef<ReturnType<typeof createIdentityBridge> | null>(null);
   useEffect(() => {
-    setIdTokenSource(() => (auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(null)));
+    const kc = kcRef.current;
+    if (getApiAuthMode() === 'keycloak' && kc) setIdTokenSource(() => kc.getAccessToken());
+    else setIdTokenSource(() => (auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(null)));
     const baseUrl = apiBaseUrlFromEnv();
     if (baseUrl && identityBridgeModeFromEnv() === 'exchange' && getApiAuthMode() === 'firebase') {
       const bridge = createIdentityBridge({
@@ -172,7 +184,38 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => { bridgeRef.current = null; configureApiRuntime(null); setIdTokenSource(null); };
   }, []);
 
+  // Keycloak (option C): handle the authorization response, else try a silent SSO restore after a reload; map claims to the app user.
+  useEffect(() => {
+    const kc = kcRef.current;
+    if (!kc) return;
+    const apply = () => {
+      const ses: KeycloakSession | null = kc.session();
+      if (!ses) { setCurrentUser((u) => (u?.id.startsWith('kc:') ? null : u)); return; }
+      const roles = ses.roles;
+      const role: AppRole = roles.includes('saas_admin') ? 'saas_admin' : roles.includes('admin') ? 'admin' : roles.includes('patient') ? 'patient' : 'clinician';
+      setCurrentUser({ id: `kc:${ses.subject}`, email: ses.email, fullName: ses.name || ses.email, role, facilityName: 'MobileEMR', facilityLevel: 'District Hospital', region: '', healthDistrict: '' });
+    };
+    const unsub = kc.subscribe(apply);
+    void (async () => {
+      const r = await kc.handleRedirect(window.location.href);
+      if (r.handled) {
+        window.history.replaceState(null, '', window.location.pathname);
+        // prompt=none answers login_required when the SSO session is gone: that is just "signed out", not an error to show
+        if (r.error && r.error !== 'login_required') setKeycloakError(r.error);
+      } else {
+        await kc.restore();
+      }
+    })();
+    return () => { unsub(); };
+  }, []);
+
+  const loginWithKeycloak = async () => {
+    setKeycloakError(null);
+    try { await kcRef.current?.login(); } catch (e) { setKeycloakError(e instanceof Error ? e.message : 'login_failed'); }
+  };
+
   const logout = () => {
+    void kcRef.current?.logout();
     offlineDb.logout();
     void firebaseSignOut(auth).catch(() => {});
     bridgeRef.current?.reset();
@@ -254,6 +297,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         login,
         loginWithGoogle,
         getFirebaseIdToken,
+        loginWithKeycloak,
+        keycloakError,
         logout,
         switchRole,
         updateCurrentUser,
