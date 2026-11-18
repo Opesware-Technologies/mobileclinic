@@ -30,8 +30,12 @@ class ModulesCContractTest {
             int ops = 0;
             for (var e : spec.get("paths").properties()) {
                 if (!e.getKey().startsWith("/api/v1/" + m.path() + "/")) continue;
+                // the seven generic operations live under records, catalogue-entries and reports/counts; a module may also carry typed
+                // standard operations (e.g. module 43's vaccination register and cold-chain log), which must still carry its tag and product
+                String rest = e.getKey().substring(("/api/v1/" + m.path() + "/").length());
+                boolean generic = rest.equals("records") || rest.equals("records/{id}") || rest.equals("catalogue-entries") || rest.equals("reports/counts");
                 for (var op : e.getValue().properties()) {
-                    ops++;
+                    if (generic) ops++;
                     assertThat(op.getValue().path("x-opes-product").asString("")).isEqualTo(m.product());
                     assertThat(op.getValue().path("tags").get(0).asString()).isEqualTo(m.key());
                 }
