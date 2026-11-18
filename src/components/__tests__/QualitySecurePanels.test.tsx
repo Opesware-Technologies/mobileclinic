@@ -45,6 +45,7 @@ describe('QualityIncidentsPanel', () => {
     render(<QualityIncidentsPanel />);
     expect(await screen.findByText(/Synthetic spill/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Incident facility'), { target: { value: 'f1' } });
+    fireEvent.change(screen.getByLabelText('Incident occurred at'), { target: { value: '2026-01-05T08:30' } });
     fireEvent.change(screen.getByLabelText('Incident description'), { target: { value: 'Wet floor' } });
     fireEvent.click(screen.getByText('Report incident'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST')).toBe(true));

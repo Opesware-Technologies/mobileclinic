@@ -186,7 +186,7 @@ export const SystemAdminHub: React.FC<SystemAdminHubProps> = ({ language }) => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* api.quality_incidents ON only (renders nothing when OFF) */}
-      <QualityIncidentsPanel />
+      <QualityIncidentsPanel language={language} />
       {/* Server-backed admin screens: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
       <MedicationSafetyDatasetsPanel language={language} />
       <AgeBracketStatsPanel language={language} />
