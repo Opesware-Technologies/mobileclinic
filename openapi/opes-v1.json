@@ -16577,6 +16577,40 @@
         "summary": "listSyncReviewItems"
       }
     },
+    "/api/v1/platform/sync-review/health": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getSyncReviewHealth",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Counts only items the caller may see.",
+        "responses": {
+          "200": {
+            "description": "Sync review health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncReviewHealth"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getSyncReviewHealth"
+      }
+    },
     "/api/v1/platform/sync-review/{reviewId}": {
       "get": {
         "tags": [
@@ -16647,6 +16681,24 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ETag from GET of the item; a stale tag on a pending item is 412."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
           }
         ],
         "requestBody": {
@@ -16682,11 +16734,409 @@
           "409": {
             "$ref": "#/components/responses/Problem"
           },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
           "default": {
             "$ref": "#/components/responses/Problem"
           }
         },
         "summary": "resolveSyncReviewItem"
+      }
+    },
+    "/api/v1/platform/sync-recovery/operations": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listSyncRejectedOperations",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Oldest first; limit is 1-200; cursor = last rejectedId of the previous page.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "retried",
+                "discarded"
+              ]
+            }
+          },
+          {
+            "name": "entity",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deviceId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of rejected operations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRejectedOpPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSyncRejectedOperations"
+      }
+    },
+    "/api/v1/platform/sync-recovery/operations/{id}": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "getSyncRejectedOperation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Returns an ETag for If-Match.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rejected operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRejectedOp"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getSyncRejectedOperation"
+      }
+    },
+    "/api/v1/platform/sync-recovery/operations/{id}/retry": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "retrySyncRejectedOperation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Re-submits the stored change ONCE through the normal sync path (operation id retry:<id>, original base version); the outcome is stored on the row. A refused retry is not queued again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ETag from GET of the operation; stale is 412, missing is 428."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRecoveryHandleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Handled operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRejectedOp"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "retrySyncRejectedOperation"
+      }
+    },
+    "/api/v1/platform/sync-recovery/operations/{id}/discard": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "discardSyncRejectedOperation",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Marks the operation discarded; nothing is re-submitted.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ETag from GET of the operation; stale is 412, missing is 428."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "description": "Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRecoveryHandleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Handled operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRejectedOp"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "discardSyncRejectedOperation"
+      }
+    },
+    "/api/v1/platform/sync/devices": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listSyncDevices",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only; devices that sent X-Device-Id on push, facility-scoped. Ordered by deviceId; limit 1-200; cursor = last deviceId.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of devices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncDevicePage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSyncDevices"
+      }
+    },
+    "/api/v1/platform/sync/devices/{deviceId}/operations": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "operationId": "listSyncDeviceOperations",
+        "x-opes-product": "platform",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Tenant admin only; operations one device pushed, oldest first; limit 1-200; cursor = last opId.",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of operations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncDeviceOperationPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listSyncDeviceOperations"
       }
     },
     "/api/v1/patient-access/gateway/nodes": {
@@ -73917,6 +74367,19 @@
         ],
         "operationId": "syncPush",
         "description": "Feature-flagged (opes.sync.enabled).",
+        "parameters": [
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            },
+            "description": "Optional device identifier recorded with each operation (sync recovery, per-device listing)."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -89293,6 +89756,305 @@
               "null"
             ],
             "maxLength": 500
+          }
+        }
+      },
+      "SyncReviewHealth": {
+        "type": "object",
+        "required": [
+          "pending",
+          "resolved",
+          "resolvedLast24h",
+          "rejectedLast24h"
+        ],
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resolved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "oldestPendingAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolvedLast24h": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejectedLast24h": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SyncRejectedOp": {
+        "type": "object",
+        "required": [
+          "rejectedId",
+          "opId",
+          "entity",
+          "recordId",
+          "baseVersion",
+          "action",
+          "payloadJson",
+          "reason",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "rejectedId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "opId": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entity": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "payloadJson": {
+            "type": "string",
+            "description": "The rejected change, as received"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "retried",
+              "discarded"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "handledBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "handledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "handledNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retryStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "APPLIED",
+              "DUPLICATE",
+              "CONFLICT",
+              "REVIEW_QUEUED",
+              "REJECTED",
+              null
+            ]
+          },
+          "retryVersion": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "retryDetail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SyncRejectedOpPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncRejectedOp"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SyncRecoveryHandleRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "SyncDevice": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "operations",
+          "pendingRejected"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "operations": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastOperationAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "pendingRejected": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SyncDevicePage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncDevice"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SyncDeviceOperation": {
+        "type": "object",
+        "required": [
+          "opId",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "opId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rejectedId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "rejectedStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending",
+              "retried",
+              "discarded",
+              null
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SyncDeviceOperationPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncDeviceOperation"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

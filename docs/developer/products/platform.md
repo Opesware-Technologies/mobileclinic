@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 147 operations.
+Product slug: `platform`. 154 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -125,9 +125,16 @@ Product slug: `platform`. 147 operations.
 | GET | `/api/v1/platform/sensitive-categories` | listSensitiveCategories |
 | PUT | `/api/v1/platform/sensitive-categories` | setSensitiveCategory |
 | GET | `/api/v1/platform/sensitive-reads` | listSensitiveReads |
+| GET | `/api/v1/platform/sync-recovery/operations` | listSyncRejectedOperations |
+| GET | `/api/v1/platform/sync-recovery/operations/{id}` | getSyncRejectedOperation |
+| POST | `/api/v1/platform/sync-recovery/operations/{id}/discard` | discardSyncRejectedOperation |
+| POST | `/api/v1/platform/sync-recovery/operations/{id}/retry` | retrySyncRejectedOperation |
 | GET | `/api/v1/platform/sync-review` | listSyncReviewItems |
+| GET | `/api/v1/platform/sync-review/health` | getSyncReviewHealth |
 | GET | `/api/v1/platform/sync-review/{reviewId}` | getSyncReviewItem |
 | POST | `/api/v1/platform/sync-review/{reviewId}/resolution` | resolveSyncReviewItem |
+| GET | `/api/v1/platform/sync/devices` | listSyncDevices |
+| GET | `/api/v1/platform/sync/devices/{deviceId}/operations` | listSyncDeviceOperations |
 | GET | `/api/v1/platform/user-memberships` | listUserMemberships |
 | POST | `/api/v1/platform/user-memberships` | createUserMembership |
 | GET | `/api/v1/platform/user-memberships/{subjectId}` | getUserMembership |
@@ -2873,6 +2880,107 @@ Roles: admin, platform_admin. Who viewed which sensitive record and when, newest
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/platform/sync-recovery/operations`
+
+Operation: `listSyncRejectedOperations`  
+Tag: platform
+
+Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Oldest first; limit is 1-200; cursor = last rejectedId of the previous page.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `status` | query | no | string (pending, retried, discarded) |
+| `entity` | query | no | string |
+| `deviceId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page of rejected operations | SyncRejectedOpPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sync-recovery/operations/{id}`
+
+Operation: `getSyncRejectedOperation`  
+Tag: platform
+
+Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Returns an ETag for If-Match.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rejected operation | SyncRejectedOp |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/sync-recovery/operations/{id}/discard`
+
+Operation: `discardSyncRejectedOperation`  
+Tag: platform
+
+Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Marks the operation discarded; nothing is re-submitted.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SyncRecoveryHandleRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Handled operation | SyncRejectedOp |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 428 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/platform/sync-recovery/operations/{id}/retry`
+
+Operation: `retrySyncRejectedOperation`  
+Tag: platform
+
+Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Re-submits the stored change ONCE through the normal sync path (operation id retry:<id>, original base version); the outcome is stored on the row. A refused retry is not queued again.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+| `If-Match` | header | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `SyncRecoveryHandleRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Handled operation | SyncRejectedOp |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 428 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/platform/sync-review`
 
 Operation: `listSyncReviewItems`  
@@ -2891,6 +2999,19 @@ Tenant admin only; facility-scoped (items of facilities the caller may not acces
 |---|---|---|
 | 200 | Page of review items | SyncReviewPage |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sync-review/health`
+
+Operation: `getSyncReviewHealth`  
+Tag: platform
+
+Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Counts only items the caller may see.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Sync review health | SyncReviewHealth |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
@@ -2922,6 +3043,8 @@ Tenant admin only; facility-scoped (items of facilities the caller may not acces
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `reviewId` | path | yes | string (uuid) |
+| `If-Match` | header | no | string |
+| `Idempotency-Key` | header | no | string |
 
 Request body: `SyncReviewResolveRequest`
 
@@ -2937,6 +3060,45 @@ Request body: `SyncReviewResolveRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sync/devices`
+
+Operation: `listSyncDevices`  
+Tag: platform
+
+Tenant admin only; devices that sent X-Device-Id on push, facility-scoped. Ordered by deviceId; limit 1-200; cursor = last deviceId.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page of devices | SyncDevicePage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/platform/sync/devices/{deviceId}/operations`
+
+Operation: `listSyncDeviceOperations`  
+Tag: platform
+
+Tenant admin only; operations one device pushed, oldest first; limit 1-200; cursor = last opId.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `deviceId` | path | yes | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page of operations | SyncDeviceOperationPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/platform/user-memberships`

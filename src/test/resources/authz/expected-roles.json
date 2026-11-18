@@ -2092,10 +2092,25 @@
   "admin",
   "platform_admin"
  ],
+ "GET /api/v1/platform/sync-recovery/operations": [
+  "admin"
+ ],
+ "GET /api/v1/platform/sync-recovery/operations/{id}": [
+  "admin"
+ ],
  "GET /api/v1/platform/sync-review": [
   "admin"
  ],
+ "GET /api/v1/platform/sync-review/health": [
+  "admin"
+ ],
  "GET /api/v1/platform/sync-review/{reviewId}": [
+  "admin"
+ ],
+ "GET /api/v1/platform/sync/devices": [
+  "admin"
+ ],
+ "GET /api/v1/platform/sync/devices/{deviceId}/operations": [
   "admin"
  ],
  "GET /api/v1/platform/user-memberships": [
@@ -4582,6 +4597,12 @@
  "POST /api/v1/platform/rule-policies/{family}/versions/{id}/reject": [
   "admin",
   "platform_admin"
+ ],
+ "POST /api/v1/platform/sync-recovery/operations/{id}/discard": [
+  "admin"
+ ],
+ "POST /api/v1/platform/sync-recovery/operations/{id}/retry": [
+  "admin"
  ],
  "POST /api/v1/platform/sync-review/{reviewId}/resolution": [
   "admin"

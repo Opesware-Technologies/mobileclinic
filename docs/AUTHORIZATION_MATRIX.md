@@ -807,7 +807,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/patient-engagement/notifications` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/notifications/{id}` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
 | `GET /api/v1/patient-engagement/notifications/{id}/delivery` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:read |  |
-| `POST /api/v1/patient-engagement/notifications/{id}/receipt` | patient-messaging | api.patient_engagement | admin | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/secure-comms/escalations` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
 | `GET /api/v1/patient-engagement/secure-comms/escalations/{id}` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
@@ -916,9 +915,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/sensitive-categories` | platform | - | admin, platform_admin | never |  |
 | `PUT /api/v1/platform/sensitive-categories` | platform | - | admin, platform_admin | never |  |
 | `GET /api/v1/platform/sensitive-reads` | platform | - | admin, platform_admin | never |  |
+| `GET /api/v1/platform/sync-recovery/operations` | platform | - | admin | never |  |
+| `GET /api/v1/platform/sync-recovery/operations/{id}` | platform | - | admin | never |  |
+| `POST /api/v1/platform/sync-recovery/operations/{id}/discard` | platform | - | admin | never |  |
+| `POST /api/v1/platform/sync-recovery/operations/{id}/retry` | platform | - | admin | never |  |
 | `GET /api/v1/platform/sync-review` | platform | - | admin | never |  |
+| `GET /api/v1/platform/sync-review/health` | platform | - | admin | never |  |
 | `GET /api/v1/platform/sync-review/{reviewId}` | platform | - | admin | never |  |
 | `POST /api/v1/platform/sync-review/{reviewId}/resolution` | platform | - | admin | never |  |
+| `GET /api/v1/platform/sync/devices` | platform | - | admin | never |  |
+| `GET /api/v1/platform/sync/devices/{deviceId}/operations` | platform | - | admin | never |  |
 | `GET /api/v1/platform/user-memberships` | platform | - | admin | never |  |
 | `POST /api/v1/platform/user-memberships` | platform | - | admin | never |  |
 | `GET /api/v1/platform/user-memberships/{subjectId}` | platform | - | admin | never |  |
@@ -1387,16 +1393,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1369
-- research_officer: 19 of 1369
-- admin: 1216 of 1369
-- clinician: 919 of 1369
-- patient: 6 of 1369
-- fhir_partner: 4 of 1369
-- platform_admin: 61 of 1369
-- triage_nurse: 87 of 1369
-- pharmacist: 48 of 1369
-- cashier: 36 of 1369
-- lab_technician: 20 of 1369
-- radiographer: 19 of 1369
-- hr_payroll: 20 of 1369
+- saas_admin: 405 of 1375
+- research_officer: 19 of 1375
+- admin: 1222 of 1375
+- clinician: 919 of 1375
+- patient: 6 of 1375
+- fhir_partner: 4 of 1375
+- platform_admin: 61 of 1375
+- triage_nurse: 87 of 1375
+- pharmacist: 48 of 1375
+- cashier: 36 of 1375
+- lab_technician: 20 of 1375
+- radiographer: 19 of 1375
+- hr_payroll: 20 of 1375

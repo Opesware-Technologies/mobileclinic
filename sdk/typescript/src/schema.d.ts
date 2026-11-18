@@ -4955,6 +4955,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/sync-review/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getSyncReviewHealth
+         * @description Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Counts only items the caller may see.
+         */
+        get: operations["getSyncReviewHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/sync-review/{reviewId}": {
         parameters: {
             query?: never;
@@ -4989,6 +5009,126 @@ export interface paths {
          * @description Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Resolves once and appends a resolution record. accept_server / reject write nothing to business data; reapply_client pushes the parked change again through the normal sync path against the current server version (the module handler validates it). Repeating the same decision returns the existing resolution; a different one is 409.
          */
         post: operations["resolveSyncReviewItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-recovery/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSyncRejectedOperations
+         * @description Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Oldest first; limit is 1-200; cursor = last rejectedId of the previous page.
+         */
+        get: operations["listSyncRejectedOperations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-recovery/operations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getSyncRejectedOperation
+         * @description Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Returns an ETag for If-Match.
+         */
+        get: operations["getSyncRejectedOperation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-recovery/operations/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * retrySyncRejectedOperation
+         * @description Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Re-submits the stored change ONCE through the normal sync path (operation id retry:<id>, original base version); the outcome is stored on the row. A refused retry is not queued again.
+         */
+        post: operations["retrySyncRejectedOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-recovery/operations/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * discardSyncRejectedOperation
+         * @description Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Marks the operation discarded; nothing is re-submitted.
+         */
+        post: operations["discardSyncRejectedOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSyncDevices
+         * @description Tenant admin only; devices that sent X-Device-Id on push, facility-scoped. Ordered by deviceId; limit 1-200; cursor = last deviceId.
+         */
+        get: operations["listSyncDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync/devices/{deviceId}/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSyncDeviceOperations
+         * @description Tenant admin only; operations one device pushed, oldest first; limit 1-200; cursor = last opId.
+         */
+        get: operations["listSyncDeviceOperations"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -25677,6 +25817,82 @@ export interface components {
             decision: "accept_server" | "reapply_client" | "reject";
             note?: string | null;
         };
+        SyncReviewHealth: {
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            resolved: number;
+            /** Format: date-time */
+            oldestPendingAt?: string | null;
+            /** Format: int64 */
+            resolvedLast24h: number;
+            /** Format: int64 */
+            rejectedLast24h: number;
+        };
+        SyncRejectedOp: {
+            /** Format: uuid */
+            rejectedId: string;
+            opId: string;
+            deviceId?: string | null;
+            facilityId?: string | null;
+            entity: string;
+            recordId: string;
+            /** Format: int64 */
+            baseVersion: number;
+            action: string;
+            /** @description The rejected change, as received */
+            payloadJson: string;
+            reason: string;
+            /** @enum {string} */
+            status: "pending" | "retried" | "discarded";
+            /** Format: date-time */
+            createdAt: string;
+            handledBy?: string | null;
+            /** Format: date-time */
+            handledAt?: string | null;
+            handledNote?: string | null;
+            /** @enum {string|null} */
+            retryStatus?: "APPLIED" | "DUPLICATE" | "CONFLICT" | "REVIEW_QUEUED" | "REJECTED" | null;
+            /** Format: int64 */
+            retryVersion?: number | null;
+            retryDetail?: string | null;
+        };
+        SyncRejectedOpPage: {
+            items: components["schemas"]["SyncRejectedOp"][];
+            nextCursor?: string | null;
+        };
+        SyncRecoveryHandleRequest: {
+            note?: string | null;
+        };
+        SyncDevice: {
+            deviceId: string;
+            /** Format: int64 */
+            operations: number;
+            /** Format: date-time */
+            lastOperationAt?: string | null;
+            /** Format: int64 */
+            pendingRejected: number;
+        };
+        SyncDevicePage: {
+            items: components["schemas"]["SyncDevice"][];
+            nextCursor?: string | null;
+        };
+        SyncDeviceOperation: {
+            opId: string;
+            status: string;
+            facilityId?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            rejectedId?: string | null;
+            /** @enum {string|null} */
+            rejectedStatus?: "pending" | "retried" | "discarded" | null;
+            reason?: string | null;
+        };
+        SyncDeviceOperationPage: {
+            items: components["schemas"]["SyncDeviceOperation"][];
+            nextCursor?: string | null;
+        };
         GatewayNodeInput: {
             name: string;
             /** @enum {string} */
@@ -44012,6 +44228,28 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getSyncReviewHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sync review health */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncReviewHealth"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getSyncReviewItem: {
         parameters: {
             query?: never;
@@ -44040,7 +44278,11 @@ export interface operations {
     resolveSyncReviewItem: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description ETag from GET of the item; a stale tag on a pending item is 412. */
+                "If-Match"?: string;
+                "Idempotency-Key"?: string;
+            };
             path: {
                 reviewId: string;
             };
@@ -44065,6 +44307,191 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSyncRejectedOperations: {
+        parameters: {
+            query?: {
+                status?: "pending" | "retried" | "discarded";
+                entity?: string;
+                deviceId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of rejected operations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRejectedOpPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSyncRejectedOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rejected operation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRejectedOp"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    retrySyncRejectedOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ETag from GET of the operation; stale is 412, missing is 428. */
+                "If-Match": string;
+                /** @description Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SyncRecoveryHandleRequest"];
+            };
+        };
+        responses: {
+            /** @description Handled operation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRejectedOp"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    discardSyncRejectedOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ETag from GET of the operation; stale is 412, missing is 428. */
+                "If-Match": string;
+                /** @description Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SyncRecoveryHandleRequest"];
+            };
+        };
+        responses: {
+            /** @description Handled operation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRejectedOp"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSyncDevices: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncDevicePage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSyncDeviceOperations: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of operations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncDeviceOperationPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -75218,7 +75645,10 @@ export interface operations {
     syncPush: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional device identifier recorded with each operation (sync recovery, per-device listing). */
+                "X-Device-Id"?: string;
+            };
             path?: never;
             cookie?: never;
         };
