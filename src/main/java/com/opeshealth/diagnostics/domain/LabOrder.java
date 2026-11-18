@@ -92,6 +92,30 @@ public record LabOrder(String id, String facilityId, String accessionNumber, Str
                 requestedByActor, requestedAt, collectedAt, receivedAt, now, Status.COMPLETED, r, interp, performedByName, performedActor, verifierActor, critical, cancelReason, notes, version);
     }
 
+
+    /**
+     * Result ENTRY under the release workflow (D1052): the results are stored but the order is NOT completed and has no verifier; a separate release makes it final.
+     * Results can be entered only once; a later change is a correction version, never an overwrite.
+     */
+    public LabOrder withEnteredResults(List<Result> r, String interp, String performedByName, String performedActor, Instant now) {
+        if (!open()) throw new DiagnosticsValidationException("the order is " + status.db() + "; results cannot be entered");
+        if (!results.isEmpty()) throw new DiagnosticsValidationException("results were already entered; a change after entry needs a correction once released");
+        if (r == null || r.isEmpty()) throw new DiagnosticsValidationException("at least one result is required");
+        boolean critical = r.stream().anyMatch(x -> x.flag() == Flag.CRITICAL);
+        return new LabOrder(id, facilityId, accessionNumber, patientId, patientName, clinicNumber, category, testName, specimenType, SpecimenStatus.PROCESSING, urgency, clinicalIndication, requestedBy,
+                requestedByActor, requestedAt, collectedAt, receivedAt, null, Status.IN_PROGRESS, r, interp, performedByName, performedActor, null, critical, cancelReason, notes, version);
+    }
+
+    /** Entered but not yet released. */
+    public boolean awaitingRelease() { return status == Status.IN_PROGRESS && !results.isEmpty() && verifiedByActor == null; }
+
+    /** Release by the verifier (D1052): the order is completed and carries the verifier. */
+    public LabOrder released(String verifierActor, Instant now) {
+        if (!awaitingRelease()) throw new DiagnosticsValidationException("only an order with entered, unreleased results can be released");
+        return new LabOrder(id, facilityId, accessionNumber, patientId, patientName, clinicNumber, category, testName, specimenType, SpecimenStatus.COMPLETED, urgency, clinicalIndication, requestedBy,
+                requestedByActor, requestedAt, collectedAt, receivedAt, now, Status.COMPLETED, results, interpretation, performedBy, performedByActor, verifierActor, hasCritical, cancelReason, notes, version);
+    }
+
     /** Cancels an open order: order cancelled, specimen rejected. The reason has its own field (TypeScript overwrote the interpretation with it). */
     public LabOrder cancelled(String reason) {
         if (!open()) throw new DiagnosticsValidationException("only a pending or in-progress order can be cancelled");

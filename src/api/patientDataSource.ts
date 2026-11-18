@@ -127,3 +127,35 @@ export function usePatientDirectorySource(): PatientDirectorySource {
   const shown = api && !loadError && patients === null ? [] : patients;
   return { mode: api ? 'api' : 'offline', patients: shown, loadError, api, register, reload };
 }
+
+/** Case-insensitive search over a patient list (same fields as the offline picker search). */
+export function searchPatientList(list: UiPatient[], query: string): UiPatient[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...list];
+  return list.filter((p) =>
+    p.fullName.toLowerCase().includes(q) ||
+    p.clinicNumber.toLowerCase().includes(q) ||
+    (p.nationalHealthId ?? '').toLowerCase().includes(q) ||
+    p.id.toLowerCase().includes(q) ||
+    p.village.toLowerCase().includes(q) ||
+    (p.phone ?? '').toLowerCase().includes(q),
+  );
+}
+
+export interface PatientPickerSource {
+  mode: 'offline' | 'api';
+  /** Server patients (empty while the first read is in flight); null = caller uses the offline list (flag OFF, or the read failed). */
+  patients: UiPatient[] | null;
+  loadError: string | null;
+}
+
+/**
+ * READ-ONLY patient list for pickers, lists and scanners: the read half of usePatientDirectorySource (one hook, one request path).
+ * Flag api.patient_access OFF (or no runtime) => no request, patients null. Callers must not create patients offline while mode is 'api'.
+ */
+export function usePatientPickerSource(): PatientPickerSource {
+  const { mode, patients, loadError } = usePatientDirectorySource();
+  // API mode while loading: an empty list, never the offline store.
+  const shown = mode === 'api' && !loadError && patients === null ? [] : patients;
+  return { mode, patients: shown, loadError };
+}

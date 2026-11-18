@@ -35,6 +35,13 @@ public class FollowUpService {
         this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.clock = clock;
     }
 
+    /** W3 (D1072): with the gate ON an administrator cannot change a follow-up (clinical content); null = gate not wired. */
+    private com.opeshealth.platform.application.W3Gates gates;
+
+    public FollowUpService withGates(com.opeshealth.platform.application.W3Gates gates) { this.gates = gates; return this; }
+
+    private Set<String> writeRoles(TenantContext ctx) { return gates != null && gates.isOn(ctx, com.opeshealth.platform.domain.W3Gate.CONSULTATION_RECORD_CONTROLS) ? Set.of("clinician") : WRITE_ROLES; }
+
     public Page<FollowUp> list(TenantContext ctx, FollowUp.Status status, String cursor, int limit) {
         requireRole(ctx, TriageService.READ_ROLES);
         int l = Math.max(1, Math.min(limit, 200));
@@ -46,8 +53,11 @@ public class FollowUpService {
         return tx.execute(ctx, () -> load(ctx, id));
     }
 
-    public FollowUp updateStatus(TenantContext ctx, String id, FollowUp.Status status, String note) {
-        requireRole(ctx, WRITE_ROLES);
+    public FollowUp updateStatus(TenantContext ctx, String id, FollowUp.Status status, String note) { return updateStatus(ctx, id, status, note, writeRoles(ctx)); }
+
+    /** Same for an explicit role set: the nursing follow-up route (D1072). */
+    public FollowUp updateStatus(TenantContext ctx, String id, FollowUp.Status status, String note, Set<String> roles) {
+        requireRole(ctx, roles);
         if (status == null) throw new OutpatientException(Kind.INVALID, "status is required");
         return tx.execute(ctx, () -> {
             FollowUp cur = load(ctx, id);
@@ -59,7 +69,7 @@ public class FollowUpService {
 
     /** Creates one pending follow-up per known, accessible patient; unknown or inaccessible patient ids are skipped (as in TypeScript, where unknown ids matched nothing). */
     public List<FollowUp> bulkAssign(TenantContext ctx, BulkRequest in) {
-        requireRole(ctx, WRITE_ROLES);
+        requireRole(ctx, writeRoles(ctx));
         if (in.patientIds() == null || in.patientIds().isEmpty()) return List.of();
         if (in.patientIds().size() > MAX_BULK) throw new OutpatientException(Kind.INVALID, "at most " + MAX_BULK + " patients per bulk assignment");
         if (in.dueDate() == null) throw new OutpatientException(Kind.INVALID, "dueDate is required");

@@ -35,6 +35,14 @@ public class InpatientService {
         return this;
     }
 
+    /** W3 bed controls (D1062-D1068); null (or the gate OFF) = exactly the behaviour before. */
+    private InpatientControlsService controls;
+
+    /** Wires the W3 inpatient bed controls. Returns this service. */
+    public InpatientService withControls(InpatientControlsService controls) { this.controls = controls; return this; }
+
+    private boolean controlsOn(TenantContext ctx) { return controls != null && controls.on(ctx); }
+
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WORK_ROLES = Set.of("clinician", "admin");
     public static final Set<String> CONFIG_ROLES = Set.of("admin");
@@ -69,6 +77,7 @@ public class InpatientService {
         return tx.execute(ctx, () -> {
             Ward w = repo.findWard(ctx.tenantId(), wardId).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "ward not found"));
             requireFacility(ctx, w.facilityId());
+            if (controlsOn(ctx)) controls.guardAddBed(ctx, w);
             Bed b = valid(() -> new Bed(UUID.randomUUID().toString(), w.facilityId(), w.id(), label, BedStatus.AVAILABLE, null, 1));
             Long maxBeds = entitlements.current().maxBeds();
             if (maxBeds != null) EntitlementLimits.requireRoomForOne("beds", maxBeds, repo.countBeds(ctx.tenantId()));
@@ -114,6 +123,8 @@ public class InpatientService {
     // ---- admissions -------------------------------------------------------------------------------------------------------
     public Admission admit(TenantContext ctx, AdmitInput in, String idempotencyKey) {
         requireRole(ctx, WORK_ROLES);
+        boolean w3 = controlsOn(ctx);
+        if (w3) requireRole(ctx, InpatientControlsService.ADMIT_ROLES);                  // D1062: a clinician authorises an admission; an administrator never does
         return tx.execute(ctx, () -> {
             String hash = null;
             if (idempotencyKey != null && idempotency != null) {
@@ -125,8 +136,9 @@ public class InpatientService {
                 }
             }
             PatientSummary pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "patient not found"));
-            Bed bed = repo.findBed(ctx.tenantId(), in.bedId(), true).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "bed not found"));
-            requireFacility(ctx, bed.facilityId());
+            Bed bed0 = repo.findBed(ctx.tenantId(), in.bedId(), true).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "bed not found"));
+            requireFacility(ctx, bed0.facilityId());
+            final Bed bed = w3 ? controls.prepareAdmission(ctx, pt, bed0) : bed0;       // D1062-D1066: one active admission, signed census, ward capacity, reservations
             if (in.wardId() != null && !in.wardId().equals(bed.wardId())) throw new InpatientException(Kind.INVALID, "bed does not belong to the given ward");
             String id = UUID.randomUUID().toString();
             Bed taken = valid(() -> bed.occupiedBy(id));
@@ -148,6 +160,7 @@ public class InpatientService {
 
     public Admission discharge(TenantContext ctx, String admissionId, String summary) {
         requireRole(ctx, WORK_ROLES);
+        if (controlsOn(ctx)) throw new InpatientException(Kind.INVALID, "with the bed controls on, a patient is discharged through POST /admissions/{id}/structured-discharge with the full signed summary");
         return tx.execute(ctx, () -> {
             Admission before = loadAdmission(ctx, admissionId, true);
             Admission after = valid(() -> before.discharged(summary, ctx.actorId(), now()));
@@ -162,10 +175,12 @@ public class InpatientService {
     }
 
     public Bed markBedClean(TenantContext ctx, String bedId) {
-        requireRole(ctx, WORK_ROLES);
+        boolean w3 = controlsOn(ctx);
+        requireRole(ctx, w3 ? InpatientControlsService.ADMIT_ROLES : WORK_ROLES);          // D1062: an existing route is only ever narrowed (an administrator does not clean beds under the controls); nurses use the new bed routes
         return tx.execute(ctx, () -> {
-            Bed before = repo.findBed(ctx.tenantId(), bedId, true).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "bed not found"));
-            requireFacility(ctx, before.facilityId());
+            Bed before0 = repo.findBed(ctx.tenantId(), bedId, true).orElseThrow(() -> new InpatientException(Kind.NOT_FOUND, "bed not found"));
+            requireFacility(ctx, before0.facilityId());
+            Bed before = w3 ? controls.prepareCleaning(ctx, before0) : before0;
             Bed after = valid(before::cleaned);
             if (!repo.saveBed(ctx.tenantId(), before, after)) throw new InpatientException(Kind.VERSION_CONFLICT, "version mismatch");
             return repo.findBed(ctx.tenantId(), bedId, false).orElseThrow();
