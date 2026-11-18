@@ -35,6 +35,7 @@ public final class AstmE1394Parser {
         char rep = hf[1].charAt(0), comp = hf[1].charAt(1), esc = hf[1].charAt(2);
         String sender = comps(at(hf, 4), comp)[0];                   // H.5 sender name or ID
         String version = at(hf, 12).isBlank() ? null : at(hf, 12);   // H.13 version number
+        String control = at(hf, 2).isBlank() ? null : at(hf, 2).trim();   // H.3 message control ID (idempotency per message id; pending verification)
         if (!recs.get(recs.size() - 1).startsWith("L")) throw new InterfaceParseException("message terminator record L is missing");
 
         List<ParsedLabMessage.Order> orders = new ArrayList<>();
@@ -79,7 +80,7 @@ public final class AstmE1394Parser {
         }
         flush(orders, acc, src, patientIds, results);
         if (n == 0) throw new InterfaceParseException("an ASTM result message needs at least one R record");
-        return new ParsedLabMessage(ParsedLabMessage.ASTM, version, null, sender, orders);
+        return new ParsedLabMessage(ParsedLabMessage.ASTM, version, control, sender, orders);
     }
 
     private static void flush(List<ParsedLabMessage.Order> orders, String acc, String src, List<String> pids, List<ParsedLabMessage.Result> results) {

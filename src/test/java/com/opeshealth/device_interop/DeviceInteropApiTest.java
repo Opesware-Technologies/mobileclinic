@@ -231,7 +231,7 @@ class DeviceInteropApiTest {
     void astmMessageLandsPreliminary() throws Exception {
         Patient p = newPatient("ten_di", "Astm Patient");
         LabOrder o = newOrder(p);
-        String astm = String.join("\r", "H|\\^&|||ANALYSER|||||LIS||P|LIS2-A2|20260115093000", "P|1||" + p.clinicNumber(), "O|1|" + o.accessionNumber() + "||^^^GLU|R",
+        String astm = String.join("\r", "H|\\^&|ASTM-1||ANALYSER|||||LIS||P|LIS2-A2|20260115093000", "P|1||" + p.clinicNumber(), "O|1|" + o.accessionNumber() + "||^^^GLU|R",
                 "R|1|^^^GLU|5.2|mmol/L|3.9-5.5|N||F||T|20260115092000|20260115092500", "L|1|N", "");
         ensureBound("analyser", "lab_results", "lab_technician");
         as("ten_di", "lab_technician", "*");
