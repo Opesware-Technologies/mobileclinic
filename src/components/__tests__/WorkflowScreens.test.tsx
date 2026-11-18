@@ -247,3 +247,37 @@ describe('CatalogueManager', () => {
     expect(previewImport(p.rows, [{ id: 'x', kind: 'service', code: 'S1', name: 'Dressing, small', tariffCode: 'T1', active: true, version: 1 }])).toEqual({ created: 0, updated: 0, unchanged: 1 });
   });
 });
+
+describe('CatalogueManager tariff change review', () => {
+  const change = { id: 'chg-1', op: 'update', tariffCode: 'SYN-T1', proposed: { standardPriceXaf: 1000 }, status: 'draft', proposedBy: 'admin-a', proposedAt: '2026-11-01T10:00:00Z' };
+  const handler: Handler = (r) => {
+    if (r.method === 'GET' && r.path.startsWith('/api/v1/revenue-cycle/tariff-changes')) return { status: 200, body: { items: [change], nextCursor: null } };
+    if (r.method === 'GET' && r.path.startsWith('/api/v1/revenue-cycle/tariff-prices')) return { status: 200, body: { items: [], nextCursor: null } };
+    if (r.method === 'GET') return { status: 200, body: { items: [], nextCursor: null } };
+    if (r.path.endsWith('/approve')) return { status: 403, body: { title: 'Forbidden', detail: 'the proposer cannot approve their own change' } };
+    if (r.path.endsWith('/reject')) return { status: 200, body: { ...change, status: 'rejected' } };
+    return undefined;
+  };
+
+  it('lists drafts; a refused approval is shown; reject needs a note and sends it', async () => {
+    const reqs = install(['revenue_cycle'], handler);
+    render(<CatalogueManager role="admin" />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Tariffs' }));
+    await screen.findByTestId('tariff-change');
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await screen.findByText(/proposer cannot approve/);
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await screen.findByText('A note is required to reject.');
+    fireEvent.change(screen.getByLabelText('Note chg-1'), { target: { value: 'wrong price' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(reqs.some((r) => r.path.endsWith('/reject'))).toBe(true));
+    expect(reqs.find((r) => r.path.endsWith('/reject'))!.body).toEqual({ note: 'wrong price' });
+  });
+
+  it('flag OFF: no tariff-change request is made', async () => {
+    const reqs = install([], handler);
+    render(<CatalogueManager role="admin" />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(reqs.filter((r) => r.path.includes('/tariff-changes'))).toHaveLength(0);
+  });
+});

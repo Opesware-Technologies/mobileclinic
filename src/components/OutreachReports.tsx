@@ -21,6 +21,8 @@ import {
 import { Language } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { useOutpatientReads } from '../api/overviewReadSource';
+import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
+import { usePharmacyStockSource } from '../api/pharmacyStockSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { FieldCoverageMap } from './FieldCoverageMap.tsx';
 import { MinistryExportHub } from './MinistryExportHub.tsx';
@@ -32,13 +34,15 @@ interface OutreachReportsProps {
 export const OutreachReports: React.FC<OutreachReportsProps> = ({ language }) => {
   const t = translations[language];
 
-  const patients = offlineDb.getPatients();
+  const pickerSource = usePatientPickerSource();
+  const patients = pickerSource.patients ?? offlineDb.getPatients();
+  const stockSource = usePharmacyStockSource();
   // api.outpatient_clinical ON => server encounters/follow-ups/waiting queue (D152); OFF => offlineDb exactly as before.
   const remote = useOutpatientReads();
   const apiMode = !!remote.data;
   const encounters = remote.data?.encounters ?? offlineDb.getEncounters();
   const followups = remote.data?.followUps ?? offlineDb.getFollowUps();
-  const inventory = offlineDb.getInventory(); // inventory switch belongs to the pharmacy slice
+  const inventory = stockSource.items ?? offlineDb.getInventory();
   const preconsults = remote.data?.queue ?? offlineDb.getPreconsultQueue();
   // TS defect (D152): the offline report seeds fabricated diagnosis counts and adds +75 dispensed units. API mode reports real data only.
   const dispensedPadding = apiMode ? 0 : 75;

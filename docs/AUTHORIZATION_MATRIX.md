@@ -149,6 +149,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/dermatology-wound-care/records/{id}` | clinical-records | api.dermatology_wound_care | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/dermatology-wound-care/records/{id}` | clinical-records | api.dermatology_wound_care | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/dermatology-wound-care/reports/counts` | clinical-records | api.dermatology_wound_care | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/diagnostics/authorised-signers` | lab-imaging-results | api.diagnostics | admin, clinician, saas_admin, lab_technician, radiographer | scope lab-imaging-results:read |  |
+| `POST /api/v1/diagnostics/authorised-signers` | lab-imaging-results | api.diagnostics | admin | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/authorised-signers/{id}/revoke` | lab-imaging-results | api.diagnostics | admin | scope lab-imaging-results:write |  |
 | `POST /api/v1/diagnostics/blood-bank/compatibility-evaluations` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/blood-bank/form-records` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/blood-bank/form-records` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
@@ -162,8 +165,19 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/diagnostics/lab-orders` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/lab-orders/{id}` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, lab_technician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/lab-orders/{id}/cancel` | lab-imaging-results | api.diagnostics | admin, clinician | scope lab-imaging-results:write |  |
-| `POST /api/v1/diagnostics/lab-orders/{id}/results` | lab-imaging-results | api.diagnostics | admin, clinician, lab_technician | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/lab-orders/{id}/corrections` | lab-imaging-results | api.diagnostics | clinician, lab_technician | scope lab-imaging-results:write |  |
+| `GET /api/v1/diagnostics/lab-orders/{id}/critical-escalations` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, lab_technician | scope lab-imaging-results:read |  |
+| `POST /api/v1/diagnostics/lab-orders/{id}/critical-escalations` | lab-imaging-results | api.diagnostics | clinician, lab_technician | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/lab-orders/{id}/release` | lab-imaging-results | api.diagnostics | clinician, lab_technician | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/lab-orders/{id}/results` | lab-imaging-results | api.diagnostics | clinician, lab_technician | scope lab-imaging-results:write |  |
 | `POST /api/v1/diagnostics/lab-orders/{id}/specimen` | lab-imaging-results | api.diagnostics | admin, clinician, lab_technician | scope lab-imaging-results:write |  |
+| `GET /api/v1/diagnostics/lab-orders/{id}/versions` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, lab_technician | scope lab-imaging-results:read |  |
+| `GET /api/v1/diagnostics/lab-orders/{id}/workflow` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, lab_technician | scope lab-imaging-results:read |  |
+| `GET /api/v1/diagnostics/lab-test-references` | lab-imaging-results | api.diagnostics | admin, clinician, saas_admin, lab_technician, radiographer | scope lab-imaging-results:read |  |
+| `POST /api/v1/diagnostics/lab-test-references` | lab-imaging-results | api.diagnostics | admin | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/lab-test-references/{id}/retire` | lab-imaging-results | api.diagnostics | admin | scope lab-imaging-results:write |  |
+| `GET /api/v1/diagnostics/lab-workflow-settings` | lab-imaging-results | api.diagnostics | admin, clinician, saas_admin, lab_technician, radiographer | scope lab-imaging-results:read |  |
+| `PUT /api/v1/diagnostics/lab-workflow-settings` | lab-imaging-results | api.diagnostics | admin | scope lab-imaging-results:write |  |
 | `POST /api/v1/diagnostics/migrations` | lab-imaging-results | api.diagnostics | admin | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/pathology-records` | lab-imaging-results | api.anatomic_pathology | admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/pathology-records` | lab-imaging-results | api.anatomic_pathology | clinician | scope lab-imaging-results:write |  |
@@ -181,6 +195,10 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/diagnostics/radiology-studies` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/radiology-studies/{id}` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, radiographer | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/radiology-studies/{id}/complete` | lab-imaging-results | api.diagnostics | admin, clinician, radiographer | scope lab-imaging-results:write |  |
+| `POST /api/v1/diagnostics/radiology-studies/{id}/final-report` | lab-imaging-results | api.diagnostics | clinician | scope lab-imaging-results:write | also gated by a tenant/MFA precondition |
+| `GET /api/v1/diagnostics/radiology-studies/{id}/provenance` | lab-imaging-results | api.diagnostics | saas_admin, admin, clinician, radiographer | scope lab-imaging-results:read |  |
+| `GET /api/v1/diagnostics/site-codes` | lab-imaging-results | api.diagnostics | admin, clinician, saas_admin, lab_technician, radiographer | scope lab-imaging-results:read |  |
+| `PUT /api/v1/diagnostics/site-codes/{facilityId}` | lab-imaging-results | api.diagnostics | admin | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/standards/anatomic-pathology/assessments` | lab-imaging-results | api.anatomic_pathology | saas_admin, admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/standards/anatomic-pathology/assessments` | lab-imaging-results | api.anatomic_pathology | admin, clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}` | lab-imaging-results | api.anatomic_pathology | saas_admin, admin, clinician | scope lab-imaging-results:read |  |
@@ -373,14 +391,26 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/infection-control/records/{id}` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/infection-control/records/{id}` | clinical-records | api.infection_control | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/infection-control/reports/counts` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/inpatient-acute/admission-policy` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
+| `PUT /api/v1/inpatient-acute/admission-policy` | inpatient-ward-management | api.inpatient_acute | admin | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/admissions` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
-| `POST /api/v1/inpatient-acute/admissions` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/admissions` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/admissions/{id}` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/admissions/{id}/discharge` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
 | `GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/admissions/{id}/nursing-notes` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/admissions/{id}/transfer` | inpatient-ward-management | api.inpatient_acute | clinician, triage_nurse | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/admissions/{id}/transfers` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
+| `GET /api/v1/inpatient-acute/bed-reservations` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
+| `POST /api/v1/inpatient-acute/bed-reservations` | inpatient-ward-management | api.inpatient_acute | clinician, triage_nurse | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/bed-reservations/expire` | inpatient-ward-management | api.inpatient_acute | admin, clinician, triage_nurse | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/bed-reservations/{id}/cancel` | inpatient-ward-management | api.inpatient_acute | clinician, triage_nurse | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/beds` | inpatient-ward-management | api.inpatient_acute | saas_admin, admin, clinician | scope inpatient-ward-management:read |  |
-| `POST /api/v1/inpatient-acute/beds/{id}/clean` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:write |  |
+| `POST /api/v1/inpatient-acute/beds/{id}/clean` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
+| `GET /api/v1/inpatient-acute/census` | inpatient-ward-management | api.inpatient_acute | admin, clinician, saas_admin, triage_nurse | scope inpatient-ward-management:read |  |
+| `POST /api/v1/inpatient-acute/census-signoffs` | inpatient-ward-management | api.inpatient_acute | admin, clinician, triage_nurse | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/critical-care/form-records` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
 | `POST /api/v1/inpatient-acute/critical-care/form-records` | inpatient-ward-management | api.inpatient_acute | clinician | scope inpatient-ward-management:write |  |
 | `GET /api/v1/inpatient-acute/critical-care/form-records/{id}` | inpatient-ward-management | api.inpatient_acute | admin, clinician | scope inpatient-ward-management:read |  |
@@ -687,14 +717,19 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/outpatient-clinical/encounters` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/encounters` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/encounters/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
+| `GET /api/v1/outpatient-clinical/encounters/{id}/addenda` | clinical-records | api.outpatient_clinical | admin, clinician, saas_admin | scope clinical-records:read |  |
+| `POST /api/v1/outpatient-clinical/encounters/{id}/addenda` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/encounters/{id}/signature` | clinical-records | api.outpatient_clinical | admin, clinician, saas_admin | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/fhir-bundle` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/follow-ups` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `POST /api/v1/outpatient-clinical/follow-ups/bulk` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/follow-ups/bulk` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/follow-ups/{id}` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
-| `POST /api/v1/outpatient-clinical/follow-ups/{id}/status` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/follow-ups/{id}/status` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/migrations` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/migrations/remote-consults` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/nursing/follow-ups/{id}/status` | clinical-records | api.outpatient_clinical | clinician, triage_nurse | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/nursing/preconsults` | clinical-records | api.outpatient_clinical | clinician, triage_nurse | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/patient-queue/board` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/patient-queue/service-points` | clinical-records | api.outpatient_clinical | admin, clinician, triage_nurse | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/patient-queue/service-points` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:write |  |
@@ -709,6 +744,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/record-access-log` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/referral-directory` | clinical-records | api.referrals | admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/referral-directory` | clinical-records | api.referrals | admin | scope clinical-records:write |  |
 | `PUT /api/v1/outpatient-clinical/referral-directory/{id}/active` | clinical-records | api.referrals | admin | scope clinical-records:write |  |
@@ -856,7 +892,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/platform/control-plane/changes/{id}/approve` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/changes/{id}/reject` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/impersonations/{id}/end` | platform | api.platform_admin | platform_admin | never |  |
-| `GET /api/v1/platform/control-plane/master-records` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/metrics` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/plans` | platform | api.platform_admin | platform_admin | never |  |
 | `PUT /api/v1/platform/control-plane/plans/{id}/entitlements` | platform | api.platform_admin | platform_admin | never |  |
@@ -930,6 +965,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/platform/user-memberships/{subjectId}/login-roles` | platform | - | admin | never |  |
 | `POST /api/v1/platform/user-memberships/{subjectId}/reactivation` | platform | - | admin | never |  |
 | `POST /api/v1/platform/user-memberships/{subjectId}/suspension` | platform | - | admin | never |  |
+| `GET /api/v1/platform/w3-gates` | platform | - | saas_admin, admin, clinician, platform_admin | never |  |
+| `PUT /api/v1/platform/w3-gates` | platform | - | admin, platform_admin | never |  |
+| `GET /api/v1/platform/w3-gates/history` | platform | - | admin, platform_admin | never |  |
 | `GET /api/v1/platform/webhooks/deliveries` | platform | api.webhooks | admin | never |  |
 | `GET /api/v1/platform/webhooks/deliveries/{id}` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/deliveries/{id}/redeliver` | platform | api.webhooks | admin | never |  |
@@ -1387,16 +1425,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1369
-- research_officer: 19 of 1369
-- admin: 1215 of 1369
-- clinician: 919 of 1369
-- patient: 6 of 1369
-- fhir_partner: 4 of 1369
-- platform_admin: 62 of 1369
-- triage_nurse: 87 of 1369
-- pharmacist: 48 of 1369
-- cashier: 36 of 1369
-- lab_technician: 20 of 1369
-- radiographer: 19 of 1369
-- hr_payroll: 20 of 1369
+- saas_admin: 421 of 1407
+- research_officer: 19 of 1407
+- admin: 1238 of 1407
+- clinician: 948 of 1407
+- patient: 6 of 1407
+- fhir_partner: 4 of 1407
+- platform_admin: 64 of 1407
+- triage_nurse: 99 of 1407
+- pharmacist: 48 of 1407
+- cashier: 36 of 1407
+- lab_technician: 30 of 1407
+- radiographer: 24 of 1407
+- hr_payroll: 20 of 1407

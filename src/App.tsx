@@ -411,6 +411,7 @@ export default function App() {
             {currentTab === 'scheduling' && (
               <ResourcePlanner
                 key={`scheduling-${dataVersion}-${language}`}
+                language={language === 'fr' ? 'fr' : 'en'}
               />
             )}
 

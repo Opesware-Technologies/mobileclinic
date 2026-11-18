@@ -379,6 +379,29 @@ Each is a clinic-editable catalogue or setting that ships empty and shows UNSET:
 - Whether and how a suspended subscription (`status = suspended`) maps to read-only instead of the identity layer's blocked statuses: the identity default blocks only deprovisioned tenants; confirm that suspended must never lock out existing records.
 - Overdue detection is manual (the operator records the date); linking it to the platform invoice due date is future work.
 
+## W3 laboratory and radiology (Q-C11, Q-C12; D1050-D1061): placeholders, nothing is seeded
+- **Reference intervals, units, methods, age/sex applicability and critical limits (D1054)**: per test and parameter, entered by the clinic through `POST /diagnostics/lab-test-references` after the laboratory lead approves them. UNSET until then. Needed from: laboratory lead and clinical lead.
+- **Lab verifiers (D1052)**: the named people allowed to release results and sign corrections (`lab_verifier` signers). Empty. Whether the clinic can staff separate entry and release at each site (`requireSeparateVerifier`, default true) is the laboratory lead's decision.
+- **Critical-result escalation policy (D1055)**: who is called, within what time, and by what means is the clinic's policy; the system only records who was called, how, when and the read-back. No time limit or recipient list is built in.
+- **Site codes (D1056, D1060)**: one short code per facility (2 to 8 letters or digits), chosen by the clinic. UNSET until an admin sets it; lab and imaging orders are refused with `NOT_CONFIGURED` until then while the gates are ON.
+- **Radiology signers (D1058)**: the radiologists and permitted responsible doctors (`radiologist`, `responsible_doctor` signers, with licence number). Empty. A dated re-read of an imported (legacy-import) study by an authorised clinician is a clinical decision of the radiology lead or doctor in charge.
+- **Gates (D1050)**: `lab_release_workflow` and `radiology_signed_reports` stay OFF until the laboratory lead, clinical lead and radiology lead/doctor in charge have signed; turning one ON records the sign-off reference and policy version.
+- **Legacy data (D1056, D1059)**: pre-W3 `ACC-YYYY-NNN` and `RAD-YYYY-NNN` identifiers stay as legacy; imported completed studies have an UNKNOWN completion time. Nobody should back-fill either from the order time.
+
+## W3 inpatient (Q-C13; D1062-D1068): placeholders, nothing is seeded
+- **Ward and bed census (D1063)**: the verified ward/room/bed register of each site (unique bed codes, ward type, bed count, capacity, gender policy) comes from the clinic. The system only snapshots and signs what the clinic entered; capacity 0 means NOT RECORDED. Needed from: nursing lead and clinical lead (they must sign; their names go in the sign-off reference).
+- **Who may assign and transfer beds (D1062)**: built as clinician and `triage_nurse`; there is no ward-clerk login role. Whether a ward clerk role is needed is for the nursing lead.
+- **Reservation rules (D1066)**: no maximum duration is built in (none invented). The nursing lead decides whether to cap it; today the clinic chooses the expiry for each reservation.
+- **Discharge content (D1067)**: the eight sections are mandatory; the wording of "condition at discharge" and any coded values are the clinical lead's. Nothing is pre-filled.
+- **Ward rounds and NEWS2** stay manual until the clinical and nursing leads validate them (W1 gate `news2_scoring` is separate).
+- **Gate (D1050)**: `inpatient_bed_controls` stays OFF until the nursing lead and clinical lead have signed and the census is signed.
+
+## W3 consultation records (Q-C14; D1069-D1074): placeholders, nothing is seeded
+- **Who is an "authorised treating clinician" (D1070)**: approximated by a clinician login with access to the note's facility. A care-team or encounter-assignment list is not built; the clinical lead decides whether addenda must be limited to the recording doctor or an assigned team.
+- **Doctor versus nurse (D1071, D1072)**: the doctor rule uses the record's `clinicianRole` and the `nurse` / `doctor` login roles; the clinical and nursing leads confirm which staff are qualified nurses for triage and nursing follow-ups. There is no ward-clerk role.
+- **Sensitive categories (D1073)**: every encounter is logged today. The list of highly sensitive categories (HIV, pregnancy, mental-health type) and who may read them is W4 configuration data and a privacy officer decision.
+- **Retention of the access log**: how long it is kept is the privacy officer's decision; nothing deletes it.
+- **Gate (D1050)**: `consultation_record_controls` stays OFF until the clinical lead has signed.
 ## G3 module 76 incident, risk and quality (D1420-D1424): placeholders
 - Severity scale, which levels need an RCA, who may report/triage (roles are placeholders: any desk reports, admin manages), RCA method, CAPA deadlines and reminders, accreditation checklists (JCI, ISO), peer review, M&M review: all clinic content, none bundled. Accreditation checklists, peer review and M&M forms are NOT built.
 
