@@ -86,6 +86,10 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
 
   const lowStockCount = inventory.filter((i) => isLowItem(i)).length;
   const totalUnits = inventory.reduce((sum, i) => sum + i.stockQuantity, 0);
+  // Expired lots: the server flag in API mode (never recomputed); the recorded expiry date offline. A lot with no expiry date is counted apart.
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const expiredCount = inventory.filter((i) => (apiMode ? !!i.expired : !!i.expiryDate && i.expiryDate < todayIso)).length;
+  const noExpiryCount = inventory.filter((i) => !i.expiryDate).length;
 
   const handleRestockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,11 +300,15 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
             </div>
 
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
-              <span className="text-xs font-semibold text-slate-500 block">Inventory Status</span>
-              <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-2 block">
-                100% Van Ready
+              <span className="text-xs font-semibold text-slate-500 block">{language === 'fr' ? 'Lots périmés' : 'Expired lots'}</span>
+              <span data-testid="expired-lots" className={`text-2xl font-bold font-mono mt-1 block tabular-nums ${expiredCount > 0 ? 'text-red-700' : 'text-slate-900 dark:text-white'}`}>
+                {expiredCount}
               </span>
-              <span className="text-[11px] text-slate-400 mt-0.5 block">Synced with encounters</span>
+              <span className="text-xs text-slate-600 mt-0.5 block">
+                {language === 'fr'
+                  ? `Jamais dispensés (FEFO)${noExpiryCount ? ` · ${noExpiryCount} sans date de péremption` : ''}`
+                  : `Never dispensed (FEFO)${noExpiryCount ? ` · ${noExpiryCount} without expiry date` : ''}`}
+              </span>
             </div>
           </div>
 
@@ -423,14 +431,15 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
                               <Printer className="w-3 h-3 text-teal-600" />
                               <span>Label</span>
                             </button>
-                            <button
+                            {!apiMode && <button
                               type="button"
                               onClick={() => handleQuickAdjust(item.id, -1)}
-                              title="Dispense 1 unit"
+                              title={language === 'fr' ? 'Retirer 1 unité (correction de stock hors ligne)' : 'Remove 1 unit (offline stock correction)'}
+                              aria-label={language === 'fr' ? 'Retirer 1 unité' : 'Remove 1 unit'}
                               className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 font-bold cursor-pointer"
                             >
                               -
-                            </button>
+                            </button>}
                             <button
                               type="button"
                               onClick={() => handleQuickAdjust(item.id, 5)}
