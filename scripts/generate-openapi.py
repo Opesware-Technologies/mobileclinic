@@ -1275,11 +1275,13 @@ def typed_modules_pack(paths, schemas, tags):
     desc = "Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. "
     intents = ["proposal", "plan", "directive", "order", "original-order", "reflex-order", "filler-order", "instance-order", "option"]
     schemas["ReferralRequest"] = {"type": "object", "required": ["patientId", "reason"], "properties": {"patientId": s_("string"), "intent": s_("string", enum=intents, default="order"), "priority": s_("string", enum=["routine", "urgent", "asap", "stat"], default="routine"),
-        "reason": s_("string", maxLength=500), "directoryId": nul("string"), "recipientName": nul("string", description="Required when no directoryId")}}
+        "reason": s_("string", maxLength=500), "directoryId": nul("string"), "recipientName": nul("string", description="Required when no directoryId"),
+        "targetFacilityId": nul("string", maxLength=64, description="Receiving facility; puts the referral on that facility's worklist"), "targetService": nul("string", maxLength=120), "externalPhysicianId": nul("string", description="Active external physician from the tenant directory")}}
     schemas["Referral"] = {"type": "object", "required": ["id", "patientId", "status", "intent", "priority", "workflowStatus", "reason", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"),
         "status": s_("string", enum=["draft", "active", "on-hold", "revoked", "completed", "entered-in-error", "unknown"]), "intent": s_("string", enum=intents), "priority": s_("string", enum=["routine", "urgent", "asap", "stat"]),
         "workflowStatus": s_("string", enum=["requested", "accepted", "declined", "cancelled", "completed"]), "reason": s_("string"), "directoryId": nul("string"), "recipientName": nul("string"), "requestedBy": s_("string"),
-        "decisionReason": nul("string"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time")}}
+        "decisionReason": nul("string"), "decidedBy": nul("string"), "decidedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time"),
+        "targetFacilityId": nul("string"), "targetService": nul("string"), "externalPhysicianId": nul("string")}}
     schemas["ReferralTransitionRequest"] = {"type": "object", "properties": {"reason": nul("string", maxLength=500, description="Required to decline or cancel")}}
     schemas["ReferralDirectoryRequest"] = {"type": "object", "required": ["name"], "properties": {"name": s_("string", maxLength=200), "specialty": nul("string"), "phone": nul("string"), "email": nul("string"), "address": nul("string")}}
     schemas["ReferralDirectoryEntry"] = {"type": "object", "required": ["id", "name", "active"], "properties": {"id": s_("string"), "name": s_("string"), "specialty": nul("string"), "phone": nul("string"), "email": nul("string"), "address": nul("string"), "active": s_("boolean")}}
@@ -1292,6 +1294,34 @@ def typed_modules_pack(paths, schemas, tags):
     paths[base + "/referral-directory"] = {"get": op(t, prod, "listReferralDirectory", desc + "Clinic-entered directory.", [{"name": "active", "in": "query", "schema": s_("boolean")}] + lim, ok=("200", "List", arr(ref("ReferralDirectoryEntry")))),
                                            "post": op(t, prod, "addReferralDirectoryEntry", desc + "Admin only.", [idp], "ReferralDirectoryRequest", ("201", "Created", ref("ReferralDirectoryEntry")))}
     paths[base + "/referral-directory/{id}/active"] = {"put": op(t, prod, "setReferralDirectoryEntryActive", desc + "Admin only.", [pid], "ReferralActiveRequest", ("200", "Updated", ref("ReferralDirectoryEntry")))}
+    # module 7 extras: event history, counter-referral, worklist, external physicians, settings
+    sifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "Current version (0 for settings never saved); 412 on mismatch"}
+    nts = ["consultation_findings", "treatment_plan", "follow_up_instructions", "discharge_summary"]
+    schemas["ReferralEvent"] = {"type": "object", "required": ["id", "seq", "eventType", "toStatus", "actorId", "source", "occurredAt"], "properties": {"id": s_("string"), "seq": s_("integer"),
+        "eventType": s_("string", enum=["requested", "accepted", "declined", "cancelled", "completed", "counter_referral"]), "fromStatus": nul("string"), "toStatus": s_("string"), "reason": nul("string"), "actorId": s_("string"),
+        "source": s_("string", enum=["api", "backfill"]), "occurredAt": s_("string", format="date-time")}}
+    schemas["CounterReferralRequest"] = {"type": "object", "required": ["noteType", "body"], "properties": {"noteType": s_("string", enum=nts), "body": s_("string", maxLength=4000)}}
+    schemas["CounterReferral"] = {"type": "object", "required": ["id", "referralId", "noteType", "body", "authorId", "createdAt"], "properties": {"id": s_("string"), "referralId": s_("string"), "noteType": s_("string", enum=nts),
+        "body": s_("string"), "authorId": s_("string"), "facilityId": nul("string"), "createdAt": s_("string", format="date-time")}}
+    schemas["ReferralWorklistPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("Referral")), "nextCursor": nul("string")}}
+    schemas["ExternalPhysicianRequest"] = {"type": "object", "required": ["displayName"], "properties": {"displayName": s_("string", maxLength=200), "specialty": nul("string", maxLength=120), "organization": nul("string", maxLength=200),
+        "licenseNumber": nul("string", maxLength=80), "phone": nul("string", maxLength=60), "email": nul("string", maxLength=200), "active": nul("boolean", description="Required on update")}}
+    schemas["ExternalPhysician"] = {"type": "object", "required": ["id", "displayName", "active", "version"], "properties": {"id": s_("string"), "displayName": s_("string"), "specialty": nul("string"), "organization": nul("string"),
+        "licenseNumber": nul("string"), "phone": nul("string"), "email": nul("string"), "active": s_("boolean"), "version": s_("integer", format="int64")}}
+    schemas["ReferralSettingsRequest"] = {"type": "object", "properties": {"acceptanceTargetHours": nul("integer", minimum=1, maximum=8760), "counterReferralRequired": nul("boolean"), "requireDirectoryEntry": nul("boolean"),
+        "defaultPriority": nul("string", enum=["routine", "urgent", "asap", "stat", None])}}
+    schemas["ReferralSettings"] = {"type": "object", "required": ["version", "configured"], "properties": {"acceptanceTargetHours": nul("integer"), "counterReferralRequired": nul("boolean"), "requireDirectoryEntry": nul("boolean"),
+        "defaultPriority": nul("string"), "version": s_("integer", format="int64"), "configured": s_("boolean"), "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time")}}
+    paths[base + "/referrals/{id}/events"] = {"get": op(t, prod, "listReferralEvents", desc + "Append-only event history, one row per state change (and per counter-referral), oldest first.", [pid], ok=("200", "List", arr(ref("ReferralEvent"))))}
+    paths[base + "/referrals/{id}/counter-referral"] = {"get": op(t, prod, "listCounterReferrals", desc + "Counter-referral notes on this referral.", [pid], ok=("200", "List", arr(ref("CounterReferral")))),
+        "post": op(t, prod, "addCounterReferral", desc + "The receiving clinician's typed reply to the referrer. Only the receiving side (not the requester; allowed at the target facility when one is set), only once accepted; otherwise 409. Append-only.", [pid, idp], "CounterReferralRequest", ("201", "Created", ref("CounterReferral")))}
+    paths[base + "/referrals/worklist"] = {"get": op(t, prod, "getReferralWorklist", desc + "Incoming referrals whose target facility is one of mine, newest first.", [q("facilityId"), q("service"), q("workflowStatus", enum=["requested", "accepted", "declined", "cancelled", "completed"]),
+        q("priority", enum=["routine", "urgent", "asap", "stat"])] + cl, ok=("200", "Page", ref("ReferralWorklistPage")))}
+    paths[base + "/external-physicians"] = {"get": op(t, prod, "listExternalPhysicians", desc + "Tenant directory of external physicians (clinic-entered data).", [{"name": "active", "in": "query", "schema": s_("boolean")}] + lim, ok=("200", "List", arr(ref("ExternalPhysician")))),
+        "post": op(t, prod, "addExternalPhysician", desc + "Admin only.", [idp], "ExternalPhysicianRequest", ("201", "Created", ref("ExternalPhysician")))}
+    paths[base + "/external-physicians/{id}"] = {"put": op(t, prod, "updateExternalPhysician", desc + "Admin only. Full replacement; If-Match is the version.", [pid, sifm], "ExternalPhysicianRequest", ("200", "Updated", ref("ExternalPhysician")), {"412": pr})}
+    paths[base + "/referral-settings"] = {"get": op(t, prod, "getReferralSettings", desc + "Every value is null (unset) until the clinic sets it; nothing is defaulted. Settings are stored only and not yet enforced.", ok=("200", "OK", ref("ReferralSettings"))),
+        "put": op(t, prod, "putReferralSettings", desc + "Admin only. Full replacement (null unsets a value). If-Match is the version (0 on first save); 412 on mismatch.", [sifm], "ReferralSettingsRequest", ("200", "Saved", ref("ReferralSettings")), {"412": pr})}
 
     # ---- module 51: credit notes ----
     t, prod, base = "credit_notes", "billing-payments", "/api/v1/revenue-cycle/credit-notes"
