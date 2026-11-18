@@ -16758,7 +16758,7 @@ export interface paths {
         };
         /**
          * getCoverageClusters
-         * @description Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size; 409 when that size is not configured. No identifiers or coordinates.
+         * @description Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size (default 5 when the clinic has not set one; owner decision 2026-11-18). No identifiers or coordinates.
          */
         get: operations["getCoverageClusters"];
         put?: never;
@@ -34677,7 +34677,7 @@ export interface components {
             clusters: components["schemas"]["CoverageCluster"][];
         };
         ReportingConfig: {
-            /** @description null when never set */
+            /** @description null when never set (the owner default of 5 then applies to coverage clusters) */
             minCellSize?: number | null;
             /** Format: int64 */
             version: number;
@@ -69179,7 +69179,6 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

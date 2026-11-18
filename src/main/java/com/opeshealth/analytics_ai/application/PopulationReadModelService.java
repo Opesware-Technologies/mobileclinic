@@ -45,14 +45,17 @@ public class PopulationReadModelService {
 
     /**
      * TS getCoverageClusters (FieldCoverageMap, PrivacyExposureMap) as an aggregate: patient counts per region / health district / village, suppressed below the clinic's configured
-     * minimum cell size. Unset configuration => STATE_CONFLICT (409): there is no default. The TS fixed coordinates, invented encounter counts and diagnoses are not ported.
+     * minimum cell size. Unset configuration => the owner-decided default of {@link #DEFAULT_MIN_CELL_SIZE} (5, owner decision 2026-11-18); a clinic may set its own value (1-1000). The TS fixed coordinates, invented encounter counts and diagnoses are not ported.
      */
+    /** Owner decision 2026-11-18 (docs/DECISIONS_LOG.md): minimum cell size used when the clinic has not set one. */
+    public static final int DEFAULT_MIN_CELL_SIZE = 5;
+
     public Coverage coverage(TenantContext ctx, Instant from, Instant to) {
         authorize(ctx);
         if (from != null && to != null && !from.isBefore(to)) throw new Failure(Kind.INVALID, "from must be before to");
         return tx.execute(ctx, () -> {
-            Integer min = model.config(ctx.tenantId()).minCellSize();
-            if (min == null) throw new Failure(Kind.STATE_CONFLICT, "minimum cell size is not configured for this clinic (PUT /api/v1/population-health/reporting-config)");
+            Integer configured = model.config(ctx.tenantId()).minCellSize();
+            int min = configured == null ? DEFAULT_MIN_CELL_SIZE : configured;
             return new Coverage(min, model.coverageCounts(ctx.tenantId(), ctx.allowedFacilityIds(), from, to).stream().map(c -> Population.apply(c, min)).toList());
         });
     }

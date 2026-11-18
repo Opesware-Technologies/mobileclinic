@@ -438,7 +438,7 @@ Record counts per form and status (plain counts, no formulas).
 Operation: `getCoverageClusters`  
 Tag: analytics_bi
 
-Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size; 409 when that size is not configured. No identifiers or coordinates.
+Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size (default 5 when the clinic has not set one; owner decision 2026-11-18). No identifiers or coordinates.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -451,7 +451,6 @@ Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS ge
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
-| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/population-health/registrations`

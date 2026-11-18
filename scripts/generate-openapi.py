@@ -4283,11 +4283,11 @@ def typed_g5_population(paths, schemas):
     schemas["CoverageCluster"] = {"type": "object", "required": ["region", "healthDistrict", "village", "suppressed"], "properties": {"region": s_("string"), "healthDistrict": s_("string"),
         "village": s_("string"), "patientCount": nul("integer", description="null when suppressed"), "suppressed": s_("boolean")}}
     schemas["CoverageClusters"] = {"type": "object", "required": ["minCellSize", "clusters"], "properties": {"minCellSize": s_("integer"), "clusters": arr({"$ref": "#/components/schemas/CoverageCluster"})}}
-    schemas["ReportingConfig"] = {"type": "object", "required": ["version"], "properties": {"minCellSize": nul("integer", description="null when never set"), "version": s_("integer", format="int64")}}
+    schemas["ReportingConfig"] = {"type": "object", "required": ["version"], "properties": {"minCellSize": nul("integer", description="null when never set (the owner default of 5 then applies to coverage clusters)"), "version": s_("integer", format="int64")}}
     schemas["ReportingConfigRequest"] = {"type": "object", "required": ["minCellSize", "reason"], "properties": {"minCellSize": s_("integer", minimum=1, maximum=1000), "reason": s_("string", maxLength=300)}}
     paths["/api/v1/population-health/coverage-clusters"] = {"get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "getCoverageClusters",
-        "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size; 409 when that size is not configured. No identifiers or coordinates.",
-        "parameters": params[2:], "responses": {**jok("200", "OK", ref("CoverageClusters")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+        "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size (default 5 when the clinic has not set one; owner decision 2026-11-18). No identifiers or coordinates.",
+        "parameters": params[2:], "responses": {**jok("200", "OK", ref("CoverageClusters")), "400": pr, "403": pr, "404": pr, "default": pr}}}
     ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64"), "description": "Current version (0 when never set); 412 on mismatch"}
     paths["/api/v1/population-health/reporting-config"] = {
         "get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "getReportingConfig", "description": "Flag api.analytics_bi. Admin only. Clinic reporting configuration (minimum cell size).",

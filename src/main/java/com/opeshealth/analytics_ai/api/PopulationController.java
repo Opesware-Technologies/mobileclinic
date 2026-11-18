@@ -61,7 +61,7 @@ public class PopulationController {
     public record ReportingConfigView(Integer minCellSize, long version) {}
     public record ReportingConfigRequest(Integer minCellSize, String reason) {}
 
-    /** TS getCoverageClusters: counts per region / health district / village, suppressed below the clinic's configured minimum cell size (unset => 409). */
+    /** TS getCoverageClusters: counts per region / health district / village, suppressed below the clinic's configured minimum cell size (unset => owner default 5). */
     @GetMapping("/coverage-clusters")
     public CoverageView coverage(@RequestParam(required = false) String from, @RequestParam(required = false) String to) {
         TenantContext ctx = gate();

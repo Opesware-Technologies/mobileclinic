@@ -56651,7 +56651,7 @@
         ],
         "x-opes-product": "analytics-ai",
         "operationId": "getCoverageClusters",
-        "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size; 409 when that size is not configured. No identifiers or coordinates.",
+        "description": "Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). TS getCoverageClusters: patient counts per region, health district and village, suppressed below the clinic's configured minimum cell size (default 5 when the clinic has not set one; owner decision 2026-11-18). No identifiers or coordinates.",
         "parameters": [
           {
             "name": "from",
@@ -56688,9 +56688,6 @@
             "$ref": "#/components/responses/Problem"
           },
           "404": {
-            "$ref": "#/components/responses/Problem"
-          },
-          "409": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {
@@ -121806,7 +121803,7 @@
               "integer",
               "null"
             ],
-            "description": "null when never set"
+            "description": "null when never set (the owner default of 5 then applies to coverage clusters)"
           },
           "version": {
             "type": "integer",

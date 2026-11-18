@@ -87,10 +87,15 @@ class PopulationReadModelTest {
     }
 
     @Test
-    void coverageClustersRefuseWithoutConfigThenSuppressSmallCells() {
+    void coverageClustersDefaultToFiveWithoutConfigThenSuppressSmallCells() {
         var admin = ctx("ten_p2", "admin", Set.of(TenantContext.ALL_FACILITIES));
-        assertThat(fail(() -> svc.coverage(admin, null, null))).isEqualTo(Kind.STATE_CONFLICT);
+        var unset = svc.coverage(admin, null, null);   // owner decision 2026-11-18: no config => minimum cell size 5
+        assertThat(unset.minCellSize()).isEqualTo(5);
+        assertThat(unset.clusters()).hasSize(1);
+        assertThat(unset.clusters().get(0).suppressed()).isTrue();
+        assertThat(unset.clusters().get(0).patientCount()).isNull();
         assertThat(svc.config(admin).version()).isZero();
+        assertThat(svc.config(admin).minCellSize()).isNull();
         assertThat(fail(() -> svc.setConfig(admin, 0L, 2, " "))).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.setConfig(admin, null, 2, "policy"))).isEqualTo(Kind.INVALID);
         assertThat(fail(() -> svc.setConfig(ctx("ten_p2", "clinician", Set.of("f1")), 0L, 2, "policy"))).isEqualTo(Kind.FORBIDDEN);
@@ -105,7 +110,7 @@ class PopulationReadModelTest {
         assertThat(cov.clusters().get(0).patientCount()).isNull();
         svc.setConfig(admin, 1L, 1, "lower");
         assertThat(svc.coverage(admin, null, null).clusters().get(0).patientCount()).isEqualTo(1);
-        // tenant p1 is not configured even though p2 is (RLS + tenant predicate)
-        assertThat(fail(() -> svc.coverage(ctx("ten_p1", "admin", Set.of("f1", "f2")), null, null))).isEqualTo(Kind.STATE_CONFLICT);
+        // tenant p1 is not configured even though p2 is (RLS + tenant predicate): it gets the default 5, not p2's 1
+        assertThat(svc.coverage(ctx("ten_p1", "admin", Set.of("f1", "f2")), null, null).minCellSize()).isEqualTo(5);
     }
 }
