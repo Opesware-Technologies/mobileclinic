@@ -1,6 +1,6 @@
 # Platform
 
-Product slug: `platform`. 144 operations.
+Product slug: `platform`. 152 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -148,6 +148,14 @@ Product slug: `platform`. 144 operations.
 | GET | `/api/v1/platform/webhooks/subscriptions/{id}` | getWebhookSubscription |
 | PUT | `/api/v1/platform/webhooks/subscriptions/{id}` | updateWebhookSubscription |
 | POST | `/api/v1/platform/webhooks/subscriptions/{id}/rotate-secret` | rotateWebhookSecret |
+| GET | `/api/v1/research-ctms/export-jobs` | listCategoryExportJobs |
+| POST | `/api/v1/research-ctms/export-jobs` | submitCategoryExportJob |
+| GET | `/api/v1/research-ctms/export-jobs/privacy-config` | getExportPrivacyConfig |
+| PUT | `/api/v1/research-ctms/export-jobs/privacy-config` | setExportPrivacyConfig |
+| GET | `/api/v1/research-ctms/export-jobs/{id}` | getCategoryExportJob |
+| POST | `/api/v1/research-ctms/export-jobs/{id}/cancellation` | cancelCategoryExportJob |
+| GET | `/api/v1/research-ctms/export-jobs/{id}/download` | downloadCategoryExport |
+| POST | `/api/v1/research-ctms/export-jobs/{id}/download-links` | issueCategoryExportDownloadLink |
 
 ### `GET /api/v1/orders-medication/cds-rules`
 
@@ -1614,7 +1622,7 @@ Request body: `CpPlanEntitlementRequest`
 
 | Field | Type | Required |
 |---|---|---|
-| `apiModules` | array of string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal, quality_incidents, clinical_comms, ctms_studies, ai_services, e_signature, access_review, emar, referrals, credit_notes, claims_register) | no |
+| `apiModules` | array of string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal, quality_incidents, clinical_comms, ctms_studies, ai_services, e_signature, access_review, emar, referrals, credit_notes, claims_register, export_jobs) | no |
 | `maxActiveStaffUsers` | integer or null | no |
 | `maxBeds` | integer or null | no |
 | `maxFacilities` | integer or null | no |
@@ -1973,7 +1981,7 @@ platform_admin only. Sets api.<module> on or off for the tenant. Only the fixed 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
-| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal, quality_incidents, clinical_comms, ctms_studies, ai_services, e_signature, access_review, emar, referrals, credit_notes, claims_register) |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal, quality_incidents, clinical_comms, ctms_studies, ai_services, e_signature, access_review, emar, referrals, credit_notes, claims_register, export_jobs) |
 | `Idempotency-Key` | header | yes | string |
 
 Request body: `CpFlagRequest`
@@ -2001,7 +2009,7 @@ platform_admin only. Clears the flag (row removed, back to default OFF). Audited
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
-| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal, quality_incidents, clinical_comms, ctms_studies, ai_services, e_signature, access_review, emar, referrals, credit_notes, claims_register) |
+| `module` | path | yes | string (patient_access, outpatient_clinical, orders_medication, diagnostics, inpatient_acute, specialties, public_health, patient_engagement, revenue_cycle, hospital_operations, workforce, governance, research_ctms, analytics_ai, platform_admin, keys, webhooks, data_master, clinical_media, health_information_mgmt, long_term_care, school_health, correctional_health, committees_policies, patient_relations, infection_control, medico_legal_roi, document_services, vigilance, analytics_bi, biomedical_equipment, inventory_procurement, linen_laundry, housekeeping, cssd, budgeting_treasury_assets, charity_donor_grants, clinical_coding_cdi, contact_centre, chw_mobile, immunisation_cold_chain, dermatology_wound_care, sports_pain_integrative, occupational_health, fertility_ivf, forensic_medico_legal, transplant_management, clinical_nutrition, home_health_palliative, dietary_food_services, anatomic_pathology, procedure_diagnostics, consent, clinician_inbox, ent, ophthalmology, dental, oncology, rehabilitation, neurology, cardiology, nephrology, behavioural_health, blood_bank, emergency, theatre, neonatal, quality_incidents, clinical_comms, ctms_studies, ai_services, e_signature, access_review, emar, referrals, credit_notes, claims_register, export_jobs) |
 | `Idempotency-Key` | header | yes | string |
 
 | Response | Meaning | Schema |
@@ -3369,4 +3377,180 @@ The old secret stops signing immediately; the new one is returned once.
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/export-jobs`
+
+Operation: `listCategoryExportJobs`  
+Tag: export_jobs
+
+Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. Own jobs; admin and saas_admin see every job of facilities they can access. No payload.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | CategoryExportJobPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/export-jobs`
+
+Operation: `submitCategoryExportJob`  
+Tag: export_jobs
+
+Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. Queues an asynchronous de-identified export (202). Refused with 409 PRIVACY_CONFIG_UNSET until the clinic sets its k-anonymity and small-cell thresholds, 409 STUDY_SALT_MISSING without a study salt, and 409 SOURCE_NOT_MODELLED / PRODUCER_NOT_WIRED for a category with no Java data source. Identified (raw PHI) export is not offered. Audited EXPORT_DATA.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CategoryExportJobRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `domain` | string (all_combined, clinical_encounters, patients_cohort, pharmacy_dispensations) | yes |
+| `exportCategory` | string (clinical_medicine_research, ai_machine_learning_training, drug_betterment_pharmacology, epidemiological_surveillance, health_economics_supply_chain) | yes |
+| `facilityIds` | array of string | yes |
+| `format` | string (json, csv) | no |
+| `intendedUse` | string | yes |
+| `irbProtocol` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 202 | Queued | CategoryExportJob |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/export-jobs/privacy-config`
+
+Operation: `getExportPrivacyConfig`  
+Tag: export_jobs
+
+Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. 404 PRIVACY_CONFIG_UNSET while unset.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ExportPrivacyConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/research-ctms/export-jobs/privacy-config`
+
+Operation: `setExportPrivacyConfig`  
+Tag: export_jobs
+
+Admin or saas_admin. Sets the clinic k-anonymity and small-cell thresholds (no defaults). Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | no | string |
+
+Request body: `ExportPrivacyConfigRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `kThreshold` | integer | yes |
+| `maxRows` | integer or null | no |
+| `smallCellThreshold` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | ExportPrivacyConfig |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/export-jobs/{id}`
+
+Operation: `getCategoryExportJob`  
+Tag: export_jobs
+
+Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. Status and privacy report; never the payload.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | CategoryExportJob |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/export-jobs/{id}/cancellation`
+
+Operation: `cancelCategoryExportJob`  
+Tag: export_jobs
+
+Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. queued or running -> cancelled (requester, admin or saas_admin). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Cancelled | CategoryExportJob |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/research-ctms/export-jobs/{id}/download`
+
+Operation: `downloadCategoryExport`  
+Tag: export_jobs
+
+Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. Requester only, with a valid unexpired reference. Returns the de-identified payload as an attachment. Audited EXPORT_DATA.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `ref` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | The payload | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 410 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/research-ctms/export-jobs/{id}/download-links`
+
+Operation: `issueCategoryExportDownloadLink`  
+Tag: export_jobs
+
+Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. Requester only, succeeded jobs only. Issues a short-lived signed reference (EXPORT_HMAC_MASTER_SECRET; refused with 409 while it is unset or the shipped placeholder). Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Reference | ExportDownloadLink |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 410 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

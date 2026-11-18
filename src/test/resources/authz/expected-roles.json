@@ -2201,6 +2201,30 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/research-ctms/export-jobs": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs/privacy-config": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs/{id}": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/research-ctms/export-jobs/{id}/download": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/research-ctms/interop-partners": [
   "admin"
  ],
@@ -4661,6 +4685,24 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/research-ctms/export-jobs": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/research-ctms/export-jobs/{id}/cancellation": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/research-ctms/export-jobs/{id}/download-links": [
+  "saas_admin",
+  "research_officer",
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/research-ctms/interop-partners": [
   "admin"
  ],
@@ -5479,6 +5521,10 @@
   "admin"
  ],
  "PUT /api/v1/platform/webhooks/subscriptions/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/research-ctms/export-jobs/privacy-config": [
+  "saas_admin",
   "admin"
  ],
  "PUT /api/v1/research-ctms/interop-partners/{id}": [

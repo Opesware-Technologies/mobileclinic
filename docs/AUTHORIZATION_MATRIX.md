@@ -965,6 +965,14 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/deid-exports` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:write | body validated before the role (BLOCKERS AUTHZ-2) |
 | `GET /api/v1/research-ctms/deid-exports/{id}` | de-identified-research-data | api.research_ctms | saas_admin, research_officer, admin, clinician | scope de-identified-research-data:read |  |
+| `GET /api/v1/research-ctms/export-jobs` | platform | api.export_jobs | saas_admin, research_officer, admin, clinician | never |  |
+| `POST /api/v1/research-ctms/export-jobs` | platform | api.export_jobs | saas_admin, research_officer, admin, clinician | never |  |
+| `GET /api/v1/research-ctms/export-jobs/privacy-config` | platform | api.export_jobs | saas_admin, research_officer, admin, clinician | never |  |
+| `PUT /api/v1/research-ctms/export-jobs/privacy-config` | platform | api.export_jobs | saas_admin, admin | never |  |
+| `GET /api/v1/research-ctms/export-jobs/{id}` | platform | api.export_jobs | saas_admin, research_officer, admin, clinician | never |  |
+| `POST /api/v1/research-ctms/export-jobs/{id}/cancellation` | platform | api.export_jobs | saas_admin, research_officer, admin, clinician | never |  |
+| `GET /api/v1/research-ctms/export-jobs/{id}/download` | platform | api.export_jobs | saas_admin, research_officer, admin, clinician | never |  |
+| `POST /api/v1/research-ctms/export-jobs/{id}/download-links` | platform | api.export_jobs | saas_admin, research_officer, admin, clinician | never |  |
 | `GET /api/v1/research-ctms/interop-partners` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:read |  |
 | `POST /api/v1/research-ctms/interop-partners` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:write |  |
 | `POST /api/v1/research-ctms/interop-partners/fhir-dry-run` | de-identified-research-data | api.interop_partners | admin | scope de-identified-research-data:write |  |
@@ -1386,16 +1394,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1368
-- research_officer: 19 of 1368
-- admin: 1215 of 1368
-- clinician: 919 of 1368
-- patient: 6 of 1368
-- fhir_partner: 4 of 1368
-- platform_admin: 61 of 1368
-- triage_nurse: 87 of 1368
-- pharmacist: 48 of 1368
-- cashier: 36 of 1368
-- lab_technician: 20 of 1368
-- radiographer: 19 of 1368
-- hr_payroll: 20 of 1368
+- saas_admin: 413 of 1376
+- research_officer: 26 of 1376
+- admin: 1223 of 1376
+- clinician: 926 of 1376
+- patient: 6 of 1376
+- fhir_partner: 4 of 1376
+- platform_admin: 61 of 1376
+- triage_nurse: 87 of 1376
+- pharmacist: 48 of 1376
+- cashier: 36 of 1376
+- lab_technician: 20 of 1376
+- radiographer: 19 of 1376
+- hr_payroll: 20 of 1376
