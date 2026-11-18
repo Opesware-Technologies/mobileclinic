@@ -3586,6 +3586,23 @@ def typed_11a_a(paths, schemas):
     extend(paths)
 
 
+def typed_m29_ckd(paths, schemas):
+    """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    pr = {"$ref": "#/components/responses/Problem"}
+    schemas["CkdClassificationRequest"] = {"type": "object", "required": ["egfr"], "properties": {"egfr": s_("number", minimum=0, description="Supplied eGFR in mL/min/1.73 m2; never computed here"),
+        "acr": s_("number", minimum=0, description="Albumin-creatinine ratio; give this or albuminuriaCategory"), "acrUnit": s_("string", enum=["mg_per_g", "mg_per_mmol"], description="Default mg_per_g"),
+        "albuminuriaCategory": s_("string", enum=["A1", "A2", "A3"])}}
+    schemas["CkdClassification"] = {"type": "object", "required": ["gfrCategory", "standard", "note"], "properties": {"gfrCategory": s_("string", enum=["G1", "G2", "G3a", "G3b", "G4", "G5"]),
+        "albuminuriaCategory": nul("string", enum=["A1", "A2", "A3", None]), "riskLevel": nul("string", enum=["low", "moderately_increased", "high", "very_high", None], description="KDIGO heat map; null when no albuminuria was given"),
+        "standard": s_("string"), "note": s_("string", description="Always says clinician review is required")}}
+    paths["/api/v1/specialties/nephrology-scores/ckd-classification"] = {"post": {"tags": ["nephrology"], "x-opes-product": "specialty-programs", "operationId": "classifyCkd",
+        "description": "Flag api.nephrology (default OFF => 404). KDIGO 2012/2024 GFR (G1-G5) and albuminuria (A1-A3) categories and the heat-map risk. Stateless; clinician review required. Roles admin|clinician (placeholders).",
+        "requestBody": {"required": True, "content": {"application/json": {"schema": ref("CkdClassificationRequest")}}},
+        "responses": {**jok("200", "Classification", ref("CkdClassification")), "400": pr, "403": pr, "404": pr, "default": pr}}}
+
+
 def typed_g3_quality(paths, schemas):
     """G3 module 76 incident, risk and quality (D1421-D1424). Flag api.quality_incidents (default OFF => 404). Roles placeholders: any staff desk reports, admin manages."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -6855,6 +6872,7 @@ def build():
         tags.append({"name": _m[0]})
     typed_11a_a(paths, schemas)
     typed_g3_quality(paths, schemas)
+    typed_m29_ckd(paths, schemas)
     typed_g5_policy(paths, schemas)
     typed_g5_docservices(paths, schemas)
     typed_g5_roi(paths, schemas)

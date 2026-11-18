@@ -78,6 +78,7 @@ export const OPERATIONS = {
   checkOutHimChart: { method: "post", path: "/api/v1/chart-tracking/charts/{id}/check-out", product: "platform-governance", idempotencyRequired: false },
   checkRoiAuthority: { method: "post", path: "/api/v1/release-of-information/requests/{id}/authority-check", product: "clinical-records", idempotencyRequired: false },
   claimInKindCompensation: { method: "post", path: "/api/v1/research-ctms/licensing-agreements/{facilityId}/in-kind-claims", product: "de-identified-research-data", idempotencyRequired: true },
+  classifyCkd: { method: "post", path: "/api/v1/specialties/nephrology-scores/ckd-classification", product: "specialty-programs", idempotencyRequired: false },
   clearCpTenantFlag: { method: "delete", path: "/api/v1/platform/control-plane/tenants/{id}/api-flags/{module}", product: "platform", idempotencyRequired: true },
   closeCashierShift: { method: "post", path: "/api/v1/revenue-cycle/cashier-shifts/{id}/close", product: "billing-payments", idempotencyRequired: false },
   closeClaim: { method: "post", path: "/api/v1/revenue-cycle/claims/{id}/closure", product: "billing-payments", idempotencyRequired: false },

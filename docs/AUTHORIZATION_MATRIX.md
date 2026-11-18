@@ -669,9 +669,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/outpatient-clinical/clinical-scores/gcs` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/clinical-scores/qsofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/clinical-scores/sofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
-| `GET /api/v1/outpatient-clinical/clinician-inbox-rules` | clinical-records | api.clinician_inbox | admin | scope clinical-records:read |  |
-| `PUT /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}` | clinical-records | api.clinician_inbox | admin | scope clinical-records:write |  |
-| `POST /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks/summary` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
@@ -1147,6 +1144,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/specialties/maternity/form-records/{id}` | specialty-programs | api.specialties | clinician | scope specialty-programs:write |  |
 | `POST /api/v1/specialties/migrations` | specialty-programs | api.specialties | admin | scope specialty-programs:write |  |
 | `POST /api/v1/specialties/migrations/tb-dots` | specialty-programs | api.specialties | admin | scope specialty-programs:write |  |
+| `POST /api/v1/specialties/nephrology-scores/ckd-classification` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/nephrology/records` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:read |  |
 | `POST /api/v1/specialties/nephrology/records` | specialty-programs | api.nephrology | clinician | scope specialty-programs:write |  |
 | `GET /api/v1/specialties/nephrology/records/{id}` | specialty-programs | api.nephrology | admin, clinician | scope specialty-programs:read |  |
@@ -1389,16 +1387,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 405 of 1371
-- research_officer: 19 of 1371
-- admin: 1218 of 1371
-- clinician: 920 of 1371
-- patient: 6 of 1371
-- fhir_partner: 4 of 1371
-- platform_admin: 61 of 1371
-- triage_nurse: 87 of 1371
-- pharmacist: 48 of 1371
-- cashier: 36 of 1371
-- lab_technician: 20 of 1371
-- radiographer: 19 of 1371
-- hr_payroll: 20 of 1371
+- saas_admin: 405 of 1369
+- research_officer: 19 of 1369
+- admin: 1216 of 1369
+- clinician: 920 of 1369
+- patient: 6 of 1369
+- fhir_partner: 4 of 1369
+- platform_admin: 61 of 1369
+- triage_nurse: 87 of 1369
+- pharmacist: 48 of 1369
+- cashier: 36 of 1369
+- lab_technician: 20 of 1369
+- radiographer: 19 of 1369
+- hr_payroll: 20 of 1369

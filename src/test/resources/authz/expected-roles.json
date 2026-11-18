@@ -5949,5 +5949,9 @@
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"
+ ],
+ "POST /api/v1/specialties/nephrology-scores/ckd-classification": [
+  "admin",
+  "clinician"
  ]
 }
