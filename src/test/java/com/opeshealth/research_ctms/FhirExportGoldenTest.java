@@ -22,6 +22,20 @@ class FhirExportGoldenTest {
 
     private static String t(JsonNode n, String f) { return n.get(f).isNull() ? null : n.get(f).asString(); }
 
+    /** Java departs from the TypeScript vectors here by owner decision (D1659): an ATC code outside the known groups is "unclassified", not "analgesic"; an absent or FHIR "unknown" gender stays "unknown", not "other". */
+    static String javaCategory(String tsCategory, String atc) { return "analgesic".equals(tsCategory) && !atc.startsWith("N02") ? "unclassified" : tsCategory; }
+
+    static String javaGender(String tsGender, JsonNode patient) {
+        if (!"other".equals(tsGender)) return tsGender;
+        JsonNode g = patient == null ? null : patient.get("gender");
+        return g != null && "other".equals(g.asString()) ? "other" : "unknown";
+    }
+
+    static JsonNode patientOf(JsonNode bundle, String id) {
+        for (JsonNode e : bundle.path("entry")) if ("Patient".equals(e.path("resource").path("resourceType").asString("")) && id.equals(e.path("resource").path("id").asString(""))) return e.get("resource");
+        return null;
+    }
+
     @Test
     void parseMatchesTypeScript() throws Exception {
         JsonNode parse = doc().get("parse");
@@ -40,12 +54,12 @@ class FhirExportGoldenTest {
                 assertThat(d.externalKey()).as(key).isEqualTo(t(x, "fhirExternalKey"));
                 assertThat(d.patientRef()).as(key).isEqualTo(t(x, "patientId"));
                 assertThat(d.dateOfBirth()).as(key).isEqualTo(t(x, "dateOfBirth"));
-                assertThat(d.gender()).as(key).isEqualTo(t(x, "gender"));
+                assertThat(d.gender()).as(key).isEqualTo(javaGender(t(x, "gender"), patientOf(c.get("input"), d.patientRef())));
                 assertThat(d.region()).as(key).isEqualTo(t(x, "facilityRegion"));
                 assertThat(d.medicationName()).as(key).isEqualTo(t(x, "medicationName"));
                 assertThat(d.genericName()).as(key).isEqualTo(t(x, "genericName"));
                 assertThat(d.atcCode()).as(key).isEqualTo(t(x, "atcCode"));
-                assertThat(d.drugCategory()).as(key).isEqualTo(t(x, "drugCategory"));
+                assertThat(d.drugCategory()).as(key).isEqualTo(javaCategory(t(x, "drugCategory"), d.atcCode()));
                 assertThat(d.dosageText()).as(key).isEqualTo(t(x, "dosage"));
                 assertThat(d.daysSupply()).as(key).isEqualTo(x.get("durationDays").asInt());
                 assertThat(d.quantity()).as(key).isEqualTo(x.get("quantityDispensed").asDouble());

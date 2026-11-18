@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>Any error refuses the whole bundle (the caller dead-letters it with the reasons). Identified demographics (name, phone, address lines) are not read. Kept from the TypeScript, each a derivation and not an invented
  * value: the external key {@code facility::id} for idempotent de-duplication, the ATC to drug-category grouping, the coding display (or else the medication text) as generic name, the facility region when the patient
- * address has no state, and gender reduced to male / female / other. Pure: no clock, no random, no I/O.
+ * address has no state, and the facility region when the address has no state. Gender is the FHIR administrative-gender code as sent, "unknown" when absent (D1659). Pure: no clock, no random, no I/O.
  */
 public final class FhirDispenseIngest {
     private FhirDispenseIngest() {}
@@ -47,13 +47,17 @@ public final class FhirDispenseIngest {
 
     public record Parsed(List<Dispense> records, List<String> errors) {}
 
+    /** Drug category of an ATC code outside the groups below. */
+    public static final String UNCLASSIFIED = "unclassified";
+
     public static String drugCategory(String atc) {
         if (atc.startsWith("P01")) return "antimalarial";
         if (atc.startsWith("J01")) return "antibiotic";
         if (atc.startsWith("J05")) return "antiretroviral";
         if (atc.startsWith("C")) return "antihypertensive";
         if (atc.startsWith("A10")) return "antidiabetic";
-        return "analgesic";
+        if (atc.startsWith("N02")) return "analgesic";      // WHO ATC N02 = ANALGESICS
+        return UNCLASSIFIED;                                 // D1659: never guessed (the TypeScript filed every other code as "analgesic")
     }
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -214,7 +218,7 @@ public final class FhirDispenseIngest {
 
             if (errors.size() > before) continue;
             String medName = medText != null ? medText : medDisplay;
-            out.add(new Dispense(extId == null ? null : facilityId + "::" + extId, patientId, birthDate, "male".equals(gender) || "female".equals(gender) ? gender : "other", state != null ? state : facilityRegion, medName,
+            out.add(new Dispense(extId == null ? null : facilityId + "::" + extId, patientId, birthDate, gender == null ? "unknown" : gender, state != null ? state : facilityRegion, medName,
                     medDisplay != null ? medDisplay : medName, atc, drugCategory(atc), dosage, q.doubleValue(), unit, daysSupply, icd, icdText));
         }
         return errors.isEmpty() ? new Parsed(List.copyOf(out), List.of()) : new Parsed(List.of(), capped(errors));

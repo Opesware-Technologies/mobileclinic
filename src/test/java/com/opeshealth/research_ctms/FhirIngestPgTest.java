@@ -167,5 +167,7 @@ class FhirIngestPgTest {
         var ok = svc.ingest(c, "fac-a", null, JSON.readValue(head.replace("PID", "p1") + med + ",\"quantity\":{\"value\":999999999.999},\"daysSupply\":{\"value\":36500}}}]}", Object.class), "k-b-ok");
         assertThat(ok.ingestedCount()).isEqualTo(1);
         assertThat(owner.queryForObject("select quantity from research_ctms.fhir_dispensation where tenant_id = 'ten_f4'", java.math.BigDecimal.class)).isEqualByComparingTo("999999999.999");
+        // D1659: no gender in the bundle is stored as FHIR 'unknown' (V60071 widened the check)
+        assertThat(owner.queryForObject("select gender from research_ctms.fhir_dispensation where tenant_id = 'ten_f4'", String.class)).isEqualTo("unknown");
     }
 }

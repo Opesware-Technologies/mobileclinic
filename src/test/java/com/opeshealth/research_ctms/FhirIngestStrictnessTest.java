@@ -133,6 +133,16 @@ class FhirIngestStrictnessTest {
     }
 
     @Test
+    void anUnknownAtcGroupAndAnUnknownGenderAreSaidToBeUnknown() {
+        assertThat(FhirDispenseIngest.drugCategory("M01AE01")).isEqualTo("unclassified");
+        assertThat(FhirDispenseIngest.drugCategory("N02BE01")).isEqualTo("analgesic");
+        assertThat(FhirDispenseIngest.drugCategory("P01BF01")).isEqualTo("antimalarial");
+        assertThat(dispense("1", "").records().get(0).gender()).isEqualTo("unknown");
+        for (String g : new String[] {"male", "female", "other", "unknown"})
+            assertThat(FhirDispenseIngest.parse(json(bundle("\"id\":\"p1\",\"gender\":\"" + g + "\"", SUBJECT + "," + MED + ",\"quantity\":{\"value\":1}")), "fac-1", null).records().get(0).gender()).isEqualTo(g);
+    }
+
+    @Test
     void facilityIsRequired() {
         assertThatThrownBy(() -> FhirDispenseIngest.parse(Map.of(), " ")).isInstanceOf(IllegalArgumentException.class);
     }

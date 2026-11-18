@@ -46,7 +46,7 @@ class Module81GoldenTest {
                 assertThat(r.medicationName()).isEqualTo(t(x, "medicationName"));
                 assertThat(r.genericName()).isEqualTo(t(x, "genericName"));
                 assertThat(r.atcCode()).isEqualTo(t(x, "atcCode"));
-                assertThat(r.drugCategory()).isEqualTo(t(x, "drugCategory"));
+                assertThat(r.drugCategory()).isEqualTo(FhirExportGoldenTest.javaCategory(t(x, "drugCategory"), r.atcCode()));
                 assertThat(r.dosage()).isEqualTo(t(x, "dosage"));
                 assertThat(r.durationDays()).isEqualTo(x.get("durationDays").asInt());
                 assertThat(r.quantityDispensed()).isEqualTo(x.get("quantityDispensed").asDouble());
