@@ -235,6 +235,23 @@ const TariffPanel: React.FC<{ api: WorkflowApi; mayManage: boolean; t: (s: strin
     try { await api.updateTariff(editing.id, { version: editing.version, standardPriceXaf: Number(ePrice) }); setEditing(null); setNote(t('Proposed. A second admin must approve it before it is used.')); poll.refresh(); }
     catch (err) { setError(problemText(toProblemInfo(err), t)); }
   };
+  const loadChanges = useMemo(() => () => collectAll((cursor) => api.listTariffChanges({ status: 'draft', cursor, limit: 100 })), [api]);
+  const changes = usePolling(loadChanges, { baseMs: 60_000 });
+  const [decisionNote, setDecisionNote] = useState<Record<string, string>>({});
+  const [retireReason, setRetireReason] = useState('');
+  const decide = async (id: string, approve: boolean) => {
+    setError(null); setNote(null);
+    const n = (decisionNote[id] ?? '').trim();
+    if (!approve && !n) return setError(t('A note is required to reject.'));
+    try { if (approve) await api.approveTariffChange(id, n || undefined); else await api.rejectTariffChange(id, n); setNote(approve ? t('Change approved.') : t('Change rejected.')); changes.refresh(); poll.refresh(); }
+    catch (err) { setError(problemText(toProblemInfo(err), t)); }
+  };
+  const retire = async (p: TariffPrice) => {
+    setError(null); setNote(null);
+    if (!retireReason.trim()) return setError(t('A reason is required to retire a tariff.'));
+    try { await api.retireTariff(p.id, retireReason.trim()); setNote(t('Proposed. A second admin must approve it before it is used.')); changes.refresh(); }
+    catch (err) { setError(problemText(toProblemInfo(err), t)); }
+  };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value });
 
   return (
@@ -249,10 +266,29 @@ const TariffPanel: React.FC<{ api: WorkflowApi; mayManage: boolean; t: (s: strin
           {(poll.data ?? []).length === 0 && !poll.loading && <tr><td colSpan={5} className="p-3 text-slate-500">{t('Nothing in this list yet.')}</td></tr>}
           {(poll.data ?? []).map((p) => (
             <tr key={p.id} className="border-t" data-testid="tariff-row"><td className="p-2">{p.minsanteTariffCode}</td><td className="p-2">{p.name}</td><td className="p-2">{p.category}</td><td className="p-2">{p.standardPriceXaf.toLocaleString()}</td>
-              {mayManage && <td className="p-2"><button type="button" className="px-2 py-1 border rounded text-xs" aria-label={`${t('Edit')} ${p.minsanteTariffCode}`} onClick={() => { setEditing(p); setEPrice(String(p.standardPriceXaf)); }}>{t('Edit')}</button></td>}</tr>
+              {mayManage && <td className="p-2"><button type="button" className="px-2 py-1 border rounded text-xs" aria-label={`${t('Edit')} ${p.minsanteTariffCode}`} onClick={() => { setEditing(p); setEPrice(String(p.standardPriceXaf)); }}>{t('Edit')}</button>{' '}
+                <button type="button" className="px-2 py-1 border rounded text-xs" aria-label={`${t('Retire')} ${p.minsanteTariffCode}`} onClick={() => retire(p)}>{t('Retire')}</button></td>}</tr>
           ))}
         </tbody>
       </table>
+      {mayManage && (
+        <section aria-label={t('Pending tariff changes')} className="p-3 border rounded-xl space-y-2">
+          <h2 className="font-bold">{t('Pending tariff changes')}</h2>
+          <label className="block text-xs font-semibold">{t('Reason (to retire a tariff)')}<input className={field} value={retireReason} onChange={(e) => setRetireReason(e.target.value)} /></label>
+          {changes.error && <Err msg={problemText(changes.error, t)} />}
+          {(changes.data ?? []).length === 0 && !changes.loading && <p className="text-xs text-slate-500">{t('No pending changes.')}</p>}
+          {(changes.data ?? []).map((c) => (
+            <div key={c.id} className="border-t pt-2 text-xs space-y-1" data-testid="tariff-change">
+              <div><b>{c.op}</b> {c.tariffCode} · {t('Proposed by')} {c.proposedBy} · {JSON.stringify(c.proposed)}</div>
+              <div className="flex gap-2">
+                <input aria-label={`${t('Note')} ${c.id}`} className={field} placeholder={t('Note')} value={decisionNote[c.id] ?? ''} onChange={(e) => setDecisionNote({ ...decisionNote, [c.id]: e.target.value })} />
+                <button type="button" className="px-2 py-1 rounded bg-teal-700 text-white font-semibold" onClick={() => decide(c.id, true)}>{t('Approve')}</button>
+                <button type="button" className="px-2 py-1 rounded border font-semibold" onClick={() => decide(c.id, false)}>{t('Reject')}</button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
       {mayManage && editing && (
         <form onSubmit={save} className="p-3 border rounded-xl space-y-2" aria-label={`${t('Edit')} ${editing.minsanteTariffCode}`}>
           <label className="block text-xs font-semibold">{t('Standard price (XAF)')}<input className={field} inputMode="numeric" value={ePrice} onChange={(e) => setEPrice(e.target.value)} /></label>
