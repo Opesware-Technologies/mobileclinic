@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 325 operations.
+Product slug: `clinical-records`. 334 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -150,6 +150,9 @@ Product slug: `clinical-records`. 325 operations.
 | GET | `/api/v1/outpatient-clinical/encounters` | listPatientEncounters |
 | POST | `/api/v1/outpatient-clinical/encounters` | recordEncounter |
 | GET | `/api/v1/outpatient-clinical/encounters/{id}` | getEncounter |
+| GET | `/api/v1/outpatient-clinical/external-physicians` | listExternalPhysicians |
+| POST | `/api/v1/outpatient-clinical/external-physicians` | addExternalPhysician |
+| PUT | `/api/v1/outpatient-clinical/external-physicians/{id}` | updateExternalPhysician |
 | GET | `/api/v1/outpatient-clinical/fhir-bundle` | exportFhirBundle |
 | GET | `/api/v1/outpatient-clinical/follow-ups` | listFollowUps |
 | POST | `/api/v1/outpatient-clinical/follow-ups/bulk` | bulkAssignFollowUps |
@@ -175,13 +178,19 @@ Product slug: `clinical-records`. 325 operations.
 | GET | `/api/v1/outpatient-clinical/referral-directory` | listReferralDirectory |
 | POST | `/api/v1/outpatient-clinical/referral-directory` | addReferralDirectoryEntry |
 | PUT | `/api/v1/outpatient-clinical/referral-directory/{id}/active` | setReferralDirectoryEntryActive |
+| GET | `/api/v1/outpatient-clinical/referral-settings` | getReferralSettings |
+| PUT | `/api/v1/outpatient-clinical/referral-settings` | putReferralSettings |
 | GET | `/api/v1/outpatient-clinical/referrals` | listReferrals |
 | POST | `/api/v1/outpatient-clinical/referrals` | createReferral |
+| GET | `/api/v1/outpatient-clinical/referrals/worklist` | getReferralWorklist |
 | GET | `/api/v1/outpatient-clinical/referrals/{id}` | getReferral |
 | POST | `/api/v1/outpatient-clinical/referrals/{id}/accept` | acceptReferral |
 | POST | `/api/v1/outpatient-clinical/referrals/{id}/cancel` | cancelReferral |
 | POST | `/api/v1/outpatient-clinical/referrals/{id}/complete` | completeReferral |
+| GET | `/api/v1/outpatient-clinical/referrals/{id}/counter-referral` | listCounterReferrals |
+| POST | `/api/v1/outpatient-clinical/referrals/{id}/counter-referral` | addCounterReferral |
 | POST | `/api/v1/outpatient-clinical/referrals/{id}/decline` | declineReferral |
+| GET | `/api/v1/outpatient-clinical/referrals/{id}/events` | listReferralEvents |
 | GET | `/api/v1/outpatient-clinical/remote-consults` | listRemoteConsults |
 | POST | `/api/v1/outpatient-clinical/remote-consults` | createRemoteConsult |
 | GET | `/api/v1/outpatient-clinical/remote-consults/{id}` | getRemoteConsult |
@@ -3630,6 +3639,93 @@ Tag: outpatient_clinical
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/external-physicians`
+
+Operation: `listExternalPhysicians`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Tenant directory of external physicians (clinic-entered data).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `active` | query | no | boolean |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of ExternalPhysician |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/external-physicians`
+
+Operation: `addExternalPhysician`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ExternalPhysicianRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean or null | no |
+| `displayName` | string | yes |
+| `email` | string or null | no |
+| `licenseNumber` | string or null | no |
+| `organization` | string or null | no |
+| `phone` | string or null | no |
+| `specialty` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ExternalPhysician |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/external-physicians/{id}`
+
+Operation: `updateExternalPhysician`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Admin only. Full replacement; If-Match is the version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ExternalPhysicianRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean or null | no |
+| `displayName` | string | yes |
+| `email` | string or null | no |
+| `licenseNumber` | string or null | no |
+| `organization` | string or null | no |
+| `phone` | string or null | no |
+| `specialty` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ExternalPhysician |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/fhir-bundle`
 
 Operation: `exportFhirBundle`  
@@ -4174,6 +4270,52 @@ Request body: `ReferralActiveRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/referral-settings`
+
+Operation: `getReferralSettings`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Every value is null (unset) until the clinic sets it; nothing is defaulted. Settings are stored only and not yet enforced.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ReferralSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/referral-settings`
+
+Operation: `putReferralSettings`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Admin only. Full replacement (null unsets a value). If-Match is the version (0 on first save); 412 on mismatch.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `If-Match` | header | yes | string |
+
+Request body: `ReferralSettingsRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `acceptanceTargetHours` | integer or null | no |
+| `counterReferralRequired` | boolean or null | no |
+| `defaultPriority` | string or null (routine, urgent, asap, stat, None) | no |
+| `requireDirectoryEntry` | boolean or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | ReferralSettings |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/referrals`
 
 Operation: `listReferrals`  
@@ -4212,15 +4354,43 @@ Request body: `ReferralRequest`
 | Field | Type | Required |
 |---|---|---|
 | `directoryId` | string or null | no |
+| `externalPhysicianId` | string or null | no |
 | `intent` | string (proposal, plan, directive, order, original-order, reflex-order, filler-order, instance-order, option) | no |
 | `patientId` | string | yes |
 | `priority` | string (routine, urgent, asap, stat) | no |
 | `reason` | string | yes |
 | `recipientName` | string or null | no |
+| `targetFacilityId` | string or null | no |
+| `targetService` | string or null | no |
 
 | Response | Meaning | Schema |
 |---|---|---|
 | 201 | Created | Referral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals/worklist`
+
+Operation: `getReferralWorklist`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Incoming referrals whose target facility is one of mine, newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | no | string |
+| `service` | query | no | string |
+| `workflowStatus` | query | no | string (requested, accepted, declined, cancelled, completed) |
+| `priority` | query | no | string (routine, urgent, asap, stat) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ReferralWorklistPage |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -4325,6 +4495,54 @@ Request body: `ReferralTransitionRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/referrals/{id}/counter-referral`
+
+Operation: `listCounterReferrals`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Counter-referral notes on this referral.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of CounterReferral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/referrals/{id}/counter-referral`
+
+Operation: `addCounterReferral`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. The receiving clinician's typed reply to the referrer. Only the receiving side (not the requester; allowed at the target facility when one is set), only once accepted; otherwise 409. Append-only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CounterReferralRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `body` | string | yes |
+| `noteType` | string (consultation_findings, treatment_plan, follow_up_instructions, discharge_summary) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | CounterReferral |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `POST /api/v1/outpatient-clinical/referrals/{id}/decline`
 
 Operation: `declineReferral`  
@@ -4351,6 +4569,26 @@ Request body: `ReferralTransitionRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/referrals/{id}/events`
+
+Operation: `listReferralEvents`  
+Tag: referrals
+
+Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Append-only event history, one row per state change (and per counter-referral), oldest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | List | array of ReferralEvent |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/remote-consults`

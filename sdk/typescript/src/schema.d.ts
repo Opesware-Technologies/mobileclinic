@@ -20027,6 +20027,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/referrals/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listReferralEvents
+         * @description Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Append-only event history, one row per state change (and per counter-referral), oldest first.
+         */
+        get: operations["listReferralEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/referrals/{id}/counter-referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listCounterReferrals
+         * @description Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Counter-referral notes on this referral.
+         */
+        get: operations["listCounterReferrals"];
+        put?: never;
+        /**
+         * addCounterReferral
+         * @description Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. The receiving clinician's typed reply to the referrer. Only the receiving side (not the requester; allowed at the target facility when one is set), only once accepted; otherwise 409. Append-only.
+         */
+        post: operations["addCounterReferral"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/referrals/worklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getReferralWorklist
+         * @description Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Incoming referrals whose target facility is one of mine, newest first.
+         */
+        get: operations["getReferralWorklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/external-physicians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listExternalPhysicians
+         * @description Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Tenant directory of external physicians (clinic-entered data).
+         */
+        get: operations["listExternalPhysicians"];
+        put?: never;
+        /**
+         * addExternalPhysician
+         * @description Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Admin only.
+         */
+        post: operations["addExternalPhysician"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/external-physicians/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * updateExternalPhysician
+         * @description Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Admin only. Full replacement; If-Match is the version.
+         */
+        put: operations["updateExternalPhysician"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/referral-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getReferralSettings
+         * @description Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Every value is null (unset) until the clinic sets it; nothing is defaulted. Settings are stored only and not yet enforced.
+         */
+        get: operations["getReferralSettings"];
+        /**
+         * putReferralSettings
+         * @description Modelled on HL7 FHIR R4 (4.0.1) ServiceRequest: status (draft|active|on-hold|revoked|completed|entered-in-error|unknown), intent (proposal|plan|directive|order|original-order|reflex-order|filler-order|instance-order|option), priority (routine|urgent|asap|stat). Workflow requested/accepted map to active, declined/cancelled to revoked, completed to completed. Clinician or admin. Admin only. Full replacement (null unsets a value). If-Match is the version (0 on first save); 412 on mismatch.
+         */
+        put: operations["putReferralSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revenue-cycle/credit-notes": {
         parameters: {
             query?: never;
@@ -33195,6 +33327,11 @@ export interface components {
             directoryId?: string | null;
             /** @description Required when no directoryId */
             recipientName?: string | null;
+            /** @description Receiving facility; puts the referral on that facility's worklist */
+            targetFacilityId?: string | null;
+            targetService?: string | null;
+            /** @description Active external physician from the tenant directory */
+            externalPhysicianId?: string | null;
         };
         Referral: {
             id: string;
@@ -33220,6 +33357,9 @@ export interface components {
             version: number;
             /** Format: date-time */
             createdAt?: string;
+            targetFacilityId?: string | null;
+            targetService?: string | null;
+            externalPhysicianId?: string | null;
         };
         ReferralTransitionRequest: {
             /** @description Required to decline or cancel */
@@ -33243,6 +33383,81 @@ export interface components {
         };
         ReferralActiveRequest: {
             active: boolean;
+        };
+        ReferralEvent: {
+            id: string;
+            seq: number;
+            /** @enum {string} */
+            eventType: "requested" | "accepted" | "declined" | "cancelled" | "completed" | "counter_referral";
+            fromStatus?: string | null;
+            toStatus: string;
+            reason?: string | null;
+            actorId: string;
+            /** @enum {string} */
+            source: "api" | "backfill";
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        CounterReferralRequest: {
+            /** @enum {string} */
+            noteType: "consultation_findings" | "treatment_plan" | "follow_up_instructions" | "discharge_summary";
+            body: string;
+        };
+        CounterReferral: {
+            id: string;
+            referralId: string;
+            /** @enum {string} */
+            noteType: "consultation_findings" | "treatment_plan" | "follow_up_instructions" | "discharge_summary";
+            body: string;
+            authorId: string;
+            facilityId?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ReferralWorklistPage: {
+            items: components["schemas"]["Referral"][];
+            nextCursor?: string | null;
+        };
+        ExternalPhysicianRequest: {
+            displayName: string;
+            specialty?: string | null;
+            organization?: string | null;
+            licenseNumber?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            /** @description Required on update */
+            active?: boolean | null;
+        };
+        ExternalPhysician: {
+            id: string;
+            displayName: string;
+            specialty?: string | null;
+            organization?: string | null;
+            licenseNumber?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        ReferralSettingsRequest: {
+            acceptanceTargetHours?: number | null;
+            counterReferralRequired?: boolean | null;
+            requireDirectoryEntry?: boolean | null;
+            /** @enum {string|null} */
+            defaultPriority?: "routine" | "urgent" | "asap" | "stat" | null;
+        };
+        ReferralSettings: {
+            acceptanceTargetHours?: number | null;
+            counterReferralRequired?: boolean | null;
+            requireDirectoryEntry?: boolean | null;
+            defaultPriority?: string | null;
+            /** Format: int64 */
+            version: number;
+            configured: boolean;
+            updatedBy?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
         };
         CreditNoteRequest: {
             invoiceId: string;
@@ -71680,6 +71895,277 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listReferralEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralEvent"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCounterReferrals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterReferral"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addCounterReferral: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterReferralRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterReferral"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getReferralWorklist: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+                service?: string;
+                workflowStatus?: "requested" | "accepted" | "declined" | "cancelled" | "completed";
+                priority?: "routine" | "urgent" | "asap" | "stat";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralWorklistPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listExternalPhysicians: {
+        parameters: {
+            query?: {
+                active?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalPhysician"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addExternalPhysician: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalPhysicianRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalPhysician"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateExternalPhysician: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (0 for settings never saved); 412 on mismatch */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalPhysicianRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalPhysician"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getReferralSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putReferralSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (0 for settings never saved); 412 on mismatch */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

@@ -1609,6 +1609,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/external-physicians": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/fhir-bundle": [
   "saas_admin",
   "admin",
@@ -1668,11 +1672,27 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/referral-settings": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/referrals": [
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/referrals/worklist": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/referrals/{id}": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/referrals/{id}/counter-referral": [
+  "admin",
+  "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/referrals/{id}/events": [
   "admin",
   "clinician"
  ],
@@ -4252,6 +4272,9 @@
  "POST /api/v1/outpatient-clinical/encounters": [
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/external-physicians": [
+  "admin"
+ ],
  "POST /api/v1/outpatient-clinical/follow-ups/bulk": [
   "admin",
   "clinician"
@@ -4302,6 +4325,10 @@
   "clinician"
  ],
  "POST /api/v1/outpatient-clinical/referrals/{id}/complete": [
+  "admin",
+  "clinician"
+ ],
+ "POST /api/v1/outpatient-clinical/referrals/{id}/counter-referral": [
   "admin",
   "clinician"
  ],
@@ -5390,6 +5417,9 @@
  "PUT /api/v1/outpatient-clinical/emergency/visits/{id}": [
   "clinician"
  ],
+ "PUT /api/v1/outpatient-clinical/external-physicians/{id}": [
+  "admin"
+ ],
  "PUT /api/v1/outpatient-clinical/patient-queue/service-points/{code}": [
   "admin"
  ],
@@ -5397,6 +5427,9 @@
   "admin"
  ],
  "PUT /api/v1/outpatient-clinical/referral-directory/{id}/active": [
+  "admin"
+ ],
+ "PUT /api/v1/outpatient-clinical/referral-settings": [
   "admin"
  ],
  "PUT /api/v1/outpatient-clinical/scheduling/settings/{key}": [
