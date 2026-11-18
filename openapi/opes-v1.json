@@ -13084,7 +13084,7 @@
     "/api/v1/telehealth/sessions": {
       "post": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "createVideoSession",
         "x-opes-product": "clinical-records",
@@ -13141,7 +13141,7 @@
       },
       "get": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "listVideoSessions",
         "x-opes-product": "clinical-records",
@@ -13194,7 +13194,7 @@
     "/api/v1/telehealth/sessions/{id}": {
       "get": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "getVideoSession",
         "x-opes-product": "clinical-records",
@@ -13243,7 +13243,7 @@
     "/api/v1/telehealth/sessions/{id}/participants": {
       "post": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "addVideoParticipant",
         "x-opes-product": "clinical-records",
@@ -13309,7 +13309,7 @@
       },
       "get": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "listVideoParticipants",
         "x-opes-product": "clinical-records",
@@ -13361,7 +13361,7 @@
     "/api/v1/telehealth/sessions/{id}/consents": {
       "post": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "captureVideoConsent",
         "x-opes-product": "clinical-records",
@@ -13427,7 +13427,7 @@
       },
       "get": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "listVideoConsents",
         "x-opes-product": "clinical-records",
@@ -13479,7 +13479,7 @@
     "/api/v1/telehealth/sessions/{id}/start": {
       "post": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "startVideoSession",
         "x-opes-product": "clinical-records",
@@ -13537,7 +13537,7 @@
     "/api/v1/telehealth/sessions/{id}/end": {
       "post": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "endVideoSession",
         "x-opes-product": "clinical-records",
@@ -13595,7 +13595,7 @@
     "/api/v1/telehealth/sessions/{id}/cancel": {
       "post": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "cancelVideoSession",
         "x-opes-product": "clinical-records",
@@ -13653,7 +13653,7 @@
     "/api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token": {
       "post": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "issueVideoJoinToken",
         "x-opes-product": "clinical-records",
@@ -13711,7 +13711,7 @@
     "/api/v1/telehealth/join": {
       "post": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "redeemVideoJoinToken",
         "x-opes-product": "clinical-records",
@@ -13760,7 +13760,7 @@
     "/api/v1/telehealth/sessions/{id}/signals": {
       "post": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "sendVideoSignal",
         "x-opes-product": "clinical-records",
@@ -13817,7 +13817,7 @@
       },
       "get": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "receiveVideoSignals",
         "x-opes-product": "clinical-records",
@@ -13883,7 +13883,7 @@
     "/api/v1/telehealth/settings": {
       "get": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "getVideoSettings",
         "x-opes-product": "clinical-records",
@@ -13920,7 +13920,7 @@
       },
       "put": {
         "tags": [
-          "telehealth"
+          "video_consultation"
         ],
         "operationId": "putVideoSettings",
         "x-opes-product": "clinical-records",
