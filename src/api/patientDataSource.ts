@@ -155,5 +155,7 @@ export interface PatientPickerSource {
  */
 export function usePatientPickerSource(): PatientPickerSource {
   const { mode, patients, loadError } = usePatientDirectorySource();
-  return { mode, patients, loadError };
+  // API mode while loading: an empty list, never the offline store.
+  const shown = mode === 'api' && !loadError && patients === null ? [] : patients;
+  return { mode, patients: shown, loadError };
 }
