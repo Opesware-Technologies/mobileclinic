@@ -78,8 +78,11 @@ public class TriageService {
         this.tx = tx; this.repo = repo; this.patients = patients; this.events = events; this.idempotency = idempotency; this.clock = clock;
     }
 
-    public TriageOutcome record(TenantContext ctx, TriageInput in, String idempotencyKey) {
-        requireRole(ctx, CLINICAL_WRITE_ROLES);
+    public TriageOutcome record(TenantContext ctx, TriageInput in, String idempotencyKey) { return record(ctx, in, idempotencyKey, CLINICAL_WRITE_ROLES); }
+
+    /** Same as {@link #record(TenantContext, TriageInput, String)} for an explicit role set: the nursing triage route (D1072) lets a nurse record triage; the checks and the effects are identical. */
+    public TriageOutcome record(TenantContext ctx, TriageInput in, String idempotencyKey, Set<String> roles) {
+        requireRole(ctx, roles);
         gates.require(ctx, ClinicalGate.TRIAGE_SCORING);                       // BR-001: acuity is computed server-side only when the tenant signed the rule
         boolean alertsOn = gates.isOn(ctx, ClinicalGate.DECISION_SUPPORT_ALERTS);
         var cds = CdsRulePolicy.resolve(policies, ctx);

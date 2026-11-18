@@ -1564,6 +1564,256 @@ def typed_staff_payslips(paths, schemas):
         paths[base + "/payslips/{id}/" + seg] = {"post": {"tags": tag, "operationId": op, "x-opes-product": prod, "description": "Admin only. " + desc, "parameters": [pid], "responses": {**jok("200", "Updated", ref("Payslip")), **bad, **forb, **nf, **err}}}
 
 
+def typed_w3_diagnostics(paths, schemas):
+    """W3 (D1050-D1061): per-tenant record-control gates (default OFF), laboratory release/corrections/critical escalation, clinic reference data (empty by default), site-scoped
+    accession and study numbers, signed radiology final reports and legacy-import provenance. Flag api.diagnostics (default OFF => 404). No clinical value is defined here."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version; 412 on mismatch"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    gate_names = ["lab_release_workflow", "radiology_signed_reports", "inpatient_bed_controls", "consultation_record_controls"]
+    # 1. gates
+    schemas["W3Gate"] = {"type": "object", "required": ["gate", "rule", "enabled", "version"], "properties": {
+        "gate": s_("string", enum=gate_names), "rule": s_("string", description="Owner question id, e.g. Q-C11"),
+        "enabled": s_("boolean", description="Default false (OFF) for every tenant"), "signoffReference": nul("string"), "policyVersion": nul("string"), "changedBy": nul("string"),
+        "changedAt": nul("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set")}}
+    schemas["W3GateList"] = {"type": "object", "required": ["gates"], "properties": {"gates": arr(ref("W3Gate"))}}
+    schemas["W3GateChangeRequest"] = {"type": "object", "required": ["gate", "enabled"], "properties": {"gate": s_("string", enum=gate_names), "enabled": s_("boolean"),
+        "signoffReference": nul("string", maxLength=300, description="Required (free text) when enabled=true"), "policyVersion": nul("string", maxLength=80, description="Required (free text) when enabled=true")}}
+    schemas["W3GateChange"] = {"type": "object", "required": ["id", "gate", "fromEnabled", "toEnabled", "changedBy", "changedAt"], "properties": {"id": s_("string"), "gate": s_("string"), "fromEnabled": s_("boolean"),
+        "toEnabled": s_("boolean"), "signoffReference": nul("string"), "policyVersion": nul("string"), "changedBy": s_("string"), "changedAt": s_("string", format="date-time")}}
+    schemas["W3GateChangePage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("W3GateChange")), "nextCursor": nul("string")}}
+    tag, prod, sec = ["platform"], "platform", [{"bearerAuth": []}]
+    gb = "/api/v1/platform/w3-gates"
+    paths[gb] = {"get": {"tags": tag, "operationId": "listW3Gates", "x-opes-product": prod, "security": sec,
+        "description": "The four per-tenant record-control gates (laboratory release, signed radiology reports, inpatient bed controls, consultation record controls); every gate is OFF until signed. Admin, platform_admin, saas_admin or clinician.",
+        "responses": {**jok("200", "All four gates", ref("W3GateList")), **forb, **err}},
+        "put": {"tags": tag, "operationId": "setW3Gate", "x-opes-product": prod, "security": sec,
+        "description": "Admin or platform_admin only (role checked before the body). Turning a gate ON needs a sign-off reference and a policy version (free text). Audited and appended to the history. Idempotent on the Idempotency-Key; optimistic concurrency on If-Match.",
+        "parameters": [ifm, idp], "requestBody": jbody("W3GateChangeRequest"), "responses": {**jok("200", "Gate state", ref("W3Gate")), **bad, **forb, **pre, "409": P, **err}}}
+    paths[gb + "/history"] = {"get": {"tags": tag, "operationId": "listW3GateHistory", "x-opes-product": prod, "security": sec, "description": "Append-only history of gate changes, newest first. Admin or platform_admin.",
+        "parameters": cl, "responses": {**jok("200", "Page", ref("W3GateChangePage")), **forb, **err}}}
+    # 2. clinic data
+    tag, prod = ["diagnostics"], "lab-imaging-results"
+    base = "/api/v1/diagnostics"
+    gated = " Refused with FEATURE_NOT_ENABLED (403) while the tenant gate is OFF (the default)."
+    schemas["SiteCode"] = {"type": "object", "required": ["facilityId", "code", "setBy", "setAt"], "properties": {"facilityId": s_("string"), "code": s_("string", pattern="^[A-Z0-9]{2,8}$", description="The SITE in ACC-{SITE}-{YYYY}-{NNNNNN} and RAD-{SITE}-{YYYY}-{NNNNNN}; clinic data, set once"),
+        "setBy": s_("string"), "setAt": s_("string", format="date-time")}}
+    schemas["SiteCodeList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("SiteCode"))}}
+    schemas["SiteCodeRequest"] = {"type": "object", "required": ["code"], "properties": {"code": s_("string", pattern="^[A-Za-z0-9]{2,8}$")}}
+    paths[base + "/site-codes"] = {"get": {"tags": tag, "operationId": "listSiteCodes", "x-opes-product": prod, "description": "Site codes set so far; empty by default (no code is invented).", "responses": {**jok("200", "OK", ref("SiteCodeList")), **forb, **err}}}
+    paths[base + "/site-codes/{facilityId}"] = {"put": {"tags": tag, "operationId": "setSiteCode", "x-opes-product": prod, "description": "Admin only; the role is checked before the body. Sets the facility's site code ONCE (a number already issued keeps its code); the same value again is accepted, a different one is 409.",
+        "parameters": [{"name": "facilityId", "in": "path", "required": True, "schema": s_("string")}], "requestBody": jbody("SiteCodeRequest"), "responses": {**jok("200", "Site code", ref("SiteCode")), **bad, **forb, "409": P, **err}}}
+    kinds = ["lab_verifier", "radiologist", "responsible_doctor"]
+    schemas["AuthorisedSigner"] = {"type": "object", "required": ["id", "kind", "actorId", "displayName", "addedBy", "addedAt", "active", "version"], "properties": {"id": s_("string"), "kind": s_("string", enum=kinds),
+        "actorId": s_("string", description="The login subject of the person"), "displayName": s_("string"), "licenceNumber": nul("string"), "addedBy": s_("string"), "addedAt": s_("string", format="date-time"), "active": s_("boolean"),
+        "revokedBy": nul("string"), "revokedAt": nul("string", format="date-time"), "revokeReason": nul("string"), "version": s_("integer", format="int64")}}
+    schemas["AuthorisedSignerList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("AuthorisedSigner"))}}
+    schemas["AuthorisedSignerRequest"] = {"type": "object", "required": ["kind", "actorId", "displayName"], "properties": {"kind": s_("string", enum=kinds), "actorId": s_("string", maxLength=120), "displayName": s_("string", maxLength=200), "licenceNumber": nul("string", maxLength=80)}}
+    schemas["ReasonRequest"] = {"type": "object", "required": ["reason"], "properties": {"reason": s_("string", maxLength=500)}}
+    paths[base + "/authorised-signers"] = {
+        "get": {"tags": tag, "operationId": "listAuthorisedSigners", "x-opes-product": prod, "description": "People the clinic authorised to release lab results (lab_verifier) or sign final imaging reports (radiologist, responsible_doctor). Empty by default.",
+                "parameters": [{"name": "kind", "in": "query", "schema": s_("string", enum=kinds)}, {"name": "activeOnly", "in": "query", "schema": s_("boolean", default=True)}], "responses": {**jok("200", "OK", ref("AuthorisedSignerList")), **bad, **forb, **err}},
+        "post": {"tags": tag, "operationId": "addAuthorisedSigner", "x-opes-product": prod, "description": "Admin only (role before body). Audited.", "parameters": [idp], "requestBody": jbody("AuthorisedSignerRequest"),
+                 "responses": {**jok("201", "Added", ref("AuthorisedSigner")), **bad, **forb, "409": P, **err}}}
+    paths[base + "/authorised-signers/{id}/revoke"] = {"post": {"tags": tag, "operationId": "revokeAuthorisedSigner", "x-opes-product": prod, "description": "Admin only (role before body). The row is kept; earlier signatures stay valid.", "parameters": [pid, ifm],
+        "requestBody": jbody("ReasonRequest"), "responses": {**jok("200", "Revoked", ref("AuthorisedSigner")), **bad, **forb, **nf, **pre, "409": P, **err}}}
+    schemas["LabWorkflowSetting"] = {"type": "object", "required": ["requireSeparateVerifier", "version"], "properties": {"requireSeparateVerifier": s_("boolean", description="Default true: the person who entered a result cannot release it"),
+        "updatedBy": nul("string"), "updatedAt": nul("string", format="date-time"), "version": s_("integer", format="int64", description="0 = never set (the default applies)")}}
+    schemas["LabWorkflowSettingRequest"] = {"type": "object", "required": ["requireSeparateVerifier"], "properties": {"requireSeparateVerifier": s_("boolean")}}
+    paths[base + "/lab-workflow-settings"] = {
+        "get": {"tags": tag, "operationId": "getLabWorkflowSetting", "x-opes-product": prod, "responses": {**jok("200", "OK", ref("LabWorkflowSetting")), **forb, **err}},
+        "put": {"tags": tag, "operationId": "setLabWorkflowSetting", "x-opes-product": prod, "description": "Admin only (role before body). If-Match 0 creates it.", "parameters": [ifm], "requestBody": jbody("LabWorkflowSettingRequest"),
+                "responses": {**jok("200", "Saved", ref("LabWorkflowSetting")), **bad, **forb, **pre, **err}}}
+    num = nul("number")
+    schemas["LabTestReference"] = {"type": "object", "required": ["id", "testName", "parameter", "unit", "sex", "active", "version"], "properties": {"id": s_("string"), "testName": s_("string"), "parameter": s_("string"), "unit": s_("string"),
+        "method": nul("string"), "sex": s_("string", enum=["any", "female", "male"]), "ageMinYears": nul("integer"), "ageMaxYears": nul("integer"), "low": num, "high": num, "criticalLow": num, "criticalHigh": num,
+        "createdBy": s_("string"), "createdAt": s_("string", format="date-time"), "active": s_("boolean"), "retiredAt": nul("string", format="date-time"), "retireReason": nul("string"), "version": s_("integer", format="int64")}}
+    schemas["LabTestReferenceList"] = {"type": "object", "required": ["items", "status"], "properties": {"items": arr(ref("LabTestReference")), "status": s_("string", enum=["UNSET", "CONFIGURED"], description="UNSET while the clinic has entered no reference: nothing is assumed")}}
+    schemas["LabTestReferenceRequest"] = {"type": "object", "required": ["testName", "parameter", "unit"], "properties": {"testName": s_("string", maxLength=200), "parameter": s_("string", maxLength=200), "unit": s_("string", maxLength=60), "method": nul("string"),
+        "sex": s_("string", enum=["any", "female", "male"]), "ageMinYears": nul("integer", minimum=0), "ageMaxYears": nul("integer", minimum=0), "low": num, "high": num, "criticalLow": num, "criticalHigh": num}}
+    paths[base + "/lab-test-references"] = {
+        "get": {"tags": tag, "operationId": "listLabTestReferences", "x-opes-product": prod, "description": "Per-test reference intervals, units, methods, age/sex applicability and critical limits. Clinic data; EMPTY by default.",
+                "parameters": [{"name": "testName", "in": "query", "schema": s_("string")}, {"name": "activeOnly", "in": "query", "schema": s_("boolean", default=True)}], "responses": {**jok("200", "OK", ref("LabTestReferenceList")), **forb, **err}},
+        "post": {"tags": tag, "operationId": "addLabTestReference", "x-opes-product": prod, "description": "Admin only (role before body). CLINICAL-RISK: the clinic's own approved values; none is built in. A result beyond an applicable critical limit is flagged critical.", "parameters": [idp],
+                 "requestBody": jbody("LabTestReferenceRequest"), "responses": {**jok("201", "Added", ref("LabTestReference")), **bad, **forb, **err}}}
+    paths[base + "/lab-test-references/{id}/retire"] = {"post": {"tags": tag, "operationId": "retireLabTestReference", "x-opes-product": prod, "description": "Admin only (role before body). Values never change; the replacement is a new reference.", "parameters": [pid, ifm],
+        "requestBody": jbody("ReasonRequest"), "responses": {**jok("200", "Retired", ref("LabTestReference")), **bad, **forb, **nf, **pre, "409": P, **err}}}
+    # 3. lab workflow
+    schemas["LabResultVersion"] = {"type": "object", "required": ["versionNo", "kind", "results", "reason", "hasCriticalResult", "signedBy", "signedAt"], "properties": {"versionNo": s_("integer"), "kind": s_("string", enum=["original", "correction", "addendum"]),
+        "results": arr(ref("LabResult")), "interpretation": nul("string"), "reason": nul("string"), "hasCriticalResult": s_("boolean"), "signedBy": s_("string"), "signedAt": s_("string", format="date-time")}}
+    schemas["LabResultVersionList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("LabResultVersion"))}}
+    schemas["LabCorrectionRequest"] = {"type": "object", "required": ["reason"], "properties": {"kind": s_("string", enum=["correction", "addendum"], default="correction"), "reason": s_("string", maxLength=1000),
+        "results": arr(ref("LabResult")), "interpretation": nul("string", description="Required for an addendum")}}
+    schemas["CriticalEscalationRequest"] = {"type": "object", "required": ["calledPersonName", "calledPersonRole", "method", "calledAt", "readBackConfirmed"], "properties": {"calledPersonName": s_("string", maxLength=200, description="Who was called"),
+        "calledPersonRole": s_("string", maxLength=100), "method": s_("string", enum=["telephone", "in_person", "secure_message"]), "calledAt": s_("string", format="date-time"),
+        "readBackConfirmed": s_("boolean", description="true only when the recipient read the result back"), "note": nul("string", maxLength=1000)}}
+    schemas["CriticalEscalation"] = {"type": "object", "required": ["id", "resultVersionNo", "recordedBy", "calledPersonName", "calledPersonRole", "method", "calledAt", "readBackConfirmed", "recordedAt"], "properties": {"id": s_("string"),
+        "resultVersionNo": s_("integer"), "recordedBy": s_("string"), "calledPersonName": s_("string"), "calledPersonRole": s_("string"), "method": s_("string"), "calledAt": s_("string", format="date-time"),
+        "readBackConfirmed": s_("boolean"), "note": nul("string"), "recordedAt": s_("string", format="date-time")}}
+    schemas["CriticalEscalationList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("CriticalEscalation"))}}
+    schemas["LabWorkflowState"] = {"type": "object", "required": ["releaseState", "resultVersion", "hasCriticalResult", "criticalAcknowledged", "accessionLegacy"], "properties": {
+        "releaseState": s_("string", enum=["no_results", "awaiting_release", "released", "legacy_completed"]), "resultVersion": s_("integer", description="Number of signed result versions"), "hasCriticalResult": s_("boolean"),
+        "criticalAcknowledged": s_("boolean", description="true only when a direct escalation record with a confirmed read-back exists; an internal event never counts"), "accessionLegacy": s_("boolean", description="true for a pre-W3 ACC-YYYY-NNN number")}}
+    lb = base + "/lab-orders/{id}"
+    paths[lb + "/release"] = {"post": {"tags": tag, "operationId": "releaseLabResults", "x-opes-product": prod, "description": "CLINICAL-RISK. lab_technician or clinician who is also an active authorised lab verifier; unless the clinic switched separation off, not the person who entered the results. Completes the order and writes signed result version 1. Idempotent; If-Match is the order version." + gated,
+        "parameters": [pid, ifm, idp], "responses": {**jok("200", "Released", ref("LabOrder")), **bad, **forb, **nf, **pre, "409": P, **err}}}
+    paths[lb + "/corrections"] = {"post": {"tags": tag, "operationId": "correctLabResults", "x-opes-product": prod, "description": "CLINICAL-RISK. A new signed version (correction = the complete corrected results, addendum = a signed comment) of a RELEASED order, with a mandatory reason; earlier versions are kept." + gated,
+        "parameters": [pid, ifm, idp], "requestBody": jbody("LabCorrectionRequest"), "responses": {**jok("200", "Order showing the current values", ref("LabOrder")), **bad, **forb, **nf, **pre, "409": P, **err}}}
+    paths[lb + "/versions"] = {"get": {"tags": tag, "operationId": "listLabResultVersions", "x-opes-product": prod, "description": "Every signed result version, oldest first." + gated, "parameters": [pid], "responses": {**jok("200", "OK", ref("LabResultVersionList")), **forb, **nf, **err}}}
+    paths[lb + "/critical-escalations"] = {
+        "get": {"tags": tag, "operationId": "listCriticalEscalations", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("CriticalEscalationList")), **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "recordCriticalEscalation", "x-opes-product": prod, "description": "CLINICAL-RISK. Records who was called, how, when and whether the read-back was confirmed. Only an order with a critical result can be escalated." + gated, "parameters": [pid, idp],
+                 "requestBody": jbody("CriticalEscalationRequest"), "responses": {**jok("201", "Recorded", ref("CriticalEscalation")), **bad, **forb, **nf, "409": P, **err}}}
+    paths[lb + "/workflow"] = {"get": {"tags": tag, "operationId": "getLabWorkflowState", "x-opes-product": prod, "description": "Release state, signed version count, critical result and whether a direct escalation was acknowledged." + gated, "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("LabWorkflowState")), **forb, **nf, **err}}}
+    # existing lab/radiology contract: documented additive behaviour
+    ol = paths[base + "/lab-orders"]["post"]
+    ol["description"] = ol.get("description", "") + " With the tenant gate lab_release_workflow ON the accession number is ACC-{SITE}-{YYYY}-{NNNNNN} from the facility's site code (422 NOT_CONFIGURED until the code is set); numbers issued earlier stay ACC-YYYY-NNN and are marked legacy."
+    ol["responses"]["422"] = P
+    rr = paths[base + "/lab-orders/{id}/results"]["post"]
+    rr["description"] = rr.get("description", "") + " With the tenant gate lab_release_workflow ON this is result ENTRY only (lab_technician or clinician, once): the order stays in progress until a separate verifier releases it, and a value beyond a clinic-configured critical limit is flagged critical."
+    ro = paths[base + "/radiology-studies"]["post"]
+    ro["description"] = ro.get("description", "") + " With the tenant gate radiology_signed_reports ON the study number is RAD-{SITE}-{YYYY}-{NNNNNN} (422 NOT_CONFIGURED until the site code is set)."
+    ro["responses"]["422"] = P
+    rc = paths[base + "/radiology-studies/{id}/complete"]["post"]
+    rc["description"] = rc.get("description", "") + " With the tenant gate radiology_signed_reports ON this is refused (400): use final-report."
+    # 4. radiology
+    schemas["RadiologyFinalReportRequest"] = {"type": "object", "required": ["findings", "interpretation"], "properties": {"findings": s_("string"), "interpretation": s_("string")}}
+    schemas["RadiologyProvenance"] = {"type": "object", "required": ["source", "completionTimeKnown"], "properties": {"source": s_("string", enum=["native", "legacy-import"]), "legacySource": nul("string", description="Original source of an imported study"),
+        "completionTimeKnown": s_("boolean", description="false for a legacy-import completed study: its completion time is UNKNOWN (completedAt is null); the order time is never used as a stand-in"),
+        "signedBy": nul("string"), "signerKind": nul("string", enum=["radiologist", "responsible_doctor"]), "signedAt": nul("string", format="date-time")}}
+    rb = base + "/radiology-studies/{id}"
+    paths[rb + "/final-report"] = {"post": {"tags": tag, "operationId": "signRadiologyFinalReport", "x-opes-product": prod, "description": "CLINICAL-RISK. A clinician who is also an active authorised radiologist or responsible doctor signs the final report (findings and interpretation). Idempotent; If-Match is the study version." + gated,
+        "parameters": [pid, ifm, idp], "requestBody": jbody("RadiologyFinalReportRequest"), "responses": {**jok("200", "Signed", ref("RadiologyStudy")), **bad, **forb, **nf, **pre, "409": P, **err}}}
+    paths[rb + "/provenance"] = {"get": {"tags": tag, "operationId": "getRadiologyProvenance", "x-opes-product": prod, "description": "Source (native or legacy-import), original legacy source and signature of a study.", "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("RadiologyProvenance")), **forb, **nf, **err}}}
+
+
+def typed_w3_inpatient(paths, schemas):
+    """W3 inpatient bed controls (D1062-D1068): signed census, atomic transfers on the same admission, reservations that always expire, structured signed discharge. Behind the tenant gate
+    inpatient_bed_controls (default OFF => 403 FEATURE_NOT_ENABLED) and the flag api.inpatient_acute. No ward, bed, capacity or census value is defined here."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf, pre = {"default": P}, {"400": P}, {"403": P}, {"404": P}, {"412": P}
+    ifm = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64", minimum=0), "description": "Current version; 412 on mismatch"}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    tag, prod = ["inpatient_acute"], "inpatient-ward-management"
+    base = "/api/v1/inpatient-acute"
+    gated = " Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default)."
+    schemas["WardCount"] = {"type": "object", "required": ["wardId", "name", "capacity", "beds", "occupied"], "properties": {"wardId": s_("string"), "name": s_("string"), "capacity": s_("integer", description="The clinic's recorded capacity; 0 = not recorded"),
+        "beds": s_("integer"), "occupied": s_("integer", description="Active admissions in the ward")}}
+    schemas["Census"] = {"type": "object", "required": ["facilityId", "signed", "current", "wards", "problems"], "properties": {"facilityId": s_("string"), "signed": s_("boolean"),
+        "current": s_("boolean", description="false when wards, capacities or bed labels changed since the signature"), "reference": nul("string"), "signedBy": nul("string"), "signedAt": nul("string", format="date-time"),
+        "wards": arr(ref("WardCount")), "problems": arr(s_("string", description="Why the census cannot be signed yet (a ward without a recorded capacity, more beds than capacity)"))}}
+    schemas["CensusSignoffRequest"] = {"type": "object", "required": ["facilityId", "reference"], "properties": {"facilityId": s_("string"), "reference": s_("string", maxLength=300, description="Free text: where the signed paper census is filed")}}
+    paths[base + "/census"] = {"get": {"tags": tag, "operationId": "getCensus", "x-opes-product": prod, "description": "The facility's ward and bed census status: signed or not, current or stale." + gated,
+        "parameters": [{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}], "responses": {**jok("200", "OK", ref("Census")), **forb, **err}}}
+    paths[base + "/census-signoffs"] = {"post": {"tags": tag, "operationId": "signCensus", "x-opes-product": prod, "description": "Admin, clinician or triage_nurse (role before body). The server snapshots the wards, capacities and bed labels; admission is refused until a current census is signed." + gated,
+        "parameters": [idp], "requestBody": jbody("CensusSignoffRequest"), "responses": {**jok("201", "Signed", ref("Census")), **bad, **forb, "409": P, **err}}}
+    schemas["AdmissionPolicy"] = {"type": "object", "required": ["facilityId", "maxActivePerPatient"], "properties": {"facilityId": s_("string"), "maxActivePerPatient": s_("integer", minimum=1, description="Active admissions one patient may hold at once in the facility; default 1. Past admissions never count: historical readmission is allowed")}}
+    paths[base + "/admission-policy"] = {
+        "get": {"tags": tag, "operationId": "getAdmissionPolicy", "x-opes-product": prod, "description": "The facility's limit of overlapping ACTIVE admissions per patient (default 1)." + gated, "parameters": [{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}], "responses": {**jok("200", "OK", ref("AdmissionPolicy")), **forb, **err}},
+        "put": {"tags": tag, "operationId": "setAdmissionPolicy", "x-opes-product": prod, "description": "Admin only (role before body)." + gated, "parameters": [{"name": "facilityId", "in": "query", "required": True, "schema": s_("string")}],
+                "requestBody": jbody("AdmissionPolicyRequest"), "responses": {**jok("200", "Saved", ref("AdmissionPolicy")), **bad, **forb, **err}}}
+    schemas["AdmissionPolicyRequest"] = {"type": "object", "required": ["maxActivePerPatient"], "properties": {"maxActivePerPatient": s_("integer", minimum=1, maximum=100)}}
+    schemas["BedTransferRequest"] = {"type": "object", "required": ["toBedId", "reason"], "properties": {"toBedId": s_("string"), "reason": s_("string", maxLength=500)}}
+    schemas["BedTransfer"] = {"type": "object", "required": ["id", "fromWardId", "fromBedId", "toWardId", "toBedId", "reason", "transferredBy", "transferredAt"], "properties": {"id": s_("string"), "fromWardId": s_("string"), "fromBedId": s_("string"),
+        "toWardId": s_("string"), "toBedId": s_("string"), "reason": s_("string"), "transferredBy": s_("string"), "transferredAt": s_("string", format="date-time")}}
+    schemas["BedTransferList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("BedTransfer"))}}
+    paths[base + "/admissions/{id}/transfer"] = {"post": {"tags": tag, "operationId": "transferAdmission", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician or triage_nurse. Releases the old bed (cleaning) and occupies the new one in ONE transaction on the SAME admission; the target must be available (or reserved for this patient), in the same facility, inside the ward capacity. Idempotent; If-Match is the admission version." + gated,
+        "parameters": [pid, ifm, idp], "requestBody": jbody("BedTransferRequest"), "responses": {**jok("200", "Transferred admission", ref("Admission")), **bad, **forb, **nf, **pre, "409": P, "422": P, **err}}}
+    paths[base + "/admissions/{id}/transfers"] = {"get": {"tags": tag, "operationId": "listAdmissionTransfers", "x-opes-product": prod, "description": "The linked transfer history of one admission." + gated, "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("BedTransferList")), **forb, **nf, **err}}}
+    schemas["StructuredDischargeRequest"] = {"type": "object", "required": ["diagnosis", "course", "medicationReconciliation", "procedures", "condition", "followUp", "referrals", "alerts", "signed"], "properties": {
+        "diagnosis": s_("string"), "course": s_("string"), "medicationReconciliation": s_("string"), "procedures": s_("string"), "condition": s_("string", description="Condition at discharge, as the clinician states it"),
+        "followUp": s_("string"), "referrals": s_("string"), "alerts": s_("string"), "signed": s_("boolean", description="Must be true: the clinician signs the summary")}}
+    schemas["DischargeSummary"] = {"type": "object", "required": ["admissionId", "diagnosis", "course", "medicationReconciliation", "procedures", "condition", "followUp", "referrals", "alerts", "signedBy", "signedAt"], "properties": {
+        "admissionId": s_("string"), "diagnosis": s_("string"), "course": s_("string"), "medicationReconciliation": s_("string"), "procedures": s_("string"), "condition": s_("string"), "followUp": s_("string"), "referrals": s_("string"),
+        "alerts": s_("string"), "signedBy": s_("string"), "signedAt": s_("string", format="date-time")}}
+    paths[base + "/admissions/{id}/structured-discharge"] = {"post": {"tags": tag, "operationId": "dischargeAdmissionSigned", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician only. Every section is required (write none explicitly); the summary is signed and never edited; the bed moves to cleaning. With the gate ON the plain discharge is refused (400). Idempotent; If-Match is the admission version." + gated,
+        "parameters": [pid, ifm, idp], "requestBody": jbody("StructuredDischargeRequest"), "responses": {**jok("200", "Discharged admission", ref("Admission")), **bad, **forb, **nf, **pre, "409": P, **err}}}
+    paths[base + "/admissions/{id}/discharge-summary"] = {"get": {"tags": tag, "operationId": "getDischargeSummary", "x-opes-product": prod, "description": "The signed structured discharge summary." + gated, "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("DischargeSummary")), **forb, **nf, **err}}}
+    schemas["BedReservationRequest"] = {"type": "object", "required": ["bedId", "patientId", "expiresAt"], "properties": {"bedId": s_("string"), "patientId": s_("string"), "expiresAt": s_("string", format="date-time", description="Required: every reservation expires"),
+        "reason": nul("string", maxLength=500)}}
+    schemas["BedReservation"] = {"type": "object", "required": ["id", "bedId", "patientId", "reservedBy", "reservedAt", "expiresAt", "status", "version"], "properties": {"id": s_("string"), "facilityId": nul("string"), "bedId": s_("string"),
+        "patientId": s_("string"), "reason": nul("string"), "reservedBy": s_("string"), "reservedAt": s_("string", format="date-time"), "expiresAt": s_("string", format="date-time"),
+        "status": s_("string", enum=["active", "consumed", "expired", "cancelled"]), "closedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["BedReservationList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("BedReservation"))}}
+    schemas["ExpiredReservations"] = {"type": "object", "required": ["expired"], "properties": {"expired": s_("integer")}}
+    paths[base + "/bed-reservations"] = {
+        "get": {"tags": tag, "operationId": "listBedReservations", "x-opes-product": prod, "description": "Newest first, at most 200." + gated, "parameters": [{"name": "activeOnly", "in": "query", "schema": s_("boolean", default=True)}],
+                "responses": {**jok("200", "OK", ref("BedReservationList")), **forb, **err}},
+        "post": {"tags": tag, "operationId": "reserveBed", "x-opes-product": prod, "description": "Clinician or triage_nurse. An available bed becomes reserved for one patient until expiresAt; only that patient can take it. Lapsed reservations expire when the bed is touched or through the sweep; each is audited." + gated,
+                 "parameters": [idp], "requestBody": jbody("BedReservationRequest"), "responses": {**jok("201", "Reserved", ref("BedReservation")), **bad, **forb, **nf, "409": P, **err}}}
+    paths[base + "/bed-reservations/{id}/cancel"] = {"post": {"tags": tag, "operationId": "cancelBedReservation", "x-opes-product": prod, "description": "Clinician or triage_nurse." + gated, "parameters": [pid, ifm],
+        "responses": {**jok("200", "Cancelled", ref("BedReservation")), **bad, **forb, **nf, **pre, "409": P, **err}}}
+    paths[base + "/bed-reservations/expire"] = {"post": {"tags": tag, "operationId": "expireBedReservations", "x-opes-product": prod, "description": "Expires every lapsed reservation of the caller's facilities (admin, clinician, triage_nurse)." + gated,
+        "responses": {**jok("200", "Count", ref("ExpiredReservations")), **forb, **err}}}
+    # additive behaviour of the existing routes
+    ad = paths[base + "/admissions"]["post"]
+    ad["description"] = ad.get("description", "") + " With the tenant gate inpatient_bed_controls ON: clinician only; one active admission per patient (409), a signed current census (422 NOT_CONFIGURED), a recorded ward capacity that is not exceeded, and a reserved bed only for its reserved patient."
+    ad["responses"]["422"] = P
+    dc = paths[base + "/admissions/{id}/discharge"]["post"]
+    dc["description"] = dc.get("description", "") + " With the tenant gate inpatient_bed_controls ON this is refused (400): use structured-discharge."
+
+
+def typed_w3_consultation(paths, schemas):
+    """W3 consultation record controls (D1069-D1074): signed immutable notes, addenda with a reason and a link to the original, the access log of every view, addition and correction,
+    and the nursing routes. Behind the tenant gate consultation_record_controls (default OFF => 403 FEATURE_NOT_ENABLED) and the flag api.outpatient_clinical."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    P = {"$ref": "#/components/responses/Problem"}
+    err, bad, forb, nf = {"default": P}, {"400": P}, {"403": P}, {"404": P}
+    idp = {"$ref": "#/components/parameters/IdempotencyKeyRequired"}
+    pid = {"name": "id", "in": "path", "required": True, "schema": s_("string")}
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    tag, prod = ["outpatient_clinical"], "clinical-records"
+    base = "/api/v1/outpatient-clinical"
+    gated = " Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default)."
+    schemas["EncounterAddendumRequest"] = {"type": "object", "required": ["reason", "text"], "properties": {"kind": s_("string", enum=["addendum", "correction"], default="addendum"),
+        "reason": s_("string", maxLength=1000, description="Mandatory"), "text": s_("string", maxLength=20000), "correctsField": nul("string", maxLength=80, description="Only for a correction: which part of the note it corrects")}}
+    schemas["EncounterAddendum"] = {"type": "object", "required": ["id", "encounterId", "seq", "kind", "reason", "text", "author", "authorRole", "createdAt"], "properties": {"id": s_("string"), "encounterId": s_("string", description="The signed note this refers to; the note itself is never changed"),
+        "seq": s_("integer", description="1, 2, ... per note"), "kind": s_("string", enum=["addendum", "correction"]), "reason": s_("string"), "text": s_("string"), "correctsField": nul("string"), "author": s_("string"), "authorRole": s_("string"),
+        "createdAt": s_("string", format="date-time")}}
+    schemas["EncounterAddendumList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("EncounterAddendum"))}}
+    schemas["EncounterSignature"] = {"type": "object", "required": ["encounterId", "signedBy", "signerRole", "signedAt"], "properties": {"encounterId": s_("string"), "signedBy": s_("string"), "signerRole": s_("string"), "signedAt": s_("string", format="date-time")}}
+    schemas["RecordAccess"] = {"type": "object", "required": ["id", "occurredAt", "actor", "actorRoles", "patientId", "recordType", "action"], "properties": {"id": s_("string"), "occurredAt": s_("string", format="date-time"), "actor": s_("string"), "actorRoles": s_("string"),
+        "facilityId": nul("string"), "patientId": s_("string"), "recordType": s_("string", enum=["encounter", "encounter_list", "encounter_addendum", "fhir_bundle"]), "recordId": nul("string"), "action": s_("string", enum=["view", "add", "correct"])}}
+    schemas["RecordAccessPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("RecordAccess")), "nextCursor": nul("string")}}
+    paths[base + "/encounters/{id}/addenda"] = {
+        "get": {"tags": tag, "operationId": "listEncounterAddenda", "x-opes-product": prod, "description": "The addenda of a signed note, oldest first. Reading them is logged." + gated, "parameters": [pid],
+                "responses": {**jok("200", "OK", ref("EncounterAddendumList")), **forb, **nf, **err}},
+        "post": {"tags": tag, "operationId": "addEncounterAddendum", "x-opes-product": prod, "description": "CLINICAL-RISK. Clinician only (an administrator and a nurse login cannot). Appends a timestamped, attributable addendum or correction with a mandatory reason and a link to the original; the signed note is never edited. Idempotent." + gated,
+                 "parameters": [pid, idp], "requestBody": jbody("EncounterAddendumRequest"), "responses": {**jok("201", "Added", ref("EncounterAddendum")), **bad, **forb, **nf, "409": P, **err}}}
+    paths[base + "/encounters/{id}/signature"] = {"get": {"tags": tag, "operationId": "getEncounterSignature", "x-opes-product": prod, "description": "Who signed the note and when (notes recorded while the gate was OFF have none: 404). Logged." + gated, "parameters": [pid],
+        "responses": {**jok("200", "OK", ref("EncounterSignature")), **forb, **nf, **err}}}
+    paths[base + "/record-access-log"] = {"get": {"tags": tag, "operationId": "listRecordAccessLog", "x-opes-product": prod, "description": "Who viewed, added or corrected which clinical record and when, newest first. Admin only; reading the log is not itself logged." + gated,
+        "parameters": [{"name": "patientId", "in": "query", "schema": s_("string")}] + cl, "responses": {**jok("200", "Page", ref("RecordAccessPage")), **forb, **err}}}
+    paths[base + "/nursing/preconsults"] = {"post": {"tags": tag, "operationId": "recordNursingTriage", "x-opes-product": prod, "description": "Triage by a nurse (triage_nurse) or a clinician: the same request, checks and effects as POST /preconsults. Idempotent." + gated,
+        "parameters": [idp], "requestBody": jbody("TriageRequest"), "responses": {**jok("201", "Recorded", ref("TriageOutcome")), **bad, **forb, **nf, **err}}}
+    paths[base + "/nursing/follow-ups/{id}/status"] = {"post": {"tags": tag, "operationId": "updateNursingFollowUpStatus", "x-opes-product": prod, "description": "Nursing follow-up: a nurse (triage_nurse) or a clinician updates the status; same effects as the clinician route." + gated,
+        "parameters": [pid], "requestBody": jbody("FollowUpStatusRequest"), "responses": {**jok("200", "Updated", ref("FollowUp")), **bad, **forb, **nf, **err}}}
+    # additive behaviour of the existing routes
+    en = paths[base + "/encounters"]["post"]
+    en["description"] = en.get("description", "") + " With the tenant gate consultation_record_controls ON: a doctor records the consultation (clinicianRole doctor; a nurse login or a nurse-role record is refused with 403); the note is signed by the authenticated clinician and the addition is logged. The note is immutable; corrections are addenda."
+    for m, path in (("get", "/encounters"), ("get", "/encounters/{id}")):
+        op = paths[base + path][m]
+        op["description"] = op.get("description", "") + " With the tenant gate consultation_record_controls ON each view is logged (who, which record, when)."
+    fu = paths[base + "/follow-ups/{id}/status"]["post"]
+    fu["description"] = fu.get("description", "") + " With the tenant gate consultation_record_controls ON an administrator cannot change a follow-up (403); nurses use /nursing/follow-ups/{id}/status."
+
+
 def typed_pay_config(paths, schemas):
     """Clinic salary configuration (D830-D839): grades/scales, per-employee pay components (versioned), pay period settings, readiness, CSV tools. Flag api.workforce (default OFF => 404). No salary, rate or grade is defined here: the clinic enters every figure."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -6544,6 +6794,9 @@ def build():
     typed_pricing(paths, schemas)
     typed_pricing_config(paths, schemas)
     typed_pay_config(paths, schemas)
+    typed_w3_diagnostics(paths, schemas)
+    typed_w3_inpatient(paths, schemas)
+    typed_w3_consultation(paths, schemas)
     typed_platform_pricing(paths, schemas)
     typed_user_memberships(paths, schemas)
     typed_identity(paths, schemas)
@@ -6696,8 +6949,9 @@ def build():
     events["modules"]["diagnostics"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [
         ("diagnostics.lab_order.ordered", "lab_order"), ("diagnostics.lab_order.specimen_updated", "lab_order"), ("diagnostics.lab_result.recorded", "lab_order"),
         ("diagnostics.lab_result.critical", "lab_order"), ("diagnostics.lab_order.cancelled", "lab_order"), ("diagnostics.radiology_study.ordered", "radiology_study"),
-        ("diagnostics.radiology_study.completed", "radiology_study")]]
-    events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.discharged"]]
+        ("diagnostics.radiology_study.completed", "radiology_study"), ("diagnostics.lab_result.entered", "lab_order"), ("diagnostics.lab_result.released", "lab_order"),
+        ("diagnostics.lab_result.corrected", "lab_order"), ("diagnostics.lab_result.critical_escalated", "lab_order")]]
+    events["modules"]["inpatient_acute"] += [{"eventType": t, "aggregateType": "admission", "schemaVersion": 1} for t in ["inpatient_acute.admission.admitted", "inpatient_acute.admission.transferred", "inpatient_acute.admission.discharged"]]
     events["modules"]["revenue_cycle"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("revenue_cycle.invoice.issued", "invoice"), ("revenue_cycle.payment.recorded", "payment"), ("revenue_cycle.convention.registered", "payer_convention"), ("revenue_cycle.pec.issued", "letter_of_guarantee"), ("revenue_cycle.pec.consumed", "letter_of_guarantee"), ("revenue_cycle.shift.opened", "cashier_shift"), ("revenue_cycle.shift.closed", "cashier_shift"), ("revenue_cycle.tariff.created", "tariff_price"), ("revenue_cycle.tariff.updated", "tariff_price"), ("revenue_cycle.journal.recorded", "journal_entry")]]
     events["modules"]["specialties"] += [{"eventType": t, "aggregateType": a, "schemaVersion": 1} for t, a in [("specialties.pregnancy.enrolled", "pregnancy_record"), ("specialties.hiv_program.enrolled", "hiv_program_record"), ("specialties.tb_dots.enrolled", "tb_dots_record")]]
     events["modules"]["public_health"] += [{"eventType": "public_health.alert.published", "aggregateType": "alert", "schemaVersion": 1}]

@@ -9,6 +9,9 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi } from '../api/moduleSource';
+import { createPatientAccessApi, type InsurancePolicy, type InsuranceVerification } from '../api/patientAccessApi';
+import { insuranceT } from '../i18n/insuranceScreens';
 import { useRevenueSource } from '../api/revenueDataSource';
 import { usePatientDirectorySource } from '../api/patientDataSource';
 import { errorMessage } from '../api/dataSourceCommon';
@@ -45,6 +48,12 @@ function parseCoveragePercentage(coverageLevel?: string): number {
   return match ? Math.min(100, Math.max(0, parseInt(match[1], 10))) : 80;
 }
 
+const policyFromServer = (p: InsurancePolicy): PatientInsurancePolicy => ({
+  id: p.id, patientId: p.patientId, provider: p.provider, policyNumber: p.policyNumber, groupNumber: p.groupNumber ?? undefined,
+  expiryDate: p.expiryDate, coverageLevel: p.coverageLevel, status: p.status, lastVerifiedAt: p.lastVerifiedAt ?? undefined,
+});
+const verFromServer = (v: InsuranceVerification): InsuranceVerificationLog => ({ ...v });
+
 export const InsuranceVerifier: React.FC = () => {
   const [policies, setPolicies] = useState<PatientInsurancePolicy[]>([]);
   const [patients, setPatients] = useState<Record<string, Patient>>({});
@@ -54,6 +63,10 @@ export const InsuranceVerifier: React.FC = () => {
   const patientSrc = usePatientDirectorySource();
   const apiMode = rev.mode === 'api';
   const [pecError, setPecError] = useState<string | null>(null);
+  const paApi = useModuleApi('patient_access', createPatientAccessApi);
+  const it = insuranceT(typeof document !== 'undefined' ? document.documentElement.lang : undefined);
+  const [apiNote, setApiNote] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [overrideReason, setOverrideReason] = useState('');
   const patientList = apiMode && patientSrc.mode === 'api' && patientSrc.patients ? patientSrc.patients : offlinePatientList;
   const [logs, setLogs] = useState<InsuranceVerificationLog[]>([]);
   const [offlineConventions, setConventions] = useState<PayerConvention[]>(() =>
@@ -88,7 +101,34 @@ export const InsuranceVerifier: React.FC = () => {
   const [pecExpiresAt, setPecExpiresAt] = useState('2027-03-31');
   const [pecDiagnosis, setPecDiagnosis] = useState('O14.1 — Surveillance CPN & Hospitalisation');
 
+  const apiPatientKey = paApi && patientSrc.mode === 'api' && patientSrc.patients ? patientSrc.patients.map((x) => x.id).join(',') : '';
+  // API mode: the contract lists policies per patient only (no facility-wide list), so one call per directory patient (first 50).
   useEffect(() => {
+    if (!paApi || !patientSrc.patients) return;
+    const pats = patientSrc.patients.slice(0, 50);
+    const m: Record<string, Patient> = {};
+    pats.forEach((x) => { m[x.id] = x as unknown as Patient; });
+    setPatients(m);
+    let cancelled = false;
+    Promise.all(pats.map((x) => paApi.listPolicies(x.id, { limit: 100 }).then((r) => r.items)))
+      .then((lists) => {
+        if (cancelled) return;
+        const all = lists.flat().map(policyFromServer);
+        setPolicies(all);
+        setSelectedPolicy((prev) => all.find((q) => q.id === prev?.id) ?? all[0] ?? null);
+      })
+      .catch((err) => { if (!cancelled) setApiNote({ kind: 'err', text: it('Policies could not be loaded from the server.') }); });
+    return () => { cancelled = true; };
+  }, [paApi, apiPatientKey]);
+  useEffect(() => {
+    if (!paApi || !selectedPolicy) return;
+    let cancelled = false;
+    paApi.listVerifications(selectedPolicy.id, { limit: 100 }).then((r) => { if (!cancelled) setLogs(r.items.map(verFromServer)); }).catch(() => { if (!cancelled) setLogs([]); });
+    return () => { cancelled = true; };
+  }, [paApi, selectedPolicy?.id]);
+
+  useEffect(() => {
+    if (paApi) return;
     const allPolicies = offlineDb.getInsurancePolicies();
     setPolicies(allPolicies);
     setLogs(offlineDb.getInsuranceVerificationLogs());
@@ -113,6 +153,23 @@ export const InsuranceVerifier: React.FC = () => {
 
   const handleVerify = (isOverride: boolean) => {
     if (!selectedPolicy) return;
+    if (paApi) {
+      if (isOverride && !overrideReason.trim()) { setApiNote({ kind: 'err', text: it('A reason is required for a paper-certificate override.') }); return; }
+      setIsVerifying(true); setApiNote(null);
+      paApi.verifyPolicy(selectedPolicy.id, isOverride ? overrideReason.trim() : undefined)
+        .then(async (v) => {
+          setApiNote({ kind: v.status === 'error' ? 'err' : 'ok', text: `${it('Verification result')}: ${v.status}${v.message ? ` (${v.message})` : ''}` });
+          const [pol, vers] = await Promise.all([paApi.getPolicy(selectedPolicy.id), paApi.listVerifications(selectedPolicy.id, { limit: 100 })]);
+          const np = policyFromServer(pol);
+          setPolicies((prev) => prev.map((q) => (q.id === np.id ? np : q)));
+          setSelectedPolicy(np);
+          setLogs(vers.items.map(verFromServer));
+          if (isOverride) setOverrideReason('');
+        })
+        .catch((err) => setApiNote({ kind: 'err', text: it('The server refused the request. Nothing was changed.') }))
+        .finally(() => setIsVerifying(false));
+      return;
+    }
     setIsVerifying(true);
 
     const delay = isOverride ? 150 : 500;
@@ -138,6 +195,13 @@ export const InsuranceVerifier: React.FC = () => {
 
   const handleEnrollPolicy = (e: React.FormEvent) => {
     e.preventDefault();
+    if (paApi) {
+      setApiNote(null);
+      paApi.enrollPolicy({ patientId: enrollPatientId, provider: enrollProvider, policyNumber: enrollPolicyNumber, coverageLevel: enrollCoverageLevel, status: 'pending_verification', expiryDate: enrollExpiryDate })
+        .then((created) => { const np = policyFromServer(created); setPolicies((prev) => [...prev, np]); setSelectedPolicy(np); setShowEnrollModal(false); })
+        .catch((err) => setApiNote({ kind: 'err', text: it('The server refused the request. Nothing was changed.') }));
+      return;
+    }
     const created = offlineDb.createInsurancePolicy({
       patientId: enrollPatientId,
       provider: enrollProvider,
@@ -444,6 +508,12 @@ export const InsuranceVerifier: React.FC = () => {
                 </div>
 
                 <div className="space-y-3">
+                  {apiNote && <div role={apiNote.kind === 'err' ? 'alert' : 'status'} className={`text-xs ${apiNote.kind === 'err' ? 'text-rose-700' : 'text-emerald-700'}`}>{apiNote.text}</div>}
+                  {paApi && (
+                    <label className="block text-[11px] font-semibold text-slate-500">{it('Override reason (paper certificate)')}
+                      <input type="text" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+                    </label>
+                  )}
                   <button
                     disabled={isVerifying}
                     onClick={() => handleVerify(false)}

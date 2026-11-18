@@ -39,6 +39,7 @@ import {
   InvoiceLine,
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
+import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useTriageQueueSource, useEncounterSink, toApiVitals } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
@@ -83,7 +84,8 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 }) => {
   const t = translations[language];
 
-  const patients = offlineDb.getPatients();
+  const pickerSource = usePatientPickerSource();
+  const patients = pickerSource.patients ?? offlineDb.getPatients();
   const queueSource = useTriageQueueSource();
   const encounterSink = useEncounterSink();
   const [apiWriteError, setApiWriteError] = useState<string | null>(null);
@@ -119,8 +121,8 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   }, []);
 
   const searchResults = useMemo(() => {
-    return offlineDb.searchPatients(patientSearchQuery);
-  }, [patientSearchQuery, patients]);
+    return pickerSource.patients ? searchPatientList(patients, patientSearchQuery) : offlineDb.searchPatients(patientSearchQuery);
+  }, [patientSearchQuery, patients, pickerSource.patients]);
 
   // Form State
   const [clinicianName, setClinicianName] = useState('Dr. Michael Chen');

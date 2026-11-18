@@ -1,17 +1,29 @@
 # Inpatient and ward management
 
-Product slug: `inpatient-ward-management`. 45 operations.
+Product slug: `inpatient-ward-management`. 57 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/inpatient-acute/admission-policy` | getAdmissionPolicy |
+| PUT | `/api/v1/inpatient-acute/admission-policy` | setAdmissionPolicy |
 | GET | `/api/v1/inpatient-acute/admissions` | listAdmissions |
 | POST | `/api/v1/inpatient-acute/admissions` | admitPatient |
 | GET | `/api/v1/inpatient-acute/admissions/{id}` | getAdmission |
 | POST | `/api/v1/inpatient-acute/admissions/{id}/discharge` | dischargePatient |
+| GET | `/api/v1/inpatient-acute/admissions/{id}/discharge-summary` | getDischargeSummary |
 | GET | `/api/v1/inpatient-acute/admissions/{id}/nursing-notes` | listNursingNotes |
 | POST | `/api/v1/inpatient-acute/admissions/{id}/nursing-notes` | addNursingNote |
+| POST | `/api/v1/inpatient-acute/admissions/{id}/structured-discharge` | dischargeAdmissionSigned |
+| POST | `/api/v1/inpatient-acute/admissions/{id}/transfer` | transferAdmission |
+| GET | `/api/v1/inpatient-acute/admissions/{id}/transfers` | listAdmissionTransfers |
+| GET | `/api/v1/inpatient-acute/bed-reservations` | listBedReservations |
+| POST | `/api/v1/inpatient-acute/bed-reservations` | reserveBed |
+| POST | `/api/v1/inpatient-acute/bed-reservations/expire` | expireBedReservations |
+| POST | `/api/v1/inpatient-acute/bed-reservations/{id}/cancel` | cancelBedReservation |
 | GET | `/api/v1/inpatient-acute/beds` | listBeds |
 | POST | `/api/v1/inpatient-acute/beds/{id}/clean` | markBedClean |
+| GET | `/api/v1/inpatient-acute/census` | getCensus |
+| POST | `/api/v1/inpatient-acute/census-signoffs` | signCensus |
 | GET | `/api/v1/inpatient-acute/critical-care/form-records` | listCriticalCareFormRecords |
 | POST | `/api/v1/inpatient-acute/critical-care/form-records` | createCriticalCareFormRecord |
 | GET | `/api/v1/inpatient-acute/critical-care/form-records/{id}` | getCriticalCareFormRecord |
@@ -50,6 +62,47 @@ Product slug: `inpatient-ward-management`. 45 operations.
 | POST | `/api/v1/inpatient-acute/wards` | createWard |
 | POST | `/api/v1/inpatient-acute/wards/{id}/beds` | addBed |
 
+### `GET /api/v1/inpatient-acute/admission-policy`
+
+Operation: `getAdmissionPolicy`  
+Tag: inpatient_acute
+
+The facility's limit of overlapping ACTIVE admissions per patient (default 1). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdmissionPolicy |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/inpatient-acute/admission-policy`
+
+Operation: `setAdmissionPolicy`  
+Tag: inpatient_acute
+
+Admin only (role before body). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+
+Request body: `AdmissionPolicyRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `maxActivePerPatient` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | AdmissionPolicy |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/inpatient-acute/admissions`
 
 Operation: `listAdmissions`  
@@ -73,7 +126,7 @@ Tag: inpatient_acute
 Operation: `admitPatient`  
 Tag: inpatient_acute
 
-CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database).
+CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database). With the tenant gate inpatient_bed_controls ON: clinician only; one active admission per patient (409), a signed current census (422 NOT_CONFIGURED), a recorded ward capacity that is not exceeded, and a reserved bed only for its reserved patient.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -96,6 +149,7 @@ Request body: `AdmissionRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/admissions/{id}`
@@ -118,7 +172,7 @@ Tag: inpatient_acute
 Operation: `dischargePatient`  
 Tag: inpatient_acute
 
-CLINICAL-RISK. Summary required; the bed moves to cleaning.
+CLINICAL-RISK. Summary required; the bed moves to cleaning. With the tenant gate inpatient_bed_controls ON this is refused (400): use structured-discharge.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -137,6 +191,24 @@ Request body: `DischargeRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary`
+
+Operation: `getDischargeSummary`  
+Tag: inpatient_acute
+
+The signed structured discharge summary. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DischargeSummary |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes`
@@ -185,6 +257,173 @@ Request body: `NursingNoteRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge`
+
+Operation: `dischargeAdmissionSigned`  
+Tag: inpatient_acute
+
+CLINICAL-RISK. Clinician only. Every section is required (write none explicitly); the summary is signed and never edited; the bed moves to cleaning. With the gate ON the plain discharge is refused (400). Idempotent; If-Match is the admission version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `StructuredDischargeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `alerts` | string | yes |
+| `condition` | string | yes |
+| `course` | string | yes |
+| `diagnosis` | string | yes |
+| `followUp` | string | yes |
+| `medicationReconciliation` | string | yes |
+| `procedures` | string | yes |
+| `referrals` | string | yes |
+| `signed` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Discharged admission | Admission |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/admissions/{id}/transfer`
+
+Operation: `transferAdmission`  
+Tag: inpatient_acute
+
+CLINICAL-RISK. Clinician or triage_nurse. Releases the old bed (cleaning) and occupies the new one in ONE transaction on the SAME admission; the target must be available (or reserved for this patient), in the same facility, inside the ward capacity. Idempotent; If-Match is the admission version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BedTransferRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+| `toBedId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Transferred admission | Admission |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/admissions/{id}/transfers`
+
+Operation: `listAdmissionTransfers`  
+Tag: inpatient_acute
+
+The linked transfer history of one admission. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BedTransferList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/bed-reservations`
+
+Operation: `listBedReservations`  
+Tag: inpatient_acute
+
+Newest first, at most 200. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `activeOnly` | query | no | boolean |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BedReservationList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/bed-reservations`
+
+Operation: `reserveBed`  
+Tag: inpatient_acute
+
+Clinician or triage_nurse. An available bed becomes reserved for one patient until expiresAt; only that patient can take it. Lapsed reservations expire when the bed is touched or through the sweep; each is audited. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BedReservationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `bedId` | string | yes |
+| `expiresAt` | string (date-time) | yes |
+| `patientId` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Reserved | BedReservation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/bed-reservations/expire`
+
+Operation: `expireBedReservations`  
+Tag: inpatient_acute
+
+Expires every lapsed reservation of the caller's facilities (admin, clinician, triage_nurse). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Count | ExpiredReservations |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/bed-reservations/{id}/cancel`
+
+Operation: `cancelBedReservation`  
+Tag: inpatient_acute
+
+Clinician or triage_nurse. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Cancelled | BedReservation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/inpatient-acute/beds`
 
 Operation: `listBeds`  
@@ -220,6 +459,49 @@ Sanitised -> available. An occupied bed is rejected (TypeScript allowed it, orph
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/census`
+
+Operation: `getCensus`  
+Tag: inpatient_acute
+
+The facility's ward and bed census status: signed or not, current or stale. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Census |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/census-signoffs`
+
+Operation: `signCensus`  
+Tag: inpatient_acute
+
+Admin, clinician or triage_nurse (role before body). The server snapshots the wards, capacities and bed labels; admission is refused until a current census is signed. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CensusSignoffRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `reference` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Signed | Census |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 

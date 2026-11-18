@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 331 operations.
+Product slug: `clinical-records`. 337 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -156,6 +156,9 @@ Product slug: `clinical-records`. 331 operations.
 | GET | `/api/v1/outpatient-clinical/encounters` | listPatientEncounters |
 | POST | `/api/v1/outpatient-clinical/encounters` | recordEncounter |
 | GET | `/api/v1/outpatient-clinical/encounters/{id}` | getEncounter |
+| GET | `/api/v1/outpatient-clinical/encounters/{id}/addenda` | listEncounterAddenda |
+| POST | `/api/v1/outpatient-clinical/encounters/{id}/addenda` | addEncounterAddendum |
+| GET | `/api/v1/outpatient-clinical/encounters/{id}/signature` | getEncounterSignature |
 | GET | `/api/v1/outpatient-clinical/fhir-bundle` | exportFhirBundle |
 | GET | `/api/v1/outpatient-clinical/follow-ups` | listFollowUps |
 | POST | `/api/v1/outpatient-clinical/follow-ups/bulk` | bulkAssignFollowUps |
@@ -164,6 +167,8 @@ Product slug: `clinical-records`. 331 operations.
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
 | POST | `/api/v1/outpatient-clinical/migrations/remote-consults` | runRemoteConsultMigration |
+| POST | `/api/v1/outpatient-clinical/nursing/follow-ups/{id}/status` | updateNursingFollowUpStatus |
+| POST | `/api/v1/outpatient-clinical/nursing/preconsults` | recordNursingTriage |
 | GET | `/api/v1/outpatient-clinical/patient-queue/board` | getQueueBoard |
 | GET | `/api/v1/outpatient-clinical/patient-queue/service-points` | listServicePoints |
 | POST | `/api/v1/outpatient-clinical/patient-queue/service-points` | createServicePoint |
@@ -178,6 +183,7 @@ Product slug: `clinical-records`. 331 operations.
 | GET | `/api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | listPatientVitalsHistory |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
+| GET | `/api/v1/outpatient-clinical/record-access-log` | listRecordAccessLog |
 | GET | `/api/v1/outpatient-clinical/referral-directory` | listReferralDirectory |
 | POST | `/api/v1/outpatient-clinical/referral-directory` | addReferralDirectoryEntry |
 | PUT | `/api/v1/outpatient-clinical/referral-directory/{id}/active` | setReferralDirectoryEntryActive |
@@ -3711,6 +3717,8 @@ Request body: `ClinicalRecordTransitionRequest`
 Operation: `listPatientEncounters`  
 Tag: outpatient_clinical
 
+ With the tenant gate consultation_record_controls ON each view is logged (who, which record, when).
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `patientId` | query | yes | string |
@@ -3727,7 +3735,7 @@ Tag: outpatient_clinical
 Operation: `recordEncounter`  
 Tag: outpatient_clinical
 
-CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication).
+CLINICAL-RISK. One transaction: encounter + prescriptions + lab tests, optional follow-up, closes the patient's waiting visits, publishes encounter.recorded (stock deduction is done by orders_medication). With the tenant gate consultation_record_controls ON: a doctor records the consultation (clinicianRole doctor; a nurse login or a nurse-role record is refused with 403); the note is signed by the authenticated clinician and the addition is logged. The note is immutable; corrections are addenda.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -3766,6 +3774,8 @@ Request body: `EncounterRequest`
 Operation: `getEncounter`  
 Tag: outpatient_clinical
 
+ With the tenant gate consultation_record_controls ON each view is logged (who, which record, when).
+
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
@@ -3773,6 +3783,72 @@ Tag: outpatient_clinical
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | OK | Encounter |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/encounters/{id}/addenda`
+
+Operation: `listEncounterAddenda`  
+Tag: outpatient_clinical
+
+The addenda of a signed note, oldest first. Reading them is logged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EncounterAddendumList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/encounters/{id}/addenda`
+
+Operation: `addEncounterAddendum`  
+Tag: outpatient_clinical
+
+CLINICAL-RISK. Clinician only (an administrator and a nurse login cannot). Appends a timestamped, attributable addendum or correction with a mandatory reason and a link to the original; the signed note is never edited. Idempotent. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `EncounterAddendumRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `correctsField` | string or null | no |
+| `kind` | string (addendum, correction) | no |
+| `reason` | string | yes |
+| `text` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Added | EncounterAddendum |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/encounters/{id}/signature`
+
+Operation: `getEncounterSignature`  
+Tag: outpatient_clinical
+
+Who signed the note and when (notes recorded while the gate was OFF have none: 404). Logged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | EncounterSignature |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
@@ -3883,7 +3959,7 @@ Request body: `FollowUpEscalateRequest`
 Operation: `updateFollowUpStatus`  
 Tag: outpatient_clinical
 
-Any status may follow any other; every update stamps last contact.
+Any status may follow any other; every update stamps last contact. With the tenant gate consultation_record_controls ON an administrator cannot change a follow-up (403); nurses use /nursing/follow-ups/{id}/status.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -3942,6 +4018,66 @@ Request body: `RemoteConsultMigrationRequest`
 |---|---|---|
 | 200 | Reconciliation report | ReconciliationReport |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/nursing/follow-ups/{id}/status`
+
+Operation: `updateNursingFollowUpStatus`  
+Tag: outpatient_clinical
+
+Nursing follow-up: a nurse (triage_nurse) or a clinician updates the status; same effects as the clinician route. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+Request body: `FollowUpStatusRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `status` | string (pending, contacted, resolved, requires_visit) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | FollowUp |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/nursing/preconsults`
+
+Operation: `recordNursingTriage`  
+Tag: outpatient_clinical
+
+Triage by a nurse (triage_nurse) or a clinician: the same request, checks and effects as POST /preconsults. Idempotent. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `TriageRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `durationUnit` | string (hours, days, weeks, months) | yes |
+| `durationValue` | integer | yes |
+| `painScore` | integer | yes |
+| `patientId` | string | yes |
+| `priorMedicationDetails` | string or null | no |
+| `reasonForVisit` | string | yes |
+| `symptomNotes` | string or null | no |
+| `symptoms` | array of string | no |
+| `tookPriorMedication` | boolean | yes |
+| `vitals` | object | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | TriageOutcome |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/patient-queue/board`
@@ -4241,6 +4377,25 @@ Request body: `TriageRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/record-access-log`
+
+Operation: `listRecordAccessLog`  
+Tag: outpatient_clinical
+
+Who viewed, added or corrected which clinical record and when, newest first. Admin only; reading the log is not itself logged. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate consultation_record_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | RecordAccessPage |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/referral-directory`

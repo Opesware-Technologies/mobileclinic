@@ -18,7 +18,8 @@ public class InpatientProblemAdvice {
             case FORBIDDEN, FACILITY_FORBIDDEN -> HttpStatus.FORBIDDEN;
             case IDEMPOTENCY_CONFLICT, VERSION_CONFLICT -> HttpStatus.CONFLICT;
             case INVALID -> HttpStatus.BAD_REQUEST;
-            case NOT_CONFIGURED -> HttpStatus.UNPROCESSABLE_ENTITY;   // clinic data not set (UNSET): never defaulted
+            case PRECONDITION_FAILED -> HttpStatus.PRECONDITION_FAILED;
+            case NOT_CONFIGURED -> HttpStatus.UNPROCESSABLE_ENTITY;
         };
         ProblemDetail p = ProblemDetail.forStatusAndDetail(s, e.getMessage());
         p.setType(URI.create("https://opeshealth.example/problems/" + e.kind().name().toLowerCase().replace('_', '-')));
