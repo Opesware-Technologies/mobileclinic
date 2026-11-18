@@ -44,7 +44,7 @@ class PharmacyIngestPgTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE pi_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_p' || g, 'P' || g FROM generate_series(1, 3) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_p' || g, 'P' || g FROM generate_series(1, 4) g");
         }
         owner = new JdbcTemplate(pg.getPostgresDatabase());
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("pi_login", "postgres"), "pi_login", "x");
@@ -126,5 +126,34 @@ class PharmacyIngestPgTest {
         assertThat(svc.ingest(c, bad, "fac-a", "k-bad")).isEqualTo(dl);
         assertThat(owner.queryForObject("select count(*) from research_ctms.pharmacy_ingest_dead_letter where tenant_id = 'ten_p3'", Integer.class)).isEqualTo(1);
         assertThatThrownBy(() -> svc.ingest(c, b, "fac-b", "k-retry")).isInstanceOfSatisfying(ResearchException.class, e -> assertThat(e.kind()).isEqualTo(Kind.IDEMPOTENCY_CONFLICT));
+    }
+
+    /** D1658: nothing is defaulted, a tenant-wide actor must name the facility, and over-limit input is refused (dead-lettered with the reason), never a 500. */
+    @Test
+    void strictValidationStoresOnlyWhatTheBundleStatesAndBoundsIt() throws Exception {
+        var c = ctx("ten_p4", Set.of("*"));
+        assertThatThrownBy(() -> svc.ingest(c, bundle("s0"), null, "k-strict-nofac")).isInstanceOfSatisfying(ResearchException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThatThrownBy(() -> svc.ingest(c, bundle("s0"), "f".repeat(65), "k-strict-longfac")).isInstanceOfSatisfying(ResearchException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        String head = "{\"resourceType\":\"Bundle\",\"entry\":[{\"resource\":{\"resourceType\":\"Patient\",\"id\":\"pt-synth-9\"}},{\"resource\":{\"resourceType\":\"MedicationDispense\",\"id\":\"s1\",\"subject\":{\"reference\":\"Patient/pt-synth-9\"},";
+        var minimal = JSON.readTree(head + "\"medicationCodeableConcept\":{\"coding\":[{\"code\":\"P01BF01\",\"display\":\"synthetic\"}]},\"quantity\":{\"value\":1.5}}}]}");
+        assertThat(svc.ingest(c, minimal, "fac-s", "k-strict-min").ingestedCount()).isEqualTo(1);
+        var row = owner.queryForMap("select * from research_ctms.pharmacy_dispensation where tenant_id = 'ten_p4' and external_key = 'fac-s::s1'");
+        assertThat(row.get("duration_days")).isNull();
+        assertThat(row.get("formulation")).isNull();
+        assertThat(row.get("frequency")).isNull();
+        assertThat(row.get("dosage")).isNull();
+        assertThat(row.get("unit")).isNull();
+        assertThat(row.get("indication_icd10")).isNull();
+        assertThat((java.math.BigDecimal) row.get("quantity_dispensed")).isEqualByComparingTo("1.5");
+        for (String bad : new String[] {
+                "\"medicationCodeableConcept\":{\"text\":\"" + "x".repeat(301) + "\",\"coding\":[{\"code\":\"P01BF01\"}]},\"quantity\":{\"value\":1}}}]}",
+                "\"medicationCodeableConcept\":{\"text\":\"X\",\"coding\":[{\"code\":\"P01BF01\"}]},\"quantity\":{\"value\":1e15}}}]}",
+                "\"medicationCodeableConcept\":{\"text\":\"X\",\"coding\":[{\"code\":\"P01BF01\"}]},\"quantity\":{\"value\":\"12\"}}}]}",
+                "\"medicationCodeableConcept\":{\"text\":\"X\",\"coding\":[{\"code\":\"P01BF01\"}]},\"quantity\":{\"value\":1},\"daysSupply\":{\"value\":2.5}}}]}"}) {
+            var out = svc.ingest(c, JSON.readTree(head.replace("\"s1\"", "\"s2\"") + bad), "fac-s", "k-strict-" + Math.abs(bad.hashCode()));
+            assertThat(out.deadLettered()).isTrue();
+            assertThat(out.errors()).hasSize(1);
+        }
+        assertThat(owner.queryForObject("select count(*) from research_ctms.pharmacy_dispensation where tenant_id = 'ten_p4' and external_key = 'fac-s::s2'", Integer.class)).isZero();
     }
 }

@@ -150,4 +150,18 @@ class SyncReviewServiceTest {
         assertThat(seen).containsExactlyElementsOf(ids);
         assertThatThrownBy(() -> review.list(admin, "weird", null, null, 5)).isInstanceOf(SyncReviewException.class);
     }
+
+    @Test
+    void healthCountsOnlyVisibleItemsAndIsAdminOnly() {
+        var admin = ctx("ten_r1", "admin");
+        String id = queue("ten_r1", "fac_2", "med-h", "1mg");
+        var before = review.health(admin);
+        assertThat(before.pending()).isGreaterThanOrEqualTo(1);
+        assertThat(review.health(ctx("ten_r1", "admin", "fac_9")).pending()).isLessThan(before.pending());
+        assertThat(review.health(ctx("ten_r3", "admin")).pending()).isZero();
+        assertThatThrownBy(() -> review.health(ctx("ten_r1", "clinician"))).isInstanceOf(SyncReviewException.class);
+        var resolved = review.resolve(admin, id, Decision.REJECT, null);
+        assertThat(SyncReviewService.etag(resolved)).isNotEqualTo(SyncReviewService.etag(review.get(admin, id)).replace("resolved", "pending"));
+        assertThat(review.health(admin).rejectedLast24h()).isGreaterThanOrEqualTo(1);
+    }
 }

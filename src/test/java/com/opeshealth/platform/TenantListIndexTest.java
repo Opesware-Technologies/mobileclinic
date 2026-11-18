@@ -75,7 +75,6 @@ class TenantListIndexTest {
             "platform.role_assignment_events:time",
             "platform.role_permission_events:time",
             "platform.roles:time",
-            "platform.sync_ops:time",
             "platform.tenants:time",
             "platform.user_membership_events:time",
             "platform.user_memberships:time",

@@ -183,12 +183,39 @@ public class PaediatricsService {
         }
         return tx.execute(ctx, () -> {
             RefSet set = repo.active(ctx.tenantId(), "epi_schedule", null, null).orElseThrow(() -> new InpatientException(Kind.NOT_CONFIGURED, "no immunisation schedule has been imported"));
-            List<EpiSchedule.Dose> doses = new ArrayList<>();
-            for (JsonNode n : json.readTree(set.payload()))
-                doses.add(new EpiSchedule.Dose(n.get("vaccineCode").asString(), n.get("doseNumber").asInt(), n.get("label").asString(), n.get("minAgeDays").asInt(), n.get("dueAgeDays").asInt(),
-                        n.has("overdueAfterDays") ? n.get("overdueAfterDays").asInt() : null, n.has("minIntervalDays") ? n.get("minIntervalDays").asInt() : null));
-            return new AssessResult(set.id(), set.source(), set.versionLabel(), ChronoUnit.DAYS.between(in.dateOfBirth(), in.asOf()), EpiSchedule.assess(doses, in.dateOfBirth(), in.asOf(), given));
+            return new AssessResult(set.id(), set.source(), set.versionLabel(), ChronoUnit.DAYS.between(in.dateOfBirth(), in.asOf()), EpiSchedule.assess(doses(set), in.dateOfBirth(), in.asOf(), given));
         });
+    }
+
+    private List<EpiSchedule.Dose> doses(RefSet set) {
+        List<EpiSchedule.Dose> doses = new ArrayList<>();
+        for (JsonNode n : json.readTree(set.payload()))
+            doses.add(new EpiSchedule.Dose(n.get("vaccineCode").asString(), n.get("doseNumber").asInt(), n.get("label").asString(), n.get("minAgeDays").asInt(), n.get("dueAgeDays").asInt(),
+                    n.has("overdueAfterDays") ? n.get("overdueAfterDays").asInt() : null, n.has("minIntervalDays") ? n.get("minIntervalDays").asInt() : null));
+        return doses;
+    }
+
+    // ---- cross-module read API (application types only) ----------------------------------------------------------------------------
+    // Other modules (public_health immunisation register, module 43) read the clinic's ONE imported immunisation schedule through these methods, so no second copy of
+    // the schedule exists. They carry no role check of their own: the calling module has already authorised the request against its own roles and flag.
+    public record ScheduleDose(String vaccineCode, int doseNumber, String label, int minAgeDays, int dueAgeDays, Integer overdueAfterDays, Integer minIntervalDays) {}
+    public record ActiveSchedule(String id, String source, String versionLabel, List<ScheduleDose> doses) {}
+    public record DoseStatus(String vaccineCode, int doseNumber, String label, String status, LocalDate dueOn, LocalDate overdueFrom, LocalDate givenOn) {}
+
+    /** The active clinic-imported immunisation schedule, or empty when none has been imported (never defaulted). */
+    public java.util.Optional<ActiveSchedule> activeImmunisationSchedule(TenantContext ctx) {
+        return tx.execute(ctx, () -> repo.active(ctx.tenantId(), "epi_schedule", null, null).map(set -> new ActiveSchedule(set.id(), set.source(), set.versionLabel(),
+                doses(set).stream().map(d -> new ScheduleDose(d.vaccineCode(), d.doseNumber(), d.label(), d.minAgeDays(), d.dueAgeDays(), d.overdueAfterDays(), d.minIntervalDays())).toList())));
+    }
+
+    /** Due / overdue per dose of the active imported schedule (same arithmetic as {@link #assess}); empty when no schedule has been imported. */
+    public java.util.Optional<List<DoseStatus>> assessAgainstActiveSchedule(TenantContext ctx, LocalDate dateOfBirth, LocalDate asOf, List<GivenIn> given) {
+        if (dateOfBirth == null || asOf == null) throw invalid("dateOfBirth and asOf are required");
+        if (asOf.isBefore(dateOfBirth)) throw invalid("asOf is before the date of birth");
+        List<EpiSchedule.Given> gs = new ArrayList<>();
+        for (GivenIn g : given) gs.add(new EpiSchedule.Given(g.vaccineCode(), g.doseNumber(), g.givenOn()));
+        return tx.execute(ctx, () -> repo.active(ctx.tenantId(), "epi_schedule", null, null).map(set -> EpiSchedule.assess(doses(set), dateOfBirth, asOf, gs).stream()
+                .map(r -> new DoseStatus(r.dose().vaccineCode(), r.dose().doseNumber(), r.dose().label(), r.status().name(), r.dueOn(), r.overdueFrom(), r.givenOn())).toList()));
     }
 
     // ---- helpers ------------------------------------------------------------------------------------------------------------------

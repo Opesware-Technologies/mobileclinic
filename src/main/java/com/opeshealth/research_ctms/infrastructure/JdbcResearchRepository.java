@@ -201,7 +201,7 @@ public class JdbcResearchRepository implements ResearchRepository {
     @Override
     public void insertDispensation(String t, String id, com.opeshealth.research_ctms.domain.PharmacyIngest.Record r, java.time.Instant dispensedAt, String actor) {
         jdbc.update("insert into research_ctms.pharmacy_dispensation (tenant_id, id, facility_id, external_key, patient_ref, medication_name, generic_name, atc_code, drug_category, formulation, dosage, frequency, duration_days, quantity_dispensed, unit, indication_icd10, unit_cost, total_cost, dispensed_at, recorded_by_actor) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                t, id, r.facilityId(), r.fhirExternalKey(), r.patientId(), r.medicationName(), r.genericName(), r.atcCode(), r.drugCategory(), r.formulation(), r.dosage(), r.frequency(), r.durationDays(), java.math.BigDecimal.valueOf(r.quantityDispensed()), r.unit(), r.indicationIcd10(), r.unitCost(), r.totalCost(), java.sql.Timestamp.from(dispensedAt), actor);
+                t, id, r.facilityId(), r.fhirExternalKey(), r.patientId(), r.medicationName(), r.genericName(), r.atcCode(), r.drugCategory(), null, r.dosage(), null, r.durationDays(), java.math.BigDecimal.valueOf(r.quantityDispensed()), r.unit(), r.indicationIcd10(), r.unitCost(), r.totalCost(), java.sql.Timestamp.from(dispensedAt), actor);
     }
 
     @Override

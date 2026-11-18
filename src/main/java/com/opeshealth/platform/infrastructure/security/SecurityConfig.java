@@ -40,6 +40,9 @@ public class SecurityConfig {
             org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) throws Exception {
         // Refuses header auth outside demo/test AND permit-all under a production-like profile (threat M32).
         ProductionSecurityGuard.check(props, env.getActiveProfiles());
+        if (props.keycloak() && java.util.Arrays.stream(env.getActiveProfiles()).anyMatch(ProductionSecurityGuard.STRICT_PROFILES::contains)
+                && !isBlank(env.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri")) && isBlank(env.getProperty("opes.security.keycloak-audience")))
+            throw new IllegalStateException("keycloak mode with a realm issuer-uri requires opes.security.keycloak-audience (OPES_KEYCLOAK_AUDIENCE): a token for another client of the realm must not be accepted (D1510)");
         http.csrf(AbstractHttpConfigurer::disable);
         if (!props.jwt()) {
             // Legacy/demo mode until per-tenant cut-over: behaviour unchanged.
@@ -117,6 +120,8 @@ public class SecurityConfig {
         return http.build();
     }
 
+    private static boolean isBlank(String s) { return s == null || s.isBlank(); }
+
     static com.opeshealth.platform.domain.TenantContext restrictPlatformAdmin(com.opeshealth.platform.domain.TenantContext ctx, String platformTenant) {
         if (!ctx.hasRole(IdentityPolicy.PLATFORM_ADMIN) || platformTenant.equals(ctx.tenantId())) return ctx;
         java.util.Set<String> roles = new java.util.LinkedHashSet<>(ctx.roles());
@@ -129,6 +134,13 @@ public class SecurityConfig {
     @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "opes.security.mode", havingValue = "firebase")
     org.springframework.security.oauth2.jwt.JwtDecoder firebaseJwtDecoder(SecurityProperties p) {
         return FirebaseTokens.decoder(p.firebaseProjectId(), p.firebaseJwksUri(), Clock.systemUTC());
+    }
+
+    /** Keycloak mode (D1510): signature + issuer + AUDIENCE + expiry. Active when opes.security.keycloak-audience is set (the prod profile requires it). */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("'${opes.security.mode:disabled}' == 'keycloak' and !'${opes.security.keycloak-audience:}'.isEmpty()")
+    org.springframework.security.oauth2.jwt.JwtDecoder keycloakJwtDecoder(org.springframework.core.env.Environment env) {
+        return KeycloakTokens.decoder(env.getProperty("spring.security.oauth2.resourceserver.jwt.issuer-uri"), env.getProperty("opes.security.keycloak-audience"), Clock.systemUTC());
     }
 
     @Bean

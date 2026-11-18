@@ -1321,6 +1321,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/invoices/by-patient/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPatientInvoices
+         * @description Invoices of one patient, newest first (patient chart use; staff roles only). The patient must exist in the caller's facility scope.
+         */
+        get: operations["listPatientInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revenue-cycle/payments/{id}": {
         parameters: {
             query?: never;
@@ -3744,6 +3764,394 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/telehealth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listVideoSessions
+         * @description Admin or clinician. Newest first.
+         */
+        get: operations["listVideoSessions"];
+        put?: never;
+        /**
+         * createVideoSession
+         * @description Admin or clinician. Flag api.video_consultation (404 when OFF). Creates a session record; no media is stored. Idempotency-Key required.
+         */
+        post: operations["createVideoSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getVideoSession
+         * @description Admin or clinician.
+         */
+        get: operations["getVideoSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/sessions/{id}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listVideoParticipants
+         * @description Admin or clinician. The roster.
+         */
+        get: operations["listVideoParticipants"];
+        put?: never;
+        /**
+         * addVideoParticipant
+         * @description Admin or clinician. Adds a roster entry while the session is SCHEDULED or ACTIVE. Idempotency-Key required.
+         */
+        post: operations["addVideoParticipant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/sessions/{id}/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listVideoConsents
+         * @description Admin or clinician.
+         */
+        get: operations["listVideoConsents"];
+        put?: never;
+        /**
+         * captureVideoConsent
+         * @description Admin or clinician. Consent to video (and optionally recording) MUST be captured before start; insert-only. Idempotency-Key required.
+         */
+        post: operations["captureVideoConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/sessions/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * startVideoSession
+         * @description Admin or clinician. Needs consent to video (and to recording when requested) and a CLINICIAN on the roster; SCHEDULED to ACTIVE. If-Match required.
+         */
+        post: operations["startVideoSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/sessions/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * endVideoSession
+         * @description Admin or clinician. ACTIVE to ENDED; the SDP/ICE messages are purged. If-Match required.
+         */
+        post: operations["endVideoSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/sessions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * cancelVideoSession
+         * @description Admin or clinician. SCHEDULED to CANCELLED. If-Match required.
+         */
+        post: operations["cancelVideoSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * issueVideoJoinToken
+         * @description Admin or clinician. Issues a NEW single-use token each call (by design it is not idempotent: the plaintext is never stored). TTL from configuration, at most 15 minutes.
+         */
+        post: operations["issueVideoJoinToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * redeemVideoJoinToken
+         * @description Admin, clinician or patient. Redeems a token once; the session must be ACTIVE. Unknown, used, expired or wrong-user tokens all answer the same 403. Returns the STUN/TURN list from configuration (RFC 8489, RFC 8656).
+         */
+        post: operations["redeemVideoJoinToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/sessions/{id}/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * receiveVideoSignals
+         * @description Messages addressed to the caller's participant, oldest first (poll with after=<last seq>).
+         */
+        get: operations["receiveVideoSignals"];
+        put?: never;
+        /**
+         * sendVideoSignal
+         * @description Admin, clinician or patient who has joined. Relays one WebRTC signalling message to another roster participant (RFC 8825 / RFC 8829). Not media.
+         */
+        post: operations["sendVideoSignal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telehealth/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getVideoSettings
+         * @description Admin only.
+         */
+        get: operations["getVideoSettings"];
+        /**
+         * putVideoSettings
+         * @description Admin only. Turns tenant recording permission on or off (default off). If-Match required (0 to create).
+         */
+        put: operations["putVideoSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics-ai/ai-services/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * createAiSuggestion
+         * @description Admin or clinician. Flag api.ai_services (404 when OFF), tenant AI terms and a configured model are all required (else 403/503); no inference otherwise. Text is PHI-scrubbed first. Idempotency-Key required. The result is a draft that a clinician must ACCEPT / EDIT / REJECT via the decision log.
+         */
+        post: operations["createAiSuggestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics-ai/ai-services/suggestions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getAiSuggestion
+         * @description Admin or clinician. Includes the status derived from the newest decision.
+         */
+        get: operations["getAiSuggestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-photography/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMediaAssets
+         * @description Admin or clinician. Newest first.
+         */
+        get: operations["listMediaAssets"];
+        put?: never;
+        /**
+         * registerMediaAsset
+         * @description Admin or clinician. Flag api.clinical_photography (404 when OFF). Registers metadata, consent link and SHA-256 and returns a short-lived signed upload URL; no bytes pass through the server or database. Idempotency-Key required.
+         */
+        post: operations["registerMediaAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-photography/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMediaAsset
+         * @description Admin or clinician.
+         */
+        get: operations["getMediaAsset"];
+        /**
+         * updateMediaAsset
+         * @description Admin or clinician. Only bodySite and description can change; hash, size, consent link and storage key are immutable. If-Match required.
+         */
+        put: operations["updateMediaAsset"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-photography/assets/{id}/confirm-upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * confirmMediaUpload
+         * @description Admin or clinician. Compares the size and SHA-256 that object storage reports with the registered values; a mismatch answers 409 and the asset stays REGISTERED. If-Match required.
+         */
+        post: operations["confirmMediaUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-photography/assets/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * retireMediaAsset
+         * @description Admin or clinician. Soft retire with a reason (nothing is deleted). If-Match required.
+         */
+        post: operations["retireMediaAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical-photography/assets/{id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * issueMediaDownloadUrl
+         * @description Admin or clinician. Issues a short-lived signed GET for a VERIFIED asset; each issuance is audited. Not idempotent by design (a fresh URL each time).
+         */
+        post: operations["issueMediaDownloadUrl"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/migrations": {
         parameters: {
             query?: never;
@@ -4029,7 +4437,7 @@ export interface paths {
         put?: never;
         /**
          * ingestPharmacyDispensations
-         * @description Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.
+         * @description Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured. The bundle is validated strictly against FHIR R4 JSON typing (object Bundle, string elements as JSON strings, decimals as JSON numbers, required subject / medication code and name / quantity > 0, bounded lengths); nothing is defaulted or coerced. facilityId is required unless the caller is scoped to exactly one facility.
          */
         post: operations["ingestPharmacyDispensations"];
         delete?: never;
@@ -4647,6 +5055,184 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research-ctms/fhir/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * ingestFhirBundle
+         * @description CLINICAL-RISK. FHIR_INGEST role. Ingests MedicationDispense resources idempotently (key facility::id). A bundle that fails validation is stored whole in the dead-letter queue and answers 400 with an OperationOutcome; nothing is invented for missing fields.
+         */
+        post: operations["ingestFhirBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/fhir/dead-letters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listFhirDeadLetters
+         * @description FHIR_INGEST role. Newest first; facility-scoped.
+         */
+        get: operations["listFhirDeadLetters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/fhir/dead-letters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getFhirDeadLetter */
+        get: operations["getFhirDeadLetter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/fhir/dead-letters/{id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * replayFhirDeadLetter
+         * @description FHIR_INGEST role. Replays a pending entry (stored or corrected bundle). Success clears the stored payload; a still-invalid bundle leaves the entry pending (400).
+         */
+        post: operations["replayFhirDeadLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/fhir/dead-letters/{id}/dismissal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * dismissFhirDeadLetter
+         * @description FHIR_INGEST role. Dismisses a pending entry and clears its stored payload.
+         */
+        post: operations["dismissFhirDeadLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pharmacy-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPharmacyExports
+         * @description Holders of RESEARCH_DEID_EXPORT. Newest first; only jobs whose facilities the caller may access.
+         */
+        get: operations["listPharmacyExports"];
+        put?: never;
+        /**
+         * createPharmacyExport
+         * @description CLINICAL-RISK. Generates a drug-betterment or epidemiological dataset from FHIR-ingested dispensations with the study-protocol salt, k-anonymity and a residual identifier scan, in one transaction; records the artefact, the scrubbing-log entry and the audit trail. Never returns, downloads or releases the payload. AI-training and clinical-research datasets need encounters (no Java source) and are refused.
+         */
+        post: operations["createPharmacyExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pharmacy-exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPharmacyExport */
+        get: operations["getPharmacyExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pharmacy-exports/privacy-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * generatePharmacyPrivacyAudit
+         * @description Holders of RESEARCH_DEID_EXPORT. Category privacy audit with counts from the real dispensations; audited.
+         */
+        post: operations["generatePharmacyPrivacyAudit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research-ctms/pharmacy-exports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * previewPharmacyExport
+         * @description Holders of RESEARCH_DEID_EXPORT. Aggregate counts only (cells below 5 suppressed); the TypeScript row-level preview stream is not ported (D139).
+         */
+        get: operations["previewPharmacyExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/api-clients": {
         parameters: {
             query?: never;
@@ -4935,6 +5521,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/sync-review/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getSyncReviewHealth
+         * @description Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Counts only items the caller may see.
+         */
+        get: operations["getSyncReviewHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/sync-review/{reviewId}": {
         parameters: {
             query?: never;
@@ -4969,6 +5575,126 @@ export interface paths {
          * @description Tenant admin only; facility-scoped (items of facilities the caller may not access are invisible). Resolves once and appends a resolution record. accept_server / reject write nothing to business data; reapply_client pushes the parked change again through the normal sync path against the current server version (the module handler validates it). Repeating the same decision returns the existing resolution; a different one is 409.
          */
         post: operations["resolveSyncReviewItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-recovery/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSyncRejectedOperations
+         * @description Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Oldest first; limit is 1-200; cursor = last rejectedId of the previous page.
+         */
+        get: operations["listSyncRejectedOperations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-recovery/operations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getSyncRejectedOperation
+         * @description Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Returns an ETag for If-Match.
+         */
+        get: operations["getSyncRejectedOperation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-recovery/operations/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * retrySyncRejectedOperation
+         * @description Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Re-submits the stored change ONCE through the normal sync path (operation id retry:<id>, original base version); the outcome is stored on the row. A refused retry is not queued again.
+         */
+        post: operations["retrySyncRejectedOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync-recovery/operations/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * discardSyncRejectedOperation
+         * @description Tenant admin only (role is checked before the headers or body); facility-scoped. No automatic retry exists. Marks the operation discarded; nothing is re-submitted.
+         */
+        post: operations["discardSyncRejectedOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSyncDevices
+         * @description Tenant admin only; devices that sent X-Device-Id on push, facility-scoped. Ordered by deviceId; limit 1-200; cursor = last deviceId.
+         */
+        get: operations["listSyncDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/sync/devices/{deviceId}/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listSyncDeviceOperations
+         * @description Tenant admin only; operations one device pushed, oldest first; limit 1-200; cursor = last opId.
+         */
+        get: operations["listSyncDeviceOperations"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5749,6 +6475,26 @@ export interface paths {
         get: operations["getNotificationDelivery"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-engagement/notifications/{id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * recordNotificationReceipt
+         * @description Admin only; flag api.patient_engagement and gate messaging. Records a provider delivery receipt for a SENT message (sent -> delivered | failed). The receipt must quote the stored provider reference (400 otherwise). Replaying the same outcome returns the stored state; a different outcome after a final one is 409. Audited; outbox event patient_engagement.notification.delivered|failed.
+         */
+        post: operations["recordNotificationReceipt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9241,6 +9987,482 @@ export interface paths {
          * @description Record counts per form and status (plain counts, no formulas).
          */
         get: operations["getDietaryFoodServicesCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDiseaseSurveillanceCatalogue
+         * @description Versioned priority-disease catalogue with suspected/probable/confirmed case definitions and the effective alert/epidemic thresholds. Standard: WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1. Roles admin, clinician, saas_admin.
+         */
+        get: operations["getDiseaseSurveillanceCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/thresholds/{diseaseCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putDiseaseSurveillanceThreshold
+         * @description Admin only. Per-disease override of the IDSR threshold approach (FIXED_COUNT, HISTORICAL = third quartile alert and mean + 2 SD epidemic, INCIDENCE_PER_100K). WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1
+         */
+        put: operations["putDiseaseSurveillanceThreshold"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/case-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listDiseaseSurveillanceCaseReports
+         * @description Newest first, facility scoped. Roles admin, clinician, saas_admin.
+         */
+        get: operations["listDiseaseSurveillanceCaseReports"];
+        put?: never;
+        /**
+         * createDiseaseSurveillanceCaseReport
+         * @description Admin or clinician. Idempotent. Classification must be defined for the disease in WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1
+         */
+        post: operations["createDiseaseSurveillanceCaseReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/case-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDiseaseSurveillanceCaseReport
+         * @description Facility scoped.
+         */
+        get: operations["getDiseaseSurveillanceCaseReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateDiseaseSurveillanceCaseReport
+         * @description Admin or clinician. If-Match = record version.
+         */
+        patch: operations["updateDiseaseSurveillanceCaseReport"];
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/reports/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDiseaseSurveillanceWeeklyReport
+         * @description Weekly IDSR aggregate (ISO 8601 week): cases (suspected/probable/confirmed) and deaths per disease and IDSR age band under5/over5. WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1
+         */
+        get: operations["getDiseaseSurveillanceWeeklyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disease-surveillance/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getDiseaseSurveillanceAlerts
+         * @description Alert/epidemic threshold evaluation per disease for the week (NORMAL, ALERT, EPIDEMIC, INSUFFICIENT_DATA). WHO IDSR Technical Guidelines, 3rd edition (2019), catalogue WHO-IDSR-3rd-2019.1
+         */
+        get: operations["getDiseaseSurveillanceAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/malaria-register/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMalariaRegisterCatalogue
+         * @description Allowed values: test methods, species, WHO severe-malaria criteria, case origins, treatment record fields. Standard: WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1
+         */
+        get: operations["getMalariaRegisterCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/malaria-register/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMalariaRegisterCases
+         * @description Newest first, facility scoped.
+         */
+        get: operations["listMalariaRegisterCases"];
+        put?: never;
+        /**
+         * createMalariaRegisterCase
+         * @description Admin or clinician. Idempotent. Severe/uncomplicated require a positive RDT or microscopy. Treatment is stored as data fields only; no dose is computed. WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1
+         */
+        post: operations["createMalariaRegisterCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/malaria-register/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMalariaRegisterCase
+         * @description Facility scoped.
+         */
+        get: operations["getMalariaRegisterCase"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateMalariaRegisterCase
+         * @description Admin or clinician. If-Match = record version.
+         */
+        patch: operations["updateMalariaRegisterCase"];
+        trace?: never;
+    };
+    "/api/v1/malaria-register/reports/monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMalariaRegisterMonthlyReport
+         * @description Monthly summary: tested, confirmed, test positivity rate (confirmed / tested), uncomplicated, severe, deaths, by species, test method, age band, origin. WHO Guidelines for malaria and WHO Malaria surveillance, monitoring and evaluation: a reference manual (2018), catalogue WHO-Malaria-GL-2023.1
+         */
+        get: operations["getMalariaRegisterMonthlyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNcdRegisterCatalogue
+         * @description Standards version, conditions, BP categories and the effective glycaemic scheme. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1
+         */
+        get: operations["getNcdRegisterCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putNcdRegisterSettings
+         * @description Admin only. glycaemicScheme WHO (impaired fasting glucose 6.1-6.9 mmol/L) or ADA (prediabetes 5.6-6.9 mmol/L, HbA1c 5.7-6.4 %). If-Match 0 creates.
+         */
+        put: operations["putNcdRegisterSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/enrolments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNcdRegisterEnrolments
+         * @description Newest first, facility scoped.
+         */
+        get: operations["listNcdRegisterEnrolments"];
+        put?: never;
+        /**
+         * createNcdRegisterEnrolment
+         * @description Admin or clinician. Idempotent. WHO STEPS core risk-factor fields; BMI and WHO BMI class are computed. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1
+         */
+        post: operations["createNcdRegisterEnrolment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/enrolments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNcdRegisterEnrolment
+         * @description Facility scoped.
+         */
+        get: operations["getNcdRegisterEnrolment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateNcdRegisterEnrolment
+         * @description Admin or clinician. If-Match = record version.
+         */
+        patch: operations["updateNcdRegisterEnrolment"];
+        trace?: never;
+    };
+    "/api/v1/ncd-register/enrolments/{id}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listNcdRegisterVisits
+         * @description Follow-up visits of one enrolment, newest first.
+         */
+        get: operations["listNcdRegisterVisits"];
+        put?: never;
+        /**
+         * createNcdRegisterVisit
+         * @description Admin or clinician. Idempotent. BP = STEPS mean of readings, WHO/ISH category; glucose/HbA1c units converted; control status (BP below 140/90; HbA1c below 7.0 %) computed. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1
+         */
+        post: operations["createNcdRegisterVisit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ncd-register/visits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * updateNcdRegisterVisit
+         * @description Admin or clinician. If-Match = record version.
+         */
+        patch: operations["updateNcdRegisterVisit"];
+        trace?: never;
+    };
+    "/api/v1/ncd-register/reports/control-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getNcdRegisterControlStatus
+         * @description Control status of the latest visit per enrolment (controlled, uncontrolled, not assessed), enrolments without a visit and follow-ups overdue. WHO STEPS core items, WHO PEN/HEARTS, WHO/ISH 1999 BP categories, ADA Standards of Care and WHO diabetes criteria, catalogue WHO-STEPS-PEN-2020.1
+         */
+        get: operations["getNcdRegisterControlStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getImmunisationSchedule
+         * @description The clinic's active imported immunisation schedule (read-only here; imported with importPaediatricImmunisationSchedule, the only copy). 422 when none has been imported. WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C
+         */
+        get: operations["getImmunisationSchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/due-calculation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * calculateImmunisationDue
+         * @description Due/overdue per dose (GIVEN, UPCOMING, DUE, OVERDUE) of the imported schedule from date of birth, as-of date and doses given; subjectRef also reads the vaccination register. Same arithmetic as assessPaediatricImmunisation. Read-only. 422 when no schedule has been imported. WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C
+         */
+        post: operations["calculateImmunisationDue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/vaccinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listImmunisationVaccinations
+         * @description Newest first, facility scoped.
+         */
+        get: operations["listImmunisationVaccinations"];
+        put?: never;
+        /**
+         * createImmunisationVaccination
+         * @description Admin or clinician. Idempotent. The vaccine must be in the clinic's imported schedule (422 when none has been imported).
+         */
+        post: operations["createImmunisationVaccination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/stock-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listImmunisationStockLog
+         * @description Vaccine stock and cold-chain log, newest first.
+         */
+        get: operations["listImmunisationStockLog"];
+        put?: never;
+        /**
+         * createImmunisationStockLogEntry
+         * @description Admin or clinician. Idempotent. Lot, expiry, VVM stage 1-4, wastage reason, storage temperature min/max with excursion outside +2 to +8 C. WHO routine immunization schedule as imported by the clinic (module 24 reference data, source and version recorded; no schedule is built in); WHO vaccine storage range +2 to +8 C
+         */
+        post: operations["createImmunisationStockLogEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/immunisation-cold-chain/stock-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getImmunisationStockBalance
+         * @description Balance and wastage doses per vaccine and lot.
+         */
+        get: operations["getImmunisationStockBalance"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13870,6 +15092,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/clinician-inbox-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicianInboxRules
+         * @description Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only (placeholder role).
+         */
+        get: operations["listClinicianInboxRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putClinicianInboxRule
+         * @description Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only. Create without If-Match; change with If-Match = current version (412 otherwise).
+         */
+        put: operations["putClinicianInboxRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * triggerClinicianInboxRule
+         * @description Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). admin|clinician. Creates a pending task once per (eventType, sourceId); 200 with the existing task on repeat; 404 when no active rule exists.
+         */
+        post: operations["triggerClinicianInboxRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/quality-severity-levels": {
         parameters: {
             query?: never;
@@ -14096,6 +15378,26 @@ export interface paths {
          * @description Flag api.quality_incidents (default OFF => 404). Report: any staff desk; everything else admin only (placeholders). open -> in_progress -> done; cancel allowed.
          */
         post: operations["updateQualityCapaStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/specialties/nephrology-scores/ckd-classification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * classifyCkd
+         * @description Flag api.nephrology (default OFF => 404). KDIGO 2012/2024 GFR (G1-G5) and albuminuria (A1-A3) categories and the heat-map risk. Stateless; clinician review required. Roles admin|clinician (placeholders).
+         */
+        post: operations["classifyCkd"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24639,6 +25941,250 @@ export interface components {
             items: components["schemas"]["AiServicesMonitoringRecord"][];
             nextCursor?: string | null;
         };
+        VideoSessionRequest: {
+            facilityId?: string | null;
+            patientId: string;
+            consultRef?: string | null;
+            /** Format: date-time */
+            scheduledFor?: string | null;
+            /**
+             * @description Rejected unless the tenant setting recordingAllowed is true
+             * @default false
+             */
+            recordingRequested: boolean;
+        };
+        VideoSession: {
+            /** Format: uuid */
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            consultRef?: string | null;
+            /** Format: date-time */
+            scheduledFor?: string | null;
+            /** @enum {string} */
+            status: "SCHEDULED" | "ACTIVE" | "ENDED" | "CANCELLED";
+            recordingRequested: boolean;
+            createdBy?: string;
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** Format: date-time */
+            endedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        VideoSessionPage: {
+            items: components["schemas"]["VideoSession"][];
+            nextCursor?: string | null;
+        };
+        VideoParticipantRequest: {
+            /** @enum {string} */
+            role: "CLINICIAN" | "PATIENT" | "INTERPRETER" | "OBSERVER";
+            displayName: string;
+            /** @description When set, only this authenticated actor can redeem a join token for the participant */
+            userRef?: string | null;
+        };
+        VideoParticipant: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sessionId: string;
+            role: string;
+            displayName: string;
+            userRef?: string | null;
+            joined: boolean;
+            /** Format: date-time */
+            joinedAt?: string | null;
+            addedBy?: string;
+        };
+        VideoConsentRequest: {
+            /** @description Must be true; a refusal is recorded by cancelling the session */
+            consentToVideo: boolean;
+            /** @default false */
+            consentToRecording: boolean;
+            givenBy: string;
+            /** @description self, parent, guardian, representative ... */
+            relationship: string;
+            /** @description Version of the consent wording shown to the patient */
+            statementVersion: string;
+        };
+        VideoConsent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sessionId: string;
+            consentToVideo: boolean;
+            consentToRecording: boolean;
+            givenBy: string;
+            relationship?: string;
+            statementVersion?: string;
+            capturedBy?: string;
+            /** Format: date-time */
+            capturedAt: string;
+        };
+        VideoJoinToken: {
+            /** @description Shown ONCE. 256 random bits, base64url (RFC 4648 s5). Only its SHA-256 is stored. Single use, expires in minutes. */
+            token: string;
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: uuid */
+            participantId: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        VideoJoinRequest: {
+            token: string;
+        };
+        VideoIceServer: {
+            urls: string[];
+            /** @description TURN only: expiry:participantId */
+            username?: string | null;
+            /** @description TURN only: time-limited HMAC credential */
+            credential?: string | null;
+        };
+        VideoJoin: {
+            session: components["schemas"]["VideoSession"];
+            participant: components["schemas"]["VideoParticipant"];
+            iceServers: components["schemas"]["VideoIceServer"][];
+        };
+        VideoSignalRequest: {
+            /** Format: uuid */
+            toParticipantId: string;
+            /**
+             * @description JSEP description types (RFC 8829) plus ICE candidate (RFC 8839) and BYE
+             * @enum {string}
+             */
+            kind: "OFFER" | "ANSWER" | "PRANSWER" | "ROLLBACK" | "CANDIDATE" | "BYE";
+            /** @description SDP (starts v=0, RFC 8866) for OFFER/ANSWER/PRANSWER; candidate-attribute or empty (end of candidates) for CANDIDATE */
+            payload: string;
+        };
+        VideoSignal: {
+            /** Format: int64 */
+            seq: number;
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: uuid */
+            fromParticipantId: string;
+            /** Format: uuid */
+            toParticipantId: string;
+            kind: string;
+            payload: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        VideoSignalList: {
+            items: components["schemas"]["VideoSignal"][];
+        };
+        VideoSettings: {
+            /** @description Default false */
+            recordingAllowed: boolean;
+            updatedBy?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /**
+             * Format: int64
+             * @description 0 = never set; send If-Match: 0 to create
+             */
+            version: number;
+        };
+        VideoSettingsRequest: {
+            recordingAllowed: boolean;
+        };
+        AiSuggestionRequest: {
+            facilityId?: string | null;
+            purpose: string;
+            /** @description Scrubbed server-side before any model call; never stored */
+            text: string;
+            patientNameHint?: string | null;
+        };
+        AiSuggestion: {
+            /** Format: uuid */
+            id: string;
+            facilityId?: string | null;
+            purpose: string;
+            modelName: string;
+            adapter?: string;
+            redactionCount?: number;
+            /** @description Scrubbed model output; a DRAFT for clinician review */
+            suggestion: string;
+            /** @description PENDING_REVIEW until a clinician records ACCEPT / EDIT / REJECT in the decision log with suggestionRef = id */
+            status: string;
+            requestedBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        MediaAssetRequest: {
+            facilityId?: string | null;
+            patientId: string;
+            encounterRef?: string | null;
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png" | "image/webp" | "image/heic" | "image/tiff" | "video/mp4" | "video/webm";
+            bodySite?: string | null;
+            description?: string | null;
+            /** @description Reference to the consent record that covers this capture */
+            consentRef: string;
+            /** @enum {string} */
+            consentScope: "CLINICAL_RECORD" | "EDUCATION" | "PUBLICATION";
+            /** @description SHA-256 (FIPS 180-4) of the bytes, lowercase hex */
+            sha256: string;
+            /** Format: int64 */
+            sizeBytes: number;
+            /** Format: date-time */
+            capturedAt?: string | null;
+        };
+        MediaAsset: {
+            /** Format: uuid */
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            encounterRef?: string | null;
+            /** @enum {string} */
+            mediaType?: "IMAGE" | "VIDEO";
+            contentType?: string;
+            bodySite?: string | null;
+            description?: string | null;
+            consentRef: string;
+            consentScope?: string;
+            sha256: string;
+            /** Format: int64 */
+            sizeBytes: number;
+            /** @enum {string} */
+            status: "REGISTERED" | "VERIFIED" | "RETIRED";
+            retireReason?: string | null;
+            capturedBy?: string;
+            /** Format: date-time */
+            capturedAt?: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        MediaAssetPage: {
+            items: components["schemas"]["MediaAsset"][];
+            nextCursor?: string | null;
+        };
+        SignedUrl: {
+            /** @description Short-lived signed object-storage URL; do not log or store it */
+            url: string;
+            /** @enum {string} */
+            method: "GET" | "PUT";
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        MediaRegistered: {
+            asset: components["schemas"]["MediaAsset"];
+            upload?: components["schemas"]["SignedUrl"] | null;
+        };
+        MediaAssetUpdate: {
+            bodySite?: string | null;
+            description?: string | null;
+        };
+        MediaRetireRequest: {
+            reason: string;
+        };
         ReconciliationEntityReport: {
             entity: string;
             source: number;
@@ -25450,6 +26996,169 @@ export interface components {
             errors: string[];
             medicationDispenseCount: number;
         };
+        FhirIngestRequest: {
+            /** @description The facility the dispenses belong to; the caller must have access to it */
+            facilityId: string;
+            /** @description Region used when a Patient carries no address.state */
+            facilityRegion?: string | null;
+            /** @description HL7 FHIR R4 Bundle with at least one MedicationDispense. Validated strictly: string elements must be JSON strings, quantity.value a JSON number > 0 (at most 9 integer and 3 decimal digits), daysSupply.value a whole number, each dispense must reference a Patient of the bundle; nothing is defaulted or coerced. Any error refuses the whole bundle (dead-lettered with the reasons). */
+            bundle: {
+                [key: string]: unknown;
+            };
+        };
+        FhirIngestResult: {
+            /** @enum {string} */
+            resourceType: "OperationOutcome";
+            ingestedCount: number;
+            /** @description Dispenses whose facility::id key was already ingested (idempotent skip) */
+            skippedDuplicatesCount: number;
+            recordIds: string[];
+        };
+        /** @description A rejected bundle: stored whole in the dead-letter queue, nothing ingested. */
+        FhirOperationOutcome: {
+            /** @enum {string} */
+            resourceType: "OperationOutcome";
+            /** @description Absent when a replay of a still-invalid bundle left the entry pending */
+            deadLetterId?: string | null;
+            issue: {
+                severity: string;
+                code: string;
+                diagnostics: string;
+            }[];
+        };
+        /** @description The stored payload is never returned. */
+        FhirDeadLetter: {
+            id: string;
+            facilityId: string;
+            /** Format: date-time */
+            receivedAt: string;
+            sourceActor: string;
+            errors: string[];
+            payloadBytes: number;
+            /** @enum {string} */
+            status: "pending_replay" | "replayed" | "dismissed";
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            resolvedBy?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        FhirDeadLetterPage: {
+            items: components["schemas"]["FhirDeadLetter"][];
+            nextCursor?: string | null;
+        };
+        FhirReplayRequest: {
+            /** @description A corrected bundle; omit to replay the stored one */
+            bundle?: {
+                [key: string]: unknown;
+            };
+        };
+        PharmacyExportRequest: {
+            /** @enum {string} */
+            exportCategory: "drug_betterment_pharmacology" | "epidemiological_surveillance";
+            /** @description Study protocol whose salt (research_ctms.study_protocol_salts) pseudonymises the records; must exist, there is no default */
+            irbProtocol: string;
+            intendedUse: string;
+            /** @description Required, at least 5 */
+            kAnonymityThreshold: number;
+            /** @description More than one facility needs a research role and only facilities with an active licensing agreement are included. */
+            facilityIds: string[];
+        };
+        /** @description The artefact RECORD. The payload is never returned and there is no download or release route (owner decision D139). */
+        PharmacyExportJob: {
+            id: string;
+            /** @enum {string} */
+            status: "completed" | "failed";
+            /** @enum {string} */
+            exportCategory: "drug_betterment_pharmacology" | "epidemiological_surveillance";
+            irbProtocol: string;
+            studySaltKeyVersion: number;
+            intendedUse: string;
+            kAnonymityThreshold: number;
+            requestedFacilityIds: string[];
+            includedFacilityIds: string[];
+            excludedFacilityIds: string[];
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** @enum {string|null} */
+            errorCode?: "NO_ELIGIBLE_FACILITY" | "NO_RECORDS" | "K_ANONYMITY_REMOVED_ALL" | "PHI_RESIDUAL_DETECTED" | null;
+            errorMessage?: string | null;
+            /** Format: int64 */
+            recordCount: number;
+            /** Format: int64 */
+            sourceRecordCount: number;
+            /** Format: int64 */
+            removedByKAnonymity: number;
+            checksumSha256?: string | null;
+            /** Format: int64 */
+            byteSize?: number | null;
+            /** @description True only when the residual identifier scan found nothing */
+            zeroPhiAttested: boolean;
+            certificateId?: string | null;
+            scrubbingLogId?: string | null;
+        };
+        PharmacyExportJobPage: {
+            items: components["schemas"]["PharmacyExportJob"][];
+            nextCursor?: string | null;
+        };
+        PharmacyPrivacyAuditRequest: {
+            /** @enum {string} */
+            exportCategory: "clinical_medicine_research" | "ai_machine_learning_training" | "drug_betterment_pharmacology" | "epidemiological_surveillance" | "health_economics_supply_chain";
+            /** @enum {string} */
+            outputFormat?: "csv" | "json" | "jsonl" | "sql" | "fhir_json";
+            irbProtocol: string;
+            facilityIds: string[];
+        };
+        PharmacyPrivacyAuditField: {
+            hipaaIdentifierCategory: string;
+            rawPiiFields: string[];
+            scrubbingMethod: string;
+            removalAction: string;
+            /** Format: int64 */
+            recordsAffectedCount: number;
+            beforeExample: string;
+            afterExample: string;
+        };
+        /** @description Lists the transformations of a category with counts from the real data. It never attests zero PHI: only an export job's residual identifier scan does. */
+        PharmacyPrivacyAudit: {
+            auditId: string;
+            /** Format: date-time */
+            generatedAt: string;
+            auditorActor?: string;
+            /** @enum {string} */
+            exportCategory: "clinical_medicine_research" | "ai_machine_learning_training" | "drug_betterment_pharmacology" | "epidemiological_surveillance" | "health_economics_supply_chain";
+            categoryLabel: string;
+            outputFormat?: string;
+            facilityIds?: string[];
+            irbProtocol?: string;
+            /** Format: int64 */
+            recordsAuditedCount: number;
+            /** Format: int64 */
+            totalPiiFieldsRemovedCount: number;
+            sha256AuditDigest: string;
+            categorySummaryNote?: string;
+            zeroPhiAttestation: string;
+            piiFieldsRemoved: components["schemas"]["PharmacyPrivacyAuditField"][];
+        };
+        /** @description Aggregates only: no row-level record is returned. */
+        PharmacyExportPreview: {
+            /** Format: int64 */
+            recordCount: number;
+            kThreshold: number;
+            /** @description Counts per value; a cell below 5 is reported as -1 (suppressed) */
+            byDrugCategory: {
+                [key: string]: number;
+            };
+            /** @description Counts per value; a cell below 5 is reported as -1 (suppressed) */
+            byAgeBand: {
+                [key: string]: number;
+            };
+            /** @description Counts per value; a cell below 5 is reported as -1 (suppressed) */
+            byGender: {
+                [key: string]: number;
+            };
+        };
         ApiClientRequest: {
             /** @description Unique among active clients (case-insensitive) */
             name: string;
@@ -25636,6 +27345,82 @@ export interface components {
             /** @enum {string} */
             decision: "accept_server" | "reapply_client" | "reject";
             note?: string | null;
+        };
+        SyncReviewHealth: {
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            resolved: number;
+            /** Format: date-time */
+            oldestPendingAt?: string | null;
+            /** Format: int64 */
+            resolvedLast24h: number;
+            /** Format: int64 */
+            rejectedLast24h: number;
+        };
+        SyncRejectedOp: {
+            /** Format: uuid */
+            rejectedId: string;
+            opId: string;
+            deviceId?: string | null;
+            facilityId?: string | null;
+            entity: string;
+            recordId: string;
+            /** Format: int64 */
+            baseVersion: number;
+            action: string;
+            /** @description The rejected change, as received */
+            payloadJson: string;
+            reason: string;
+            /** @enum {string} */
+            status: "pending" | "retried" | "discarded";
+            /** Format: date-time */
+            createdAt: string;
+            handledBy?: string | null;
+            /** Format: date-time */
+            handledAt?: string | null;
+            handledNote?: string | null;
+            /** @enum {string|null} */
+            retryStatus?: "APPLIED" | "DUPLICATE" | "CONFLICT" | "REVIEW_QUEUED" | "REJECTED" | null;
+            /** Format: int64 */
+            retryVersion?: number | null;
+            retryDetail?: string | null;
+        };
+        SyncRejectedOpPage: {
+            items: components["schemas"]["SyncRejectedOp"][];
+            nextCursor?: string | null;
+        };
+        SyncRecoveryHandleRequest: {
+            note?: string | null;
+        };
+        SyncDevice: {
+            deviceId: string;
+            /** Format: int64 */
+            operations: number;
+            /** Format: date-time */
+            lastOperationAt?: string | null;
+            /** Format: int64 */
+            pendingRejected: number;
+        };
+        SyncDevicePage: {
+            items: components["schemas"]["SyncDevice"][];
+            nextCursor?: string | null;
+        };
+        SyncDeviceOperation: {
+            opId: string;
+            status: string;
+            facilityId?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            rejectedId?: string | null;
+            /** @enum {string|null} */
+            rejectedStatus?: "pending" | "retried" | "discarded" | null;
+            reason?: string | null;
+        };
+        SyncDeviceOperationPage: {
+            items: components["schemas"]["SyncDeviceOperation"][];
+            nextCursor?: string | null;
         };
         GatewayNodeInput: {
             name: string;
@@ -26175,10 +27960,10 @@ export interface components {
         NotificationDelivery: {
             logId: string;
             /**
-             * @description sent only with a provider reference; never delivered without a provider receipt
+             * @description sent only with a provider reference; delivered only through a provider receipt (POST .../receipt, D1480)
              * @enum {string}
              */
-            status: "queued" | "sent" | "failed";
+            status: "queued" | "sent" | "failed" | "delivered";
             attempts: number;
             /** Format: date-time */
             scheduledFor?: string | null;
@@ -26189,6 +27974,19 @@ export interface components {
             providerRef?: string | null;
             /** Format: date-time */
             updatedAt: string;
+            /**
+             * Format: date-time
+             * @description Set when a provider receipt was recorded
+             */
+            receiptAt?: string | null;
+        };
+        NotificationReceiptRequest: {
+            /** @enum {string} */
+            outcome: "delivered" | "failed";
+            /** @description Must equal the reference stored when the message was sent */
+            providerRef: string;
+            /** @description Machine code for a failed receipt; never message content */
+            reason?: string | null;
         };
         TerminologyImportRequest: {
             /** @enum {string} */
@@ -29108,6 +30906,64 @@ export interface components {
                 count: number;
             }[];
         };
+        PhsRecordRequest: {
+            facilityId?: string | null;
+            subjectRef?: string | null;
+            parentId?: string | null;
+            /** @description Fields defined by the module's published standard; derived values (week, BP category, control status, excursion) are computed by the server and cannot be supplied. */
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        PhsRecordPatch: {
+            /** @description Merge patch (null removes a field); the whole record is re-validated under the standard. */
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        PhsRecord: {
+            id: string;
+            kind: string;
+            facilityId?: string | null;
+            subjectRef?: string | null;
+            parentId?: string | null;
+            code: string;
+            /** Format: date */
+            eventDate?: string;
+            isoYear?: number;
+            isoWeek?: number;
+            classification: string;
+            status: string;
+            data?: {
+                [key: string]: unknown;
+            };
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        PhsRecordPage: {
+            items: components["schemas"]["PhsRecord"][];
+            nextCursor?: string | null;
+        };
+        /** @description Configuration value validated by the standard's rules; sent with If-Match (0 creates, n updates version n). */
+        PhsConfigRequest: {
+            [key: string]: unknown;
+        };
+        PhsConfig: {
+            value: {
+                [key: string]: unknown;
+            };
+            /** Format: int64 */
+            version: number;
+        };
+        /** @description Standard-derived report; carries the standard and catalogue version it was computed under. */
+        PhsReport: {
+            [key: string]: unknown;
+        };
         BedAssignmentRequest: {
             /** @description A bed of inpatient_acute; it must be available */
             bedId: string;
@@ -31321,6 +33177,47 @@ export interface components {
                 count: number;
             }[];
         };
+        ClinicianInboxRuleRequest: {
+            /** @enum {string} */
+            taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+            /** @enum {string} */
+            priority: "critical" | "high" | "routine";
+            /** @enum {string} */
+            assigneeMode: "fixed" | "supplied";
+            /** @description Required for fixed, empty for supplied */
+            assignee?: string | null;
+            summaryEn: string;
+            summaryFr: string;
+            active?: boolean;
+        };
+        ClinicianInboxRule: {
+            eventType: string;
+            /** @enum {string} */
+            taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+            /** @enum {string} */
+            priority: "critical" | "high" | "routine";
+            /** @enum {string} */
+            assigneeMode: "fixed" | "supplied";
+            assignee?: string | null;
+            summaryEn: string;
+            summaryFr: string;
+            active: boolean;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ClinicianInboxRuleList: {
+            items: components["schemas"]["ClinicianInboxRule"][];
+        };
+        ClinicianInboxTriggerRequest: {
+            patientId: string;
+            /** @description Id of the source record or event; one task per (eventType, sourceId) */
+            sourceId: string;
+            /** @description Required when the rule's assigneeMode is supplied */
+            assignedClinician?: string | null;
+        };
         QualityReportRequest: {
             facilityId: string;
             /** @enum {string} */
@@ -31461,6 +33358,33 @@ export interface components {
         };
         QualityCapaList: {
             items: components["schemas"]["QualityCapa"][];
+        };
+        CkdClassificationRequest: {
+            /** @description Supplied eGFR in mL/min/1.73 m2; never computed here */
+            egfr: number;
+            /** @description Albumin-creatinine ratio; give this or albuminuriaCategory */
+            acr?: number;
+            /**
+             * @description Default mg_per_g
+             * @enum {string}
+             */
+            acrUnit?: "mg_per_g" | "mg_per_mmol";
+            /** @enum {string} */
+            albuminuriaCategory?: "A1" | "A2" | "A3";
+        };
+        CkdClassification: {
+            /** @enum {string} */
+            gfrCategory: "G1" | "G2" | "G3a" | "G3b" | "G4" | "G5";
+            /** @enum {string|null} */
+            albuminuriaCategory?: "A1" | "A2" | "A3" | null;
+            /**
+             * @description KDIGO heat map; null when no albuminuria was given
+             * @enum {string|null}
+             */
+            riskLevel?: "low" | "moderately_increased" | "high" | "very_high" | null;
+            standard: string;
+            /** @description Always says clinician review is required */
+            note: string;
         };
         PolicyDocumentRequest: {
             title: string;
@@ -37337,6 +39261,36 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listPatientInvoices: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getPayment: {
         parameters: {
             query?: never;
@@ -41963,6 +43917,749 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listVideoSessions: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSessionPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createVideoSession: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSession"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVideoSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSession"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listVideoParticipants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Roster */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoParticipant"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addVideoParticipant: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoParticipantRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoParticipant"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listVideoConsents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoConsent"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    captureVideoConsent: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoConsent"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startVideoSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (RFC 9110 s13.1.1); a stale value answers 412 */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSession"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    endVideoSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (RFC 9110 s13.1.1); a stale value answers 412 */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSession"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelVideoSession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (RFC 9110 s13.1.1); a stale value answers 412 */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSession"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    issueVideoJoinToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                participantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoJoinToken"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    redeemVideoJoinToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoJoinRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoJoin"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    receiveVideoSignals: {
+        parameters: {
+            query?: {
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSignalList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    sendVideoSignal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoSignalRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSignal"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVideoSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putVideoSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (RFC 9110 s13.1.1); a stale value answers 412 */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSettings"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createAiSuggestion: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSuggestion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAiSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSuggestion"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMediaAssets: {
+        parameters: {
+            query?: {
+                patientId?: string;
+                status?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAssetPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerMediaAsset: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaAssetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaRegistered"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMediaAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAsset"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMediaAsset: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (RFC 9110 s13.1.1); a stale value answers 412 */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaAssetUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAsset"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    confirmMediaUpload: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (RFC 9110 s13.1.1); a stale value answers 412 */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAsset"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    retireMediaAsset: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version (RFC 9110 s13.1.1); a stale value answers 412 */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaRetireRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAsset"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    issueMediaDownloadUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedUrl"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     runOutpatientMigration: {
         parameters: {
             query?: never;
@@ -43488,6 +46185,297 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    ingestFhirBundle: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FhirIngestRequest"];
+            };
+        };
+        responses: {
+            /** @description Ingested */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirIngestResult"];
+                };
+            };
+            /** @description Rejected bundle (OperationOutcome); kept in the dead-letter queue */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirOperationOutcome"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listFhirDeadLetters: {
+        parameters: {
+            query?: {
+                status?: "pending_replay" | "replayed" | "dismissed";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirDeadLetterPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFhirDeadLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirDeadLetter"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    replayFhirDeadLetter: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FhirReplayRequest"];
+            };
+        };
+        responses: {
+            /** @description Replayed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirIngestResult"];
+                };
+            };
+            /** @description Rejected bundle (OperationOutcome); kept in the dead-letter queue */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirOperationOutcome"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dismissFhirDeadLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismissed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FhirDeadLetter"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPharmacyExports: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyExportJobPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPharmacyExport: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PharmacyExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Created (completed or failed) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyExportJob"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPharmacyExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyExportJob"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    generatePharmacyPrivacyAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PharmacyPrivacyAuditRequest"];
+            };
+        };
+        responses: {
+            /** @description Audit report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyPrivacyAudit"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewPharmacyExport: {
+        parameters: {
+            query: {
+                /** @description Comma-separated facility ids */
+                facilityIds: string;
+                drugCategory?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aggregates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PharmacyExportPreview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listApiClients: {
         parameters: {
             query?: {
@@ -43929,6 +46917,28 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getSyncReviewHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sync review health */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncReviewHealth"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getSyncReviewItem: {
         parameters: {
             query?: never;
@@ -43957,7 +46967,11 @@ export interface operations {
     resolveSyncReviewItem: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description ETag from GET of the item; a stale tag on a pending item is 412. */
+                "If-Match"?: string;
+                "Idempotency-Key"?: string;
+            };
             path: {
                 reviewId: string;
             };
@@ -43982,6 +46996,191 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSyncRejectedOperations: {
+        parameters: {
+            query?: {
+                status?: "pending" | "retried" | "discarded";
+                entity?: string;
+                deviceId?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of rejected operations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRejectedOpPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSyncRejectedOperation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rejected operation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRejectedOp"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    retrySyncRejectedOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ETag from GET of the operation; stale is 412, missing is 428. */
+                "If-Match": string;
+                /** @description Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SyncRecoveryHandleRequest"];
+            };
+        };
+        responses: {
+            /** @description Handled operation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRejectedOp"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    discardSyncRejectedOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ETag from GET of the operation; stale is 412, missing is 428. */
+                "If-Match": string;
+                /** @description Repeating the same key and operation returns the stored outcome; a different operation under the same key is 409. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SyncRecoveryHandleRequest"];
+            };
+        };
+        responses: {
+            /** @description Handled operation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncRejectedOp"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            428: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSyncDevices: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of devices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncDevicePage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSyncDeviceOperations: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of operations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncDeviceOperationPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -45237,6 +48436,39 @@ export interface operations {
                     "application/json": components["schemas"]["NotificationDelivery"];
                 };
             };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordNotificationReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description Receipt recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDelivery"];
+                };
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
@@ -51845,6 +55077,873 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DietaryFoodServicesCounts"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDiseaseSurveillanceCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putDiseaseSurveillanceThreshold: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                diseaseCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDiseaseSurveillanceCaseReports: {
+        parameters: {
+            query?: {
+                diseaseCode?: string;
+                classification?: "suspected" | "probable" | "confirmed";
+                from?: string;
+                to?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDiseaseSurveillanceCaseReport: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDiseaseSurveillanceCaseReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDiseaseSurveillanceCaseReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDiseaseSurveillanceWeeklyReport: {
+        parameters: {
+            query: {
+                isoYear: number;
+                isoWeek: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDiseaseSurveillanceAlerts: {
+        parameters: {
+            query: {
+                isoYear: number;
+                isoWeek: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMalariaRegisterCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMalariaRegisterCases: {
+        parameters: {
+            query?: {
+                classification?: "suspected" | "uncomplicated" | "severe" | "not_malaria";
+                species?: string;
+                from?: string;
+                to?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMalariaRegisterCase: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMalariaRegisterCase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateMalariaRegisterCase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMalariaRegisterMonthlyReport: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNcdRegisterCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putNcdRegisterSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsConfig"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNcdRegisterEnrolments: {
+        parameters: {
+            query?: {
+                condition?: "hypertension" | "diabetes" | "both";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNcdRegisterEnrolment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNcdRegisterEnrolment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNcdRegisterEnrolment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNcdRegisterVisits: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createNcdRegisterVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateNcdRegisterVisit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Record or configuration version (optimistic concurrency) */
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNcdRegisterControlStatus: {
+        parameters: {
+            query?: {
+                asOf?: string;
+                condition?: "hypertension" | "diabetes" | "both";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getImmunisationSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    calculateImmunisationDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsReport"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listImmunisationVaccinations: {
+        parameters: {
+            query?: {
+                subjectRef?: string;
+                vaccine?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createImmunisationVaccination: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listImmunisationStockLog: {
+        parameters: {
+            query?: {
+                vaccine?: string;
+                status?: "recorded" | "excursion";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecordPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createImmunisationStockLogEntry: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhsRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsRecord"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getImmunisationStockBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhsReport"];
                 };
             };
             default: components["responses"]["Problem"];
@@ -60874,6 +64973,102 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listClinicianInboxRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxRuleList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putClinicianInboxRule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path: {
+                eventType: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicianInboxRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxRule"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    triggerClinicianInboxRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventType: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicianInboxTriggerRequest"];
+            };
+        };
+        responses: {
+            /** @description Already created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listQualitySeverityLevels: {
         parameters: {
             query?: never;
@@ -61315,6 +65510,34 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    classifyCkd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CkdClassificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Classification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CkdClassification"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -75102,7 +79325,10 @@ export interface operations {
     syncPush: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional device identifier recorded with each operation (sync recovery, per-device listing). */
+                "X-Device-Id"?: string;
+            };
             path?: never;
             cookie?: never;
         };
