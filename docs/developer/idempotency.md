@@ -6,8 +6,9 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - Where the header is required and missing, the server answers `400`.
 - Webhook subscription creation follows the same rule; a replayed creation does not show the signing secret again (it is shown once).
 
-## Operations that require the header (222)
+## Operations that require the header (274)
 
+- `POST /api/v1/adr-reporting/adr-reports`
 - `POST /api/v1/ambulance-fleet/catalogue`
 - `POST /api/v1/ambulance-fleet/records`
 - `POST /api/v1/analytics-bi/catalogue-entries`
@@ -18,6 +19,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/budgeting-treasury-assets/records`
 - `POST /api/v1/charity-donor-grants/catalogue-entries`
 - `POST /api/v1/charity-donor-grants/records`
+- `POST /api/v1/chart-tracking/charts`
 - `POST /api/v1/chw-mobile/catalogue-entries`
 - `POST /api/v1/chw-mobile/records`
 - `POST /api/v1/clinical-coding-cdi/catalogue-entries`
@@ -44,10 +46,13 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/diagnostics/pathology-records`
 - `POST /api/v1/diagnostics/procedure-records`
 - `POST /api/v1/diagnostics/radiology-studies`
+- `POST /api/v1/diagnostics/standards/anatomic-pathology/assessments`
+- `POST /api/v1/diagnostics/standards/procedure-diagnostics/assessments`
 - `POST /api/v1/dietary-food-services/catalogue-entries`
 - `POST /api/v1/dietary-food-services/records`
 - `POST /api/v1/document-services/catalogue-entries`
 - `POST /api/v1/document-services/records`
+- `POST /api/v1/document-verification/rendered-documents`
 - `POST /api/v1/facility-preparedness/catalogue`
 - `POST /api/v1/facility-preparedness/records`
 - `POST /api/v1/fertility-ivf/catalogue-entries`
@@ -100,6 +105,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/linen-laundry/records`
 - `POST /api/v1/long-term-care/catalogue-entries`
 - `POST /api/v1/long-term-care/records`
+- `POST /api/v1/master-data-items/items`
 - `POST /api/v1/medical-education/catalogue`
 - `POST /api/v1/medical-education/records`
 - `POST /api/v1/medical-waste/catalogue`
@@ -110,6 +116,19 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/mortuary/records`
 - `POST /api/v1/occupational-health/catalogue-entries`
 - `POST /api/v1/occupational-health/records`
+- `POST /api/v1/operations-pack/ambulance-fleet/assessments`
+- `POST /api/v1/operations-pack/cssd/assessments`
+- `POST /api/v1/operations-pack/dietary-food-services/assessments`
+- `POST /api/v1/operations-pack/facility-preparedness/assessments`
+- `POST /api/v1/operations-pack/housekeeping/assessments`
+- `POST /api/v1/operations-pack/infection-control/assessments`
+- `POST /api/v1/operations-pack/linen-laundry/assessments`
+- `POST /api/v1/operations-pack/medical-education/assessments`
+- `POST /api/v1/operations-pack/medical-waste/assessments`
+- `POST /api/v1/operations-pack/mortuary/assessments`
+- `POST /api/v1/operations-pack/patient-transport/assessments`
+- `POST /api/v1/operations-pack/staff-learning/assessments`
+- `POST /api/v1/operations-pack/visitor-security/assessments`
 - `POST /api/v1/orders-medication/cds-rules`
 - `POST /api/v1/orders-medication/dispensations`
 - `POST /api/v1/orders-medication/emar/administrations/{id}/administer`
@@ -137,10 +156,16 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/outpatient-clinical/emergency/visits`
 - `POST /api/v1/outpatient-clinical/encounters`
 - `POST /api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult`
+- `POST /api/v1/outpatient-clinical/patient-queue/service-points`
+- `POST /api/v1/outpatient-clinical/patient-queue/tickets`
 - `POST /api/v1/outpatient-clinical/preconsults`
 - `POST /api/v1/outpatient-clinical/referral-directory`
 - `POST /api/v1/outpatient-clinical/referrals`
 - `POST /api/v1/outpatient-clinical/remote-consults`
+- `POST /api/v1/outpatient-clinical/scheduling/appointments`
+- `POST /api/v1/outpatient-clinical/scheduling/appointments/series`
+- `POST /api/v1/outpatient-clinical/scheduling/visit-types`
+- `POST /api/v1/outpatient-clinical/scheduling/waitlist`
 - `POST /api/v1/partner-ecosystem/catalogue`
 - `POST /api/v1/partner-ecosystem/records`
 - `POST /api/v1/patient-access/consent-records`
@@ -168,7 +193,10 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/platform/rule-policies/{family}/versions/{id}/reject`
 - `PUT /api/v1/platform/sensitive-categories`
 - `POST /api/v1/platform/webhooks/subscriptions`
+- `POST /api/v1/policy-control/policy-documents`
+- `POST /api/v1/policy-control/policy-documents/{id}/acknowledgements`
 - `POST /api/v1/public-health/public-health-alerts`
+- `POST /api/v1/release-of-information/requests`
 - `POST /api/v1/research-ctms/deid-exports`
 - `POST /api/v1/research-ctms/licensing-agreements`
 - `POST /api/v1/research-ctms/licensing-agreements/{facilityId}/cash-payouts`
@@ -176,6 +204,7 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/research-ctms/pharmacy-dispensations/ingest`
 - `POST /api/v1/research-ctms/pipelines`
 - `POST /api/v1/research-ctms/study-salts/{protocolId}/rotation`
+- `POST /api/v1/resident-care/resident-plans`
 - `POST /api/v1/retention-policy/catalogue`
 - `POST /api/v1/retention-policy/records`
 - `POST /api/v1/revenue-cycle/cashier-shifts`
@@ -198,6 +227,9 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/revenue-cycle/tariff-prices`
 - `POST /api/v1/school-health/catalogue-entries`
 - `POST /api/v1/school-health/records`
+- `POST /api/v1/school-screening/screenings`
+- `POST /api/v1/sick-call/sick-call-requests`
+- `POST /api/v1/social-work/social-work-cases`
 - `POST /api/v1/specialties/behavioural-health/records`
 - `POST /api/v1/specialties/cardiology/records`
 - `POST /api/v1/specialties/dental/records`
@@ -215,11 +247,31 @@ Creating operations take the header `Idempotency-Key` (maximum 128 characters). 
 - `POST /api/v1/specialties/ophthalmology/records`
 - `POST /api/v1/specialties/pregnancy-records`
 - `POST /api/v1/specialties/rehabilitation/records`
+- `POST /api/v1/specialties/standards/cardiology/assessments`
+- `POST /api/v1/specialties/standards/dental/assessments`
+- `POST /api/v1/specialties/standards/ent/assessments`
+- `POST /api/v1/specialties/standards/neurology/assessments`
+- `POST /api/v1/specialties/standards/ophthalmology/assessments`
 - `POST /api/v1/specialties/tb-dots-records`
 - `POST /api/v1/sports-pain-integrative/catalogue-entries`
 - `POST /api/v1/sports-pain-integrative/records`
 - `POST /api/v1/staff-learning/catalogue`
 - `POST /api/v1/staff-learning/records`
+- `POST /api/v1/standards-pack/behavioural-health/assessments`
+- `POST /api/v1/standards-pack/budgeting-treasury-assets/assessments`
+- `POST /api/v1/standards-pack/charity-donor-grants/assessments`
+- `POST /api/v1/standards-pack/chw-mobile/assessments`
+- `POST /api/v1/standards-pack/clinical-coding-cdi/assessments`
+- `POST /api/v1/standards-pack/clinical-nutrition/assessments`
+- `POST /api/v1/standards-pack/contact-centre/assessments`
+- `POST /api/v1/standards-pack/dermatology-wound-care/assessments`
+- `POST /api/v1/standards-pack/fertility-ivf/assessments`
+- `POST /api/v1/standards-pack/forensic-medico-legal/assessments`
+- `POST /api/v1/standards-pack/home-health-palliative/assessments`
+- `POST /api/v1/standards-pack/occupational-health/assessments`
+- `POST /api/v1/standards-pack/rehabilitation/assessments`
+- `POST /api/v1/standards-pack/sports-pain-integrative/assessments`
+- `POST /api/v1/standards-pack/transplant-management/assessments`
 - `POST /api/v1/transplant-management/catalogue-entries`
 - `POST /api/v1/transplant-management/records`
 - `POST /api/v1/vigilance/catalogue-entries`
