@@ -59,6 +59,9 @@ management:
         enabled: true
 
 opes:
+  control-plane:
+    master-records:
+      min-cell-size: "${MASTER_RECORDS_MIN_CELL_SIZE:5}"   # D6026 owner decision: small-cell suppression; an explicitly blank value disables the read (422)
   legacy:
     enabled: false        # the H2-era com.opeshealth.mobileclinic controllers (/api/v1/domain-*, CORS *, ddl-auto tables) must not run on PostgreSQL (BLOCKERS E2E-1, D233)
   cors:

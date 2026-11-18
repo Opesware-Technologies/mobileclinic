@@ -85,7 +85,10 @@ class MasterRecordCountsDbTest {
                 .withMasterRecordMinCellSize(1);
         suppressing = new ControlPlaneService(tx, new JdbcControlPlaneRepository(app), audit, Clock.systemUTC(), new ImpersonationPolicy(10, 30, 120, Set.of("admin")))
                 .withMasterRecordMinCellSize(2);
-        unconfigured = new ControlPlaneService(tx, new JdbcControlPlaneRepository(app), audit, Clock.systemUTC(), new ImpersonationPolicy(10, 30, 120, Set.of("admin")));
+        // an explicitly blank opes.control-plane.master-records.min-cell-size binds to null, exactly as Spring converts it for the @Value Integer parameter
+        Integer blank = new org.springframework.core.convert.support.DefaultConversionService().convert("", Integer.class);
+        unconfigured = new ControlPlaneService(tx, new JdbcControlPlaneRepository(app), audit, Clock.systemUTC(), new ImpersonationPolicy(10, 30, 120, Set.of("admin")))
+                .withMasterRecordMinCellSize(blank);
         mvc = MockMvcBuilders.standaloneSetup(new ControlPlaneController(svc, new JdbcTenantFeatureFlags(tx, app))).setControllerAdvice(new ControlPlaneProblemAdvice()).build();
         unconfiguredMvc = MockMvcBuilders.standaloneSetup(new ControlPlaneController(unconfigured, new JdbcTenantFeatureFlags(tx, app))).setControllerAdvice(new ControlPlaneProblemAdvice()).build();
     }
@@ -175,7 +178,7 @@ class MasterRecordCountsDbTest {
     }
 
     @Test
-    void anUnsetMinimumCellSizeRefusesTheReadAfterTheRoleCheck() throws Exception {
+    void anExplicitlyBlankMinimumCellSizeRefusesTheReadAfterTheRoleCheck() throws Exception {
         int before = audited();
         assertThat(fail(() -> unconfigured.masterRecords(platform(), null, null)).kind()).isEqualTo(Kind.NOT_CONFIGURED);
         TenantContextHolder.set(platform());
@@ -189,6 +192,9 @@ class MasterRecordCountsDbTest {
         assertThat(fail(() -> unconfigured.masterRecords(c, null, null)).kind()).as("role still first").isEqualTo(Kind.FORBIDDEN);
         assertThat(audited()).as("nothing was read").isEqualTo(before);
         assertThatThrownBy(() -> unconfigured.withMasterRecordMinCellSize(0)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(new org.springframework.core.convert.support.DefaultConversionService().convert("", Integer.class)).as("blank binds to null").isNull();
+        for (String f : List.of("src/main/resources/application.yml", "config/application-prod.yml"))
+            assertThat(java.nio.file.Files.readString(java.nio.file.Path.of(f))).as(f + " ships the owner value 5").contains("min-cell-size: \"${MASTER_RECORDS_MIN_CELL_SIZE:5}\"");
     }
 
     @Test

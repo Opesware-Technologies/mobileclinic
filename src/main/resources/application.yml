@@ -85,6 +85,9 @@ opes:
     currency: "XAF"
     hmac-master-secret: "${EXPORT_HMAC_MASTER_SECRET:OPES-SERVER-KMS-SECRET-2026}"
     strict-firebase-auth: "${STRICT_FIREBASE_AUTH:false}"
+  control-plane:
+    master-records:
+      min-cell-size: "${MASTER_RECORDS_MIN_CELL_SIZE:5}"   # D6026 owner decision: small-cell suppression; an explicitly blank value disables the read (422)
 
 # D276 log redaction: these framework loggers write request bodies, SQL bind parameters and auth headers at DEBUG/TRACE, i.e. PHI and secrets.
 # They are pinned at INFO so raising the root level (or a package above them) can never expose patient data; LogRedactionE2eTest enforces it.
