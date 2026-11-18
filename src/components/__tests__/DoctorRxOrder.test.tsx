@@ -90,4 +90,17 @@ describe('DoctorConsultation prescription order lifecycle', { timeout: 30000 }, 
     await run(['outpatient_clinical', 'orders_medication'], 500);
     expect(await screen.findByText(/Encounter saved, but the prescription order was not created/)).toBeInTheDocument();
   });
+
+  it('switching patient clears the previous patient draft (diagnosis, prescriptions)', async () => {
+    installApi([]);
+    const [p1, p2] = offlineDb.getPatients();
+    const props = { language: 'en' as const, onSelectPatient: vi.fn(), onOpenEncounterSlip: vi.fn(), onDataMutated: vi.fn() };
+    const { rerender } = render(<DoctorConsultation {...props} selectedPatientId={p1.id} />);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(t.addPrescription, 'i') }));
+    fireEvent.change(screen.getByPlaceholderText('e.g. Malaria (Uncomplicated)'), { target: { value: 'Draft Dx for first patient' } });
+    expect(screen.getByDisplayValue('Draft Dx for first patient')).toBeInTheDocument();
+    rerender(<DoctorConsultation {...props} selectedPatientId={p2.id} />);
+    await waitFor(() => expect(screen.queryByDisplayValue('Draft Dx for first patient')).toBeNull());
+    expect((screen.getByPlaceholderText('e.g. Malaria (Uncomplicated)') as HTMLInputElement).value).toBe('');
+  });
 });

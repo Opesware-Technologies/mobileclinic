@@ -163,6 +163,14 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const [followUpReason, setFollowUpReason] = useState('Evaluate clinical response and vital signs stability');
 
   const [notification, setNotification] = useState<string | null>(null);
+  // Switching patient never carries the previous patient's draft (notes, diagnoses, labs, prescriptions, errors) into the new one.
+  const prevPatientRef = useRef(selectedPatientId);
+  useEffect(() => {
+    if (prevPatientRef.current === selectedPatientId) return;
+    prevPatientRef.current = selectedPatientId;
+    setExamNotes(''); setPrimaryDiagnosis(''); setSecondaryDiagnosis(''); setLabTests([]); setPrescriptions([]);
+    setLabelModalPrescription(null); setApiWriteError(null); setNotification(null);
+  }, [selectedPatientId]);
   const [showVitalsChart, setShowVitalsChart] = useState(true);
   const [autoGenerateInvoice, setAutoGenerateInvoice] = useState(true);
   // Every price comes from the clinic's own tariff list (D612); an item without a price is UNPRICED, never defaulted.
@@ -1396,7 +1404,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
           <div className="mt-6 space-y-4">
             <ClinicalScoresPanel language={language} />
             <MedicationSafetyCheckPanel language={language} />
-            <ReferralsPanel language={language} patientId={activePatient?.id} />
+            <ReferralsPanel key={activePatient?.id ?? 'none'} language={language} patientId={activePatient?.id} />
           </div>
         </div>
       )}
