@@ -1374,7 +1374,7 @@ describe('Pharmacy Data Engine & HIPAA Safe Harbor De-identifier', () => {
       expect(idBtn).not.toBeDisabled();
       fireEvent.click(idBtn);
 
-      const mfaModal = screen.getByTestId('stepup-mfa-modal');
+      const mfaModal = await screen.findByTestId('stepup-mfa-modal');
       expect(mfaModal).toBeInTheDocument();
       fireEvent.change(within(mfaModal).getByTestId('stepup-mfa-input'), {
         target: { value: '482910' },

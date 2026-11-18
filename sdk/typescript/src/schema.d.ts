@@ -4396,7 +4396,7 @@ export interface paths {
         get: operations["getDeidPipeline"];
         /**
          * updateDeidPipeline
-         * @description Full replacement of the editable fields; the origin never changes and an omitted salt keeps the stored one.
+         * @description Admin or research officer (role checked before the body). Full replacement of the editable fields in place; the origin never changes and an omitted salt keeps the stored one. If-Match (the pipeline version) is required: 428 without it, 412 when it is stale. Audited.
          */
         put: operations["updateDeidPipeline"];
         post?: never;
@@ -37722,10 +37722,11 @@ export interface components {
              */
             domain: "all_combined" | "clinical_encounters" | "patients_cohort" | "pharmacy_dispensations";
             /**
+             * @description fhir: a de-identified FHIR R4 Bundle (type collection); only clinical_medicine_research/patients_cohort (Patient) and pharmacy_dispensations (Patient + MedicationDispense) accept it, anything else is 409 SOURCE_NOT_MODELLED
              * @default json
              * @enum {string}
              */
-            format: "json" | "csv";
+            format: "json" | "csv" | "fhir";
             /** @description No default; a study salt must exist for it */
             irbProtocol: string;
             intendedUse: string;
@@ -37740,7 +37741,7 @@ export interface components {
             /** @enum {string} */
             domain: "all_combined" | "clinical_encounters" | "patients_cohort" | "pharmacy_dispensations";
             /** @enum {string} */
-            format: "json" | "csv";
+            format: "json" | "csv" | "fhir";
             irbProtocol?: string;
             intendedUse?: string;
             facilityIds: string[];
@@ -46349,7 +46350,10 @@ export interface operations {
     updateDeidPipeline: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The pipeline version */
+                "If-Match": string;
+            };
             path: {
                 id: string;
             };
@@ -46374,6 +46378,20 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            /** @description Stale If-Match */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description If-Match missing */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             default: components["responses"]["Problem"];
         };
     };
@@ -81496,6 +81514,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                    "application/fhir+json": Record<string, never>;
                     "text/csv": string;
                 };
             };

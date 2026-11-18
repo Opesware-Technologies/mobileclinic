@@ -49,8 +49,17 @@ public class PipelinesController extends ResearchApi {
         return ResearchDtos.view(service.savePipeline(ctx, input(in), key));
     }
 
+    /** Role first (before the body is validated), then If-Match (the pipeline version; 428 without it, 412 on mismatch). */
     @PutMapping("/{id}")
-    public PipelineView update(@PathVariable String id, @RequestBody PipelineRequest in) { return ResearchDtos.view(service.updatePipeline(gate(), id, input(in))); }
+    public PipelineView update(@PathVariable String id, @RequestBody PipelineRequest in, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        var ctx = gate();
+        ResearchService.requirePipelineManager(ctx);
+        Long expected = null;
+        if (ifMatch != null && !ifMatch.isBlank()) {
+            try { expected = Long.parseLong(ifMatch.replace("W/", "").replace("\"", "").trim()); } catch (NumberFormatException e) { throw new ResearchException(Kind.PRECONDITION_FAILED, "invalid If-Match"); }
+        }
+        return ResearchDtos.view(service.updatePipeline(ctx, id, input(in), expected));
+    }
 
     /** Replaces the TypeScript hard delete; only custom pipelines can be retired. */
     @PostMapping("/{id}/retirement")

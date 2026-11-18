@@ -26,4 +26,9 @@ public interface CategoryDatasets {
 
     /** The producer for the category and domain, or {@link Unavailable}. */
     Producer resolve(String category, String domain);
+
+    /** The producer for a FHIR R4 Bundle export of the category and domain, or {@link Unavailable} (409 SOURCE_NOT_MODELLED) when no FHIR resource has a Java source for it. */
+    default Producer resolveFhir(String category, String domain) {
+        throw new Unavailable("SOURCE_NOT_MODELLED", "no FHIR resource has a Java source for this dataset");
+    }
 }

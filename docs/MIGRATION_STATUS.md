@@ -53,15 +53,15 @@ serve `dist/` from any static host), then remove the flag-OFF Node branches in `
 | Node route (deprecated) | Java replacement | Flag | SPA caller switched |
 |---|---|---|---|
 | GET /api/health | Spring Boot `/actuator/health` | none | not called |
-| POST /api/auth/step-up | **none by design** (see below) | - | no |
-| GET /api/exports/preview-stream | GET /api/v1/research-ctms/pharmacy-exports/preview | research_ctms | not called |
+| POST /api/auth/step-up | **removed** (D6040): identified mode uses the IdP MFA (`identity/me` mfaVerified, Keycloak `amr`) | - | yes (route deleted from server.ts; SPA never calls it) |
+| GET /api/exports/preview-stream | GET /api/v1/research-ctms/pharmacy-exports/preview | research_ctms | yes (server panel in the export studio, aggregates only) |
 | POST /api/exports/generate | POST /api/v1/research-ctms/export-jobs, POST /api/v1/research-ctms/deid-exports | export_jobs / research_ctms | no (best-effort upgrade of a local package; local package kept) |
 | POST /api/exports/jobs | POST /api/v1/research-ctms/export-jobs | export_jobs | yes |
 | GET /api/exports/jobs/:jobId | GET /api/v1/research-ctms/export-jobs/{id} | export_jobs | yes |
-| GET /api/exports/jobs/:jobId/download | POST .../export-jobs/{id}/download-links, GET .../export-jobs/{id}/download | export_jobs | not called |
+| GET /api/exports/jobs/:jobId/download | POST .../export-jobs/{id}/download-links, GET .../export-jobs/{id}/download | export_jobs | yes (FHIR bundle) |
 | POST /api/exports/privacy-audit | POST /api/v1/research-ctms/pharmacy-exports/privacy-audit | research_ctms | yes (server record; on-screen report stays local) |
-| POST /api/exports/fhir-bundle | partial: export-jobs / deid-exports (json/csv) | - | no (offline FHIR builder kept) |
-| GET/POST /api/pipelines | GET/POST /api/v1/research-ctms/pipelines | research_ctms | POST yes |
+| POST /api/exports/fhir-bundle | POST /api/v1/research-ctms/export-jobs with `format: fhir` (D6041) | export_jobs | yes (job, download link, download; 409 SOURCE_NOT_MODELLED keeps the local package) |
+| GET/POST /api/pipelines | GET/POST/PUT /api/v1/research-ctms/pipelines | research_ctms | yes: POST once, then PUT with If-Match (D6042) |
 | GET /api/licensing-agreements | GET /api/v1/research-ctms/licensing-agreements | research_ctms | already via ResearchOpsPanels |
 | POST /api/admin/rotate-study-salt | POST /api/v1/research-ctms/study-salts/{protocolId}/rotation | research_ctms | yes |
 | POST /api/exports/scrub-notes-ner | POST /api/v1/analytics-ai/ner-scrub-requests | analytics_ai | yes |
@@ -70,10 +70,11 @@ serve `dist/` from any static host), then remove the flag-OFF Node branches in `
 | POST /api/fhir/dead-letters/:id/replay | POST /api/v1/research-ctms/fhir/dead-letters/{id}/replay | research_ctms | yes |
 | GET/POST /api/scrubbing-logs | GET/POST /api/v1/research-ctms/scrubbing-logs | research_ctms | POST yes |
 
-Not ported, owner decisions:
-- **Step-up MFA** (`/api/auth/step-up`): the Node route accepts any 4-8 digit number, so it is not a second factor. Porting it would
-  copy that weakness. Java does not serve identified-PHI exports; if they are ever needed, step-up should come from the IdP
-  (Keycloak `acr`/`amr` claim) and be checked with `ResearchExportPolicy.decideIdentified`.
-- **Research FHIR R4 bundle export** (`/api/exports/fhir-bundle`): Java export jobs produce json/csv only. A FHIR producer is new work.
-- Java needs explicit facility ids: with the facility scope "all" the SPA stays on the offline engine for export jobs, FHIR ingest and
-  privacy audit (the user picks one facility to use Java).
+Owner decisions applied 2026-11-18 (docs/DECISIONS_LOG.md D6040-D6044):
+- **Step-up MFA** (`/api/auth/step-up`): removed, not ported (it accepted any 4-8 digit code). Identified mode relies on the IdP MFA
+  (Keycloak `amr` otp/mfa -> `identity/me` mfaVerified); without it the SPA asks the user to sign in again with two-factor.
+- **Research FHIR R4 bundle export**: Java export jobs produce a de-identified Bundle (`format: fhir`): Patient (pseudonym only) and
+  MedicationDispense (stored dispensations); anything without a Java source is 409 SOURCE_NOT_MODELLED.
+- With the facility scope "all" the SPA asks the user to pick one facility before an export job, FHIR bundle, FHIR ingest or privacy
+  audit runs against Java (EN/FR).
+- The export studio's pharmacy panel uses `/api/v1/research-ctms/pharmacy-exports` (preview, privacy audit, dataset records).

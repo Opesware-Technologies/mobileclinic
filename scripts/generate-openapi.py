@@ -2607,8 +2607,9 @@ def typed_research(paths, schemas):
                  "responses": {**jok("201", "Created", ref("DeidPipeline")), **bad, **forb, **err}}}
     paths[pl + "/{id}"] = {
         "get": {"tags": tag, "operationId": "getDeidPipeline", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("DeidPipeline")), **nf, **err}},
-        "put": {"tags": tag, "operationId": "updateDeidPipeline", "x-opes-product": prod, "description": "Full replacement of the editable fields; the origin never changes and an omitted salt keeps the stored one.", "parameters": [pid],
-                "requestBody": jbody("DeidPipelineRequest"), "responses": {**jok("200", "Updated", ref("DeidPipeline")), **bad, **forb, **nf, **err}}}
+        "put": {"tags": tag, "operationId": "updateDeidPipeline", "x-opes-product": prod, "description": "Admin or research officer (role checked before the body). Full replacement of the editable fields in place; the origin never changes and an omitted salt keeps the stored one. If-Match (the pipeline version) is required: 428 without it, 412 when it is stale. Audited.",
+                "parameters": [pid, {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "The pipeline version"}],
+                "requestBody": jbody("DeidPipelineRequest"), "responses": {**jok("200", "Updated", ref("DeidPipeline")), **bad, **forb, **nf, "412": {"description": "Stale If-Match"}, "428": {"description": "If-Match missing"}, **err}}}
     paths[pl + "/{id}/retirement"] = {"post": {"tags": tag, "operationId": "retireDeidPipeline", "x-opes-product": prod, "description": "Replaces the TypeScript hard delete. Only custom pipelines can be retired.", "parameters": [pid],
         "responses": {**jok("200", "Retired", ref("DeidPipeline")), **bad, **forb, **nf, **err}}}
 
@@ -7075,11 +7076,11 @@ def typed_export_jobs(paths, schemas, tags):
     roles = "Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. "
     schemas["CategoryExportJobRequest"] = {"type": "object", "required": ["exportCategory", "domain", "irbProtocol", "intendedUse", "facilityIds"], "properties": {
         "exportCategory": s_("string", enum=cats), "domain": s_("string", enum=doms, description="Only clinical_medicine_research + patients_cohort has a Java source today; every other combination is refused with 409 SOURCE_NOT_MODELLED or PRODUCER_NOT_WIRED"),
-        "format": s_("string", enum=["json", "csv"], default="json"), "irbProtocol": s_("string", minLength=1, maxLength=120, description="No default; a study salt must exist for it"),
+        "format": s_("string", enum=["json", "csv", "fhir"], default="json", description="fhir: a de-identified FHIR R4 Bundle (type collection); only clinical_medicine_research/patients_cohort (Patient) and pharmacy_dispensations (Patient + MedicationDispense) accept it, anything else is 409 SOURCE_NOT_MODELLED"), "irbProtocol": s_("string", minLength=1, maxLength=120, description="No default; a study salt must exist for it"),
         "intendedUse": s_("string", minLength=1, maxLength=300), "facilityIds": {**arr(s_("string", maxLength=64)), "minItems": 1, "maxItems": 100}}}
     schemas["CategoryExportJob"] = {"type": "object", "required": ["id", "status", "exportCategory", "domain", "format", "facilityIds", "kThreshold", "smallCellThreshold", "requestedBy", "requestedAt", "version"], "properties": {
         "id": s_("string"), "status": s_("string", enum=["queued", "running", "succeeded", "failed", "expired", "cancelled"]), "exportCategory": s_("string", enum=cats), "domain": s_("string", enum=doms),
-        "format": s_("string", enum=["json", "csv"]), "irbProtocol": s_("string"), "intendedUse": s_("string"), "facilityIds": arr(s_("string")), "kThreshold": s_("integer"), "smallCellThreshold": s_("integer"),
+        "format": s_("string", enum=["json", "csv", "fhir"]), "irbProtocol": s_("string"), "intendedUse": s_("string"), "facilityIds": arr(s_("string")), "kThreshold": s_("integer"), "smallCellThreshold": s_("integer"),
         "maxRows": s_("integer"), "maxBytes": s_("integer", format="int64"), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "startedAt": nul("string", format="date-time"),
         "finishedAt": nul("string", format="date-time"), "expiresAt": nul("string", format="date-time", description="After this the payload is deleted and the job becomes expired"), "cancelledBy": nul("string"),
         "errorCode": nul("string"), "errorMessage": nul("string"), "studySaltKeyVersion": nul("integer"), "recordCount": nul("integer", format="int64"), "sourceRecordCount": nul("integer", format="int64"),
@@ -7111,7 +7112,7 @@ def typed_export_jobs(paths, schemas, tags):
                                                        [pid], ok=("201", "Reference", ref("ExportDownloadLink")), codes=("400", "403", "404", "409", "410"))}
     dl = op("downloadCategoryExport", roles + "Requester only, with a valid unexpired reference. Returns the de-identified payload as an attachment. Audited EXPORT_DATA.",
             [pid, {"name": "ref", "in": "query", "required": False, "schema": s_("string")}], ok=("200", "Payload", None), codes=("400", "403", "404", "409", "410"))
-    dl["responses"]["200"] = {"description": "The payload", "content": {"application/json": {"schema": {"type": "object"}}, "text/csv": {"schema": s_("string")}}}
+    dl["responses"]["200"] = {"description": "The payload", "content": {"application/json": {"schema": {"type": "object"}}, "application/fhir+json": {"schema": {"type": "object"}}, "text/csv": {"schema": s_("string")}}}
     paths[base + "/{id}/download"] = {"get": dl}
     cfg = "/api/v1/research-ctms/export-jobs/privacy-config"
     paths[cfg] = {"get": op("getExportPrivacyConfig", roles + "404 PRIVACY_CONFIG_UNSET while unset.", ok=("200", "OK", ref("ExportPrivacyConfig"))),
