@@ -56,6 +56,8 @@ public class FhirIngestService {
         requireRole(ctx);
         if (key == null || key.isBlank()) throw new ResearchException(Kind.INVALID, "Idempotency-Key header is required");
         if (facilityId == null || facilityId.isBlank()) throw new ResearchException(Kind.INVALID, "facilityId is required");
+        if (facilityId.length() > 64) throw new ResearchException(Kind.INVALID, "facilityId must be at most 64 characters");
+        if (facilityRegion != null && (facilityRegion.isBlank() || facilityRegion.length() > 80)) throw new ResearchException(Kind.INVALID, "facilityRegion must be 1 to 80 characters when given");
         if (!ctx.canAccessFacility(facilityId)) throw new ResearchException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
         String payloadJson = json(bundle);
         String hash = IdempotencyKeys.sha256("fhir-ingest|" + facilityId + "|" + facilityRegion + "|" + payloadJson);

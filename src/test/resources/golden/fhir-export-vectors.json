@@ -237,7 +237,7 @@
         ]
        },
        "quantity": {
-        "value": "30",
+        "value": 30,
         "unit": "tablets"
        },
        "daysSupply": {
@@ -290,7 +290,7 @@
     }
    ]
   },
-  "no_subject_fallback": {
+  "unknown_gender": {
    "input": {
     "resourceType": "Bundle",
     "type": "collection",
@@ -326,7 +326,7 @@
       "resource": {
        "resourceType": "Condition",
        "subject": {
-        "reference": "Patient/other"
+        "reference": "Patient/p9"
        },
        "code": {
         "coding": [
@@ -342,6 +342,9 @@
       "resource": {
        "resourceType": "MedicationDispense",
        "id": "d3",
+       "subject": {
+        "reference": "Patient/p9"
+       },
        "medicationCodeableConcept": {
         "text": "Coartem 20/120",
         "coding": [
@@ -422,6 +425,22 @@
      },
      {
       "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B50.9",
+          "display": "Malaria"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "resource": {
        "resourceType": "MedicationDispense",
        "subject": {
         "reference": "Patient/p1"
@@ -472,8 +491,8 @@
      "durationDays": 3,
      "quantityDispensed": 24,
      "unit": "tablets",
-     "indicationIcd10": "R69",
-     "indicationDescription": "FHIR Imported Clinical Indication"
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
     }
    ]
   },
@@ -507,6 +526,22 @@
          "city": "X"
         }
        ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B50.9",
+          "display": "Malaria"
+         }
+        ]
+       }
       }
      },
      {
@@ -556,8 +591,8 @@
      "durationDays": 3,
      "quantityDispensed": 24,
      "unit": "tablets",
-     "indicationIcd10": "R69",
-     "indicationDescription": "FHIR Imported Clinical Indication"
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
     }
    ]
   },
@@ -591,6 +626,22 @@
          "city": "X"
         }
        ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B20",
+          "display": "HIV disease"
+         }
+        ]
+       }
       }
      },
      {
@@ -640,8 +691,8 @@
      "durationDays": 3,
      "quantityDispensed": 24,
      "unit": "tablets",
-     "indicationIcd10": "R69",
-     "indicationDescription": "FHIR Imported Clinical Indication"
+     "indicationIcd10": "B20",
+     "indicationDescription": "HIV disease"
     }
    ]
   },
@@ -675,6 +726,22 @@
          "city": "X"
         }
        ]
+      }
+     },
+     {
+      "resource": {
+       "resourceType": "Condition",
+       "subject": {
+        "reference": "Patient/p1"
+       },
+       "code": {
+        "coding": [
+         {
+          "code": "B50.9",
+          "display": "Malaria"
+         }
+        ]
+       }
       }
      },
      {
@@ -783,8 +850,8 @@
      "durationDays": 3,
      "quantityDispensed": 24,
      "unit": "tablets",
-     "indicationIcd10": "R69",
-     "indicationDescription": "FHIR Imported Clinical Indication"
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
     },
     {
      "fhirExternalKey": "fac-test-1::d6",
@@ -800,8 +867,8 @@
      "durationDays": 3,
      "quantityDispensed": 24,
      "unit": "tablets",
-     "indicationIcd10": "R69",
-     "indicationDescription": "FHIR Imported Clinical Indication"
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
     },
     {
      "fhirExternalKey": "fac-test-1::d7",
@@ -817,8 +884,8 @@
      "durationDays": 3,
      "quantityDispensed": 24,
      "unit": "tablets",
-     "indicationIcd10": "R69",
-     "indicationDescription": "FHIR Imported Clinical Indication"
+     "indicationIcd10": "B50.9",
+     "indicationDescription": "Malaria"
     }
    ]
   },

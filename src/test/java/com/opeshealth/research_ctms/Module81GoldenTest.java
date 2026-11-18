@@ -22,14 +22,18 @@ class Module81GoldenTest {
 
     private static JsonNode doc() throws Exception { return JSON.readTree(java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/golden/module81-vectors.json"))); }
 
-    private static String t(JsonNode n, String f) { return n.has(f) ? n.get(f).asString() : null; }
+    private static String t(JsonNode n, String f) { return n.has(f) && !n.get(f).isNull() ? n.get(f).asString() : null; }
 
+    /**
+     * The strict FHIR R4 parser (D1658) agrees with the TypeScript on COMPLETE inputs for every value that comes from the bundle. What the TypeScript invents (prescriber, formulation, frequency, expiry date,
+     * payment method, phone, national id ...) is not in the Java record and is not compared.
+     */
     @Test
-    void ingestMatchesTypeScript() throws Exception {
+    void ingestMatchesTypeScriptOnCompleteBundles() throws Exception {
         var ingest = doc().get("ingest");
         for (String key : ingest.propertyNames()) {
             JsonNode c = ingest.get(key);
-            var parsed = PharmacyIngest.parse(c.get("input"), null, null, () -> "gen-pt");
+            var parsed = PharmacyIngest.parse(c.get("input"), "fac-g1", null);
             List<String> errs = new ArrayList<>();
             c.get("errors").forEach(e -> errs.add(e.asString()));
             assertThat(parsed.errors()).as(key).isEqualTo(errs);
@@ -38,15 +42,7 @@ class Module81GoldenTest {
                 Record r = parsed.records().get(i);
                 JsonNode x = c.get("records").get(i);
                 assertThat(r.facilityId()).isEqualTo(t(x, "facilityId"));
-                assertThat(r.facilityRegion()).isEqualTo(t(x, "facilityRegion"));
-                assertThat(r.patientName()).isEqualTo(t(x, "patientName"));
-                assertThat(r.dateOfBirth()).isEqualTo(t(x, "dateOfBirth"));
-                assertThat(r.gender()).isEqualTo(t(x, "gender"));
-                assertThat(r.phone()).isEqualTo(t(x, "phone"));
-                assertThat(r.nationalHealthId()).isEqualTo(t(x, "nationalHealthId"));
-                assertThat(r.clinicNumber()).isEqualTo(t(x, "clinicNumber"));
-                assertThat(r.village()).isEqualTo(t(x, "village"));
-                assertThat(r.healthDistrict()).isEqualTo(t(x, "healthDistrict"));
+                assertThat(r.patientId()).isEqualTo(t(x, "patientIdGiven"));
                 assertThat(r.medicationName()).isEqualTo(t(x, "medicationName"));
                 assertThat(r.genericName()).isEqualTo(t(x, "genericName"));
                 assertThat(r.atcCode()).isEqualTo(t(x, "atcCode"));
@@ -58,7 +54,6 @@ class Module81GoldenTest {
                 assertThat(r.indicationIcd10()).isEqualTo(t(x, "indicationIcd10"));
                 assertThat(r.indicationDescription()).isEqualTo(t(x, "indicationDescription"));
                 assertThat(r.fhirExternalKey()).isEqualTo(t(x, "fhirExternalKey"));
-                assertThat(r.patientId()).isEqualTo(x.get("patientIdGiven").isNull() ? "gen-pt" : x.get("patientIdGiven").asString());
                 assertThat(r.unitCost()).as("no invented price").isNull();
                 assertThat(r.totalCost()).isNull();
             }
@@ -67,20 +62,39 @@ class Module81GoldenTest {
 
     @Test
     void configuredPriceIsUsedNeverInvented() throws Exception {
-        var parsed = PharmacyIngest.parse(doc().get("ingest").get("happy").get("input"), null, new BigDecimal("7"), () -> "x");
+        var parsed = PharmacyIngest.parse(doc().get("ingest").get("happy").get("input"), "fac-g1", new BigDecimal("7"));
         assertThat(parsed.records().get(0).totalCost()).isEqualByComparingTo("84");
     }
 
     @Test
+    void nothingIsInventedForAnIncompleteBundle() throws Exception {
+        // the TypeScript ingests this as 10 tablets of N02BE01 'Essential Medicine' for 5 days, indication R69, for a generated patient at a default facility
+        var bare = JSON.readTree("{\"resourceType\":\"Bundle\",\"entry\":[{\"resource\":{\"resourceType\":\"MedicationDispense\"}}]}");
+        var refused = PharmacyIngest.ingest(PharmacyIngest.parse(bare, "fac-g1", null), new HashSet<>());
+        assertThat(refused.deadLettered()).isTrue();
+        assertThat(refused.errors()).hasSize(4);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> PharmacyIngest.parse(bare, null, null)).isInstanceOf(IllegalArgumentException.class);   // no default facility
+        // optional elements that are absent stay absent
+        var minimal = JSON.readTree("{\"resourceType\":\"Bundle\",\"entry\":[{\"resource\":{\"resourceType\":\"Patient\",\"id\":\"p1\"}},{\"resource\":{\"resourceType\":\"MedicationDispense\",\"subject\":{\"reference\":\"Patient/p1\"},"
+                + "\"medicationCodeableConcept\":{\"coding\":[{\"code\":\"P01BF01\",\"display\":\"X\"}]},\"quantity\":{\"value\":2}}}]}");
+        Record r = PharmacyIngest.parse(minimal, "fac-g1", null).records().get(0);
+        assertThat(r.durationDays()).isNull();
+        assertThat(r.dosage()).isNull();
+        assertThat(r.unit()).isNull();
+        assertThat(r.indicationIcd10()).isNull();
+        assertThat(r.fhirExternalKey()).isNull();
+    }
+
+    @Test
     void duplicatesAreSkippedIdempotentlyAndFailuresDeadLetter() throws Exception {
-        var parsed = PharmacyIngest.parse(doc().get("ingest").get("happy").get("input"), null, null, () -> "x");
+        var parsed = PharmacyIngest.parse(doc().get("ingest").get("happy").get("input"), "fac-g1", null);
         var first = PharmacyIngest.ingest(parsed, new HashSet<>());
         assertThat(first.ingestedCount()).isEqualTo(6);
         assertThat(first.skippedDuplicatesCount()).isEqualTo(1); // d1 repeated inside the bundle
         var replay = PharmacyIngest.ingest(parsed, new HashSet<>(first.accepted().stream().map(Record::fhirExternalKey).toList()));
         assertThat(replay.ingestedCount()).isZero();
         assertThat(replay.skippedDuplicatesCount()).isEqualTo(7);
-        var bad = PharmacyIngest.ingest(PharmacyIngest.parse(doc().get("ingest").get("notBundle").get("input"), null, null, () -> "x"), new HashSet<>());
+        var bad = PharmacyIngest.ingest(PharmacyIngest.parse(doc().get("ingest").get("notBundle").get("input"), "fac-g1", null), new HashSet<>());
         assertThat(bad.deadLettered()).isTrue();
         assertThat(bad.ingestedCount()).isZero();
     }

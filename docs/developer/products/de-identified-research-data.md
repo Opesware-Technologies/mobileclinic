@@ -550,7 +550,7 @@ Request body: `ResearchMigrationRequest`
 Operation: `ingestPharmacyDispensations`  
 Tag: research_ctms
 
-Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.
+Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured. The bundle is validated strictly against FHIR R4 JSON typing (object Bundle, string elements as JSON strings, decimals as JSON numbers, required subject / medication code and name / quantity > 0, bounded lengths); nothing is defaulted or coerced. facilityId is required unless the caller is scoped to exactly one facility.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

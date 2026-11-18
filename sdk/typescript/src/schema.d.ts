@@ -4020,7 +4020,7 @@ export interface paths {
         put?: never;
         /**
          * ingestPharmacyDispensations
-         * @description Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured.
+         * @description Admin or research officer. Idempotent per FHIR external key (replays skip duplicates). A rejected bundle is dead-lettered. No price is invented: cost stays null unless a unit price is configured. The bundle is validated strictly against FHIR R4 JSON typing (object Bundle, string elements as JSON strings, decimals as JSON numbers, required subject / medication code and name / quantity > 0, bounded lengths); nothing is defaulted or coerced. facilityId is required unless the caller is scoped to exactly one facility.
          */
         post: operations["ingestPharmacyDispensations"];
         delete?: never;
@@ -24978,7 +24978,7 @@ export interface components {
             facilityId: string;
             /** @description Region used when a Patient carries no address.state */
             facilityRegion?: string | null;
-            /** @description HL7 FHIR R4 Bundle with at least one MedicationDispense */
+            /** @description HL7 FHIR R4 Bundle with at least one MedicationDispense. Validated strictly: string elements must be JSON strings, quantity.value a JSON number > 0 (at most 9 integer and 3 decimal digits), daysSupply.value a whole number, each dispense must reference a Patient of the bundle; nothing is defaulted or coerced. Any error refuses the whole bundle (dead-lettered with the reasons). */
             bundle: {
                 [key: string]: unknown;
             };

@@ -49,7 +49,7 @@ class FhirIngestPgTest {
         Flyway.configure().dataSource(pg.getPostgresDatabase()).locations(locations.toArray(new String[0])).load().migrate();
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE fi_login LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
-            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_f' || g, 'F' || g FROM generate_series(1, 3) g");
+            s.execute("INSERT INTO platform.tenants (tenant_id, display_name) SELECT 'ten_f' || g, 'F' || g FROM generate_series(1, 4) g");
         }
         owner = new JdbcTemplate(pg.getPostgresDatabase());
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("fi_login", "postgres"), "fi_login", "x");
@@ -136,5 +136,36 @@ class FhirIngestPgTest {
         // dismissal of another pending entry
         var second = svc.ingest(c, "fac-a", null, JSON.readValue("{\"resourceType\":\"Patient\"}", Object.class), "k-bad-2");
         assertThat(svc.dismiss(c, second.deadLetterId()).status()).isEqualTo("dismissed");
+    }
+
+    /** D1658: over-limit or mistyped input is a validation refusal (dead-lettered with the reason), never a database error. */
+    @Test
+    void overLimitInputIsRefusedNotA500() {
+        var c = ctx("ten_f4", Set.of("*"));
+        assertThatThrownBy(() -> svc.ingest(c, "f".repeat(65), null, bundle("b1"), "k-b0")).isInstanceOfSatisfying(ResearchException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        assertThatThrownBy(() -> svc.ingest(c, "fac-a", "r".repeat(81), bundle("b1"), "k-b00")).isInstanceOfSatisfying(ResearchException.class, e -> assertThat(e.kind()).isEqualTo(Kind.INVALID));
+        String head = "{\"resourceType\":\"Bundle\",\"entry\":[{\"resource\":{\"resourceType\":\"Patient\",\"id\":\"PID\"}},{\"resource\":{\"resourceType\":\"MedicationDispense\",\"id\":\"b2\",\"subject\":{\"reference\":\"Patient/PID\"},";
+        String med = "\"medicationCodeableConcept\":{\"text\":\"X\",\"coding\":[{\"code\":\"P01BF01\"}]}";
+        String[] bad = {
+                head.replace("PID", "p".repeat(65)) + med + ",\"quantity\":{\"value\":1}}}]}",
+                head.replace("PID", "p1") + "\"medicationCodeableConcept\":{\"text\":\"" + "x".repeat(301) + "\",\"coding\":[{\"code\":\"" + "A".repeat(21) + "\"}]},\"quantity\":{\"value\":1}}}]}",
+                head.replace("PID", "p1") + med + ",\"quantity\":{\"value\":1000000000}}}]}",
+                head.replace("PID", "p1") + med + ",\"quantity\":{\"value\":0.0001}}}]}",
+                head.replace("PID", "p1") + med + ",\"quantity\":{\"value\":1},\"daysSupply\":{\"value\":99999999999}}}]}",
+                head.replace("PID", "p1") + med + ",\"quantity\":{\"value\":1,\"unit\":\"" + "u".repeat(41) + "\"}}}]}",
+                "[" + head.replace("PID", "p1") + med + ",\"quantity\":{\"value\":1}}}]}]"};
+        int n = 0;
+        for (String b : bad) {
+            var out = svc.ingest(c, "fac-a", null, JSON.readValue(b, Object.class), "k-b" + (++n));
+            assertThat(out.rejected()).as(b).isTrue();
+            assertThat(out.deadLetterId()).as(b).isNotNull();
+            assertThat(out.errors()).as(b).isNotEmpty();
+        }
+        assertThat(rows("ten_f4")).isZero();
+        assertThat(svc.list(c, "pending_replay", null, 50)).hasSize(bad.length);
+        // the largest and smallest values the column holds are stored exactly
+        var ok = svc.ingest(c, "fac-a", null, JSON.readValue(head.replace("PID", "p1") + med + ",\"quantity\":{\"value\":999999999.999},\"daysSupply\":{\"value\":36500}}}]}", Object.class), "k-b-ok");
+        assertThat(ok.ingestedCount()).isEqualTo(1);
+        assertThat(owner.queryForObject("select quantity from research_ctms.fhir_dispensation where tenant_id = 'ten_f4'", java.math.BigDecimal.class)).isEqualByComparingTo("999999999.999");
     }
 }

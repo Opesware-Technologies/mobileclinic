@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  * GOLDEN VECTORS for the FHIR R4 ingest parser (BR-021), the pharmacy de-identification, the WHO ATC hierarchy and the age band, ported to Java (D1650-D1655).
  * The REAL TypeScript runs over synthetic inputs (no real data); outputs are written to src/test/resources/golden/fhir-export-vectors.json, which the Java test replays.
- * Only COMPLETE inputs and Bundle-level errors are vectors: the TypeScript invents defaults for missing fields (N02BE01, 10 units, 1990-01-01, ...), which Java refuses by design (D1650).
+ * Only COMPLETE, FHIR-typed inputs and Bundle-level errors are vectors: the TypeScript invents defaults for missing fields (N02BE01, 10 units, 1990-01-01, R69, the first Patient as subject ...) and coerces
+ * strings to numbers, which Java refuses (D1650, D1658 strict FHIR R4 validation). Every dispense here names its subject and has a Condition; quantities are JSON numbers.
  * Regenerate deliberately with: UPDATE_GOLDEN=1 npx vitest run fhirExportGolden
  */
 process.env.TZ = 'UTC';
@@ -28,12 +29,12 @@ const bundle = (...resources: unknown[]) => ({ resourceType: 'Bundle', type: 'co
 const PARSE_CASES: Record<string, unknown> = {
   basic: bundle(pat('p1'), cond('Patient/p1', 'B50.9', 'Malaria'), disp('d1')),
   two_patients: bundle(pat('p1'), pat('p2', { gender: 'male', birthDate: '1950-01-31', address: [{ city: 'Y' }] }), cond('Patient/p1', 'B50.9', 'Malaria'), cond('Patient/p2', 'I10', 'Hypertension'),
-    disp('d1'), disp('d2', { subject: { reference: 'Patient/p2' }, medicationCodeableConcept: { coding: [{ code: 'C08CA01', display: 'Amlodipine' }] }, quantity: { value: '30', unit: 'tablets' } })),
-  no_subject_fallback: bundle(pat('p9', { gender: 'unknown' }), cond('Patient/other', 'J18.9', 'Pneumonia'), disp('d3', { subject: undefined })),
-  identifier_key: bundle(pat('p1'), disp(undefined, { identifier: [{ value: ' ext-77 ' }] })),
-  no_key: bundle(pat('p1'), disp(undefined)),
-  bare_ref: bundle(pat('p1'), disp('d4', { subject: { reference: 'p1' }, medicationCodeableConcept: { coding: [{ code: 'J05AR10', display: 'DTG/3TC/TDF' }] } })),
-  other_atc: bundle(pat('p1'), disp('d5', { medicationCodeableConcept: { text: 'Metformin', coding: [{ code: 'A10BA02' }] } }), disp('d6', { medicationCodeableConcept: { text: 'Amox', coding: [{ code: 'J01CR02', display: 'amoxi' }] } }), disp('d7', { medicationCodeableConcept: { text: 'Ibuprofen', coding: [{ code: 'M01AE01' }] } })),
+    disp('d1'), disp('d2', { subject: { reference: 'Patient/p2' }, medicationCodeableConcept: { coding: [{ code: 'C08CA01', display: 'Amlodipine' }] }, quantity: { value: 30, unit: 'tablets' } })),
+  unknown_gender: bundle(pat('p9', { gender: 'unknown' }), cond('Patient/p9', 'J18.9', 'Pneumonia'), disp('d3', { subject: { reference: 'Patient/p9' } })),
+  identifier_key: bundle(pat('p1'), cond('Patient/p1', 'B50.9', 'Malaria'), disp(undefined, { identifier: [{ value: ' ext-77 ' }] })),
+  no_key: bundle(pat('p1'), cond('Patient/p1', 'B50.9', 'Malaria'), disp(undefined)),
+  bare_ref: bundle(pat('p1'), cond('p1', 'B20', 'HIV disease'), disp('d4', { subject: { reference: 'p1' }, medicationCodeableConcept: { coding: [{ code: 'J05AR10', display: 'DTG/3TC/TDF' }] } })),
+  other_atc: bundle(pat('p1'), cond('Patient/p1', 'B50.9', 'Malaria'), disp('d5', { medicationCodeableConcept: { text: 'Metformin', coding: [{ code: 'A10BA02' }] } }), disp('d6', { medicationCodeableConcept: { text: 'Amox', coding: [{ code: 'J01CR02', display: 'amoxi' }] } }), disp('d7', { medicationCodeableConcept: { text: 'Ibuprofen', coding: [{ code: 'M01AE01' }] } })),
   err_not_object: 'nope',
   err_not_bundle: { resourceType: 'Patient' },
   err_no_resource_type: { entry: [{}] },
