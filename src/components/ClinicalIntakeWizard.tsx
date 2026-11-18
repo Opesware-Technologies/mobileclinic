@@ -7,6 +7,7 @@
  */
 
 import React, { useState, useMemo, useRef } from 'react';
+import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useTriageQueueSource, useEncounterSink, toApiVitals } from '../api/outpatientDataSource';
 import { useInpatientSource } from '../api/inpatientDataSource';
@@ -85,14 +86,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   const [newPreferredLanguage, setNewPreferredLanguage] = useState<'fr' | 'en' | 'pidgin' | 'fulfulde' | 'es'>('fr');
 
   const [vitals, setVitals] = useState<VitalSigns>({
-    systolicBp: 120,
-    diastolicBp: 80,
-    heartRate: 76,
-    temperatureC: 37.0,
-    spO2Percent: 98,
-    respiratoryRate: 16,
-    weightKg: 68,
-    bloodGlucoseMgDl: 98,
+    // Not recorded until the nurse enters a measurement (no invented defaults).
   });
 
   const [assessment, setAssessment] = useState({
@@ -132,15 +126,16 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
     () => availableBeds[0]?.id || ''
   );
 
+  const pickerSource = usePatientPickerSource();
   const allPatients = useMemo(
-    () => offlineDb.getPatients(),
-    [savedSuccess, isRegisteringNew]
+    () => pickerSource.patients ?? offlineDb.getPatients(),
+    [savedSuccess, isRegisteringNew, pickerSource.patients]
   );
 
   const filteredPatients = useMemo(() => {
     if (!searchQuery.trim()) return allPatients;
-    return offlineDb.searchPatients(searchQuery);
-  }, [allPatients, searchQuery]);
+    return pickerSource.patients ? searchPatientList(allPatients, searchQuery) : offlineDb.searchPatients(searchQuery);
+  }, [allPatients, searchQuery, pickerSource.patients]);
 
   // Live MEWS / ETAT Triage Score & CDS Evaluation
   const triageScore = useMemo(
@@ -167,7 +162,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   ];
 
   const handleCreateWalkInPatient = (e: React.FormEvent) => {
-    if (apiMode) { e.preventDefault(); setApiError('Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
+    if (apiMode || pickerSource.mode === 'api') { e.preventDefault(); setApiError('Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
     e.preventDefault();
     if (!newFullName.trim()) return;
 

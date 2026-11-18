@@ -39,12 +39,14 @@ import {
   InvoiceLine,
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
+import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useTriageQueueSource, useEncounterSink, toApiVitals } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
 import { createDiagnosticsApi } from '../api/diagnosticsApi';
 import { usePharmacyStockSource } from '../api/pharmacyStockSource';
+import { createPrescriptionOrdersApi } from '../api/prescriptionOrdersApi';
 import { usePriceBook } from '../pricing/usePriceBook.ts';
 import { lookupPrice, lookupItemPrice, formatXaf, type PriceLookup } from '../pricing/priceBook.ts';
 import { UnpricedNotice } from '../pricing/UnpricedNotice.tsx';
@@ -52,6 +54,9 @@ import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PrescriptionHelper } from './PrescriptionHelper.tsx';
 import { TrendingUp } from 'lucide-react';
+import { ClinicalScoresPanel } from './ClinicalScoresPanel.tsx';
+import { MedicationSafetyCheckPanel } from './MedicationSafetyPanels.tsx';
+import { ReferralsPanel } from './ReferralsPanel.tsx';
 
 /** Offline LIS dispatch map, moved verbatim so the API path uses the same values. */
 const LIS_CATEGORY_MAP: Record<string, { cat: 'hematology' | 'parasitology' | 'biochemistry' | 'serology' | 'urinalysis'; spec: 'blood' | 'serum' | 'urine' }> = {
@@ -80,7 +85,8 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 }) => {
   const t = translations[language];
 
-  const patients = offlineDb.getPatients();
+  const pickerSource = usePatientPickerSource();
+  const patients = pickerSource.patients ?? offlineDb.getPatients();
   const queueSource = useTriageQueueSource();
   const encounterSink = useEncounterSink();
   const [apiWriteError, setApiWriteError] = useState<string | null>(null);
@@ -95,6 +101,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   // D154: lab orders go to the diagnostics module when api.diagnostics is ON.
   const diagnosticsApi = useModuleApi('diagnostics', createDiagnosticsApi);
   const labWrite = useIdempotentWrite();
+  // Prescription-order lifecycle (PR #206): with api.orders_medication ON the prescriptions become a server order (ordered -> verified -> dispensed),
+  // not part of the encounter payload. Flag OFF: unchanged.
+  const rxOrdersApi = useModuleApi('orders_medication', createPrescriptionOrdersApi);
+  const rxWrite = useIdempotentWrite();
+  const [licenceNumber, setLicenceNumber] = useState('');
+  const [signatureRef, setSignatureRef] = useState('');
 
   // Selected Patient Details
   const activePatient = patients.find((p) => p.id === selectedPatientId);
@@ -116,8 +128,8 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   }, []);
 
   const searchResults = useMemo(() => {
-    return offlineDb.searchPatients(patientSearchQuery);
-  }, [patientSearchQuery, patients]);
+    return pickerSource.patients ? searchPatientList(patients, patientSearchQuery) : offlineDb.searchPatients(patientSearchQuery);
+  }, [patientSearchQuery, patients, pickerSource.patients]);
 
   // Form State
   const [clinicianName, setClinicianName] = useState('Dr. Michael Chen');
@@ -151,6 +163,14 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const [followUpReason, setFollowUpReason] = useState('Evaluate clinical response and vital signs stability');
 
   const [notification, setNotification] = useState<string | null>(null);
+  // Switching patient never carries the previous patient's draft (notes, diagnoses, labs, prescriptions, errors) into the new one.
+  const prevPatientRef = useRef(selectedPatientId);
+  useEffect(() => {
+    if (prevPatientRef.current === selectedPatientId) return;
+    prevPatientRef.current = selectedPatientId;
+    setExamNotes(''); setPrimaryDiagnosis(''); setSecondaryDiagnosis(''); setLabTests([]); setPrescriptions([]);
+    setLabelModalPrescription(null); setApiWriteError(null); setNotification(null);
+  }, [selectedPatientId]);
   const [showVitalsChart, setShowVitalsChart] = useState(true);
   const [autoGenerateInvoice, setAutoGenerateInvoice] = useState(true);
   // Every price comes from the clinic's own tariff list (D612); an item without a price is UNPRICED, never defaulted.
@@ -279,6 +299,11 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
     if (encounterSink.mode === 'api') {
       // API mode: one request carries encounter, lab tests, prescriptions and follow-up. A failure is shown and nothing is written offline.
       // No vitals are invented when none were recorded at triage; auto-billing stays offline-only (revenue_cycle is a separate slice) and is refused.
+      const useRxOrder = !!rxOrdersApi && prescriptions.length > 0;
+      if (useRxOrder && (!licenceNumber.trim() || !signatureRef.trim())) {
+        setApiWriteError(language === 'fr' ? 'Numéro de licence du prescripteur et référence de signature requis pour l\'ordonnance.' : 'Prescriber licence number and signature reference are required for the prescription order.');
+        return;
+      }
       try {
         const r = await encounterSink.recordEncounter({
           patientId: activePatient.id,
@@ -291,11 +316,31 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
           secondaryDiagnosis: secondaryDiagnosis.trim() || null,
           vitals: toApiVitals(activePreconsult?.vitals),
           labTests: labTests.map((lt) => ({ testName: lt.testName, result: lt.result, conductedAt: lt.conductedAt, notes: lt.notes ?? null })),
-          prescriptions,
+          prescriptions: useRxOrder ? [] : prescriptions,
           followUpRequired,
           followUpDate: followUpRequired ? followUpDate : null,
           followUpReason: followUpRequired ? followUpReason : null,
         });
+        if (useRxOrder && rxOrdersApi) {
+          const input = {
+            encounterId: r.encounter.id,
+            prescriberLicenceNumber: licenceNumber.trim(),
+            signatureRef: signatureRef.trim(),
+            lines: prescriptions.map((rx) => ({
+              medicationId: rx.medicationId, medicationName: rx.medicationName, dosage: rx.dosage, frequency: rx.frequency,
+              durationDays: rx.durationDays, quantity: rx.quantityDispensed, instructions: rx.instructions || null,
+            })),
+          };
+          try {
+            await rxWrite(input, (key) => rxOrdersApi.createOrder(input, key));
+          } catch (err) {
+            // The encounter is already saved; say so, so the doctor does not re-save it.
+            setApiWriteError(`${language === 'fr' ? 'Consultation enregistrée, mais l\'ordonnance n\'a pas été créée' : 'Encounter saved, but the prescription order was not created'}: ${toProblemInfo(err).message}`);
+            queueSource.reload();
+            onDataMutated();
+            return;
+          }
+        }
         queueSource.reload();
         onDataMutated();
         setNotification(`${t.encounterSaved}${autoGenerateInvoice ? ' · Auto-billing is not connected in API mode; no invoice was created.' : ''}`);
@@ -308,12 +353,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
       return;
     }
 
-    const vitalsToRecord: VitalSigns = activePreconsult?.vitals || {
-      systolicBp: 120,
-      diastolicBp: 80,
-      heartRate: 72,
-      temperatureC: 37.0,
-    };
+    const vitalsToRecord: VitalSigns = activePreconsult?.vitals || {}; // not recorded: no demo vitals are stored
 
     const saved = offlineDb.createEncounter({
       patientId: activePatient.id,
@@ -1226,6 +1266,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 </div>
               </div>
 
+              {rxOrdersApi && prescriptions.length > 0 && (
+                <div className="grid grid-cols-2 gap-2 my-2" data-testid="rx-order-signoff">
+                  <input value={licenceNumber} onChange={(e) => setLicenceNumber(e.target.value)} aria-label={language === 'fr' ? 'Numéro de licence du prescripteur' : 'Prescriber licence number'} placeholder={language === 'fr' ? 'Numéro de licence' : 'Licence number'} className="border rounded px-2 py-1 text-xs" />
+                  <input value={signatureRef} onChange={(e) => setSignatureRef(e.target.value)} aria-label={language === 'fr' ? 'Référence de signature' : 'Signature reference'} placeholder={language === 'fr' ? 'Réf. signature' : 'Signature ref'} className="border rounded px-2 py-1 text-xs" />
+                </div>
+              )}
               {/* Prescription Items Table */}
               {prescriptions.length > 0 && (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
@@ -1354,6 +1400,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               </button>
             </div>
           </form>
+          {/* Server-backed tools: each renders nothing (and sends nothing) unless its tenant flag is ON */}
+          <div className="mt-6 space-y-4">
+            <ClinicalScoresPanel language={language} />
+            <MedicationSafetyCheckPanel language={language} />
+            <ReferralsPanel key={activePatient?.id ?? 'none'} language={language} patientId={activePatient?.id} />
+          </div>
         </div>
       )}
 

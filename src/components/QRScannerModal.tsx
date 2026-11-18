@@ -8,6 +8,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { QrCode, Camera, ScanLine, X, Search, CheckCircle2, User, ArrowRight } from 'lucide-react';
 import { Patient } from '../types/index.ts';
+import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 
 interface QRScannerModalProps {
@@ -23,7 +24,8 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
   const [scanStatus, setScanStatus] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const patients = offlineDb.getPatients();
+  const pickerSource = usePatientPickerSource();
+  const patients = pickerSource.patients ?? offlineDb.getPatients();
 
   useEffect(() => {
     // Focus scan input so handheld QR laser/camera scanners capture immediately

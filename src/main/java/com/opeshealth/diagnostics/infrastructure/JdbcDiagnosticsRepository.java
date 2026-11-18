@@ -60,7 +60,7 @@ public class JdbcDiagnosticsRepository implements DiagnosticsRepository {
     public void importLab(String t, LabOrder o) {
         jdbc.update("insert into diagnostics.lab_order (tenant_id, id, facility_id, accession_number, patient_id, patient_name, clinic_number, test_category, test_name, specimen_type, specimen_status, urgency, "
                         + "clinical_indication, requested_by, requested_by_actor, requested_at, collected_at, received_at, completed_at, status, interpretation, performed_by, performed_by_actor, verified_by_actor, "
-                        + "has_critical, cancel_reason, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + "has_critical, cancel_reason, version, accession_legacy) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,true)",
                 t, o.id(), o.facilityId(), o.accessionNumber(), o.patientId(), o.patientName(), o.clinicNumber(), o.category().db(), o.testName(), o.specimenType().db(), o.specimenStatus().db(), o.urgency().db(),
                 o.clinicalIndication(), o.requestedBy(), o.requestedByActor(), ts(o.requestedAt()), ts(o.collectedAt()), ts(o.receivedAt()), ts(o.completedAt()), o.status().db(), o.interpretation(),
                 o.performedBy(), o.performedByActor(), o.verifiedByActor(), o.hasCritical(), o.cancelReason(), 1L);
@@ -82,7 +82,7 @@ public class JdbcDiagnosticsRepository implements DiagnosticsRepository {
     @Override
     public void importStudy(String t, RadiologyStudy s) {
         jdbc.update("insert into diagnostics.radiology_study (tenant_id, id, facility_id, study_number, patient_id, patient_name, study_type, body_part, ordered_at, ordered_by_actor, status, findings, interpretation, "
-                        + "completed_by_actor, completed_at, version) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + "completed_by_actor, completed_at, version, source, legacy_source, number_legacy) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'legacy-import','typescript-offline-app',true)",
                 t, s.id(), s.facilityId(), s.studyNumber(), s.patientId(), s.patientName(), s.type().db(), s.bodyPart(), ts(s.orderedAt()), s.orderedByActor(), s.status().db(), s.findings(), s.interpretation(),
                 s.completedByActor(), ts(s.completedAt()), 1L);
     }
@@ -110,17 +110,35 @@ public class JdbcDiagnosticsRepository implements DiagnosticsRepository {
                 (r, i) -> new LabOrder.Result(r.getString(1), r.getString(2), r.getString(3), r.getString(4), LabOrder.Flag.fromDb(r.getString(5))), t, id);
         List<LabOrder.Note> notes = jdbc.query("select note, noted_by, noted_at from diagnostics.lab_order_note where tenant_id = ? and lab_order_id = ? order by id",
                 (r, i) -> new LabOrder.Note(r.getString(1), r.getString(2), r.getTimestamp(3).toInstant()), t, id);
+        String interpretation = rs.getString("interpretation");
+        boolean critical = rs.getBoolean("has_critical");
+        // D1053: a released order that was corrected shows the CURRENT values; every earlier version stays readable in diagnostics.lab_result_version
+        for (var v : jdbc.query("select kind, results::text, interpretation, has_critical from diagnostics.lab_result_version where tenant_id = ? and lab_order_id = ? and version_no > 1 order by version_no",
+                (r, i) -> new String[] {r.getString(1), r.getString(2), r.getString(3), r.getString(4)}, t, id)) {
+            if ("correction".equals(v[0])) { results = com.opeshealth.diagnostics.application.W3Json.results(v[1]); critical = "t".equals(v[3]) || "true".equals(v[3]); }
+            if (v[2] != null) interpretation = v[2];
+        }
         return new LabOrder(id, rs.getString("facility_id"), rs.getString("accession_number"), rs.getString("patient_id"), rs.getString("patient_name"), rs.getString("clinic_number"),
                 LabOrder.Category.fromDb(rs.getString("test_category")), rs.getString("test_name"), LabOrder.SpecimenType.fromDb(rs.getString("specimen_type")),
                 LabOrder.SpecimenStatus.fromDb(rs.getString("specimen_status")), LabOrder.Urgency.fromDb(rs.getString("urgency")), rs.getString("clinical_indication"), rs.getString("requested_by"),
                 rs.getString("requested_by_actor"), rs.getTimestamp("requested_at").toInstant(), inst(rs.getTimestamp("collected_at")), inst(rs.getTimestamp("received_at")), inst(rs.getTimestamp("completed_at")),
-                LabOrder.Status.fromDb(rs.getString("status")), results, rs.getString("interpretation"), rs.getString("performed_by"), rs.getString("performed_by_actor"), rs.getString("verified_by_actor"),
-                rs.getBoolean("has_critical"), rs.getString("cancel_reason"), notes, rs.getLong("version"));
+                LabOrder.Status.fromDb(rs.getString("status")), results, interpretation, rs.getString("performed_by"), rs.getString("performed_by_actor"), rs.getString("verified_by_actor"),
+                critical, rs.getString("cancel_reason"), notes, rs.getLong("version"));
     }
 
     @Override
     public Optional<LabOrder> findLab(String t, String id, boolean forUpdate) {
         return jdbc.query("select " + LAB + " from diagnostics.lab_order where tenant_id = ? and id = ?" + (forUpdate ? " for update" : ""), (rs, i) -> lab(rs, t), t, id).stream().findFirst();
+    }
+
+    @Override
+    public boolean touchLab(String t, String id, long v) {
+        return jdbc.update("update diagnostics.lab_order set version = version + 1 where tenant_id = ? and id = ? and version = ?", t, id, v) == 1;
+    }
+
+    @Override
+    public boolean isLegacyAccession(String t, String id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select coalesce((select accession_legacy from diagnostics.lab_order where tenant_id = ? and id = ?), false)", Boolean.class, t, id));
     }
 
     @Override

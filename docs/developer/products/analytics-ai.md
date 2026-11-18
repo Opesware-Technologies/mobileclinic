@@ -1,12 +1,17 @@
 # analytics-ai
 
-Product slug: `analytics-ai`. 11 operations.
+Product slug: `analytics-ai`. 17 operations.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/analytics-ai/ai-decisions` | listAiDecisions |
 | GET | `/api/v1/analytics-ai/ai-decisions/{id}` | getAiDecision |
 | PUT | `/api/v1/analytics-ai/ai-decisions/{id}` | recordAiDecision |
+| GET | `/api/v1/analytics-ai/ai-services/decisions` | listAiServicesDecisions |
+| POST | `/api/v1/analytics-ai/ai-services/decisions` | recordAiServicesDecision |
+| GET | `/api/v1/analytics-ai/ai-services/decisions/{id}` | getAiServicesDecision |
+| GET | `/api/v1/analytics-ai/ai-services/monitoring-records` | listAiServicesMonitoring |
+| POST | `/api/v1/analytics-ai/ai-services/monitoring-records` | recordAiServicesMonitoring |
 | POST | `/api/v1/analytics-ai/ner-scrub-requests` | requestNerScrub |
 | GET | `/api/v1/analytics-bi/catalogue-entries` | listAnalyticsBiCatalogueEntries |
 | POST | `/api/v1/analytics-bi/catalogue-entries` | createAnalyticsBiCatalogueEntry |
@@ -15,6 +20,7 @@ Product slug: `analytics-ai`. 11 operations.
 | GET | `/api/v1/analytics-bi/records/{id}` | getAnalyticsBiRecord |
 | PATCH | `/api/v1/analytics-bi/records/{id}` | updateAnalyticsBiRecord |
 | GET | `/api/v1/analytics-bi/reports/counts` | getAnalyticsBiCounts |
+| GET | `/api/v1/population-health/registrations` | getPopulationRegistrations |
 
 ### `GET /api/v1/analytics-ai/ai-decisions`
 
@@ -72,6 +78,128 @@ Request body: `AiDecisionRequest`
 | Response | Meaning | Schema |
 |---|---|---|
 | 204 | Recorded |  |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/analytics-ai/ai-services/decisions`
+
+Operation: `listAiServicesDecisions`  
+Tag: analytics_ai
+
+Admin only. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `suggestionRef` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AiServicesDecisionPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/analytics-ai/ai-services/decisions`
+
+Operation: `recordAiServicesDecision`  
+Tag: analytics_ai
+
+Admin or clinician. Flag api.ai_services (404 when OFF). Logs a human ACCEPT / EDIT / REJECT of an AI suggestion with a sign-off reference; insert-only (no update, no If-Match). Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AiServicesDecisionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `decision` | string (ACCEPT, EDIT, REJECT) | yes |
+| `editedText` | string or null | no |
+| `facilityId` | string or null | no |
+| `reason` | string or null | no |
+| `signoffReference` | string | yes |
+| `suggestionRef` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | AiServicesDecision |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/analytics-ai/ai-services/decisions/{id}`
+
+Operation: `getAiServicesDecision`  
+Tag: analytics_ai
+
+Admin only.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string (uuid) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AiServicesDecision |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/analytics-ai/ai-services/monitoring-records`
+
+Operation: `listAiServicesMonitoring`  
+Tag: analytics_ai
+
+Admin only. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | AiServicesMonitoringPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/analytics-ai/ai-services/monitoring-records`
+
+Operation: `recordAiServicesMonitoring`  
+Tag: analytics_ai
+
+Admin only. Flag api.ai_services (404 when OFF). A clinic-entered model metric; insert-only. Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `AiServicesMonitoringRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string or null | no |
+| `metricName` | string | yes |
+| `metricValue` | number | yes |
+| `modelName` | string | yes |
+| `modelVersion` | string or null | no |
+| `notes` | string or null | no |
+| `periodEnd` | string (date) | yes |
+| `periodStart` | string (date) | yes |
+| `sampleSize` | integer or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Recorded | AiServicesMonitoringRecord |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -249,4 +377,26 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | AnalyticsBiCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/population-health/registrations`
+
+Operation: `getPopulationRegistrations`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Admin only (placeholder role). Registration counts per facility, gender and age band with small-cell suppression; aggregates only, no complementary suppression. Verification required against the CMS cell size suppression policy and 45 CFR 164.514(b).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `bandWidthYears` | query | yes | integer |
+| `minCellSize` | query | yes | integer |
+| `from` | query | no | string (date-time) |
+| `to` | query | no | string (date-time) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PopulationRegistrations |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

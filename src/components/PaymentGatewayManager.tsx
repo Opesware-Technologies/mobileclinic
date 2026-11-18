@@ -39,6 +39,17 @@ import {
 } from '../types/index.ts';
 import { useServerLedger, GATEWAY_REFUSED } from '../api/gatewayRefusal';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { useModuleApi } from '../api/moduleSource';
+import { createRevenueCycleApi, type PaymentGateway, type GatewayLog } from '../api/revenueCycleApi';
+import { gatewayT } from '../i18n/gatewayScreens';
+
+const fromServer = (g: PaymentGateway): PaymentGatewayConfig => ({
+  id: g.id, provider: g.provider, environment: g.environment, apiEndpoint: g.apiEndpoint,
+  primaryKeyMasked: g.primaryKeyRef ?? '', secondaryKeyMasked: g.secondaryKeyRef ?? '',
+  merchantCode: g.merchantCode, callbackWebhookUrl: g.callbackWebhookUrl, currency: g.currency, scope: g.scope, isActive: g.isActive,
+  lastPingStatus: g.lastPingStatus ?? 'offline', lastPingTimestamp: g.lastPingTimestamp ?? undefined, disbursementEnabled: g.disbursementEnabled,
+});
+const logFromServer = (l: GatewayLog): GatewayApiLog => ({ ...l, rawResponseSnippet: l.rawResponseSnippet ?? '' });
 
 interface PaymentGatewayManagerProps {
   language: Language;
@@ -61,6 +72,30 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
     gateways[0]?.id || 'gw-mtn-cm'
   );
   const serverLedger = useServerLedger();
+  const rcApi = useModuleApi('revenue_cycle', createRevenueCycleApi);
+  const gt = gatewayT(language);
+  const versions = React.useRef<Record<string, number>>({});
+  const [apiMsg, setApiMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const loadServer = React.useCallback(async () => {
+    if (!rcApi) return;
+    try {
+      const [gp, lp] = await Promise.all([rcApi.listPaymentGateways({ limit: 100 }), rcApi.listGatewayLogs({ limit: 100 })]);
+      gp.items.forEach((g) => { versions.current[g.id] = g.version; });
+      setGateways(gp.items.map(fromServer));
+      setLogs(lp.items.map(logFromServer));
+      if (gp.items.length && !gp.items.some((g) => g.id === activeGatewayIdRef.current)) setActiveGatewayId(gp.items[0].id);
+    } catch { setApiMsg({ kind: 'err', text: gt('Gateways could not be loaded from the server.') }); }
+  }, [rcApi]);
+  const serverUpdate = async (id: string, patch: Record<string, unknown>, doneText?: string) => {
+    if (!rcApi) return;
+    try {
+      const u = await rcApi.updatePaymentGateway(id, { version: versions.current[id], ...patch } as never);
+      versions.current[id] = u.version;
+      setGateways((prev) => prev.map((g) => (g.id === id ? fromServer(u) : g)));
+      setApiMsg(doneText ? { kind: 'ok', text: gt(doneText) } : null);
+      if (onGatewayUpdated) onGatewayUpdated();
+    } catch { setApiMsg({ kind: 'err', text: gt('The server rejected the change. Nothing was changed.') }); void loadServer(); }
+  };
   const [gatewayRefused, setGatewayRefused] = useState(false);
   /** D158: true (and a visible refusal) when the action has no server API while the ledger is server-side. */
   const refuseInApiMode = () => { if (serverLedger) { setGatewayRefused(true); return true; } return false; };
@@ -74,11 +109,12 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
   const [testProvider, setTestProvider] = useState<MobileMoneyProvider>('MTN MoMo');
   const [testScope, setTestScope] = useState<PaymentScope>('hospital_collection');
   const [testPhone, setTestPhone] = useState('+237 677 123 456');
-  const [testAmount, setTestAmount] = useState('5000');
+  const [testAmount, setTestAmount] = useState('');
   const [testSimulating, setTestSimulating] = useState(false);
   const [testSuccessNotice, setTestSuccessNotice] = useState<string | null>(null);
 
   // Edit State for active gateway
+  const activeGatewayIdRef = React.useRef(activeGatewayId); activeGatewayIdRef.current = activeGatewayId;
   const activeGateway = gateways.find((g) => g.id === activeGatewayId) || gateways[0];
   const [editEndpoint, setEditEndpoint] = useState<string>(activeGateway?.apiEndpoint || '');
   const [editMerchantCode, setEditMerchantCode] = useState<string>(activeGateway?.merchantCode || '');
@@ -87,9 +123,12 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
   // Sync edit state when activeGatewayId changes
+  React.useEffect(() => { void loadServer(); }, [loadServer]);
   React.useEffect(() => {
-    setLogs(offlineDb.getGatewayLogs());
-    setGateways(offlineDb.getPaymentGateways());
+    if (!rcApi) {
+      setLogs(offlineDb.getGatewayLogs());
+      setGateways(offlineDb.getPaymentGateways());
+    }
     if (activeGateway) {
       setEditEndpoint(activeGateway.apiEndpoint);
       setEditMerchantCode(activeGateway.merchantCode);
@@ -100,6 +139,17 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
   }, [activeGatewayId]);
 
   const handlePing = (id: string) => {
+    if (rcApi) {
+      setIsPinging((prev) => ({ ...prev, [id]: true }));
+      rcApi.pingPaymentGateway(id).then((r) => {
+        versions.current[id] = r.gateway.version;
+        setGateways((prev) => prev.map((g) => (g.id === id ? fromServer(r.gateway) : g)));
+        setPingResult((prev) => ({ ...prev, [id]: { status: r.status, latency: 0 } }));
+        setApiMsg({ kind: 'ok', text: `${gt('Gateway ping')}: ${r.status}${r.reason ? ` (${r.reason})` : ''}` });
+      }).catch(() => setApiMsg({ kind: 'err', text: gt('The server rejected the change. Nothing was changed.') }))
+        .finally(() => { setIsPinging((prev) => ({ ...prev, [id]: false })); void loadServer(); });
+      return;
+    }
     setIsPinging((prev) => ({ ...prev, [id]: true }));
     setTimeout(() => {
       const res = offlineDb.pingGateway(id);
@@ -115,6 +165,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
   };
 
   const handleToggleActive = (id: string, current: boolean) => {
+    if (rcApi) { void serverUpdate(id, { isActive: !current }); return; }
     if (refuseInApiMode()) return;
     offlineDb.updatePaymentGateway(id, { isActive: !current });
     const updated = offlineDb.getPaymentGateways();
@@ -131,6 +182,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
       ? target.scope.filter((s) => s !== scopeItem)
       : [...target.scope, scopeItem];
     if (newScopes.length === 0) return; // Must have at least 1 scope
+    if (rcApi) { void serverUpdate(id, { scopes: newScopes }); return; }
 
     offlineDb.updatePaymentGateway(id, { scope: newScopes });
     setGateways(offlineDb.getPaymentGateways());
@@ -139,6 +191,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
 
   const handleSaveConfig = (e: React.FormEvent) => {
     e.preventDefault();
+    if (rcApi) { void serverUpdate(activeGateway.id, { apiEndpoint: editEndpoint, merchantCode: editMerchantCode, callbackWebhookUrl: editWebhook, environment: editEnv }, 'Gateway settings saved on the server.'); return; }
     if (refuseInApiMode()) return;
     offlineDb.updatePaymentGateway(activeGateway.id, {
       apiEndpoint: editEndpoint,
@@ -162,17 +215,19 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
     setTestProvider(provider);
     setTestScope(scope);
     setTestPhone(provider === 'MTN MoMo' ? '+237 677 123 456' : '+237 699 987 654');
-    setTestAmount(scope === 'hospital_collection' ? '5000' : '75000');
+    setTestAmount(''); // amount must be entered by the tester
     setTestModalOpen(true);
   };
 
   const handleExecuteTestSimulation = (e: React.FormEvent) => {
     e.preventDefault();
+    if (rcApi) { setApiMsg({ kind: 'err', text: gt('The USSD test simulation is not available in API mode. Nothing was recorded.') }); return; }
     if (refuseInApiMode()) return;
     setTestSimulating(true);
 
     setTimeout(() => {
-      const amt = Number(testAmount) || 5000;
+      const amt = Number(testAmount);
+      if (!(amt > 0)) { setTestSimulating(false); return; }
       const txRef = `${testProvider === 'MTN MoMo' ? 'MTN' : 'OM'}-SIM-${Date.now().toString().slice(-6)}`;
       const invoices = offlineDb.getInvoices();
       const openInv = invoices.find((i) => i.balanceDue > 0) || invoices[0];
@@ -217,6 +272,9 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
 
   return (
     <div className="space-y-6">
+      {apiMsg && (
+        <div role={apiMsg.kind === 'err' ? 'alert' : 'status'} className={`p-3 rounded-xl border text-xs ${apiMsg.kind === 'err' ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'}`}>{apiMsg.text}</div>
+      )}
       {gatewayRefused && (
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{GATEWAY_REFUSED}</div>
       )}

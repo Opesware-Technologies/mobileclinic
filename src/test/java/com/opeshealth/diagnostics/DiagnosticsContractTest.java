@@ -21,7 +21,8 @@ class DiagnosticsContractTest {
     private static Set<String> implemented() {
         Set<String> routes = new TreeSet<>();
         for (Class<?> c : new Class<?>[] {LabOrdersController.class, RadiologyStudiesController.class, com.opeshealth.diagnostics.api.MigrationController.class,
-                com.opeshealth.diagnostics.api.pathology.PathologyRecordsController.class, com.opeshealth.diagnostics.api.procedures.ProcedureRecordsController.class}) {
+                com.opeshealth.diagnostics.api.pathology.PathologyRecordsController.class, com.opeshealth.diagnostics.api.procedures.ProcedureRecordsController.class,
+                com.opeshealth.diagnostics.api.DiagnosticsControlsController.class, com.opeshealth.diagnostics.api.LabWorkflowController.class, com.opeshealth.diagnostics.api.RadiologyReportController.class}) {
             String base = c.getAnnotation(RequestMapping.class).value()[0];
             for (Method m : c.getDeclaredMethods()) {
                 if (m.getAnnotation(GetMapping.class) != null) routes.add("GET " + join(base, m.getAnnotation(GetMapping.class).value()));
@@ -40,6 +41,7 @@ class DiagnosticsContractTest {
         Set<String> declared = new TreeSet<>();
         for (var e : spec.get("paths").properties()) {
             if (!e.getKey().startsWith("/api/v1/diagnostics")) continue;
+            if (e.getKey().startsWith("/api/v1/diagnostics/standards/")) continue;   // D5500 standards-based typed depth: SpecialtyPackContractTest
             if (e.getKey().startsWith("/api/v1/diagnostics/blood-bank/")) continue;   // Pass 11a generic records: ClinicalRecords11aBContractTest
             for (var op : e.getValue().properties()) {
                 declared.add(op.getKey().toUpperCase() + " " + e.getKey());
@@ -47,7 +49,7 @@ class DiagnosticsContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(23);   // lab 6 + radiology 4 + migration 1 + pathology 6 + procedures 6 (D501, D502)
+        assertThat(declared).hasSize(41);   // lab 6 + radiology 4 + migration 1 + pathology 6 + procedures 6 (D501, D502) + W3: clinic data 10, lab workflow 6, radiology 2, (D1050-D1061)
         for (String create : new String[] {"/api/v1/diagnostics/lab-orders", "/api/v1/diagnostics/radiology-studies", "/api/v1/diagnostics/pathology-records", "/api/v1/diagnostics/procedure-records"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

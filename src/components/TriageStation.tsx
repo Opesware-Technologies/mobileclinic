@@ -25,11 +25,13 @@ import {
 } from 'lucide-react';
 import { Patient, Language, TriageAcuity, VitalSigns, CdsAlert } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
+import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useTriageQueueSource } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
 import { QRScannerModal } from './QRScannerModal.tsx';
+import { isDemoSeedEnabled } from '../db/demoMode.ts';
 
 interface TriageStationProps {
   language: Language;
@@ -94,14 +96,15 @@ export const TriageStation: React.FC<TriageStationProps> = ({
   const [triageFilter, setTriageFilter] = useState<'all' | TriageAcuity>('all');
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
-  const patients = offlineDb.getPatients();
+  const pickerSource = usePatientPickerSource();
+  const patients = pickerSource.patients ?? offlineDb.getPatients();
   const triageSource = useTriageQueueSource();
   const [apiWriteError, setApiWriteError] = useState<string | null>(null);
   // Flag OFF (or API read failed): the offline queue, exactly as before.
   const preconsultQueue = triageSource.queue ?? offlineDb.getPreconsultQueue();
 
   // Search patients across local SQLite storage (by Name, ID, Clinic Number, Village, or Phone)
-  const filteredPatients = offlineDb.searchPatients(searchQuery);
+  const filteredPatients = pickerSource.patients ? searchPatientList(patients, searchQuery) : offlineDb.searchPatients(searchQuery);
 
   const selectedPatient = patients.find((p) => p.id === selectedPatientId);
 
@@ -145,6 +148,8 @@ export const TriageStation: React.FC<TriageStationProps> = ({
   const handleRegisterPatient = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPatientName.trim() || !newPatientVillage.trim()) return;
+    // API mode: never create a patient in the offline store (registration happens in the Patient Directory on the server).
+    if (pickerSource.mode === 'api') { setFeedbackMsg(language === 'fr' ? 'Enregistrez les nouveaux patients dans le Répertoire des patients (enregistrement serveur) ; l\'enregistrement sans rendez-vous ici est uniquement hors ligne.' : 'Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
 
     const created = offlineDb.createPatient({
       fullName: newPatientName.trim(),
@@ -660,7 +665,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       3. {t.vitalsHeader}
                     </h2>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  {isDemoSeedEnabled() && <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
                       1-Click Presets:
                     </span>
@@ -709,7 +714,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     >
                       HTN Crisis
                     </button>
-                  </div>
+                  </div>}
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

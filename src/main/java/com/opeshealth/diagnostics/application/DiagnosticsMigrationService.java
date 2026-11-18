@@ -42,12 +42,14 @@ import static com.opeshealth.platform.application.migration.Reconciliation.valid
  * flags exactly as a live recording does; a legacy cancellation wrote {@code "Order cancelled: <reason>"} into the interpretation, which is split back into
  * {@code cancel_reason}; the accession/study counters are raised past the highest imported number so new numbers cannot collide. A legacy radiology study has no
  * number, no patient name, no orderer and no completion time: its id IS the printed number ({@code RAD-YYYY-NNN}), the name comes from the patient record, the
- * orderer is {@value #LEGACY_ACTOR} and, for a completed study only, {@code completedAt} falls back to {@code orderedAt} and the run reports a WARNING (the
- * database requires a completion time; it is a lower bound, not a clinical fact). {@code imageUrl} is not imported (warning). No domain event is raised per record.
+ * orderer is {@value #LEGACY_ACTOR} and a completed study keeps an UNKNOWN completion time (null, D1059): the order time is never used as a stand-in, and the
+ * run reports a WARNING counting them. {@code imageUrl} is not imported (warning). No domain event is raised per record.
  */
 public class DiagnosticsMigrationService {
     public static final String MODULE = "diagnostics";
     public static final String LEGACY_ACTOR = "legacy-import";
+    private static final Pattern NEW_ACC = Pattern.compile("^ACC-[A-Z0-9]{2,8}-\\d{4}-\\d{6}$");
+    private static final Pattern NEW_RAD = Pattern.compile("^RAD-[A-Z0-9]{2,8}-\\d{4}-\\d{6}$");
     private static final Pattern NUMBER = Pattern.compile("^[A-Z]+-(\\d{4})-(\\d+)$");
     private static final String CANCEL_PREFIX = "Order cancelled: ";
 
@@ -156,6 +158,7 @@ public class DiagnosticsMigrationService {
                     continue;
                 }
                 Optional<LabOrder> sameAcc = repo.findLabByAccession(r.ctx.tenantId(), r.facility, o.accessionNumber());
+                if (NEW_ACC.matcher(o.accessionNumber()).matches()) throw new IllegalArgumentException("a legacy accession number must not look like a new ACC-{SITE}-{YYYY}-{NNNNNN} identifier");
                 if (accessions.contains(o.accessionNumber()) || sameAcc.isPresent()) throw new IllegalArgumentException("accession number " + o.accessionNumber() + " already belongs to another order");
                 ids.add(o.id());
                 accessions.add(o.accessionNumber());
@@ -256,7 +259,7 @@ public class DiagnosticsMigrationService {
             }
         }
         if (!r.dryRun) max.forEach((year, hi) -> repo.raiseSequence(r.ctx.tenantId(), r.facility, "radiology", year, studyStart, hi + 1));
-        if (fallbackCompletion > 0) r.warnings.add(fallbackCompletion + " completed radiology stud" + (fallbackCompletion == 1 ? "y has" : "ies have") + " no legacy completion time: completedAt was set to orderedAt (a lower bound, not the real time)");
+        if (fallbackCompletion > 0) r.warnings.add(fallbackCompletion + " completed radiology stud" + (fallbackCompletion == 1 ? "y has" : "ies have") + " no legacy completion time: completedAt is UNKNOWN (null); the order time is not used as a stand-in");
         if (images > 0) r.warnings.add(images + " radiology stud" + (images == 1 ? "y has" : "ies have") + " an imageUrl, which is not imported");
         return er.finish();
     }
@@ -273,7 +276,8 @@ public class DiagnosticsMigrationService {
         String findings = blank(s.findings()), interp = blank(s.interpretation());
         if (st == RadiologyStudy.Status.COMPLETED && (findings == null || interp == null)) throw new IllegalArgumentException("a completed study needs findings and interpretation");
         boolean done = st == RadiologyStudy.Status.COMPLETED;
-        return new RadiologyStudy(s.id(), r.facility, s.id(), p.id(), p.fullName(), type, s.bodyPart(), ordered, LEGACY_ACTOR, st, findings, interp, done ? LEGACY_ACTOR : null, done ? ordered : null, 1);
+        if (NEW_RAD.matcher(s.id()).matches()) throw new IllegalArgumentException("a legacy study number must not look like a new RAD-{SITE}-{YYYY}-{NNNNNN} identifier");
+        return new RadiologyStudy(s.id(), r.facility, s.id(), p.id(), p.fullName(), type, s.bodyPart(), ordered, LEGACY_ACTOR, st, findings, interp, done ? LEGACY_ACTOR : null, null, 1);   // D1059: completion time UNKNOWN (null)
     }
 
     // ---- canonical lines (version and created_at are excluded: they are not part of the legacy record) -------------------

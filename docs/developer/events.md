@@ -8,6 +8,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `ambulance_fleet.assessment.recorded` | operations_pack_assessment | 1 |
+| `ambulance_fleet.assessment.reviewed` | operations_pack_assessment | 1 |
 | `ambulance_fleet.catalogue_item.saved` | register_record_type | 1 |
 | `ambulance_fleet.record.created` | register_record | 1 |
 | `ambulance_fleet.record.out_of_range` | register_record | 1 |
@@ -23,6 +25,22 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `analytics_bi.record.status_changed` | register_record | 1 |
 | `analytics_bi.record.updated` | register_record | 1 |
 
+## anatomic_pathology
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `anatomic_pathology.assessment.recorded` | specialty_pack_assessment | 1 |
+| `anatomic_pathology.assessment.reviewed` | specialty_pack_assessment | 1 |
+
+## biomedical_equipment
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `biomedical_equipment.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `biomedical_equipment.record.created` | modc_record | 1 |
+| `biomedical_equipment.record.status_changed` | modc_record | 1 |
+| `biomedical_equipment.record.updated` | modc_record | 1 |
+
 ## budgeting_treasury_assets
 
 | Event type | Aggregate | Schema version |
@@ -31,6 +49,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `budgeting_treasury_assets.record.created` | modc_record | 1 |
 | `budgeting_treasury_assets.record.status_changed` | modc_record | 1 |
 | `budgeting_treasury_assets.record.updated` | modc_record | 1 |
+
+## cardiology
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `cardiology.assessment.recorded` | specialty_pack_assessment | 1 |
+| `cardiology.assessment.reviewed` | specialty_pack_assessment | 1 |
 
 ## charity_donor_grants
 
@@ -108,6 +133,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `cssd.assessment.recorded` | operations_pack_assessment | 1 |
+| `cssd.assessment.reviewed` | operations_pack_assessment | 1 |
 | `cssd.catalogue_entry.created` | modc_catalogue_entry | 1 |
 | `cssd.record.created` | modc_record | 1 |
 | `cssd.record.status_changed` | modc_record | 1 |
@@ -121,6 +148,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `data_master.record.created` | register_record | 1 |
 | `data_master.record.status_changed` | register_record | 1 |
 | `data_master.record.updated` | register_record | 1 |
+
+## dental
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `dental.assessment.recorded` | specialty_pack_assessment | 1 |
+| `dental.assessment.reviewed` | specialty_pack_assessment | 1 |
 
 ## dermatology_wound_care
 
@@ -138,8 +172,12 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `diagnostics.lab_order.cancelled` | lab_order | 1 |
 | `diagnostics.lab_order.ordered` | lab_order | 1 |
 | `diagnostics.lab_order.specimen_updated` | lab_order | 1 |
+| `diagnostics.lab_result.corrected` | lab_order | 1 |
 | `diagnostics.lab_result.critical` | lab_order | 1 |
+| `diagnostics.lab_result.critical_escalated` | lab_order | 1 |
+| `diagnostics.lab_result.entered` | lab_order | 1 |
 | `diagnostics.lab_result.recorded` | lab_order | 1 |
+| `diagnostics.lab_result.released` | lab_order | 1 |
 | `diagnostics.migration.completed` | migration_run | 1 |
 | `diagnostics.radiology_study.completed` | radiology_study | 1 |
 | `diagnostics.radiology_study.ordered` | radiology_study | 1 |
@@ -148,6 +186,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `dietary_food_services.assessment.recorded` | operations_pack_assessment | 1 |
+| `dietary_food_services.assessment.reviewed` | operations_pack_assessment | 1 |
 | `dietary_food_services.catalogue_entry.created` | modc_catalogue_entry | 1 |
 | `dietary_food_services.record.created` | modc_record | 1 |
 | `dietary_food_services.record.status_changed` | modc_record | 1 |
@@ -162,10 +202,19 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `document_services.record.status_changed` | register_record | 1 |
 | `document_services.record.updated` | register_record | 1 |
 
+## ent
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `ent.assessment.recorded` | specialty_pack_assessment | 1 |
+| `ent.assessment.reviewed` | specialty_pack_assessment | 1 |
+
 ## facility_preparedness
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `facility_preparedness.assessment.recorded` | operations_pack_assessment | 1 |
+| `facility_preparedness.assessment.reviewed` | operations_pack_assessment | 1 |
 | `facility_preparedness.catalogue_item.saved` | register_record_type | 1 |
 | `facility_preparedness.record.created` | register_record | 1 |
 | `facility_preparedness.record.out_of_range` | register_record | 1 |
@@ -198,6 +247,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `governance.change_request.logged` | change_request | 1 |
 | `governance.change_request.pending_approval` | change_request | 1 |
 | `governance.change_request.rolled_back` | change_request | 1 |
+| `governance.document-template.created` | document-template | 1 |
+| `governance.document-template.updated` | document-template | 1 |
 | `governance.form.published` | form | 1 |
 | `governance.form.submitted` | form_submission | 1 |
 | `governance.migration.completed` | migration_run | 1 |
@@ -245,6 +296,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `housekeeping.assessment.recorded` | operations_pack_assessment | 1 |
+| `housekeeping.assessment.reviewed` | operations_pack_assessment | 1 |
 | `housekeeping.catalogue_entry.created` | modc_catalogue_entry | 1 |
 | `housekeeping.record.created` | modc_record | 1 |
 | `housekeeping.record.status_changed` | modc_record | 1 |
@@ -263,6 +316,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `infection_control.assessment.recorded` | operations_pack_assessment | 1 |
+| `infection_control.assessment.reviewed` | operations_pack_assessment | 1 |
 | `infection_control.catalogue_entry.created` | register_catalogue_entry | 1 |
 | `infection_control.record.created` | register_record | 1 |
 | `infection_control.record.status_changed` | register_record | 1 |
@@ -274,13 +329,25 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 |---|---|---|
 | `inpatient_acute.admission.admitted` | admission | 1 |
 | `inpatient_acute.admission.discharged` | admission | 1 |
+| `inpatient_acute.admission.transferred` | admission | 1 |
 | `inpatient_acute.icu_flowsheet.recorded` | icu_flowsheet | 1 |
 | `inpatient_acute.migration.completed` | migration_run | 1 |
+
+## inventory_procurement
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `inventory_procurement.catalogue_entry.created` | modc_catalogue_entry | 1 |
+| `inventory_procurement.record.created` | modc_record | 1 |
+| `inventory_procurement.record.status_changed` | modc_record | 1 |
+| `inventory_procurement.record.updated` | modc_record | 1 |
 
 ## linen_laundry
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `linen_laundry.assessment.recorded` | operations_pack_assessment | 1 |
+| `linen_laundry.assessment.reviewed` | operations_pack_assessment | 1 |
 | `linen_laundry.catalogue_entry.created` | modc_catalogue_entry | 1 |
 | `linen_laundry.record.created` | modc_record | 1 |
 | `linen_laundry.record.status_changed` | modc_record | 1 |
@@ -299,6 +366,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `medical_education.assessment.recorded` | operations_pack_assessment | 1 |
+| `medical_education.assessment.reviewed` | operations_pack_assessment | 1 |
 | `medical_education.catalogue_item.saved` | register_record_type | 1 |
 | `medical_education.record.created` | register_record | 1 |
 | `medical_education.record.out_of_range` | register_record | 1 |
@@ -309,6 +378,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `medical_waste.assessment.recorded` | operations_pack_assessment | 1 |
+| `medical_waste.assessment.reviewed` | operations_pack_assessment | 1 |
 | `medical_waste.catalogue_item.saved` | register_record_type | 1 |
 | `medical_waste.record.created` | register_record | 1 |
 | `medical_waste.record.out_of_range` | register_record | 1 |
@@ -328,11 +399,20 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `mortuary.assessment.recorded` | operations_pack_assessment | 1 |
+| `mortuary.assessment.reviewed` | operations_pack_assessment | 1 |
 | `mortuary.catalogue_item.saved` | register_record_type | 1 |
 | `mortuary.record.created` | register_record | 1 |
 | `mortuary.record.out_of_range` | register_record | 1 |
 | `mortuary.record.status_changed` | register_record | 1 |
 | `mortuary.record.updated` | register_record | 1 |
+
+## neurology
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `neurology.assessment.recorded` | specialty_pack_assessment | 1 |
+| `neurology.assessment.reviewed` | specialty_pack_assessment | 1 |
 
 ## occupational_health
 
@@ -342,6 +422,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `occupational_health.record.created` | modc_record | 1 |
 | `occupational_health.record.status_changed` | modc_record | 1 |
 | `occupational_health.record.updated` | modc_record | 1 |
+
+## ophthalmology
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `ophthalmology.assessment.recorded` | specialty_pack_assessment | 1 |
+| `ophthalmology.assessment.reviewed` | specialty_pack_assessment | 1 |
 
 ## orders_medication
 
@@ -370,6 +457,16 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `outpatient_clinical.remote_consult.requested` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult.status_changed` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult_migration.completed` | migration_run | 1 |
+
+## partner_ecosystem
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `partner_ecosystem.catalogue_item.saved` | register_record_type | 1 |
+| `partner_ecosystem.record.created` | register_record | 1 |
+| `partner_ecosystem.record.out_of_range` | register_record | 1 |
+| `partner_ecosystem.record.status_changed` | register_record | 1 |
+| `partner_ecosystem.record.updated` | register_record | 1 |
 
 ## patient_access
 
@@ -412,6 +509,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `patient_transport.assessment.recorded` | operations_pack_assessment | 1 |
+| `patient_transport.assessment.reviewed` | operations_pack_assessment | 1 |
 | `patient_transport.catalogue_item.saved` | register_record_type | 1 |
 | `patient_transport.record.created` | register_record | 1 |
 | `patient_transport.record.out_of_range` | register_record | 1 |
@@ -423,6 +522,13 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | Event type | Aggregate | Schema version |
 |---|---|---|
 | `platform.sync.review_queued` | sync_review | 1 |
+
+## procedure_diagnostics
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `procedure_diagnostics.assessment.recorded` | specialty_pack_assessment | 1 |
+| `procedure_diagnostics.assessment.reviewed` | specialty_pack_assessment | 1 |
 
 ## public_health
 
@@ -447,6 +553,16 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `research_ctms.pipeline.retired` | deid_pipeline | 1 |
 | `research_ctms.pipeline.saved` | deid_pipeline | 1 |
 | `research_ctms.scrubbing_log.recorded` | scrubbing_log | 1 |
+
+## retention_policy
+
+| Event type | Aggregate | Schema version |
+|---|---|---|
+| `retention_policy.catalogue_item.saved` | register_record_type | 1 |
+| `retention_policy.record.created` | register_record | 1 |
+| `retention_policy.record.out_of_range` | register_record | 1 |
+| `retention_policy.record.status_changed` | register_record | 1 |
+| `retention_policy.record.updated` | register_record | 1 |
 
 ## revenue_cycle
 
@@ -502,6 +618,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `staff_learning.assessment.recorded` | operations_pack_assessment | 1 |
+| `staff_learning.assessment.reviewed` | operations_pack_assessment | 1 |
 | `staff_learning.catalogue_item.saved` | register_record_type | 1 |
 | `staff_learning.record.created` | register_record | 1 |
 | `staff_learning.record.out_of_range` | register_record | 1 |
@@ -530,6 +648,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `visitor_security.assessment.recorded` | operations_pack_assessment | 1 |
+| `visitor_security.assessment.reviewed` | operations_pack_assessment | 1 |
 | `visitor_security.catalogue_item.saved` | register_record_type | 1 |
 | `visitor_security.record.created` | register_record | 1 |
 | `visitor_security.record.out_of_range` | register_record | 1 |

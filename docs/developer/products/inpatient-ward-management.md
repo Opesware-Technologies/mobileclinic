@@ -1,17 +1,33 @@
 # Inpatient and ward management
 
-Product slug: `inpatient-ward-management`. 31 operations.
+Product slug: `inpatient-ward-management`. 57 operations.
 
 | Method | Path | Operation |
 |---|---|---|
+| GET | `/api/v1/inpatient-acute/admission-policy` | getAdmissionPolicy |
+| PUT | `/api/v1/inpatient-acute/admission-policy` | setAdmissionPolicy |
 | GET | `/api/v1/inpatient-acute/admissions` | listAdmissions |
 | POST | `/api/v1/inpatient-acute/admissions` | admitPatient |
 | GET | `/api/v1/inpatient-acute/admissions/{id}` | getAdmission |
 | POST | `/api/v1/inpatient-acute/admissions/{id}/discharge` | dischargePatient |
+| GET | `/api/v1/inpatient-acute/admissions/{id}/discharge-summary` | getDischargeSummary |
 | GET | `/api/v1/inpatient-acute/admissions/{id}/nursing-notes` | listNursingNotes |
 | POST | `/api/v1/inpatient-acute/admissions/{id}/nursing-notes` | addNursingNote |
+| POST | `/api/v1/inpatient-acute/admissions/{id}/structured-discharge` | dischargeAdmissionSigned |
+| POST | `/api/v1/inpatient-acute/admissions/{id}/transfer` | transferAdmission |
+| GET | `/api/v1/inpatient-acute/admissions/{id}/transfers` | listAdmissionTransfers |
+| GET | `/api/v1/inpatient-acute/bed-reservations` | listBedReservations |
+| POST | `/api/v1/inpatient-acute/bed-reservations` | reserveBed |
+| POST | `/api/v1/inpatient-acute/bed-reservations/expire` | expireBedReservations |
+| POST | `/api/v1/inpatient-acute/bed-reservations/{id}/cancel` | cancelBedReservation |
 | GET | `/api/v1/inpatient-acute/beds` | listBeds |
 | POST | `/api/v1/inpatient-acute/beds/{id}/clean` | markBedClean |
+| GET | `/api/v1/inpatient-acute/census` | getCensus |
+| POST | `/api/v1/inpatient-acute/census-signoffs` | signCensus |
+| GET | `/api/v1/inpatient-acute/critical-care/form-records` | listCriticalCareFormRecords |
+| POST | `/api/v1/inpatient-acute/critical-care/form-records` | createCriticalCareFormRecord |
+| GET | `/api/v1/inpatient-acute/critical-care/form-records/{id}` | getCriticalCareFormRecord |
+| PUT | `/api/v1/inpatient-acute/critical-care/form-records/{id}` | updateCriticalCareFormRecord |
 | GET | `/api/v1/inpatient-acute/icu-flowsheets` | listIcuFlowsheets |
 | POST | `/api/v1/inpatient-acute/icu-flowsheets` | recordIcuFlowsheet |
 | GET | `/api/v1/inpatient-acute/icu-flowsheets/{id}` | getIcuFlowsheet |
@@ -23,6 +39,16 @@ Product slug: `inpatient-ward-management`. 31 operations.
 | GET | `/api/v1/inpatient-acute/news2/escalation-levels` | listNews2EscalationLevels |
 | PUT | `/api/v1/inpatient-acute/news2/escalation-levels` | setNews2EscalationLevel |
 | POST | `/api/v1/inpatient-acute/news2/evaluations` | evaluateNews2 |
+| GET | `/api/v1/inpatient-acute/nursing/form-records` | listNursingFormRecords |
+| POST | `/api/v1/inpatient-acute/nursing/form-records` | createNursingFormRecord |
+| GET | `/api/v1/inpatient-acute/nursing/form-records/{id}` | getNursingFormRecord |
+| PUT | `/api/v1/inpatient-acute/nursing/form-records/{id}` | updateNursingFormRecord |
+| GET | `/api/v1/inpatient-acute/paediatrics/growth-references` | listPaediatricGrowthReferences |
+| POST | `/api/v1/inpatient-acute/paediatrics/growth-references` | importPaediatricGrowthReference |
+| POST | `/api/v1/inpatient-acute/paediatrics/growth-zscores` | calculatePaediatricZScore |
+| POST | `/api/v1/inpatient-acute/paediatrics/immunisation-assessments` | assessPaediatricImmunisation |
+| GET | `/api/v1/inpatient-acute/paediatrics/immunisation-schedules` | listPaediatricImmunisationSchedules |
+| POST | `/api/v1/inpatient-acute/paediatrics/immunisation-schedules` | importPaediatricImmunisationSchedule |
 | GET | `/api/v1/inpatient-acute/theatre/cases` | listTheatreCases |
 | POST | `/api/v1/inpatient-acute/theatre/cases` | createTheatreCase |
 | GET | `/api/v1/inpatient-acute/theatre/cases/{id}` | getTheatreCase |
@@ -35,6 +61,47 @@ Product slug: `inpatient-ward-management`. 31 operations.
 | GET | `/api/v1/inpatient-acute/wards` | listWards |
 | POST | `/api/v1/inpatient-acute/wards` | createWard |
 | POST | `/api/v1/inpatient-acute/wards/{id}/beds` | addBed |
+
+### `GET /api/v1/inpatient-acute/admission-policy`
+
+Operation: `getAdmissionPolicy`  
+Tag: inpatient_acute
+
+The facility's limit of overlapping ACTIVE admissions per patient (default 1). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | AdmissionPolicy |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/inpatient-acute/admission-policy`
+
+Operation: `setAdmissionPolicy`  
+Tag: inpatient_acute
+
+Admin only (role before body). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+
+Request body: `AdmissionPolicyRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `maxActivePerPatient` | integer | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | AdmissionPolicy |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/admissions`
 
@@ -59,7 +126,7 @@ Tag: inpatient_acute
 Operation: `admitPatient`  
 Tag: inpatient_acute
 
-CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database).
+CLINICAL-RISK. Only an available bed can be taken (one active admission per bed, enforced by the database). With the tenant gate inpatient_bed_controls ON: clinician only; one active admission per patient (409), a signed current census (422 NOT_CONFIGURED), a recorded ward capacity that is not exceeded, and a reserved bed only for its reserved patient.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -82,6 +149,7 @@ Request body: `AdmissionRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/admissions/{id}`
@@ -104,7 +172,7 @@ Tag: inpatient_acute
 Operation: `dischargePatient`  
 Tag: inpatient_acute
 
-CLINICAL-RISK. Summary required; the bed moves to cleaning.
+CLINICAL-RISK. Summary required; the bed moves to cleaning. With the tenant gate inpatient_bed_controls ON this is refused (400): use structured-discharge.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -123,6 +191,24 @@ Request body: `DischargeRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary`
+
+Operation: `getDischargeSummary`  
+Tag: inpatient_acute
+
+The signed structured discharge summary. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DischargeSummary |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes`
@@ -171,6 +257,173 @@ Request body: `NursingNoteRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge`
+
+Operation: `dischargeAdmissionSigned`  
+Tag: inpatient_acute
+
+CLINICAL-RISK. Clinician only. Every section is required (write none explicitly); the summary is signed and never edited; the bed moves to cleaning. With the gate ON the plain discharge is refused (400). Idempotent; If-Match is the admission version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `StructuredDischargeRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `alerts` | string | yes |
+| `condition` | string | yes |
+| `course` | string | yes |
+| `diagnosis` | string | yes |
+| `followUp` | string | yes |
+| `medicationReconciliation` | string | yes |
+| `procedures` | string | yes |
+| `referrals` | string | yes |
+| `signed` | boolean | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Discharged admission | Admission |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/admissions/{id}/transfer`
+
+Operation: `transferAdmission`  
+Tag: inpatient_acute
+
+CLINICAL-RISK. Clinician or triage_nurse. Releases the old bed (cleaning) and occupies the new one in ONE transaction on the SAME admission; the target must be available (or reserved for this patient), in the same facility, inside the ward capacity. Idempotent; If-Match is the admission version. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BedTransferRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | string | yes |
+| `toBedId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Transferred admission | Admission |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/admissions/{id}/transfers`
+
+Operation: `listAdmissionTransfers`  
+Tag: inpatient_acute
+
+The linked transfer history of one admission. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BedTransferList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/bed-reservations`
+
+Operation: `listBedReservations`  
+Tag: inpatient_acute
+
+Newest first, at most 200. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `activeOnly` | query | no | boolean |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | BedReservationList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/bed-reservations`
+
+Operation: `reserveBed`  
+Tag: inpatient_acute
+
+Clinician or triage_nurse. An available bed becomes reserved for one patient until expiresAt; only that patient can take it. Lapsed reservations expire when the bed is touched or through the sweep; each is audited. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `BedReservationRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `bedId` | string | yes |
+| `expiresAt` | string (date-time) | yes |
+| `patientId` | string | yes |
+| `reason` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Reserved | BedReservation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/bed-reservations/expire`
+
+Operation: `expireBedReservations`  
+Tag: inpatient_acute
+
+Expires every lapsed reservation of the caller's facilities (admin, clinician, triage_nurse). Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Count | ExpiredReservations |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/bed-reservations/{id}/cancel`
+
+Operation: `cancelBedReservation`  
+Tag: inpatient_acute
+
+Clinician or triage_nurse. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Cancelled | BedReservation |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/inpatient-acute/beds`
 
 Operation: `listBeds`  
@@ -207,6 +460,150 @@ Sanitised -> available. An occupied bed is rejected (TypeScript allowed it, orph
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/census`
+
+Operation: `getCensus`  
+Tag: inpatient_acute
+
+The facility's ward and bed census status: signed or not, current or stale. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | Census |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/census-signoffs`
+
+Operation: `signCensus`  
+Tag: inpatient_acute
+
+Admin, clinician or triage_nurse (role before body). The server snapshots the wards, capacities and bed labels; admission is refused until a current census is signed. Refused with FEATURE_NOT_ENABLED (403) while the tenant gate inpatient_bed_controls is OFF (the default).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CensusSignoffRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `facilityId` | string | yes |
+| `reference` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Signed | Census |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/critical-care/form-records`
+
+Operation: `listCriticalCareFormRecords`  
+Tag: inpatient_acute
+
+Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 21 (blueprint 2.6). SOFA, APACHE II, RASS and CAM-ICU are stored as entered: nothing is scored and no escalation is triggered. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (sofa_apache_score_sheet, sedation_delirium_chart, ventilator_weaning_flow_sheet, abg_log, central_arterial_line_record, tele_icu_escalation_log, icu_admission_discharge_criteria) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/critical-care/form-records`
+
+Operation: `createCriticalCareFormRecord`  
+Tag: inpatient_acute
+
+Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 21 (blueprint 2.6). SOFA, APACHE II, RASS and CAM-ICU are stored as entered: nothing is scored and no escalation is triggered.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `CriticalCareFormRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (sofa_apache_score_sheet, sedation_delirium_chart, ventilator_weaning_flow_sheet, abg_log, central_arterial_line_record, tele_icu_escalation_log, icu_admission_discharge_criteria) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/critical-care/form-records/{id}`
+
+Operation: `getCriticalCareFormRecord`  
+Tag: inpatient_acute
+
+Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/inpatient-acute/critical-care/form-records/{id}`
+
+Operation: `updateCriticalCareFormRecord`  
+Tag: inpatient_acute
+
+Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/inpatient-acute/icu-flowsheets`
@@ -473,6 +870,255 @@ Request body: `News2Request`
 | 200 | Score | News2Result |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/nursing/form-records`
+
+Operation: `listNursingFormRecords`  
+Tag: inpatient_acute
+
+Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 19 (blueprint 2.5). Answers stored as entered: no Braden, Morse, GCS, pain, VTE or high-alert rule is computed or enforced. Newest first.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `kind` | query | no | string (inpatient_admission_assessment, nursing_care_plan, sbar_handover, intake_output_chart, blood_glucose_insulin_chart, iv_infusion_cannula_chart, patient_education_record, discharge_planning_checklist, inpatient_discharge_summary, braden_scale, morse_fall_risk, neuro_observation_gcs, pain_assessment, vte_risk_assessment, pressure_injury_wound, medication_administration_record, controlled_substance_count_log, high_alert_double_check, blood_transfusion_monitoring) |
+| `patientId` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ClinicalRecordPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/nursing/form-records`
+
+Operation: `createNursingFormRecord`  
+Tag: inpatient_acute
+
+Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Module 19 (blueprint 2.5). Answers stored as entered: no Braden, Morse, GCS, pain, VTE or high-alert rule is computed or enforced.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `NursingFormRecordRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `facilityId` | string or null | no |
+| `kind` | string (inpatient_admission_assessment, nursing_care_plan, sbar_handover, intake_output_chart, blood_glucose_insulin_chart, iv_infusion_cannula_chart, patient_education_record, discharge_planning_checklist, inpatient_discharge_summary, braden_scale, morse_fall_risk, neuro_observation_gcs, pain_assessment, vte_risk_assessment, pressure_injury_wound, medication_administration_record, controlled_substance_count_log, high_alert_double_check, blood_transfusion_monitoring) | yes |
+| `notes` | string or null | no |
+| `patientId` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Created | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/nursing/form-records/{id}`
+
+Operation: `getNursingFormRecord`  
+Tag: inpatient_acute
+
+Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. 
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalRecord |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/inpatient-acute/nursing/form-records/{id}`
+
+Operation: `updateNursingFormRecord`  
+Tag: inpatient_acute
+
+Flag api.inpatient_acute (default OFF => 404). Read: admin|clinician; write: clinician. Kind, patient and status are not changed here.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `ClinicalRecordUpdateRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `answers` | object | no |
+| `notes` | string or null | no |
+| `reference` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Updated | ClinicalRecord |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/paediatrics/growth-references`
+
+Operation: `listPaediatricGrowthReferences`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200, without the rows.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaediatricReferenceSetList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/paediatrics/growth-references`
+
+Operation: `importPaediatricGrowthReference`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports one LMS table (indicator + sex) with its source and version; becomes the active set, the earlier one is kept inactive. Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PaediatricGrowthImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `ageUnit` | string (days, months) | yes |
+| `indicator` | string (weight_for_age, length_for_age, height_for_age, bmi_for_age, head_circumference_for_age) | yes |
+| `rows` | array of PaediatricGrowthRow | yes |
+| `sex` | string (female, male) | yes |
+| `source` | string | yes |
+| `tailAdjustment` | boolean | no |
+| `version` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Imported | PaediatricReferenceSet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/paediatrics/growth-zscores`
+
+Operation: `calculatePaediatricZScore`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. LMS z-score from the active imported table; stores nothing. Age is interpolated between rows and refused outside the table.
+
+Request body: `PaediatricZScoreRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `dateOfBirth` | string (date) | yes |
+| `indicator` | string (weight_for_age, length_for_age, height_for_age, bmi_for_age, head_circumference_for_age) | yes |
+| `measuredOn` | string (date) | yes |
+| `sex` | string (female, male) | yes |
+| `value` | number | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaediatricZScore |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/paediatrics/immunisation-assessments`
+
+Operation: `assessPaediatricImmunisation`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician|triage_nurse. Due / overdue / upcoming / given per scheduled dose against the date of birth; stores nothing.
+
+Request body: `PaediatricAssessmentRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `asOf` | string (date) | yes |
+| `dateOfBirth` | string (date) | yes |
+| `given` | array of PaediatricGivenDose | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaediatricAssessment |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/inpatient-acute/paediatrics/immunisation-schedules`
+
+Operation: `listPaediatricImmunisationSchedules`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin|clinician; newest first, at most 200.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PaediatricReferenceSetList |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/inpatient-acute/paediatrics/immunisation-schedules`
+
+Operation: `importPaediatricImmunisationSchedule`  
+Tag: neonatal
+
+Flag api.neonatal (default OFF => 404). CLINICAL-RISK: decision support only; the reference table is imported by the clinic (nothing numeric is shipped), 422 NOT_CONFIGURED until then. admin. Imports the clinic's immunisation schedule (the WHO EPI schedule as the clinic adopts it) with source and version. Audited UPDATE_SYSTEM_CONFIG.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PaediatricScheduleImportRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `doses` | array of PaediatricDose | yes |
+| `source` | string | yes |
+| `version` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Imported | PaediatricReferenceSet |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 

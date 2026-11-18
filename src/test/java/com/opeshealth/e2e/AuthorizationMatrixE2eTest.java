@@ -55,12 +55,19 @@ class AuthorizationMatrixE2eTest extends E2eBase {
     /** An allowed role is still refused with 403 here for a reason that is not the role: the text the body must carry. */
     static final Map<String, String> ALLOWED_BUT_GATED = Map.of(
             "POST /api/v1/analytics-ai/ner-scrub-requests", "AI is disabled for this tenant",
-            "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "");
+            "POST /api/v1/platform/control-plane/tenants/{id}/impersonations", "",
+            "POST /api/v1/diagnostics/radiology-studies/{id}/final-report", "authorised radiologist or responsible doctor");   // W3 D1058: a clinician must also be in the clinic's signer list (empty by default)
     /** DESK roles (D760) pass the route gate but may meet a 403 on an item of ANOTHER desk's queue: the text such a refusal must carry (the same table row still asserts the role gate for everyone else). */
     static final Map<String, String> OWN_QUEUE_ONLY = Map.of(
             "GET /api/v1/hospital-operations/worklist-items/{id}", "role not permitted for this queue",
             "POST /api/v1/hospital-operations/worklist-items/{id}/complete", "role not permitted for this queue",
             "POST /api/v1/hospital-operations/worklist-items/{id}/dispense", "role not permitted for this queue");
+    /** Membership-gated routes (module 74): a thread is a private conversation, so an allowed role that is NOT a member of the seeded thread (or, for closing, not its creator) legitimately gets 403 with this text. The role gate itself is still asserted for every other role by the table row; only a 403 carrying exactly this text is accepted, a 401, a 5xx or any other 403 still fails. */
+    static final Map<String, String> MEMBERSHIP_GATED = Map.of(
+            "GET /api/v1/patient-engagement/secure-comms/threads/{id}", "not a member of this thread",
+            "GET /api/v1/patient-engagement/secure-comms/threads/{id}/messages", "not a member of this thread",
+            "POST /api/v1/patient-engagement/secure-comms/threads/{id}/messages", "not a member of this thread",
+            "POST /api/v1/patient-engagement/secure-comms/threads/{id}/closures", "only the creator or an admin may close a thread");
     static final Set<String> DESK_ROLES = Set.of("triage_nurse", "pharmacist", "cashier", "lab_technician", "radiographer");
     /** Routes that are open to every authenticated role on purpose, with the reason (shown in the matrix document). */
     static final Map<String, String> OPEN_BY_DESIGN = Map.of(
@@ -82,13 +89,18 @@ class AuthorizationMatrixE2eTest extends E2eBase {
         boolean writes() { return !method.equals("GET"); }
         String flag() {
             String tag = node.get("tags").get(0).asString();
+            if (path.startsWith("/api/v1/patient-access/gateway")) return "api.integration_gateway";
             if (!"platform".equals(tag)) return "api." + tag;
             if (path.startsWith("/api/v1/platform/control-plane")) return "api.platform_admin";
             if (path.startsWith("/api/v1/platform/webhooks")) return "api.webhooks";
+            if (path.startsWith("/api/v1/platform/my-subscription")) return "api.platform_subscription";
             if (path.startsWith("/api/v1/platform/api-clients") || path.startsWith("/api/v1/platform/api-keys") || path.startsWith("/api/v1/platform/api-usage")) return "api.keys";
             return "";
         }
     }
+
+    /** The matrix itself calls PUT /platform/w3-gates with generated bodies (which can switch a gate OFF); every test starts with both tenants' gates ON again. */
+    @org.junit.jupiter.api.BeforeEach void w3GatesOn() { enableW3Gates(X); enableW3Gates(Y); }
 
     static final JsonNode SPEC;
     static final List<Op> OPS = new ArrayList<>();
@@ -106,7 +118,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             OWNER.update("insert into platform.tenants (tenant_id, display_name) values ('ten_x','Tenant X'),('ten_y','Tenant Y') on conflict do nothing");
             for (String t : List.of(X, Y)) for (String f : java.util.stream.Stream.concat(MODULE_FLAGS.stream(), java.util.stream.Stream.of("api.platform_admin")).toList())
                 OWNER.update("insert into platform.tenant_feature_flags (tenant_id, flag, enabled) values (?,?,true) on conflict (tenant_id, flag) do update set enabled = true", t, f);
-            for (String t : List.of(X, Y)) enableClinicalGates(t);   // W1: the owner tenant and the attacker tenant both have the clinical gates ON, so a gate is not what keeps X's data away
+            for (String t : List.of(X, Y)) { enableW3Gates(t); enableClinicalGates(t); OWNER.update("insert into diagnostics.site_code (tenant_id, facility_id, code, set_by, set_at) values (?, 'fac_x', 'AZX', 'e2e', now()) on conflict do nothing", t); }   // W3: both tenants have the record-control gates ON, so a gate is not what keeps X's data away
         } catch (Exception e) { throw new ExceptionInInitializerError(e); }
     }
 
@@ -290,6 +302,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             post("/api/v1/revenue-cycle/invoices/" + id(inv) + "/payments", admin, "{\"amount\":2000,\"method\":\"cash\"}", "azs-pay").andExpect(status().isCreated());
             String ward = id(json(post("/api/v1/inpatient-acute/wards", admin, "{\"facilityId\":\"fac_x\",\"name\":\"" + MARK + " Ward\",\"category\":\"general\",\"capacity\":2}", null).andExpect(status().isCreated())));
             String bed = id(json(post("/api/v1/inpatient-acute/wards/" + ward + "/beds", admin, "{\"label\":\"AZ-01\"}", null).andExpect(status().isCreated())));
+            post("/api/v1/inpatient-acute/census-signoffs", admin, "{\"facilityId\":\"fac_x\",\"reference\":\"AZ-CENSUS\"}", "azs-census").andExpect(status().isCreated());   // W3 D1063: the gate is ON for X, so the census is signed before the first admission
             post("/api/v1/inpatient-acute/admissions", clin, "{\"patientId\":\"" + pid + "\",\"bedId\":\"" + bed + "\",\"provisionalDiagnosis\":\"" + MARK + " Malaria\"}", "azs-adm").andExpect(status().isCreated());
             String res = id(json(post("/api/v1/hospital-operations/resources", admin, "{\"facilityId\":\"fac_x\",\"name\":\"" + MARK + " Room\",\"category\":\"ROOM\",\"description\":\"d\",\"status\":\"AVAILABLE\",\"location\":\"L\"}", "azs-res").andExpect(status().isCreated())));
             post("/api/v1/hospital-operations/bookings", clin, "{\"resourceId\":\"" + res + "\",\"purpose\":\"" + MARK + " booking\",\"patientId\":\"" + pid + "\",\"startsAt\":\"2030-01-15T09:00:00Z\",\"endsAt\":\"2030-01-15T10:00:00Z\"}", "azs-bk");
@@ -306,6 +319,8 @@ class AuthorizationMatrixE2eTest extends E2eBase {
                       + "select tenant_id, 'azs-pay-' || id, id, 1, date '2000-01-01', 100000, now(), 'azs-seed' from workforce.staff_employee where tenant_id = ? on conflict do nothing", X);   // D834: a payslip needs the clinic's pay configuration (synthetic test figure), so the payslip routes still have real rows to attack
               harvested = harvest();
             }
+            // dual control (refund decisions): the seeded refund was requested by someone other than the admin who will decide it
+            OWNER.update("update revenue_cycle.refund set requested_by = 'u-seed-requester' where tenant_id = ?", X);
             System.out.println("AUTHZ harvested tables: " + harvested.keySet());
             return harvested;
         }
@@ -424,7 +439,7 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             boolean keyable = !p.isEmpty() && !p.equals("platform");
             s.append("| `").append(o.method()).append(' ').append(o.path()).append("` | ").append(p.isEmpty() ? "(none)" : p).append(" | ").append(flag.isEmpty() ? "-" : flag).append(" | ")
              .append(String.join(", ", TABLE_ROLES.getOrDefault(o.key(), List.of("?")))).append(" | ").append(keyable ? "scope " + p + (o.writes() ? ":write" : ":read") : "never").append(" | ")
-             .append(OPEN_BY_DESIGN.getOrDefault(o.key(), VALIDATION_FIRST.contains(o.key()) ? "body validated before the role (BLOCKERS AUTHZ-2)" : ALLOWED_BUT_GATED.containsKey(o.key()) ? "also gated by a tenant/MFA precondition" : OWN_QUEUE_ONLY.containsKey(o.key()) ? "desk roles: items of their own queue only" : o.path().endsWith("/queues/{queue}") ? "desk roles: their own queue only (another queue is 403)" : "")).append(" |\n");
+             .append(OPEN_BY_DESIGN.getOrDefault(o.key(), VALIDATION_FIRST.contains(o.key()) ? "body validated before the role (BLOCKERS AUTHZ-2)" : ALLOWED_BUT_GATED.containsKey(o.key()) ? "also gated by a tenant/MFA precondition" : MEMBERSHIP_GATED.containsKey(o.key()) ? "members of the thread only (a non-member is 403 'not a member of this thread')" : OWN_QUEUE_ONLY.containsKey(o.key()) ? "desk roles: items of their own queue only" : o.path().endsWith("/queues/{queue}") ? "desk roles: their own queue only (another queue is 403)" : "")).append(" |\n");
         }
         Map<String, Integer> perRole = new TreeMap<>();
         for (Op o : OPS) for (String r : TABLE_ROLES.getOrDefault(o.key(), List.of())) perRole.merge(r, 1, Integer::sum);
@@ -605,10 +620,12 @@ class AuthorizationMatrixE2eTest extends E2eBase {
             StringBuilder st = new StringBuilder();
             for (String role : ROLES) {
                 MockHttpServletResponse r = run(req(op, url(op, realIds(op))).with(login(X, role)));
+                if (op.key().equals("PUT /api/v1/platform/w3-gates")) enableW3Gates(X);   // a generated body may switch a gate OFF; the next route needs it ON
                 if (r.getStatus() >= 500) bad.add(op.key() + " as " + role + " -> " + r.getStatus() + " " + r.getContentAsString());
                 if (r.getStatus() != 401 && r.getStatus() != 403) seen.add(role);
                 st.append(r.getStatus()).append(' ');
                 boolean gated = r.getStatus() == 403 && ((ALLOWED_BUT_GATED.containsKey(op.key()) && r.getContentAsString().contains(ALLOWED_BUT_GATED.get(op.key())))
+                        || (MEMBERSHIP_GATED.containsKey(op.key()) && r.getContentAsString().contains(MEMBERSHIP_GATED.get(op.key())))
                         || (DESK_ROLES.contains(role) && OWN_QUEUE_ONLY.containsKey(op.key()) && r.getContentAsString().contains(OWN_QUEUE_ONLY.get(op.key()))));
                 if (TABLE_ROLES.getOrDefault(op.key(), List.of()).contains(role) && (r.getStatus() == 401 || r.getStatus() == 403) && !gated) bad.add(op.key() + " table allows " + role + " but got " + r.getStatus() + " " + r.getContentAsString());
             }

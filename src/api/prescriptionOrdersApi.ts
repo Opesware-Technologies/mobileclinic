@@ -6,12 +6,12 @@
  * Server-owned: state, quantities, billing reference, deducted/missing/unpriced. Nothing is recomputed here.
  */
 import type { components } from './generated/opes-v1';
-import { type Client, type ListOptions, enc, moduleCalls, qs } from './apiCommon';
+import { type Client, type ListOptions, enc, moduleCalls } from './apiCommon';
+
+import { createOrderingApi, type PrescriptionOrder } from './orderingApi';
 
 type S = components['schemas'];
-export type PrescriptionOrder = S['PrescriptionOrder'];
-export type PrescriptionOrderPage = S['PrescriptionOrderPage'];
-export type PrescriptionOrderRequest = S['PrescriptionOrderRequest'];
+export type { PrescriptionOrder, PrescriptionOrderPage, PrescriptionOrderRequest } from './orderingApi';
 export type PrescriptionDispenseRequest = S['PrescriptionDispenseRequest'];
 export type PrescriptionReturnRequest = S['PrescriptionReturnRequest'];
 export type PrescriptionDispenseOutcome = S['PrescriptionDispenseOutcome'];
@@ -29,11 +29,11 @@ export function createPrescriptionOrdersApi(client: Client) {
   const ifMatch = (version: number) => ({ 'If-Match': String(version) });
   const act = <T>(path: string, version: number, body?: unknown, key?: string) =>
     client.call<T>('POST', `${base}${path}`, body, key ? { ...ifMatch(version), 'Idempotency-Key': key } : ifMatch(version));
+  // List/create are main's orderingApi calls (one client for the same endpoints); this adds the lifecycle and FEFO stock calls.
+  const ordering = createOrderingApi(client);
   return {
-    listOrders: (o: ListOptions & { patientId?: string; encounterId?: string; state?: string } = {}) =>
-      client.call<PrescriptionOrderPage>('GET', `${base}/prescription-orders${qs(o)}`),
-    getOrder: (id: string) => m.get<PrescriptionOrder>(`/prescription-orders/${enc(id)}`),
-    createOrder: (input: PrescriptionOrderRequest, key?: string) => m.create<PrescriptionOrder>('/prescription-orders', input, key),
+    listOrders: ordering.listPrescriptionOrders,
+    createOrder: ordering.createPrescriptionOrder,
     /** Every transition sends the version the user saw (If-Match); a 412 means someone else changed the order. */
     verify: (o: PrescriptionOrder) => act<PrescriptionOrder>(`/prescription-orders/${enc(o.id)}/verification`, o.version),
     reject: (o: PrescriptionOrder, reason: string) => act<PrescriptionOrder>(`/prescription-orders/${enc(o.id)}/rejection`, o.version, { reason }),

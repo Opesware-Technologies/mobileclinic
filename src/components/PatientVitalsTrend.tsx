@@ -20,14 +20,19 @@ import {
 } from 'recharts';
 import { Activity, Heart, Thermometer, Droplet } from 'lucide-react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
+import { usePatientVitalsHistory } from '../api/vitalsHistoryApi';
+import { wpT } from '../i18n/wiringScreens';
 
 interface PatientVitalsTrendProps {
   patientId: string;
   language: string;
 }
 
-export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({ patientId }) => {
-  const data = offlineDb.getPatientHistoricalVitals(patientId);
+export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({ patientId, language }) => {
+  const t = wpT(language);
+  // Flag api.outpatient_clinical ON: the server history (gaps stay gaps). OFF or a failed read: the offline copy, with a visible note on failure.
+  const history = usePatientVitalsHistory(patientId);
+  const data = history.rows ?? offlineDb.getPatientHistoricalVitals(patientId);
 
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
@@ -53,6 +58,8 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({ patientI
 
   return (
     <div className="space-y-6">
+      {history.error && <div role="alert" data-testid="vitals-history-error" className="p-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 text-sm">{t('The server history could not be loaded; showing the copy on this device.')} {history.error}</div>}
+      {history.fromServer && <p role="status" data-testid="vitals-history-source" className="text-xs text-slate-600">{history.rows!.length === 0 ? t('No vitals have been recorded for this patient.') : t('Showing the vitals recorded on the server for this patient. A value that was not recorded is left blank.')}</p>}
       {/* Primary Trend: Blood Pressure & Heart Rate */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-6">
