@@ -110,6 +110,7 @@ const PROTOCOL_GUIDELINES: Record<
 };
 
 export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
+  language,
   onSelectPatientForConsult,
   onDataMutated,
 }) => {

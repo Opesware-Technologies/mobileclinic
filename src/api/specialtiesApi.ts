@@ -18,6 +18,9 @@ export type HivProgramRequest = S['HivProgramRequest'];
 export type TbDotsRecord = components['schemas']['TbDotsRecord'];
 export type TbDotsRecordPage = components['schemas']['TbDotsRecordPage'];
 export type TbDotsRequest = components['schemas']['TbDotsRequest'];
+/** adherencePct may be omitted: the server (TbDotsService) applies the tenant's configured default. The generated schema still marks it
+ *  required, so the client widens it here rather than sending an invented clinical number. */
+export type TbDotsCreateInput = Omit<TbDotsRequest, 'adherencePct'> & { adherencePct?: number };
 
 export function createSpecialtiesApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/specialties');
@@ -29,7 +32,7 @@ export function createSpecialtiesApi(client: Client) {
     listHivProgramRecords: (o: ListOptions & { patientId?: string; status?: string } = {}) => m.get<HivProgramRecordPage>('/hiv-program-records', o),
     createHivProgramRecord: (input: HivProgramRequest, key?: string) => m.create<HivProgramRecord>('/hiv-program-records', input, key),
     listTbDotsRecords: (o: ListOptions & { patientId?: string; status?: string } = {}) => m.get<TbDotsRecordPage>('/tb-dots-records', o),
-    createTbDotsRecord: (input: TbDotsRequest, key?: string) => m.create<TbDotsRecord>('/tb-dots-records', input, key),
+    createTbDotsRecord: (input: TbDotsCreateInput, key?: string) => m.create<TbDotsRecord>('/tb-dots-records', input, key),
     getTbDotsRecord: (id: string) => m.get<TbDotsRecord>(`/tb-dots-records/${enc(id)}`),
     getHivProgramRecord: (id: string) => m.get<HivProgramRecord>(`/hiv-program-records/${enc(id)}`),
   };
