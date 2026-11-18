@@ -110,6 +110,7 @@ const PROTOCOL_GUIDELINES: Record<
 };
 
 export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
+  language,
   onSelectPatientForConsult,
   onDataMutated,
 }) => {
@@ -152,6 +153,15 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
       id: r.id, patientId: r.patientId, enrollmentDate: r.enrollmentDate, artStartDate: r.artStartDate ?? undefined,
       regimen: r.regimen, latestViralLoad: r.latestViralLoad ?? undefined, latestCD4: r.latestCd4 ?? undefined, status: r.status,
     })));
+  // TB DOTS is only fetched while its tab is open. API mode: no offline copy is shown on a failed read.
+  const tbRead = useApiRead(api && activeProgram === 'tb' ? api : null, async (a) =>
+    (await collectAll((cursor) => a.listTbDotsRecords({ cursor, limit: 200 }))).map((r): TbDotsRecord => ({
+      id: r.id, patientId: r.patientId, enrollmentDate: r.enrollmentDate, phase: r.phase, geneXpertStatus: r.geneXpertStatus,
+      adherencePct: r.adherencePct, status: r.status,
+    })));
+  // API mode: no invented defaults, the clinician must choose both values.
+  const [tbPhaseApi, setTbPhaseApi] = useState<TbDotsRecord['phase'] | ''>('');
+  const [tbGeneXpertApi, setTbGeneXpertApi] = useState<TbDotsRecord['geneXpertStatus'] | ''>('');
   const idemWrite = useIdempotentWrite();
   const [writeError, setWriteError] = useState<string | null>(null);
   const offlinePregnancies = useMemo(() => (api ? [] : offlineDb.getPregnancyRecords()), [refreshTick, api]);
@@ -182,7 +192,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
     let raw: any[] = [];
     if (activeProgram === 'anc') raw = pregnancies;
     else if (activeProgram === 'hiv') raw = hivRecords;
-    else raw = tbRecords;
+    else raw = api ? (tbRead.items ?? []) : tbRecords;
 
     return raw.filter((rec) => {
       const pat = patients.find((p) => p.id === rec.patientId);
@@ -214,6 +224,8 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
     pregnancies,
     hivRecords,
     tbRecords,
+    api,
+    tbRead.items,
     patients,
     searchQuery,
     filterHighRiskOnly,
@@ -223,6 +235,25 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
     e.preventDefault();
     const pat = patients.find((p) => p.id === enrollPatientId);
     if (!pat) return;
+
+    if (api && activeProgram === 'tb') {
+      if (!tbPhaseApi || !tbGeneXpertApi) { setWriteError(language === 'fr' ? 'Choisissez la phase DOTS et le résultat GeneXpert.' : 'Choose the DOTS phase and the GeneXpert result.'); return; }
+      try {
+        setWriteError(null);
+        const input = { patientId: pat.id, phase: tbPhaseApi, geneXpertStatus: tbGeneXpertApi, status: 'active' as const }; // adherencePct is NOT sent: the server applies its own configured default
+        await idemWrite(input, (key) => api.createTbDotsRecord(input, key));
+        tbRead.reload();
+      } catch (err) {
+        setWriteError(problemMessage(err));
+        return;
+      }
+      setTbPhaseApi(''); setTbGeneXpertApi('');
+      setIsEnrollOpen(false);
+      onDataMutated?.();
+      setBannerMessage(`Enrolled ${pat.fullName} into TB National Registry.`);
+      setTimeout(() => setBannerMessage(null), 4000);
+      return;
+    }
 
     if (api && activeProgram !== 'tb') {
       try {
@@ -361,7 +392,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
           },
           {
             id: 'tb',
-            label: `Tuberculosis DOTS (${tbRecords.length})`,
+            label: `Tuberculosis DOTS (${api ? (tbRead.items?.length ?? 0) : tbRecords.length})`,
             icon: Activity,
           },
         ].map((prog) => {
@@ -808,10 +839,13 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                       DOTS Treatment Phase
                     </label>
                     <select
-                      value={tbPhase}
-                      onChange={(e) => setTbPhase(e.target.value as any)}
+                      value={api ? tbPhaseApi : tbPhase}
+                      required={!!api}
+                      aria-label="DOTS phase"
+                      onChange={(e) => (api ? setTbPhaseApi(e.target.value as any) : setTbPhase(e.target.value as any))}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
                     >
+                      {api && <option value="">—</option>}
                       <option value="Intensive (2HRZE)">Intensive (2HRZE)</option>
                       <option value="Continuation (4HR)">Continuation (4HR)</option>
                     </select>
@@ -821,10 +855,13 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                       GeneXpert MTB/RIF Result
                     </label>
                     <select
-                      value={tbGeneXpert}
-                      onChange={(e) => setTbGeneXpert(e.target.value as any)}
+                      value={api ? tbGeneXpertApi : tbGeneXpert}
+                      required={!!api}
+                      aria-label="GeneXpert result"
+                      onChange={(e) => (api ? setTbGeneXpertApi(e.target.value as any) : setTbGeneXpert(e.target.value as any))}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
                     >
+                      {api && <option value="">—</option>}
                       <option value="MTB Detected / RIF Sensitive">
                         MTB Detected / RIF Sensitive
                       </option>

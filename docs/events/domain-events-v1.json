@@ -215,6 +215,26 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "diagnostics.lab_result.entered",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_result.released",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_result.corrected",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "diagnostics.lab_result.critical_escalated",
+        "aggregateType": "lab_order",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "diagnostics.migration.completed",
         "aggregateType": "migration_run",
         "schemaVersion": 1
@@ -223,6 +243,11 @@
     "inpatient_acute": [
       {
         "eventType": "inpatient_acute.admission.admitted",
+        "aggregateType": "admission",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "inpatient_acute.admission.transferred",
         "aggregateType": "admission",
         "schemaVersion": 1
       },

@@ -22,6 +22,10 @@ public interface DiagnosticsRepository {
     void importStudy(String tenantId, RadiologyStudy s);
     Optional<RadiologyStudy> findStudyByNumber(String tenantId, String facilityId, String studyNumber);
 
+    /** Bumps the order version after a signed result version was appended (D1053), so an If-Match holder notices the change; false = version mismatch. */
+    boolean touchLab(String tenantId, String id, long expectedVersion);
+    boolean isLegacyAccession(String tenantId, String id);
+
     void insertLab(String tenantId, LabOrder o);
     Optional<LabOrder> findLab(String tenantId, String id, boolean forUpdate);
     /** Persists the mutable columns, appends new results/notes and bumps the version; false = version mismatch. */
