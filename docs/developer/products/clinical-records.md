@@ -7990,7 +7990,7 @@ Flag api.transplant_management (default OFF => 404). Rules are published standar
 ### `POST /api/v1/telehealth/join`
 
 Operation: `redeemVideoJoinToken`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin, clinician or patient. Redeems a token once; the session must be ACTIVE. Unknown, used, expired or wrong-user tokens all answer the same 403. Returns the STUN/TURN list from configuration (RFC 8489, RFC 8656).
 
@@ -8012,7 +8012,7 @@ Request body: `VideoJoinRequest`
 ### `GET /api/v1/telehealth/sessions`
 
 Operation: `listVideoSessions`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician. Newest first.
 
@@ -8034,7 +8034,7 @@ Admin or clinician. Newest first.
 ### `POST /api/v1/telehealth/sessions`
 
 Operation: `createVideoSession`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician. Flag api.video_consultation (404 when OFF). Creates a session record; no media is stored. Idempotency-Key required.
 
@@ -8064,7 +8064,7 @@ Request body: `VideoSessionRequest`
 ### `GET /api/v1/telehealth/sessions/{id}`
 
 Operation: `getVideoSession`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician.
 
@@ -8084,7 +8084,7 @@ Admin or clinician.
 ### `POST /api/v1/telehealth/sessions/{id}/cancel`
 
 Operation: `cancelVideoSession`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician. SCHEDULED to CANCELLED. If-Match required.
 
@@ -8105,7 +8105,7 @@ Admin or clinician. SCHEDULED to CANCELLED. If-Match required.
 ### `GET /api/v1/telehealth/sessions/{id}/consents`
 
 Operation: `listVideoConsents`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician.
 
@@ -8125,7 +8125,7 @@ Admin or clinician.
 ### `POST /api/v1/telehealth/sessions/{id}/consents`
 
 Operation: `captureVideoConsent`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician. Consent to video (and optionally recording) MUST be captured before start; insert-only. Idempotency-Key required.
 
@@ -8156,7 +8156,7 @@ Request body: `VideoConsentRequest`
 ### `POST /api/v1/telehealth/sessions/{id}/end`
 
 Operation: `endVideoSession`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician. ACTIVE to ENDED; the SDP/ICE messages are purged. If-Match required.
 
@@ -8177,7 +8177,7 @@ Admin or clinician. ACTIVE to ENDED; the SDP/ICE messages are purged. If-Match r
 ### `GET /api/v1/telehealth/sessions/{id}/participants`
 
 Operation: `listVideoParticipants`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician. The roster.
 
@@ -8197,7 +8197,7 @@ Admin or clinician. The roster.
 ### `POST /api/v1/telehealth/sessions/{id}/participants`
 
 Operation: `addVideoParticipant`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician. Adds a roster entry while the session is SCHEDULED or ACTIVE. Idempotency-Key required.
 
@@ -8226,7 +8226,7 @@ Request body: `VideoParticipantRequest`
 ### `POST /api/v1/telehealth/sessions/{id}/participants/{participantId}/join-token`
 
 Operation: `issueVideoJoinToken`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician. Issues a NEW single-use token each call (by design it is not idempotent: the plaintext is never stored). TTL from configuration, at most 15 minutes.
 
@@ -8247,7 +8247,7 @@ Admin or clinician. Issues a NEW single-use token each call (by design it is not
 ### `GET /api/v1/telehealth/sessions/{id}/signals`
 
 Operation: `receiveVideoSignals`  
-Tag: telehealth
+Tag: video_consultation
 
 Messages addressed to the caller's participant, oldest first (poll with after=<last seq>).
 
@@ -8269,7 +8269,7 @@ Messages addressed to the caller's participant, oldest first (poll with after=<l
 ### `POST /api/v1/telehealth/sessions/{id}/signals`
 
 Operation: `sendVideoSignal`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin, clinician or patient who has joined. Relays one WebRTC signalling message to another roster participant (RFC 8825 / RFC 8829). Not media.
 
@@ -8297,7 +8297,7 @@ Request body: `VideoSignalRequest`
 ### `POST /api/v1/telehealth/sessions/{id}/start`
 
 Operation: `startVideoSession`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin or clinician. Needs consent to video (and to recording when requested) and a CLINICIAN on the roster; SCHEDULED to ACTIVE. If-Match required.
 
@@ -8318,7 +8318,7 @@ Admin or clinician. Needs consent to video (and to recording when requested) and
 ### `GET /api/v1/telehealth/settings`
 
 Operation: `getVideoSettings`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin only.
 
@@ -8334,7 +8334,7 @@ Admin only.
 ### `PUT /api/v1/telehealth/settings`
 
 Operation: `putVideoSettings`  
-Tag: telehealth
+Tag: video_consultation
 
 Admin only. Turns tenant recording permission on or off (default off). If-Match required (0 to create).
 

@@ -48,6 +48,7 @@ class LaunchSmokeTest {
                             "OPES_DB_USER=smoke_login",
                             "OPES_DB_PASSWORD=smoke-local-only",
                             "OPES_JWT_ISSUER_URI=http://127.0.0.1:1/realms/smoke",
+                            "OPES_KEYCLOAK_AUDIENCE=opes-api",   // required in prod since D1510 (a deploy must set it too)
                             "OPES_SECURITY_STEP_UP_SECRET=" + secret,
                             "EXPORT_HMAC_MASTER_SECRET=" + secret)
                     .run();

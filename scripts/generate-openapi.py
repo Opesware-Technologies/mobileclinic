@@ -2138,7 +2138,7 @@ def typed_telehealth_ai_media(paths, schemas):
         if body: o["requestBody"] = jbody(body)
         return o
     # ---- module 47
-    t, pr = "telehealth", "clinical-records"
+    t, pr = "video_consultation", "clinical-records"   # tag = the module flag the controller checks (FlagOffSweep)
     schemas["VideoSessionRequest"] = {"type": "object", "required": ["patientId"], "properties": {"facilityId": nul("string"), "patientId": s_("string", maxLength=120), "consultRef": nul("string", maxLength=200), "scheduledFor": nul("string", format="date-time"), "recordingRequested": s_("boolean", default=False, description="Rejected unless the tenant setting recordingAllowed is true")}}
     schemas["VideoSession"] = {"type": "object", "required": ["id", "patientId", "status", "recordingRequested", "version"], "properties": {"id": s_("string", format="uuid"), "facilityId": nul("string"), "patientId": s_("string"), "consultRef": nul("string"), "scheduledFor": nul("string", format="date-time"),
         "status": s_("string", enum=["SCHEDULED", "ACTIVE", "ENDED", "CANCELLED"]), "recordingRequested": s_("boolean"), "createdBy": s_("string"), "startedAt": nul("string", format="date-time"), "endedAt": nul("string", format="date-time"), "version": s_("integer", format="int64"), "createdAt": s_("string", format="date-time")}}
