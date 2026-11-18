@@ -35536,6 +35536,163 @@
         "summary": "setMoneyRules"
       }
     },
+    "/api/v1/revenue-cycle/payment-collections": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "requestPaymentCollection",
+        "x-opes-product": "billing-payments",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "description": "Role: admin or cashier (checked before the body). Flag api.provider_adapters (default OFF). Starts a request-to-pay (MTN MoMo Collection API) or web payment (Orange Money Web Payment API); answers 202 with status pending. Success is never reported here.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentCollectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted, pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCollection"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "requestPaymentCollection"
+      }
+    },
+    "/api/v1/revenue-cycle/payment-collections/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getPaymentCollection",
+        "x-opes-product": "billing-payments",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCollection"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPaymentCollection"
+      }
+    },
+    "/api/v1/revenue-cycle/payment-collections/{id}/refresh": {
+      "post": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "refreshPaymentCollection",
+        "x-opes-product": "billing-payments",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Asks the provider for the authoritative status (server-to-server). Only a provider-confirmed SUCCESS records the payment (reference = provider transaction id) and reconciles it. 503 when the provider is unreachable; the collection stays pending.",
+        "responses": {
+          "200": {
+            "description": "Current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCollection"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "refreshPaymentCollection"
+      }
+    },
     "/api/v1/outpatient-clinical/scheduling/settings": {
       "get": {
         "tags": [
@@ -109715,6 +109872,126 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500
+          }
+        }
+      },
+      "PaymentCollectionRequest": {
+        "type": "object",
+        "required": [
+          "invoiceId",
+          "amount",
+          "provider",
+          "payerPhone"
+        ],
+        "properties": {
+          "invoiceId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Whole XAF; cannot exceed the invoice balance"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "MTN MoMo",
+              "Orange Money"
+            ]
+          },
+          "payerPhone": {
+            "type": "string",
+            "description": "8-15 digits; stored masked"
+          }
+        }
+      },
+      "PaymentCollection": {
+        "type": "object",
+        "required": [
+          "id",
+          "invoiceId",
+          "provider",
+          "amount",
+          "currency",
+          "status",
+          "requestedBy",
+          "requestedAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Also the provider reference (MTN X-Reference-Id, Orange order_id)"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "payerMasked": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "successful",
+              "failed",
+              "expired",
+              "review"
+            ],
+            "description": "pending until the provider confirms by its status API; successful only with a provider transaction id and the recorded payment; review = provider confirmed but the amount could not be applied"
+          },
+          "providerTransactionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failureReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Orange customer payment page"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

@@ -2696,6 +2696,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/revenue-cycle/payment-collections/{id}": [
+  "admin",
+  "cashier"
+ ],
  "GET /api/v1/revenue-cycle/payment-gateways": [
   "saas_admin",
   "admin"
@@ -5285,6 +5289,14 @@
  ],
  "POST /api/v1/revenue-cycle/payer-conventions": [
   "admin"
+ ],
+ "POST /api/v1/revenue-cycle/payment-collections": [
+  "admin",
+  "cashier"
+ ],
+ "POST /api/v1/revenue-cycle/payment-collections/{id}/refresh": [
+  "admin",
+  "cashier"
  ],
  "POST /api/v1/revenue-cycle/payment-gateways": [
   "admin"

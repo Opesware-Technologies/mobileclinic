@@ -10807,6 +10807,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revenue-cycle/payment-collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * requestPaymentCollection
+         * @description Role: admin or cashier (checked before the body). Flag api.provider_adapters (default OFF). Starts a request-to-pay (MTN MoMo Collection API) or web payment (Orange Money Web Payment API); answers 202 with status pending. Success is never reported here.
+         */
+        post: operations["requestPaymentCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payment-collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** getPaymentCollection */
+        get: operations["getPaymentCollection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/payment-collections/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * refreshPaymentCollection
+         * @description Asks the provider for the authoritative status (server-to-server). Only a provider-confirmed SUCCESS records the payment (reference = provider transaction id) and reconciles it. 503 when the provider is unreachable; the collection stays pending.
+         */
+        post: operations["refreshPaymentCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/scheduling/settings": {
         parameters: {
             query?: never;
@@ -31418,6 +31475,44 @@ export interface components {
         MoneyRulesRequest: {
             enforce: boolean;
             reason: string;
+        };
+        PaymentCollectionRequest: {
+            invoiceId: string;
+            /**
+             * Format: int64
+             * @description Whole XAF; cannot exceed the invoice balance
+             */
+            amount: number;
+            /** @enum {string} */
+            provider: "MTN MoMo" | "Orange Money";
+            /** @description 8-15 digits; stored masked */
+            payerPhone: string;
+        };
+        PaymentCollection: {
+            /** @description Also the provider reference (MTN X-Reference-Id, Orange order_id) */
+            id: string;
+            facilityId?: string | null;
+            invoiceId: string;
+            provider: string;
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            payerMasked?: string;
+            /**
+             * @description pending until the provider confirms by its status API; successful only with a provider transaction id and the recorded payment; review = provider confirmed but the amount could not be applied
+             * @enum {string}
+             */
+            status: "pending" | "successful" | "failed" | "expired" | "review";
+            providerTransactionId?: string | null;
+            failureReason?: string | null;
+            paymentId?: string | null;
+            /** @description Orange customer payment page */
+            paymentUrl?: string | null;
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         /** @description Clinic setting; value null = UNSET */
         G1FlowSetting: {
@@ -56792,6 +56887,89 @@ export interface operations {
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestPaymentCollection: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCollectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted, pending */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCollection"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPaymentCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCollection"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    refreshPaymentCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCollection"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
