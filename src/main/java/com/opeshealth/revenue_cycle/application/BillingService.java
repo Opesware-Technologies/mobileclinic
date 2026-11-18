@@ -33,8 +33,9 @@ public class BillingService {
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
-    /** The cashier desk (D760): reads invoices and payments and records payments; does NOT create invoices (admin) or open/close shifts. */
+    /** Patient-chart invoice list (by-patient): staff only, no cashier. */
     public static final Set<String> PATIENT_INVOICE_ROLES = Set.of("admin", "clinician", "saas_admin");
+    /** The cashier desk (D760): reads invoices and payments and records payments; does NOT create invoices (admin) or open/close shifts. */
     public static final Set<String> BILLING_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "cashier");
     public static final Set<String> PAYMENT_ROLES = Set.of("admin", "cashier");
     /** Pricing an unpriced charge line (D764): admin or cashier. */

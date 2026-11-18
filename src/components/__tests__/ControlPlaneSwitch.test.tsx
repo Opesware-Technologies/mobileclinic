@@ -9,6 +9,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SaasPlatformAdmin } from '../SaasPlatformAdmin.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
+import { setDemoSeedOverride } from '../../db/demoMode';
 import { configureApiRuntime } from '../../api/apiRuntime';
 
 const BASE = 'https://api.test';
@@ -38,8 +39,8 @@ const cpHandler = (writes: (r: Req) => { status: number; body: unknown }) => (r:
 const view = () => render(<SaasPlatformAdmin language="en" onSelectTab={() => {}} onDataMutated={() => {}} />);
 const openRegistry = () => fireEvent.click(screen.getByText('Facility Registry & Actions'));
 
-beforeEach(() => { window.localStorage.clear(); offlineDb.resetToDefault(); });
-afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
+beforeEach(() => { window.localStorage.clear(); setDemoSeedOverride(true); offlineDb.resetToDefault(); });
+afterEach(() => { setDemoSeedOverride(null); configureApiRuntime(null); vi.restoreAllMocks(); });
 
 describe('SaasPlatformAdmin -> control plane', () => {
   it('(a) OFF: offline tenants and offline status toggle, no control-plane request', async () => {
@@ -51,6 +52,12 @@ describe('SaasPlatformAdmin -> control plane', () => {
     fireEvent.click(screen.getAllByTitle('Suspend Facility Account')[0]);
     expect(spy).toHaveBeenCalledTimes(1);
     expect(reqs.filter((r) => r.path.startsWith(CP))).toHaveLength(0);
+  });
+
+  it('ON: exactly one Subscription payments panel on the platform admin screen', async () => {
+    installApi(['platform_admin'], cpHandler(() => ({ status: 200, body: {} })));
+    view();
+    await waitFor(() => expect(screen.getAllByTestId('subscription-payments-panel')).toHaveLength(1));
   });
 
   it('(b) ON: server tenants, subscription PUT, reason-required time-boxed impersonation', async () => {

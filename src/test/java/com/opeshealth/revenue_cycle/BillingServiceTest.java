@@ -243,5 +243,17 @@ class BillingServiceTest {
         assertThat(fail(() -> svc.invoicesOfPatient(ctx("ten_b13", "admin", "f1"), a.patientId(), null, 50)).kind()).isEqualTo(Kind.NOT_FOUND);
         // facility scope: same tenant, caller without access to the patient's facility
         assertThat(fail(() -> svc.invoicesOfPatient(ctx("ten_b12", "admin", "f2"), a.patientId(), null, 50)).kind()).isIn(Kind.FACILITY_FORBIDDEN, Kind.NOT_FOUND);
+        // cursor pagination stays inside the one patient: two more invoices for the same patient, pages of 2
+        svc.createInvoice(c, inv(a.patientId(), 0, 0, line("Visit", 1, 300)), "k12c");
+        svc.createInvoice(c, inv(a.patientId(), 0, 0, line("Visit", 1, 400)), "k12d");
+        var p1 = svc.invoicesOfPatient(c, a.patientId(), null, 2);
+        assertThat(p1.items()).hasSize(2);
+        assertThat(p1.nextCursor()).isNotNull();
+        var p2 = svc.invoicesOfPatient(c, a.patientId(), p1.nextCursor(), 2);
+        var seen = new ArrayList<Invoice>(p1.items());
+        seen.addAll(p2.items());
+        assertThat(seen).hasSize(3).allMatch(x -> x.patientId().equals(a.patientId()));
+        assertThat(seen.stream().map(Invoice::id).distinct().count()).isEqualTo(3);
+        assertThat(p2.nextCursor()).isNull();
     }
 }
