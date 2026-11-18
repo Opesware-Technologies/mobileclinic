@@ -37,7 +37,7 @@ import { translations } from '../i18n/translations.ts';
 import { useServerLedger, GATEWAY_REFUSED } from '../api/gatewayRefusal';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useModuleApi } from '../api/moduleSource';
-import { createRevenueCycleApi, type GatewayLog } from '../api/revenueCycleApi';
+import { createRevenueCycleApi, type Payment } from '../api/revenueCycleApi';
 import { newIdempotencyKey } from '../api/apiCommon';
 import { gatewayT } from '../i18n/gatewayScreens';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
@@ -59,7 +59,8 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
   const gt = gatewayT(language);
   const [momoRef, setMomoRef] = useState('');
   const [manualMsg, setManualMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-  const [manualLog, setManualLog] = useState<GatewayLog | null>(null);
+  const [momoProof, setMomoProof] = useState('');
+  const [manualPayment, setManualPayment] = useState<Payment | null>(null);
   const manualKey = React.useRef<string | null>(null);
   const [gatewayRefused, setGatewayRefused] = useState(false);
   const [searchKey, setSearchKey] = useState('');
@@ -124,23 +125,25 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
     setTimeout(() => setAlertToast(null), 3500);
   };
 
-  /** API mode: manual MTN/Orange entry. Stores the operator reference as a PENDING gateway log; reconciliation is a cashier step, no payment is posted here. */
+  /**
+   * API mode: manual MTN/Orange entry through main's money rules (W4): the payment is recorded on the invoice with the operator
+   * transaction reference (duplicate-checked) and its proofReference; it stays unreconciled until a cashier reconciles it against
+   * the operator statement (POST /payments/{id}/reconciliation, MoneyControlsController). No gateway log is written here.
+   */
   const handleManualEntry = async (inv: BillingInvoice) => {
     if (!rcApi) return;
-    const ref = momoRef.trim();
+    const ref = momoRef.trim(); const proof = momoProof.trim();
     if (!ref) { setManualMsg({ kind: 'err', text: gt('A transaction reference is required.') }); return; }
-    const balance = Math.max(0, inv.balanceDue);
+    if (!proof) { setManualMsg({ kind: 'err', text: gt('A proof (SMS text or receipt number) is required.') }); return; }
+    const balance = Math.max(0, Math.round(inv.balanceDue));
     if (balance <= 0) return;
-    manualKey.current = manualKey.current ?? newIdempotencyKey();
+    manualKey.current = manualKey.current ?? newIdempotencyKey(); // same key on retry: never record the money twice
     try {
-      const log = await rcApi.recordGatewayLog({
-        provider: momoProvider, scope: 'hospital_collection', endpoint: 'manual entry (Patient Portal)', httpStatus: 200,
-        phone: momoPhone, amount: balance, reference: ref, transactionStatus: 'PENDING',
-      }, manualKey.current);
+      const pay = await rcApi.recordPayment(inv.id, { amount: balance, method: 'mobile_money', provider: momoProvider, reference: ref, proofReference: proof }, manualKey.current);
       manualKey.current = null;
-      setManualLog(log);
-      setManualMsg({ kind: 'ok', text: gt('Recorded with reference {ref}. Status: pending reconciliation. A cashier must confirm it against the operator statement; no payment was posted to the invoice.').replace('{ref}', ref) });
-      setMomoRef('');
+      setManualPayment(pay);
+      setManualMsg({ kind: 'ok', text: gt('Recorded with reference {ref}. Status: pending reconciliation. A cashier must reconcile it against the operator statement.').replace('{ref}', ref) });
+      setMomoRef(''); setMomoProof('');
     } catch { setManualMsg({ kind: 'err', text: gt('Server unreachable or refused. Nothing was recorded.') }); }
   };
 
@@ -807,7 +810,11 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({
                                         {gt('Transaction reference (from the SMS or receipt)')}
                                         <input type="text" value={momoRef} onChange={(e) => setMomoRef(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
                                       </label>
-                                      {manualLog && <div data-testid="reconciliation-state">{gt('Reconciliation')}: {gt(manualLog.transactionStatus === 'SUCCESSFUL' ? 'Reconciled' : manualLog.transactionStatus === 'FAILED' ? 'Failed' : 'Pending reconciliation')} ({manualLog.reference})</div>}
+                                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                                        {gt('Proof (SMS text or receipt number)')}
+                                        <input type="text" maxLength={500} value={momoProof} onChange={(e) => setMomoProof(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono" />
+                                      </label>
+                                      {manualPayment && <div data-testid="reconciliation-state">{gt('Reconciliation')}: {gt('Pending reconciliation')} ({manualPayment.reference})</div>}
                                       {manualMsg && <div role={manualMsg.kind === 'err' ? 'alert' : 'status'} className={manualMsg.kind === 'err' ? 'text-rose-700' : 'text-emerald-700'}>{manualMsg.text}</div>}
                                     </div>
                                   )}

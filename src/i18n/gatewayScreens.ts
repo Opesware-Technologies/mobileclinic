@@ -13,8 +13,10 @@ const FR: Record<string, string> = {
   'A transaction reference is required.': 'Une référence de transaction est requise.',
   'Record manual entry': 'Enregistrer la saisie manuelle',
   'Reconciliation': 'Rapprochement', 'Pending reconciliation': 'Rapprochement en attente', 'Reconciled': 'Rapproché', 'Failed': 'Échec',
-  'Recorded with reference {ref}. Status: pending reconciliation. A cashier must confirm it against the operator statement; no payment was posted to the invoice.':
-    'Enregistré avec la référence {ref}. Statut : rapprochement en attente. Un caissier doit le confirmer avec le relevé de l’opérateur ; aucun paiement n’a été imputé à la facture.',
+  'Proof (SMS text or receipt number)': 'Preuve (texte du SMS ou numéro de reçu)',
+  'A proof (SMS text or receipt number) is required.': 'Une preuve (texte du SMS ou numéro de reçu) est requise.',
+  'Recorded with reference {ref}. Status: pending reconciliation. A cashier must reconcile it against the operator statement.':
+    'Enregistré avec la référence {ref}. Statut : rapprochement en attente. Un caissier doit le rapprocher du relevé de l’opérateur.',
   'Gateway log': 'Journal de la passerelle', 'Reference': 'Référence', 'No gateway log entries.': 'Aucune entrée dans le journal.',
   'Server unreachable or refused. Nothing was recorded.': 'Serveur injoignable ou refus. Rien n’a été enregistré.',
 };

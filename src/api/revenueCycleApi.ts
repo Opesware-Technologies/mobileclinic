@@ -57,7 +57,7 @@ export function createRevenueCycleApi(client: Client) {
     listPaymentGateways: (o: ListOptions = {}) => m.get<PaymentGatewayPage>('/payment-gateways', o),
     createPaymentGateway: (input: PaymentGatewayRequest, key?: string) => m.create<PaymentGateway>('/payment-gateways', input, key),
     getPaymentGateway: (id: string) => m.get<PaymentGateway>(`/payment-gateways/${enc(id)}`),
-    updatePaymentGateway: (id: string, input: PaymentGatewayUpdateRequest) => m.put<PaymentGateway>(`/payment-gateways/${enc(id)}`, input),
+    updatePaymentGateway: (id: string, input: PaymentGatewayUpdateRequest, version?: number) => m.put<PaymentGateway>(`/payment-gateways/${enc(id)}`, input, version ?? input.version),
     pingPaymentGateway: (id: string) => m.post<PaymentGatewayPing>(`/payment-gateways/${enc(id)}/ping`, {}),
     listGatewayLogs: (o: ListOptions & { provider?: string } = {}) => m.get<GatewayLogPage>('/gateway-logs', o),
     recordGatewayLog: (input: GatewayLogRequest, key?: string) => m.create<GatewayLog>('/gateway-logs', input, key),
