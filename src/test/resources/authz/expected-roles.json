@@ -2837,6 +2837,42 @@
   "cashier",
   "clinician"
  ],
+ "GET /api/v1/revenue-cycle/reports/adjustments": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/reports/ar-ageing": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/reports/balance-sheet": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/reports/cashier-shifts": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/reports/claims-denials": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/reports/daily-cash": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/reports/profit-loss": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/reports/tax-summary": [
+  "admin",
+  "saas_admin"
+ ],
+ "GET /api/v1/revenue-cycle/reports/trial-balance": [
+  "admin",
+  "saas_admin"
+ ],
  "GET /api/v1/revenue-cycle/tariff-changes": [
   "admin",
   "saas_admin"
@@ -3542,6 +3578,10 @@
   "hr_payroll"
  ],
  "GET /api/v1/workforce/pay-scales": [
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/payroll-summary": [
   "admin",
   "hr_payroll"
  ],

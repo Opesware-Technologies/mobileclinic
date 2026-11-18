@@ -22,6 +22,9 @@ public class WorkforceConfig {
 
     @Bean @ConditionalOnMissingBean Clock workforceClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys workforceIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean com.opeshealth.workforce.application.PayrollSummaryService payrollSummaryService(com.opeshealth.platform.application.TenantScopedTransactions tx, JdbcTemplate jdbc) {
+        return new com.opeshealth.workforce.application.PayrollSummaryService(tx, new JdbcPayrollSummaryRepository(jdbc));
+    }
     @Bean WorkforceRepository workforceRepository(JdbcTemplate jdbc) { return new JdbcWorkforceRepository(jdbc); }
     @Bean WorkforceEvents workforceEvents(JdbcTemplate jdbc) { return new OutboxWorkforceEvents(jdbc); }
 

@@ -1,6 +1,6 @@
 # HR and payroll
 
-Product slug: `hr-payroll`. 76 operations.
+Product slug: `hr-payroll`. 77 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -56,6 +56,7 @@ Product slug: `hr-payroll`. 76 operations.
 | PUT | `/api/v1/workforce/pay-period-settings` | putPayPeriodSettings |
 | GET | `/api/v1/workforce/pay-scales` | listPayScales |
 | PUT | `/api/v1/workforce/pay-scales/{gradeCode}` | putPayScale |
+| GET | `/api/v1/workforce/payroll-summary` | getPayrollSummary |
 | GET | `/api/v1/workforce/payslips` | listPayslips |
 | POST | `/api/v1/workforce/payslips` | generatePayslip |
 | GET | `/api/v1/workforce/payslips/{id}` | getPayslip |
@@ -1301,6 +1302,26 @@ Request body: `PayScaleRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/workforce/payroll-summary`
+
+Operation: `getPayrollSummary`  
+Tag: workforce
+
+Admin or hr_payroll (role checked before any parameter). Read-only. Payslip totals per month and status (what the payroll rule computed; nothing recalculated). Totals only. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `fromMonth` | query | no | string |
+| `toMonth` | query | no | string |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/workforce/payslips`

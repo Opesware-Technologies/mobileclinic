@@ -10781,6 +10781,727 @@
         "summary": "declarePayslipDipe"
       }
     },
+    "/api/v1/revenue-cycle/reports/ar-ageing": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getArAgeingReport",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (role checked before any parameter). Read-only. Open invoice balances aged from the invoice date into 0-30/31-60/61-90/91-120/120+ days, overall and by payer (latest claim insurer, else Self-pay or Insurance (no claim)). Balances are current balances. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "IANA zone for local dates; default Africa/Douala"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArAgeingReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getArAgeingReport"
+      }
+    },
+    "/api/v1/revenue-cycle/reports/daily-cash": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getDailyCashReport",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (role checked before any parameter). Read-only. Payments collected per local day and method, approved refunds per day, and net. Default range: last 30 days; at most 400 days. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "IANA zone for local dates; default Africa/Douala"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyCashReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDailyCashReport"
+      }
+    },
+    "/api/v1/revenue-cycle/reports/cashier-shifts": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getCashierShiftReconciliation",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (role checked before any parameter). Read-only. Cashier shifts opened in the range, newest first: expected vs counted cash and variance, with totals over the whole range. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed_balanced",
+                "closed_variance"
+              ]
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "IANA zone for local dates; default Africa/Douala"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftReconciliationPage"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getCashierShiftReconciliation"
+      }
+    },
+    "/api/v1/revenue-cycle/reports/claims-denials": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getClaimsDenialReport",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (role checked before any parameter). Read-only. Submitted claims created in the range by insurer, classified by their latest response (denied = error outcome or nothing paid), with top denial reasons. Default range: last 90 days. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "IANA zone for local dates; default Africa/Douala"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimsDenialReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getClaimsDenialReport"
+      }
+    },
+    "/api/v1/revenue-cycle/reports/adjustments": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getAdjustmentsReport",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (role checked before any parameter). Read-only. Discounts, price overrides and credit/void notes (waivers and write-offs) with who requested and who approved them, newest first. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "discount",
+                "price_override",
+                "credit",
+                "void"
+              ]
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "IANA zone for local dates; default Africa/Douala"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentPage"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getAdjustmentsReport"
+      }
+    },
+    "/api/v1/revenue-cycle/reports/tax-summary": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getTaxSummaryReport",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (role checked before any parameter). Read-only. Issued invoices per month: subtotal, discount, tax and total as invoiced (no tax rate is assumed), plus credit notes approved in the range. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "IANA zone for local dates; default Africa/Douala"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxSummaryReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTaxSummaryReport"
+      }
+    },
+    "/api/v1/revenue-cycle/reports/trial-balance": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getTrialBalanceReport",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (role checked before any parameter). Read-only. Posted (approved) general-ledger lines to the as-of date per clinic-entered account. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialBalanceReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getTrialBalanceReport"
+      }
+    },
+    "/api/v1/revenue-cycle/reports/profit-loss": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getProfitLossReport",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (role checked before any parameter). Read-only. Revenue and expense account movements in the range from posted ledger lines. Not by cost centre: the ledger has no cost centres. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitLossReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getProfitLossReport"
+      }
+    },
+    "/api/v1/revenue-cycle/reports/balance-sheet": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getBalanceSheetReport",
+        "x-opes-product": "billing-payments",
+        "description": "Admin or saas_admin (role checked before any parameter). Read-only. Assets, liabilities and equity from posted ledger lines to the as-of date, with current earnings; balanced = assets equal liabilities + equity + earnings. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceSheetReport"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getBalanceSheetReport"
+      }
+    },
+    "/api/v1/workforce/payroll-summary": {
+      "get": {
+        "tags": [
+          "workforce"
+        ],
+        "operationId": "getPayrollSummary",
+        "x-opes-product": "hr-payroll",
+        "description": "Admin or hr_payroll (role checked before any parameter). Read-only. Payslip totals per month and status (what the payroll rule computed; nothing recalculated). Totals only. format=csv exports RFC 4180 CSV (formula-injection safe).",
+        "parameters": [
+          {
+            "name": "fromMonth",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+            }
+          },
+          {
+            "name": "toMonth",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollSummary"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPayrollSummary"
+      }
+    },
     "/api/v1/hospital-operations/facility-account": {
       "get": {
         "tags": [
@@ -90193,6 +90914,790 @@
               "null"
             ],
             "description": "The approval (pay_change id) of the pay configuration the payslip used; stamped by the database, a payslip cannot be generated without one (D1090)"
+          }
+        }
+      },
+      "ArAgeingRow": {
+        "type": "object",
+        "required": [
+          "payer",
+          "buckets",
+          "total",
+          "invoices"
+        ],
+        "properties": {
+          "payer": {
+            "type": "string"
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "0-30, 31-60, 61-90, 91-120, 120+ days from the invoice date"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "invoices": {
+            "type": "integer"
+          }
+        }
+      },
+      "ArAgeingReport": {
+        "type": "object",
+        "required": [
+          "asOf",
+          "total",
+          "byPayer"
+        ],
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "$ref": "#/components/schemas/ArAgeingRow"
+          },
+          "byPayer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArAgeingRow"
+            }
+          }
+        }
+      },
+      "CashCollectionRow": {
+        "type": "object",
+        "required": [
+          "day",
+          "method",
+          "payments",
+          "amount"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "method": {
+            "type": "string"
+          },
+          "payments": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RefundDayRow": {
+        "type": "object",
+        "required": [
+          "day",
+          "refunds",
+          "amount"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "refunds": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DailyCashReport": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "collections",
+          "refunds",
+          "totalCollected",
+          "totalRefunded",
+          "net"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashCollectionRow"
+            }
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundDayRow"
+            }
+          },
+          "totalCollected": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalRefunded": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "net": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ShiftReconciliationRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "shiftCode",
+          "openedAt",
+          "status",
+          "expectedCash"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shiftCode": {
+            "type": "string"
+          },
+          "cashierName": {
+            "type": "string"
+          },
+          "deskName": {
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "openingFloat": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cashCollected": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mtnMomo": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "orangeMoney": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "insuranceVouchers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refunds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expectedCash": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "countedCash": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "variance": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "counted - expected"
+          },
+          "supervisorSignOff": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ShiftReconciliationPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftReconciliationRow"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shifts": {
+            "type": "integer"
+          },
+          "totalExpected": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalCounted": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalVariance": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "withVariance": {
+            "type": "integer"
+          },
+          "open": {
+            "type": "integer"
+          }
+        }
+      },
+      "ClaimDenialRow": {
+        "type": "object",
+        "required": [
+          "insurer",
+          "claims",
+          "answered",
+          "paidInFull",
+          "partial",
+          "denied",
+          "claimed",
+          "paid",
+          "shortfall"
+        ],
+        "properties": {
+          "insurer": {
+            "type": "string"
+          },
+          "claims": {
+            "type": "integer"
+          },
+          "answered": {
+            "type": "integer"
+          },
+          "paidInFull": {
+            "type": "integer"
+          },
+          "partial": {
+            "type": "integer"
+          },
+          "denied": {
+            "type": "integer"
+          },
+          "claimed": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "shortfall": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DenialReasonRow": {
+        "type": "object",
+        "required": [
+          "reason",
+          "claims"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "claims": {
+            "type": "integer"
+          }
+        }
+      },
+      "ClaimsDenialReport": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "byInsurer",
+          "total",
+          "topReasons"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "byInsurer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimDenialRow"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/ClaimDenialRow"
+          },
+          "topReasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DenialReasonRow"
+            }
+          }
+        }
+      },
+      "AdjustmentRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "amount",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "discount",
+              "price_override",
+              "credit",
+              "void"
+            ]
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "invoiceNumber": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requestedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approvedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "AdjustmentPage": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentRow"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TaxSummaryRow": {
+        "type": "object",
+        "required": [
+          "month",
+          "invoices",
+          "subtotal",
+          "discount",
+          "tax",
+          "total"
+        ],
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "invoices": {
+            "type": "integer"
+          },
+          "subtotal": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "discount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tax": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TaxSummaryReport": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "months",
+          "total",
+          "creditNotesApproved"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxSummaryRow"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/TaxSummaryRow"
+          },
+          "creditNotesApproved": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TrialBalanceRow": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "type",
+          "debit",
+          "credit",
+          "balanceDebit",
+          "balanceCredit"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "debit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "credit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balanceDebit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balanceCredit": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TrialBalanceReport": {
+        "type": "object",
+        "required": [
+          "asOf",
+          "rows",
+          "totalDebit",
+          "totalCredit",
+          "balanced"
+        ],
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrialBalanceRow"
+            }
+          },
+          "totalDebit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalCredit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balanced": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StatementAmountRow": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "amount"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ProfitLossReport": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "revenue",
+          "totalRevenue",
+          "expenses",
+          "totalExpenses",
+          "netResult"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "revenue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementAmountRow"
+            }
+          },
+          "totalRevenue": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementAmountRow"
+            }
+          },
+          "totalExpenses": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "netResult": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "BalanceSheetReport": {
+        "type": "object",
+        "required": [
+          "asOf",
+          "assets",
+          "totalAssets",
+          "liabilities",
+          "totalLiabilities",
+          "equity",
+          "totalEquity",
+          "currentEarnings",
+          "totalLiabilitiesAndEquity",
+          "balanced"
+        ],
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementAmountRow"
+            }
+          },
+          "totalAssets": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "liabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementAmountRow"
+            }
+          },
+          "totalLiabilities": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "equity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementAmountRow"
+            }
+          },
+          "totalEquity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currentEarnings": {
+            "type": "integer",
+            "format": "int64",
+            "description": "cumulative revenue - expenses to the as-of date"
+          },
+          "totalLiabilitiesAndEquity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balanced": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PayrollSummaryRow": {
+        "type": "object",
+        "required": [
+          "periodMonth",
+          "status",
+          "payslips",
+          "gross",
+          "employeeDeductions",
+          "employerCnps",
+          "netPayable",
+          "dipeDeclared"
+        ],
+        "properties": {
+          "periodMonth": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "payslips": {
+            "type": "integer"
+          },
+          "gross": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "employeeDeductions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "employerCnps": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "netPayable": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dipeDeclared": {
+            "type": "integer"
+          }
+        }
+      },
+      "PayrollSummary": {
+        "type": "object",
+        "required": [
+          "fromMonth",
+          "toMonth",
+          "rows",
+          "total"
+        ],
+        "properties": {
+          "fromMonth": {
+            "type": "string"
+          },
+          "toMonth": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollSummaryRow"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/PayrollSummaryRow"
           }
         }
       },

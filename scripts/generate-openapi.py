@@ -1068,6 +1068,65 @@ def typed_tariff_ledger(paths, schemas):
         "parameters": [pid, ifm], "requestBody": jbody("GlDecisionRequest"), "responses": {**jok("200", "Rejected", ref("GlEntry")), **bad, **forb, **nf, **err}}}
 
 
+def typed_finance_reports(paths, schemas):
+    """Finance reports (audit fix F): read-only, role first (admin | saas_admin; payroll summary admin | hr_payroll), forced RLS, whole XAF, format=csv for text/csv export."""
+    S = lambda t, **k: {"type": t, **k}
+    I = S("integer", format="int64")
+    N = {"type": ["integer", "null"], "format": "int64"}
+    T = S("string")
+    NT = {"type": ["string", "null"]}
+    D = S("string", format="date")
+    arr = lambda r: {"type": "array", "items": r}
+    def obj(name, props, req=None):
+        schemas[name] = {"type": "object", "required": req if req is not None else list(props), "properties": props}
+    obj("ArAgeingRow", {"payer": T, "buckets": {**arr(I), "description": "0-30, 31-60, 61-90, 91-120, 120+ days from the invoice date"}, "total": I, "invoices": S("integer")})
+    obj("ArAgeingReport", {"asOf": D, "total": ref("ArAgeingRow"), "byPayer": arr(ref("ArAgeingRow"))})
+    obj("CashCollectionRow", {"day": D, "method": T, "payments": S("integer"), "amount": I})
+    obj("RefundDayRow", {"day": D, "refunds": S("integer"), "amount": I})
+    obj("DailyCashReport", {"from": D, "to": D, "collections": arr(ref("CashCollectionRow")), "refunds": arr(ref("RefundDayRow")), "totalCollected": I, "totalRefunded": I, "net": I})
+    obj("ShiftReconciliationRow", {"id": T, "shiftCode": T, "cashierName": T, "deskName": T, "openedAt": S("string", format="date-time"), "closedAt": NT, "status": T, "openingFloat": I, "cashCollected": I,
+        "mtnMomo": I, "orangeMoney": I, "insuranceVouchers": I, "refunds": I, "expectedCash": I, "countedCash": N, "variance": {**N, "description": "counted - expected"}, "supervisorSignOff": NT},
+        ["id", "shiftCode", "openedAt", "status", "expectedCash"])
+    obj("ShiftReconciliationPage", {"items": arr(ref("ShiftReconciliationRow")), "nextCursor": NT, "shifts": S("integer"), "totalExpected": I, "totalCounted": I, "totalVariance": I, "withVariance": S("integer"), "open": S("integer")}, ["items"])
+    obj("ClaimDenialRow", {"insurer": T, "claims": S("integer"), "answered": S("integer"), "paidInFull": S("integer"), "partial": S("integer"), "denied": S("integer"), "claimed": I, "paid": I, "shortfall": I})
+    obj("DenialReasonRow", {"reason": T, "claims": S("integer")})
+    obj("ClaimsDenialReport", {"from": D, "to": D, "byInsurer": arr(ref("ClaimDenialRow")), "total": ref("ClaimDenialRow"), "topReasons": arr(ref("DenialReasonRow"))})
+    obj("AdjustmentRow", {"id": T, "at": S("string", format="date-time"), "kind": S("string", enum=["discount", "price_override", "credit", "void"]), "invoiceId": T, "invoiceNumber": T, "amount": I,
+        "reason": NT, "requestedBy": NT, "approvedBy": NT, "status": T}, ["id", "at", "kind", "amount", "status"])
+    obj("AdjustmentPage", {"items": arr(ref("AdjustmentRow")), "nextCursor": NT}, ["items"])
+    obj("TaxSummaryRow", {"month": T, "invoices": S("integer"), "subtotal": I, "discount": I, "tax": I, "total": I})
+    obj("TaxSummaryReport", {"from": D, "to": D, "months": arr(ref("TaxSummaryRow")), "total": ref("TaxSummaryRow"), "creditNotesApproved": I})
+    obj("TrialBalanceRow", {"code": T, "name": T, "type": T, "debit": I, "credit": I, "balanceDebit": I, "balanceCredit": I})
+    obj("TrialBalanceReport", {"asOf": D, "rows": arr(ref("TrialBalanceRow")), "totalDebit": I, "totalCredit": I, "balanced": S("boolean")})
+    obj("StatementAmountRow", {"code": T, "name": T, "amount": I})
+    obj("ProfitLossReport", {"from": D, "to": D, "revenue": arr(ref("StatementAmountRow")), "totalRevenue": I, "expenses": arr(ref("StatementAmountRow")), "totalExpenses": I, "netResult": I})
+    obj("BalanceSheetReport", {"asOf": D, "assets": arr(ref("StatementAmountRow")), "totalAssets": I, "liabilities": arr(ref("StatementAmountRow")), "totalLiabilities": I, "equity": arr(ref("StatementAmountRow")),
+        "totalEquity": I, "currentEarnings": {**I, "description": "cumulative revenue - expenses to the as-of date"}, "totalLiabilitiesAndEquity": I, "balanced": S("boolean")})
+    obj("PayrollSummaryRow", {"periodMonth": T, "status": T, "payslips": S("integer"), "gross": I, "employeeDeductions": I, "employerCnps": I, "netPayable": I, "dipeDeclared": S("integer")})
+    obj("PayrollSummary", {"fromMonth": T, "toMonth": T, "rows": arr(ref("PayrollSummaryRow")), "total": ref("PayrollSummaryRow")})
+    q = lambda n, **k: {"name": n, "in": "query", "schema": S("string", **k)}
+    fmt = q("format", enum=["json", "csv"])
+    tz = q("tz", description="IANA zone for local dates; default Africa/Douala")
+    rng = [q("from", format="date"), q("to", format="date")]
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pr = {"$ref": "#/components/responses/Problem"}
+    def rep(path, op, desc, params, schema, tag="revenue_cycle", prod="billing-payments", roles="Admin or saas_admin"):
+        paths[path] = {"get": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": roles + " (role checked before any parameter). Read-only. " + desc + " format=csv exports RFC 4180 CSV (formula-injection safe).",
+            "parameters": params + [fmt], "responses": {"200": {"description": "Report", "content": {"application/json": {"schema": ref(schema)}, "text/csv": {"schema": S("string")}}}, "400": pr, "403": pr, "default": pr}}}
+    b = "/api/v1/revenue-cycle/reports"
+    rep(b + "/ar-ageing", "getArAgeingReport", "Open invoice balances aged from the invoice date into 0-30/31-60/61-90/91-120/120+ days, overall and by payer (latest claim insurer, else Self-pay or Insurance (no claim)). Balances are current balances.", [q("asOf", format="date"), tz], "ArAgeingReport")
+    rep(b + "/daily-cash", "getDailyCashReport", "Payments collected per local day and method, approved refunds per day, and net. Default range: last 30 days; at most 400 days.", rng + [tz], "DailyCashReport")
+    rep(b + "/cashier-shifts", "getCashierShiftReconciliation", "Cashier shifts opened in the range, newest first: expected vs counted cash and variance, with totals over the whole range.", rng + [q("status", enum=["open", "closed_balanced", "closed_variance"]), tz] + cl, "ShiftReconciliationPage")
+    rep(b + "/claims-denials", "getClaimsDenialReport", "Submitted claims created in the range by insurer, classified by their latest response (denied = error outcome or nothing paid), with top denial reasons. Default range: last 90 days.", rng + [tz], "ClaimsDenialReport")
+    rep(b + "/adjustments", "getAdjustmentsReport", "Discounts, price overrides and credit/void notes (waivers and write-offs) with who requested and who approved them, newest first.", rng + [q("kind", enum=["discount", "price_override", "credit", "void"]), tz] + cl, "AdjustmentPage")
+    rep(b + "/tax-summary", "getTaxSummaryReport", "Issued invoices per month: subtotal, discount, tax and total as invoiced (no tax rate is assumed), plus credit notes approved in the range.", rng + [tz], "TaxSummaryReport")
+    rep(b + "/trial-balance", "getTrialBalanceReport", "Posted (approved) general-ledger lines to the as-of date per clinic-entered account.", [q("asOf", format="date")], "TrialBalanceReport")
+    rep(b + "/profit-loss", "getProfitLossReport", "Revenue and expense account movements in the range from posted ledger lines. Not by cost centre: the ledger has no cost centres.", rng, "ProfitLossReport")
+    rep(b + "/balance-sheet", "getBalanceSheetReport", "Assets, liabilities and equity from posted ledger lines to the as-of date, with current earnings; balanced = assets equal liabilities + equity + earnings.", [q("asOf", format="date")], "BalanceSheetReport")
+    rep("/api/v1/workforce/payroll-summary", "getPayrollSummary", "Payslip totals per month and status (what the payroll rule computed; nothing recalculated). Totals only.", [q("fromMonth", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), q("toMonth", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$")], "PayrollSummary",
+        tag="workforce", prod="hr-payroll", roles="Admin or hr_payroll")
+
+
 def typed_patient_engagement(paths, schemas):
     """Typed staff chat, notification templates and dispatch log (Pass 3D-1). Flag api.patient_engagement (default OFF)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -7285,6 +7344,7 @@ def build():
     typed_patient_engagement(paths, schemas)
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
+    typed_finance_reports(paths, schemas)
     typed_hospital_operations(paths, schemas)
     typed_care_workflow(paths, schemas)
     typed_payment_gateways(paths, schemas)
