@@ -14526,6 +14526,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/clinician-inbox-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listClinicianInboxRules
+         * @description Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only (placeholder role).
+         */
+        get: operations["listClinicianInboxRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * putClinicianInboxRule
+         * @description Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only. Create without If-Match; change with If-Match = current version (412 otherwise).
+         */
+        put: operations["putClinicianInboxRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * triggerClinicianInboxRule
+         * @description Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). admin|clinician. Creates a pending task once per (eventType, sourceId); 200 with the existing task on repeat; 404 when no active rule exists.
+         */
+        post: operations["triggerClinicianInboxRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/quality-severity-levels": {
         parameters: {
             query?: never;
@@ -32123,6 +32183,47 @@ export interface components {
                 /** Format: int64 */
                 count: number;
             }[];
+        };
+        ClinicianInboxRuleRequest: {
+            /** @enum {string} */
+            taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+            /** @enum {string} */
+            priority: "critical" | "high" | "routine";
+            /** @enum {string} */
+            assigneeMode: "fixed" | "supplied";
+            /** @description Required for fixed, empty for supplied */
+            assignee?: string | null;
+            summaryEn: string;
+            summaryFr: string;
+            active?: boolean;
+        };
+        ClinicianInboxRule: {
+            eventType: string;
+            /** @enum {string} */
+            taskType: "result_sign_off" | "resident_cosign" | "verbal_order" | "shift_handoff";
+            /** @enum {string} */
+            priority: "critical" | "high" | "routine";
+            /** @enum {string} */
+            assigneeMode: "fixed" | "supplied";
+            assignee?: string | null;
+            summaryEn: string;
+            summaryFr: string;
+            active: boolean;
+            updatedBy: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ClinicianInboxRuleList: {
+            items: components["schemas"]["ClinicianInboxRule"][];
+        };
+        ClinicianInboxTriggerRequest: {
+            patientId: string;
+            /** @description Id of the source record or event; one task per (eventType, sourceId) */
+            sourceId: string;
+            /** @description Required when the rule's assigneeMode is supplied */
+            assignedClinician?: string | null;
         };
         QualityReportRequest: {
             facilityId: string;
@@ -62815,6 +62916,102 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listClinicianInboxRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxRuleList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putClinicianInboxRule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: number;
+            };
+            path: {
+                eventType: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicianInboxRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxRule"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    triggerClinicianInboxRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventType: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicianInboxTriggerRequest"];
+            };
+        };
+        responses: {
+            /** @description Already created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicianInboxTask"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

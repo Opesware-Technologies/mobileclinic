@@ -201,14 +201,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/dietary-food-services/records/{id}` | resource-scheduling | api.dietary_food_services | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `PATCH /api/v1/dietary-food-services/records/{id}` | resource-scheduling | api.dietary_food_services | admin, clinician | scope resource-scheduling:write |  |
 | `GET /api/v1/dietary-food-services/reports/counts` | resource-scheduling | api.dietary_food_services | saas_admin, admin, clinician | scope resource-scheduling:read |  |
-| `GET /api/v1/disease-surveillance/alerts` | public-health-surveillance | api.disease_surveillance | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `GET /api/v1/disease-surveillance/case-reports` | public-health-surveillance | api.disease_surveillance | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `POST /api/v1/disease-surveillance/case-reports` | public-health-surveillance | api.disease_surveillance | admin, clinician | scope public-health-surveillance:write |  |
-| `GET /api/v1/disease-surveillance/case-reports/{id}` | public-health-surveillance | api.disease_surveillance | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `PATCH /api/v1/disease-surveillance/case-reports/{id}` | public-health-surveillance | api.disease_surveillance | admin, clinician | scope public-health-surveillance:write |  |
-| `GET /api/v1/disease-surveillance/catalogue` | public-health-surveillance | api.disease_surveillance | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `GET /api/v1/disease-surveillance/reports/weekly` | public-health-surveillance | api.disease_surveillance | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `PUT /api/v1/disease-surveillance/thresholds/{diseaseCode}` | public-health-surveillance | api.disease_surveillance | admin | scope public-health-surveillance:write |  |
 | `GET /api/v1/document-services/catalogue-entries` | platform-governance | api.document_services | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/document-services/catalogue-entries` | platform-governance | api.document_services | admin | scope platform-governance:write |  |
 | `GET /api/v1/document-services/records` | platform-governance | api.document_services | saas_admin, admin, clinician | scope platform-governance:read |  |
@@ -369,18 +361,11 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/housekeeping/reports/counts` | resource-scheduling | api.housekeeping | saas_admin, admin, clinician | scope resource-scheduling:read |  |
 | `GET /api/v1/immunisation-cold-chain/catalogue-entries` | public-health-surveillance | api.immunisation_cold_chain | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
 | `POST /api/v1/immunisation-cold-chain/catalogue-entries` | public-health-surveillance | api.immunisation_cold_chain | admin | scope public-health-surveillance:write |  |
-| `POST /api/v1/immunisation-cold-chain/due-calculation` | public-health-surveillance | api.immunisation_cold_chain | saas_admin, admin, clinician | scope public-health-surveillance:write |  |
 | `GET /api/v1/immunisation-cold-chain/records` | public-health-surveillance | api.immunisation_cold_chain | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
 | `POST /api/v1/immunisation-cold-chain/records` | public-health-surveillance | api.immunisation_cold_chain | admin, clinician | scope public-health-surveillance:write |  |
 | `GET /api/v1/immunisation-cold-chain/records/{id}` | public-health-surveillance | api.immunisation_cold_chain | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
 | `PATCH /api/v1/immunisation-cold-chain/records/{id}` | public-health-surveillance | api.immunisation_cold_chain | admin, clinician | scope public-health-surveillance:write |  |
 | `GET /api/v1/immunisation-cold-chain/reports/counts` | public-health-surveillance | api.immunisation_cold_chain | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `GET /api/v1/immunisation-cold-chain/schedule` | public-health-surveillance | api.immunisation_cold_chain | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `GET /api/v1/immunisation-cold-chain/stock-balance` | public-health-surveillance | api.immunisation_cold_chain | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `GET /api/v1/immunisation-cold-chain/stock-log` | public-health-surveillance | api.immunisation_cold_chain | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `POST /api/v1/immunisation-cold-chain/stock-log` | public-health-surveillance | api.immunisation_cold_chain | admin, clinician | scope public-health-surveillance:write |  |
-| `GET /api/v1/immunisation-cold-chain/vaccinations` | public-health-surveillance | api.immunisation_cold_chain | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `POST /api/v1/immunisation-cold-chain/vaccinations` | public-health-surveillance | api.immunisation_cold_chain | admin, clinician | scope public-health-surveillance:write |  |
 | `GET /api/v1/infection-control/catalogue-entries` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/infection-control/catalogue-entries` | clinical-records | api.infection_control | admin | scope clinical-records:write |  |
 | `GET /api/v1/infection-control/records` | clinical-records | api.infection_control | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -454,12 +439,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/long-term-care/records/{id}` | clinical-records | api.long_term_care | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `PATCH /api/v1/long-term-care/records/{id}` | clinical-records | api.long_term_care | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/long-term-care/reports/counts` | clinical-records | api.long_term_care | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `GET /api/v1/malaria-register/cases` | public-health-surveillance | api.malaria_register | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `POST /api/v1/malaria-register/cases` | public-health-surveillance | api.malaria_register | admin, clinician | scope public-health-surveillance:write |  |
-| `GET /api/v1/malaria-register/cases/{id}` | public-health-surveillance | api.malaria_register | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `PATCH /api/v1/malaria-register/cases/{id}` | public-health-surveillance | api.malaria_register | admin, clinician | scope public-health-surveillance:write |  |
-| `GET /api/v1/malaria-register/catalogue` | public-health-surveillance | api.malaria_register | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `GET /api/v1/malaria-register/reports/monthly` | public-health-surveillance | api.malaria_register | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
 | `GET /api/v1/master-data-items/items` | platform-governance | api.data_master | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:read |  |
 | `POST /api/v1/master-data-items/items` | platform-governance | api.data_master | admin | scope platform-governance:write |  |
 | `GET /api/v1/master-data-items/items/{id}` | platform-governance | api.data_master | admin, clinician, triage_nurse, pharmacist, cashier, lab_technician, radiographer | scope platform-governance:read |  |
@@ -505,16 +484,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/mortuary/records/{id}/transitions` | clinical-records | api.mortuary | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/mortuary/reports/status-times` | clinical-records | api.mortuary | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/mortuary/reports/summary` | clinical-records | api.mortuary | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `GET /api/v1/ncd-register/catalogue` | public-health-surveillance | api.ncd_register | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `GET /api/v1/ncd-register/enrolments` | public-health-surveillance | api.ncd_register | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `POST /api/v1/ncd-register/enrolments` | public-health-surveillance | api.ncd_register | admin, clinician | scope public-health-surveillance:write |  |
-| `GET /api/v1/ncd-register/enrolments/{id}` | public-health-surveillance | api.ncd_register | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `PATCH /api/v1/ncd-register/enrolments/{id}` | public-health-surveillance | api.ncd_register | admin, clinician | scope public-health-surveillance:write |  |
-| `GET /api/v1/ncd-register/enrolments/{id}/visits` | public-health-surveillance | api.ncd_register | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `POST /api/v1/ncd-register/enrolments/{id}/visits` | public-health-surveillance | api.ncd_register | admin, clinician | scope public-health-surveillance:write |  |
-| `GET /api/v1/ncd-register/reports/control-status` | public-health-surveillance | api.ncd_register | saas_admin, admin, clinician | scope public-health-surveillance:read |  |
-| `PUT /api/v1/ncd-register/settings` | public-health-surveillance | api.ncd_register | admin | scope public-health-surveillance:write |  |
-| `PATCH /api/v1/ncd-register/visits/{id}` | public-health-surveillance | api.ncd_register | admin, clinician | scope public-health-surveillance:write |  |
 | `GET /api/v1/occupational-health/catalogue-entries` | clinical-records | api.occupational_health | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/occupational-health/catalogue-entries` | clinical-records | api.occupational_health | admin | scope clinical-records:write |  |
 | `GET /api/v1/occupational-health/records` | clinical-records | api.occupational_health | saas_admin, admin, clinician | scope clinical-records:read |  |
@@ -700,6 +669,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/outpatient-clinical/clinical-scores/gcs` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/clinical-scores/qsofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/clinical-scores/sofa` | clinical-records | api.outpatient_clinical | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/clinician-inbox-rules` | clinical-records | api.clinician_inbox | admin | scope clinical-records:read |  |
+| `PUT /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}` | clinical-records | api.clinician_inbox | admin | scope clinical-records:write |  |
+| `POST /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/clinician-inbox-tasks` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/clinician-inbox-tasks/summary` | clinical-records | api.clinician_inbox | admin, clinician | scope clinical-records:read |  |
@@ -1417,16 +1389,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 424 of 1399
-- research_officer: 19 of 1399
-- admin: 1246 of 1399
-- clinician: 948 of 1399
-- patient: 6 of 1399
-- fhir_partner: 4 of 1399
-- platform_admin: 61 of 1399
-- triage_nurse: 87 of 1399
-- pharmacist: 48 of 1399
-- cashier: 36 of 1399
-- lab_technician: 20 of 1399
-- radiographer: 19 of 1399
-- hr_payroll: 20 of 1399
+- saas_admin: 405 of 1371
+- research_officer: 19 of 1371
+- admin: 1218 of 1371
+- clinician: 920 of 1371
+- patient: 6 of 1371
+- fhir_partner: 4 of 1371
+- platform_admin: 61 of 1371
+- triage_nurse: 87 of 1371
+- pharmacist: 48 of 1371
+- cashier: 36 of 1371
+- lab_technician: 20 of 1371
+- radiographer: 19 of 1371
+- hr_payroll: 20 of 1371

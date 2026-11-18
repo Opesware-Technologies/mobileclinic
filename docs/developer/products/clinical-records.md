@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 331 operations.
+Product slug: `clinical-records`. 334 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -132,6 +132,9 @@ Product slug: `clinical-records`. 331 operations.
 | POST | `/api/v1/outpatient-clinical/clinical-scores/gcs` | calculateGcs |
 | POST | `/api/v1/outpatient-clinical/clinical-scores/qsofa` | calculateQsofa |
 | POST | `/api/v1/outpatient-clinical/clinical-scores/sofa` | calculateSofa |
+| GET | `/api/v1/outpatient-clinical/clinician-inbox-rules` | listClinicianInboxRules |
+| PUT | `/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}` | putClinicianInboxRule |
+| POST | `/api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger` | triggerClinicianInboxRule |
 | GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks` | listClinicianInboxTasks |
 | POST | `/api/v1/outpatient-clinical/clinician-inbox-tasks` | createClinicianInboxTask |
 | GET | `/api/v1/outpatient-clinical/clinician-inbox-tasks/summary` | summarizeClinicianInboxTasks |
@@ -3201,6 +3204,82 @@ Request body: `object`
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Result | ClinicalScoreResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/clinician-inbox-rules`
+
+Operation: `listClinicianInboxRules`  
+Tag: clinician_inbox
+
+Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only (placeholder role).
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Rules | ClinicianInboxRuleList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}`
+
+Operation: `putClinicianInboxRule`  
+Tag: clinician_inbox
+
+Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). Admin only. Create without If-Match; change with If-Match = current version (412 otherwise).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `eventType` | path | yes | string |
+| `If-Match` | header | no | integer (int64) |
+
+Request body: `ClinicianInboxRuleRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | boolean | no |
+| `assignee` | string or null | no |
+| `assigneeMode` | string (fixed, supplied) | yes |
+| `priority` | string (critical, high, routine) | yes |
+| `summaryEn` | string | yes |
+| `summaryFr` | string | yes |
+| `taskType` | string (result_sign_off, resident_cosign, verbal_order, shift_handoff) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | ClinicianInboxRule |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger`
+
+Operation: `triggerClinicianInboxRule`  
+Tag: clinician_inbox
+
+Flag api.clinician_inbox (default OFF => 404). No rule ships: the clinic configures which event types create tasks (owner decision). admin|clinician. Creates a pending task once per (eventType, sourceId); 200 with the existing task on repeat; 404 when no active rule exists.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `eventType` | path | yes | string |
+
+Request body: `ClinicianInboxTriggerRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assignedClinician` | string or null | no |
+| `patientId` | string | yes |
+| `sourceId` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Already created | ClinicianInboxTask |
+| 201 | Created | ClinicianInboxTask |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

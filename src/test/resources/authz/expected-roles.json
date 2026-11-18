@@ -366,6 +366,13 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/diagnostics/authorised-signers": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "lab_technician",
+  "radiographer"
+ ],
  "GET /api/v1/diagnostics/blood-bank/form-records": [
   "admin",
   "clinician"
@@ -393,6 +400,38 @@
   "admin",
   "clinician",
   "lab_technician"
+ ],
+ "GET /api/v1/diagnostics/lab-orders/{id}/critical-escalations": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/diagnostics/lab-orders/{id}/versions": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/diagnostics/lab-orders/{id}/workflow": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "lab_technician"
+ ],
+ "GET /api/v1/diagnostics/lab-test-references": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "lab_technician",
+  "radiographer"
+ ],
+ "GET /api/v1/diagnostics/lab-workflow-settings": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "lab_technician",
+  "radiographer"
  ],
  "GET /api/v1/diagnostics/pathology-records": [
   "admin",
@@ -428,6 +467,19 @@
   "saas_admin",
   "admin",
   "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/diagnostics/radiology-studies/{id}/provenance": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "radiographer"
+ ],
+ "GET /api/v1/diagnostics/site-codes": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "lab_technician",
   "radiographer"
  ],
  "GET /api/v1/diagnostics/standards/anatomic-pathology/assessments": [
@@ -935,6 +987,12 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/admission-policy": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/inpatient-acute/admissions": [
   "saas_admin",
   "admin",
@@ -945,15 +1003,39 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/inpatient-acute/admissions/{id}/nursing-notes": [
   "saas_admin",
   "admin",
   "clinician"
  ],
+ "GET /api/v1/inpatient-acute/admissions/{id}/transfers": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
+ ],
+ "GET /api/v1/inpatient-acute/bed-reservations": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/inpatient-acute/beds": [
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/inpatient-acute/census": [
+  "admin",
+  "clinician",
+  "saas_admin",
+  "triage_nurse"
  ],
  "GET /api/v1/inpatient-acute/critical-care/form-records": [
   "admin",
@@ -1661,6 +1743,9 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/clinician-inbox-rules": [
+  "admin"
+ ],
  "GET /api/v1/outpatient-clinical/clinician-inbox-tasks": [
   "admin",
   "clinician"
@@ -1698,6 +1783,16 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/encounters/{id}/addenda": [
+  "admin",
+  "clinician",
+  "saas_admin"
+ ],
+ "GET /api/v1/outpatient-clinical/encounters/{id}/signature": [
+  "admin",
+  "clinician",
+  "saas_admin"
  ],
  "GET /api/v1/outpatient-clinical/fhir-bundle": [
   "saas_admin",
@@ -1753,6 +1848,9 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/outpatient-clinical/record-access-log": [
+  "admin"
  ],
  "GET /api/v1/outpatient-clinical/referral-directory": [
   "admin",
@@ -2217,6 +2315,16 @@
  ],
  "GET /api/v1/platform/user-memberships/{subjectId}/login-roles": [
   "admin"
+ ],
+ "GET /api/v1/platform/w3-gates": [
+  "saas_admin",
+  "admin",
+  "clinician",
+  "platform_admin"
+ ],
+ "GET /api/v1/platform/w3-gates/history": [
+  "admin",
+  "platform_admin"
  ],
  "GET /api/v1/platform/webhooks/deliveries": [
   "admin"
@@ -3596,6 +3704,12 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/diagnostics/authorised-signers": [
+  "admin"
+ ],
+ "POST /api/v1/diagnostics/authorised-signers/{id}/revoke": [
+  "admin"
+ ],
  "POST /api/v1/diagnostics/blood-bank/compatibility-evaluations": [
   "admin",
   "clinician"
@@ -3614,6 +3728,18 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/diagnostics/lab-orders/{id}/corrections": [
+  "clinician",
+  "lab_technician"
+ ],
+ "POST /api/v1/diagnostics/lab-orders/{id}/critical-escalations": [
+  "clinician",
+  "lab_technician"
+ ],
+ "POST /api/v1/diagnostics/lab-orders/{id}/release": [
+  "clinician",
+  "lab_technician"
+ ],
  "POST /api/v1/diagnostics/lab-orders/{id}/results": [
   "clinician",
   "lab_technician"
@@ -3622,6 +3748,12 @@
   "admin",
   "clinician",
   "lab_technician"
+ ],
+ "POST /api/v1/diagnostics/lab-test-references": [
+  "admin"
+ ],
+ "POST /api/v1/diagnostics/lab-test-references/{id}/retire": [
+  "admin"
  ],
  "POST /api/v1/diagnostics/migrations": [
   "admin"
@@ -3645,6 +3777,9 @@
   "admin",
   "clinician",
   "radiographer"
+ ],
+ "POST /api/v1/diagnostics/radiology-studies/{id}/final-report": [
+  "clinician"
  ],
  "POST /api/v1/diagnostics/standards/anatomic-pathology/assessments": [
   "admin",
@@ -3951,8 +4086,33 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge": [
+  "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/admissions/{id}/transfer": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/inpatient-acute/bed-reservations": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/inpatient-acute/bed-reservations/expire": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/inpatient-acute/bed-reservations/{id}/cancel": [
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/inpatient-acute/beds/{id}/clean": [
   "clinician"
+ ],
+ "POST /api/v1/inpatient-acute/census-signoffs": [
+  "admin",
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/inpatient-acute/critical-care/form-records": [
   "clinician"
@@ -4380,6 +4540,10 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}/trigger": [
+  "admin",
+  "clinician"
+ ],
  "POST /api/v1/outpatient-clinical/clinician-inbox-tasks": [
   "admin",
   "clinician"
@@ -4404,6 +4568,9 @@
  "POST /api/v1/outpatient-clinical/encounters": [
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/encounters/{id}/addenda": [
+  "clinician"
+ ],
  "POST /api/v1/outpatient-clinical/follow-ups/bulk": [
   "clinician"
  ],
@@ -4419,6 +4586,14 @@
  ],
  "POST /api/v1/outpatient-clinical/migrations/remote-consults": [
   "admin"
+ ],
+ "POST /api/v1/outpatient-clinical/nursing/follow-ups/{id}/status": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/outpatient-clinical/nursing/preconsults": [
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/outpatient-clinical/patient-queue/service-points": [
   "admin"
@@ -5390,11 +5565,17 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/diagnostics/lab-workflow-settings": [
+  "admin"
+ ],
  "PUT /api/v1/diagnostics/pathology-records/{id}": [
   "clinician"
  ],
  "PUT /api/v1/diagnostics/procedure-records/{id}": [
   "clinician"
+ ],
+ "PUT /api/v1/diagnostics/site-codes/{facilityId}": [
+  "admin"
  ],
  "PUT /api/v1/diagnostics/standards/anatomic-pathology/checklists/{code}": [
   "admin"
@@ -5433,6 +5614,9 @@
   "clinician"
  ],
  "PUT /api/v1/hospital-operations/resources/{id}": [
+  "admin"
+ ],
+ "PUT /api/v1/inpatient-acute/admission-policy": [
   "admin"
  ],
  "PUT /api/v1/inpatient-acute/critical-care/form-records/{id}": [
@@ -5549,6 +5733,9 @@
   "admin",
   "clinician"
  ],
+ "PUT /api/v1/outpatient-clinical/clinician-inbox-rules/{eventType}": [
+  "admin"
+ ],
  "PUT /api/v1/outpatient-clinical/emergency/form-records/{id}": [
   "clinician"
  ],
@@ -5642,6 +5829,10 @@
  ],
  "PUT /api/v1/platform/user-memberships/{subjectId}/login-roles": [
   "admin"
+ ],
+ "PUT /api/v1/platform/w3-gates": [
+  "admin",
+  "platform_admin"
  ],
  "PUT /api/v1/platform/webhooks/subscriptions/{id}": [
   "admin"
@@ -5758,186 +5949,5 @@
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
   "admin"
- ],
- "GET /api/v1/diagnostics/authorised-signers": [
-  "admin",
-  "clinician",
-  "saas_admin",
-  "lab_technician",
-  "radiographer"
- ],
- "GET /api/v1/diagnostics/lab-orders/{id}/critical-escalations": [
-  "saas_admin",
-  "admin",
-  "clinician",
-  "lab_technician"
- ],
- "GET /api/v1/diagnostics/lab-orders/{id}/versions": [
-  "saas_admin",
-  "admin",
-  "clinician",
-  "lab_technician"
- ],
- "GET /api/v1/diagnostics/lab-orders/{id}/workflow": [
-  "saas_admin",
-  "admin",
-  "clinician",
-  "lab_technician"
- ],
- "GET /api/v1/diagnostics/lab-test-references": [
-  "admin",
-  "clinician",
-  "saas_admin",
-  "lab_technician",
-  "radiographer"
- ],
- "GET /api/v1/diagnostics/lab-workflow-settings": [
-  "admin",
-  "clinician",
-  "saas_admin",
-  "lab_technician",
-  "radiographer"
- ],
- "GET /api/v1/diagnostics/radiology-studies/{id}/provenance": [
-  "saas_admin",
-  "admin",
-  "clinician",
-  "radiographer"
- ],
- "GET /api/v1/diagnostics/site-codes": [
-  "admin",
-  "clinician",
-  "saas_admin",
-  "lab_technician",
-  "radiographer"
- ],
- "GET /api/v1/inpatient-acute/admission-policy": [
-  "admin",
-  "clinician",
-  "saas_admin",
-  "triage_nurse"
- ],
- "GET /api/v1/inpatient-acute/admissions/{id}/discharge-summary": [
-  "admin",
-  "clinician",
-  "saas_admin",
-  "triage_nurse"
- ],
- "GET /api/v1/inpatient-acute/admissions/{id}/transfers": [
-  "admin",
-  "clinician",
-  "saas_admin",
-  "triage_nurse"
- ],
- "GET /api/v1/inpatient-acute/bed-reservations": [
-  "admin",
-  "clinician",
-  "saas_admin",
-  "triage_nurse"
- ],
- "GET /api/v1/inpatient-acute/census": [
-  "admin",
-  "clinician",
-  "saas_admin",
-  "triage_nurse"
- ],
- "GET /api/v1/outpatient-clinical/encounters/{id}/addenda": [
-  "admin",
-  "clinician",
-  "saas_admin"
- ],
- "GET /api/v1/outpatient-clinical/encounters/{id}/signature": [
-  "admin",
-  "clinician",
-  "saas_admin"
- ],
- "GET /api/v1/outpatient-clinical/record-access-log": [
-  "admin"
- ],
- "GET /api/v1/platform/w3-gates": [
-  "saas_admin",
-  "admin",
-  "clinician",
-  "platform_admin"
- ],
- "GET /api/v1/platform/w3-gates/history": [
-  "admin",
-  "platform_admin"
- ],
- "POST /api/v1/diagnostics/authorised-signers": [
-  "admin"
- ],
- "POST /api/v1/diagnostics/authorised-signers/{id}/revoke": [
-  "admin"
- ],
- "POST /api/v1/diagnostics/lab-orders/{id}/corrections": [
-  "clinician",
-  "lab_technician"
- ],
- "POST /api/v1/diagnostics/lab-orders/{id}/critical-escalations": [
-  "clinician",
-  "lab_technician"
- ],
- "POST /api/v1/diagnostics/lab-orders/{id}/release": [
-  "clinician",
-  "lab_technician"
- ],
- "POST /api/v1/diagnostics/lab-test-references": [
-  "admin"
- ],
- "POST /api/v1/diagnostics/lab-test-references/{id}/retire": [
-  "admin"
- ],
- "POST /api/v1/diagnostics/radiology-studies/{id}/final-report": [
-  "clinician"
- ],
- "POST /api/v1/inpatient-acute/admissions/{id}/structured-discharge": [
-  "clinician"
- ],
- "POST /api/v1/inpatient-acute/admissions/{id}/transfer": [
-  "clinician",
-  "triage_nurse"
- ],
- "POST /api/v1/inpatient-acute/bed-reservations": [
-  "clinician",
-  "triage_nurse"
- ],
- "POST /api/v1/inpatient-acute/bed-reservations/expire": [
-  "admin",
-  "clinician",
-  "triage_nurse"
- ],
- "POST /api/v1/inpatient-acute/bed-reservations/{id}/cancel": [
-  "clinician",
-  "triage_nurse"
- ],
- "POST /api/v1/inpatient-acute/census-signoffs": [
-  "admin",
-  "clinician",
-  "triage_nurse"
- ],
- "POST /api/v1/outpatient-clinical/encounters/{id}/addenda": [
-  "clinician"
- ],
- "POST /api/v1/outpatient-clinical/nursing/follow-ups/{id}/status": [
-  "clinician",
-  "triage_nurse"
- ],
- "POST /api/v1/outpatient-clinical/nursing/preconsults": [
-  "clinician",
-  "triage_nurse"
- ],
- "PUT /api/v1/diagnostics/lab-workflow-settings": [
-  "admin"
- ],
- "PUT /api/v1/diagnostics/site-codes/{facilityId}": [
-  "admin"
- ],
- "PUT /api/v1/inpatient-acute/admission-policy": [
-  "admin"
- ],
- "PUT /api/v1/platform/w3-gates": [
-  "admin",
-  "platform_admin"
  ]
 }
