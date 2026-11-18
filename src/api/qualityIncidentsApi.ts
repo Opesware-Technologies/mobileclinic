@@ -16,6 +16,7 @@ export type QualityRcaRequest = S['QualityRcaRequest'];
 export type QualityRca = S['QualityRca'];
 export type QualityCapaRequest = S['QualityCapaRequest'];
 export type QualityCapa = S['QualityCapa'];
+export type QualityCapaStatusRequest = S['QualityCapaStatusRequest'];
 export type QualityCloseRequest = S['QualityCloseRequest'];
 export type QualityLessonsRequest = S['QualityLessonsRequest'];
 export type QualitySeverityLevel = S['QualitySeverityLevel'];
@@ -37,6 +38,8 @@ export function createQualityIncidentsApi(client: Client) {
     saveRca: (id: string, input: QualityRcaRequest) => m.put<QualityRca>(`${inc(id)}/rca`, input),
     listCapas: (id: string) => m.get<S['QualityCapaList']>(`${inc(id)}/capas`),
     addCapa: (id: string, input: QualityCapaRequest, key?: string) => m.create<QualityCapa>(`${inc(id)}/capas`, input, key),
+    updateCapaStatus: (capaId: string, version: number, input: QualityCapaStatusRequest) =>
+      client.call<QualityCapa>('POST', `/api/v1/governance/quality-capas/${enc(capaId)}/status`, input, im(version)),
     closeIncident: (id: string, version: number, input: QualityCloseRequest) =>
       client.call<QualityIncident>('POST', `/api/v1/governance${inc(id)}/closure`, input, im(version)),
     shareLessons: (id: string, version: number, input: QualityLessonsRequest) =>

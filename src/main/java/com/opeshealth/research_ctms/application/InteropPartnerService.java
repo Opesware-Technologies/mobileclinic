@@ -31,19 +31,20 @@ public class InteropPartnerService {
         if (url == null || !url.startsWith("https://") || url.length() > 500) throw new ResearchException(Kind.INVALID, "baseUrl must be an https:// URL (max 500 characters)");
     }
 
-    public Partner create(TenantContext ctx, String name, String protocol, String baseUrl, String key) {
+    public Partner create(TenantContext ctx, String name, String protocol, String baseUrl, Boolean active, String key) {
         requireRole(ctx);
         if (key == null || key.isBlank()) throw new ResearchException(Kind.INVALID, "Idempotency-Key header is required");
         check(name, baseUrl);
         if (protocol == null || !PROTOCOLS.contains(protocol)) throw new ResearchException(Kind.INVALID, "invalid protocol");
+        final boolean isActive = active == null || active;
         return tx.execute(ctx, () -> {
-            String hash = IdempotencyKeys.sha256("interop-partner|" + name + "|" + protocol + "|" + baseUrl);
+            String hash = IdempotencyKeys.sha256("interop-partner|" + name + "|" + protocol + "|" + baseUrl + "|" + isActive);
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new ResearchException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 return get(ctx, Long.parseLong(prior.get().resultId()));
             }
-            Partner p = repo.insert(ctx.tenantId(), name.trim(), protocol, baseUrl, ctx.actorId());
+            Partner p = repo.insert(ctx.tenantId(), name.trim(), protocol, baseUrl, isActive, ctx.actorId());
             events.publish(ctx, null, String.valueOf(p.id()), "interop_partner", "research_ctms.interop_partner.created", "{\"partnerId\":" + p.id() + "}");
             idempotency.remember(ctx.tenantId(), key, hash, String.valueOf(p.id()));
             return p;
@@ -60,12 +61,13 @@ public class InteropPartnerService {
         return tx.execute(ctx, () -> repo.find(ctx.tenantId(), id).orElseThrow(() -> new ResearchException(Kind.NOT_FOUND, "partner endpoint not found")));
     }
 
-    public Partner update(TenantContext ctx, long id, int ifMatchVersion, String name, String baseUrl, boolean active) {
+    public Partner update(TenantContext ctx, long id, int ifMatchVersion, String name, String protocol, String baseUrl, boolean active) {
         requireRole(ctx);
         check(name, baseUrl);
+        if (protocol != null && !PROTOCOLS.contains(protocol)) throw new ResearchException(Kind.INVALID, "invalid protocol");
         return tx.execute(ctx, () -> {
             repo.find(ctx.tenantId(), id).orElseThrow(() -> new ResearchException(Kind.NOT_FOUND, "partner endpoint not found"));
-            Partner p = repo.update(ctx.tenantId(), id, ifMatchVersion, name.trim(), baseUrl, active).orElseThrow(() -> new ResearchException(Kind.VERSION_CONFLICT, "partner endpoint changed concurrently"));
+            Partner p = repo.update(ctx.tenantId(), id, ifMatchVersion, name.trim(), protocol, baseUrl, active).orElseThrow(() -> new ResearchException(Kind.VERSION_CONFLICT, "partner endpoint changed concurrently"));
             events.publish(ctx, null, String.valueOf(id), "interop_partner", "research_ctms.interop_partner.updated", "{\"partnerId\":" + id + "}");
             return p;
         });
