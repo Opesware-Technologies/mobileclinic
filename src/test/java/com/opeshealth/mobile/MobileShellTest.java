@@ -176,7 +176,7 @@ class MobileShellTest {
                 .andExpect(jsonPath("$.accepted").value(true));
         TenantContextHolder.set(ctx("ten_ms1", "fhir_partner", "f1"));
         mvc.perform(post("/api/v1/platform/my-policy-acceptance").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
-        TenantContextHolder.set(ctx("ten_ms1", "patient", "f1"));
+        TenantContextHolder.set(new TenantContext("ten_ms1", Set.of("f1"), "u-http-patient", Set.of("patient"), false));
         mvc.perform(post("/api/v1/platform/my-privacy-requests").contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"export\"}")).andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/platform/my-privacy-requests").header("Idempotency-Key", "h-1").contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"deletion\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("received"));

@@ -31,6 +31,8 @@ class ReplayFacilityGuardTest {
 
     /** Replay branches that need no facility re-check, keyed Class:readMethod, each with its reason (D521, D570). */
     static final Map<String, String> NO_FACILITY = new TreeMap<>(Map.ofEntries(
+            Map.entry("MobileShellService:findRequest", "privacy requests are the caller's own organisation-wide records (actor-filtered), no facility"),
+            Map.entry("MobileShellService:?", "policy acceptance is the caller's own organisation-wide record (actor-filtered), no facility"),
             Map.entry("W3GateService:find", "W3 record gates are tenant-wide settings (D1050), no facility"),
             Map.entry("AccessReviewService:attestation", "access-review attestations are tenant-wide governance records, no facility"),
             Map.entry("ESignatureService:find", "e-signature hash-chain records are tenant-wide, no facility"),
