@@ -24,12 +24,6 @@ export const ALL_ROLES: AppRole[] = [
   'patient',
 ];
 
-/**
- * 'accountant' is a UI role only: the server has no accountant realm role yet. An account gets it when the identity provider
- * sends an 'accountant' realm role; its screens are limited to those the server already opens to cashier or hr_payroll.
- */
-export const ACCOUNTANT_SERVER_EQUIVALENT: AppRole[] = ['cashier', 'hr_payroll'];
-
 /** Maps raw realm/membership role names to UI roles (unknown names are dropped), sorted by priority. */
 export function mapServerRoles(raw: readonly string[]): AppRole[] {
   const set = new Set(raw.map((r) => r.trim().toLowerCase()));

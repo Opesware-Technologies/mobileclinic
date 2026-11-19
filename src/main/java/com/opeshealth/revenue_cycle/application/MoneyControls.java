@@ -29,7 +29,7 @@ public class MoneyControls {
     public static final Set<String> SUPERVISOR_ROLES = Set.of("admin");
     public static final Set<String> REFUND_REQUEST_ROLES = Set.of("admin", "cashier");
     public static final Set<String> FINANCE_ROLES = Set.of("admin");
-    public static final Set<String> READ_ROLES = Set.of("admin", "cashier", "clinician", "saas_admin");
+    public static final Set<String> READ_ROLES = Set.of("admin", "cashier", "clinician", "saas_admin", "accountant");
 
     public record Refund(String id, String facilityId, String paymentId, String invoiceId, long amount, String reason, String status, String requestedBy, Instant requestedAt,
                          String decidedBy, Instant decidedAt, String decisionReason) {}

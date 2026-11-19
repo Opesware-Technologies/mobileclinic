@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { canSeeTab, tabStatus, isKnownTab } from '../permissions';
 import { TABS, TAB_ALIASES } from '../tabs';
-import { ALL_ROLES, ACCOUNTANT_SERVER_EQUIVALENT, mapServerRoles, primaryRole } from '../roles';
+import { ALL_ROLES, mapServerRoles, primaryRole } from '../roles';
 import { ROLE_MENUS, LANDING_TAB, menuFor, bottomBarTabs } from '../menus';
 import type { AppRole } from '../../types/index.ts';
 
@@ -43,8 +43,7 @@ describe('canSeeTab', () => {
         s.forEach((r) => allowed.add(r));
       }
       for (const r of tab.roles) {
-        const ok = r === 'accountant' ? ACCOUNTANT_SERVER_EQUIVALENT.some((x) => allowed.has(x)) : allowed.has(r);
-        expect(ok, `${r} may not read ${tab.endpoints.join(', ')} (${tab.id})`).toBe(true);
+        expect(allowed.has(r), `${r} may not read ${tab.endpoints.join(', ')} (${tab.id})`).toBe(true);
       }
     }
   });
@@ -88,6 +87,14 @@ describe('roles', () => {
   it('maps server realm roles and picks a primary role', () => {
     expect(mapServerRoles(['offline_access', 'pharmacist', 'clinician'])).toEqual(['clinician', 'pharmacist']);
     expect(mapServerRoles(['accountant'])).toEqual(['accountant']);
+    expect(mapServerRoles(['ACCOUNTANT', 'hr_payroll'])).toEqual(['accountant', 'hr_payroll']);
+  });
+
+  it('shows the ledger and finance screens to accountant and staff records to hr_payroll', () => {
+    for (const t of ['pricing-ledger', 'billing', 'insurance', 'money-controls']) expect(canSeeTab('accountant', t), t).toBe(true);
+    for (const t of ['desk-cashier', 'catalogue', 'prices-setup', 'hr-management']) expect(canSeeTab('accountant', t), t).toBe(false);
+    expect(canSeeTab('hr_payroll', 'hr-management')).toBe(true);
+    expect(canSeeTab('hr_payroll', 'pricing-ledger')).toBe(false);
     expect(primaryRole(mapServerRoles(['triage_nurse']))).toBe('triage_nurse');
     expect(primaryRole([])).toBe('clinician');
     expect(primaryRole(['clinician', 'admin'])).toBe('admin');

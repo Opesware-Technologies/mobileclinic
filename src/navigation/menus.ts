@@ -68,11 +68,11 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'finance', tabs: ['insurance', 'money-controls'] },
   ],
   accountant: [
-    { section: 'today', tabs: ['dash-accountant', 'billing', 'insurance', 'payroll'] },
-    { section: 'finance', tabs: ['money-controls', 'salaries-setup', 'desk-cashier'] },
+    { section: 'today', tabs: ['dash-accountant', 'billing', 'pricing-ledger', 'insurance'] },
+    { section: 'finance', tabs: ['money-controls'] },
   ],
   hr_payroll: [
-    { section: 'today', tabs: ['dash-hr', 'payroll', 'salaries-setup'] },
+    { section: 'today', tabs: ['dash-hr', 'hr-management', 'payroll', 'salaries-setup'] },
   ],
   research_officer: [
     { section: 'today', tabs: ['deid-exports', 'pharmacy-data-engine'] },

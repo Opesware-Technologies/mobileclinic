@@ -21,7 +21,7 @@ import java.util.UUID;
  * Roles are placeholders (D105): no finance role exists yet, so write = admin, read = admin|saas_admin.
  */
 public class GeneralLedgerService {
-    public static final Set<String> READ_ROLES = Set.of("admin", "saas_admin");
+    public static final Set<String> READ_ROLES = Set.of("admin", "saas_admin", "accountant");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
     public static final Set<String> TYPES = Set.of("asset", "liability", "equity", "revenue", "expense");
 

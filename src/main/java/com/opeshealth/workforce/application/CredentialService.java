@@ -20,8 +20,8 @@ import java.util.UUID;
  * No licence rules are encoded: the alert window is supplied by the caller; the service only reports which active credentials expire on or before today + window.
  */
 public class CredentialService {
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician");
-    public static final Set<String> MANAGE_ROLES = Set.of("admin");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "hr_payroll");
+    public static final Set<String> MANAGE_ROLES = Set.of("admin", "hr_payroll");
 
     public record CredentialInput(String facilityId, String staffId, String kind, String number, String issuer, LocalDate issuedOn, LocalDate expiresOn, String note) {}
 

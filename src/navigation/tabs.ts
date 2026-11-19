@@ -69,7 +69,7 @@ export const TABS: TabDef[] = [
   { id: 'desk-lab', en: 'Laboratory worklist', fr: 'Liste de travail du laboratoire', icon: Microscope, roles: ['admin', 'clinician', 'lab_technician'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
   { id: 'desk-imaging', en: 'Imaging worklist', fr: 'Liste de travail d’imagerie', icon: ScanLine, roles: ['admin', 'clinician', 'radiographer'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
   { id: 'desk-admission', en: 'Admission desk', fr: 'Bureau des admissions', icon: DoorOpen, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
-  { id: 'desk-cashier', en: 'Cashier desk', fr: 'Caisse', icon: HandCoins, roles: ['admin', 'cashier', 'accountant'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
+  { id: 'desk-cashier', en: 'Cashier desk', fr: 'Caisse', icon: HandCoins, roles: ['admin', 'cashier'], endpoints: ['hospital-operations/worklist-items'], flag: 'hospital_operations' },
   { id: 'scheduling-desk', en: 'Appointments and referrals', fr: 'Rendez-vous et références', icon: CalendarClock, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/scheduling'], flag: 'outpatient_clinical' },
   { id: 'ordering-desk', en: 'Orders and medication reconciliation', fr: 'Prescriptions et conciliation médicamenteuse', icon: ScrollText, roles: ['admin', 'clinician', 'pharmacist'], endpoints: ['orders-medication/prescription-orders'], flag: 'orders_medication' },
 
@@ -84,12 +84,12 @@ export const TABS: TabDef[] = [
   { id: 'money-controls', en: 'Money controls', fr: 'Contrôles financiers', icon: Scale, roles: ['admin', 'saas_admin', 'cashier', 'accountant'], endpoints: ['revenue-cycle/money-rules'], flag: 'revenue_cycle' },
   { id: 'catalogue', en: 'Clinic catalogue', fr: 'Catalogue de la clinique', icon: Tags, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/tariff-changes'], flag: 'revenue_cycle' },
   { id: 'prices-setup', en: 'Prices and setup', fr: 'Prix et configuration', icon: Coins, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/tariff-changes'] },
-  { id: 'pricing-ledger', en: 'Pricing ledger', fr: 'Registre des prix', icon: Receipt, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/general-ledger'] },
+  { id: 'pricing-ledger', en: 'Pricing ledger', fr: 'Registre des prix', icon: Receipt, roles: ['admin', 'saas_admin', 'accountant'], endpoints: ['revenue-cycle/general-ledger'] },
 
   // People.
-  { id: 'payroll', en: 'Payroll (CNPS and DIPE)', fr: 'Paie (CNPS et DIPE)', icon: Banknote, roles: ['admin', 'hr_payroll', 'accountant'], endpoints: ['workforce/pay-scales'] },
-  { id: 'salaries-setup', en: 'Salary setup', fr: 'Configuration des salaires', icon: PiggyBank, roles: ['admin', 'hr_payroll', 'accountant'], endpoints: ['workforce/pay-scales'] },
-  { id: 'hr-management', en: 'Staff records', fr: 'Dossiers du personnel', icon: UserCog, roles: ['admin'], endpoints: ['workforce/staff-employees'] },
+  { id: 'payroll', en: 'Payroll (CNPS and DIPE)', fr: 'Paie (CNPS et DIPE)', icon: Banknote, roles: ['admin', 'hr_payroll'], endpoints: ['workforce/pay-scales'] },
+  { id: 'salaries-setup', en: 'Salary setup', fr: 'Configuration des salaires', icon: PiggyBank, roles: ['admin', 'hr_payroll'], endpoints: ['workforce/pay-scales'] },
+  { id: 'hr-management', en: 'Staff records', fr: 'Dossiers du personnel', icon: UserCog, roles: ['admin', 'hr_payroll'], endpoints: ['workforce/staff-employees'] },
   { id: 'scheduling', en: 'Resource planner', fr: 'Planification des ressources', icon: CalendarRange, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['hospital-operations/resources'] },
   { id: 'user-memberships', en: 'User memberships', fr: 'Comptes utilisateurs', icon: Users, roles: ['admin'], endpoints: ['platform/user-memberships'] },
   { id: 'rbac', en: 'Roles and permissions', fr: 'Rôles et autorisations', icon: KeyRound, roles: ['admin'], endpoints: ['platform/roles'] },

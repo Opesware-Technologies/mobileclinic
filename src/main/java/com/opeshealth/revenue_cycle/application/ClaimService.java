@@ -25,7 +25,7 @@ public class ClaimService {
     public static final Set<String> WRITE_ROLES = Set.of("admin", "cashier");
     /** Creating a claim reads the patient (patient_access allows that to admin and clinician only), so creation is admin; submit and close also allow the cashier. */
     public static final Set<String> CREATE_ROLES = Set.of("admin");
-    public static final Set<String> READ_ROLES = Set.of("admin", "cashier", "saas_admin");
+    public static final Set<String> READ_ROLES = Set.of("admin", "cashier", "saas_admin", "accountant");
     public static final Set<String> TYPES = Set.of("institutional", "oral", "pharmacy", "professional", "vision");
     public static final Set<String> USES = Set.of("claim", "preauthorization", "predetermination");
     public static final Set<String> PRIORITIES = Set.of("stat", "normal", "deferred");

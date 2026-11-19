@@ -5,7 +5,7 @@
  */
 
 export type Language = 'en' | 'fr' | 'es' | 'pidgin' | 'fulfulde';
-/** UI roles: the server realm roles (see src/test/resources/authz/expected-roles.json) plus 'accountant' (UI-only, see src/navigation/roles.ts). */
+/** UI roles: the server realm roles (see src/test/resources/authz/expected-roles.json) (accountant is a server realm role: read-only finance). */
 export type AppRole =
   | 'clinician'
   | 'admin'
