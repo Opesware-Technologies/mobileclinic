@@ -511,15 +511,15 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
         </div>
       )}
       {writeError && !showPaymentModal && (
-        <div role="alert" className="fixed top-4 right-4 z-[100] max-w-md p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs font-semibold text-red-900 shadow-lg flex items-start gap-2">
+        <div role="alert" className="fixed top-4 right-4 z-[100] max-w-md p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs font-semibold text-red-900 shadow-sm flex items-start gap-2">
           <span className="flex-1">{writeError}</span>
           <button type="button" aria-label="Dismiss error" onClick={() => setWriteError(null)} className="cursor-pointer"><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
       {/* Header and Sub-Navigation Tabs */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+          <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
             <Wallet className="w-5 h-5 text-teal-600" />
             Hospital Revenue & Mobile Money Gateway
           </h1>
@@ -529,13 +529,13 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex flex-wrap items-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl gap-1">
+        <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl gap-1">
           <button
             onClick={() => setActiveTab('hospital_billing')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'hospital_billing'
-                ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Receipt className="w-3.5 h-3.5" />
@@ -546,8 +546,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             onClick={() => setActiveTab('platform_saas')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'platform_saas'
-                ? 'bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-purple-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Building className="w-3.5 h-3.5" />
@@ -558,8 +558,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             onClick={() => setActiveTab('gateway_manager')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'gateway_manager'
-                ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-amber-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Smartphone className="w-3.5 h-3.5 text-amber-500" />
@@ -570,8 +570,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             onClick={() => setActiveTab('cashier_shift')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'cashier_shift'
-                ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Receipt className="w-3.5 h-3.5 text-teal-600" />
@@ -582,72 +582,72 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
       {/* KPI Cards Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
               Hospital Care Collected
             </span>
             <TrendingUp className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">
+            <span className="text-2xl font-black text-slate-900 font-mono">
               {totalHospitalRevenue.toLocaleString()}
             </span>
             <span className="text-xs font-bold text-slate-400 uppercase">XAF</span>
           </div>
-          <span className="text-[10px] text-slate-400">Direct point-of-care settlements</span>
+          <span className="text-xs text-slate-400">Direct point-of-care settlements</span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-widest">
+            <span className="text-xs font-bold text-purple-600 uppercase tracking-widest">
               Platform SaaS MRR
             </span>
             <Building className="w-4 h-4 text-purple-500" />
           </div>
           <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black text-purple-600 dark:text-purple-400 font-mono">
+            <span className="text-2xl font-black text-purple-600 font-mono">
               {totalPlatformSaasRevenue.toLocaleString()}
             </span>
             <span className="text-xs font-bold text-slate-400 uppercase">XAF</span>
           </div>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-xs text-slate-400">
             ARR: {(totalPlatformSaasRevenue * 12).toLocaleString()} XAF/yr ({subscriptions.length} Tenants)
           </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
               Pending Patient Balances
             </span>
             <AlertCircle className="w-4 h-4 text-amber-500" />
           </div>
           <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black text-amber-600 dark:text-amber-400 font-mono">
+            <span className="text-2xl font-black text-amber-600 font-mono">
               {totalOutstanding.toLocaleString()}
             </span>
             <span className="text-xs font-bold text-slate-400 uppercase">XAF</span>
           </div>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-xs text-slate-400">
             Across {invoices.filter((i) => i.balanceDue > 0).length} open invoices
           </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
               MoMo & Orange Volume
             </span>
             <Smartphone className="w-4 h-4 text-teal-500" />
           </div>
           <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">
+            <span className="text-2xl font-black text-slate-900 font-mono">
               {payments.filter((p) => p.method === 'mobile_money').length + subscriptions.length}
             </span>
             <span className="text-xs font-bold text-slate-400 uppercase">Txns</span>
           </div>
-          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
+          <span className="text-xs text-emerald-600 font-bold">
             100% USSD API Push Verified
           </span>
         </div>
@@ -655,10 +655,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
       {/* RECHARTS REVENUE & TRANSACTION VOLUME VISUALIZATIONS */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+              <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-teal-600" />
                 Revenue & Transaction Volume Trends (XAF)
               </h3>
@@ -666,7 +666,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 Comparing Hospital Patient Collections vs. Platform SaaS Owner Subscriptions.
               </p>
             </div>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
               Daily Aggregate
             </span>
           </div>
@@ -708,9 +708,9 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
         </div>
 
         {/* Payment Provider & Channel Distribution */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
           <div className="mb-4">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
               <Layers className="w-4 h-4 text-amber-500" />
               Settlement Channels
             </h3>
@@ -746,14 +746,14 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             </ResponsiveContainer>
           </div>
 
-          <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="space-y-1.5 pt-2 border-t border-slate-100">
             {paymentMethodData.map((item, idx) => (
               <div key={idx} className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: item.color }} />
-                  <span className="text-slate-600 dark:text-slate-400 font-medium">{item.name}</span>
+                  <span className="text-slate-600 font-medium">{item.name}</span>
                 </div>
-                <span className="font-bold font-mono text-slate-900 dark:text-white">
+                <span className="font-bold font-mono text-slate-900">
                   {item.value.toLocaleString()} XAF
                 </span>
               </div>
@@ -780,30 +780,30 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       {activeTab === 'platform_saas' && (
         <div className="space-y-6">
           {/* Commercial Multi-Tenant SaaS Subscription Tier Matrix */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-5">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
-                <div className="text-xs font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
+                <div className="text-xs font-bold text-purple-600 uppercase tracking-wider">
                   Commercial SaaS Licensing Architecture
                 </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-tight mt-0.5">
+                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight mt-0.5">
                   Multi-Tenant Hospital Subscription Tiers (XAF / FCFA)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Standardized Cameroon & CEMAC health facility SaaS licensing with instant MTN MoMo and Orange Money WebPay activation.
                 </p>
               </div>
-              <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-4 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Current MRR</div>
-                  <div className="text-sm font-black font-mono text-slate-900 dark:text-white">
+                  <div className="text-xs font-bold text-slate-400 uppercase">Current MRR</div>
+                  <div className="text-sm font-black font-mono text-slate-900">
                     {totalPlatformSaasRevenue.toLocaleString()} XAF
                   </div>
                 </div>
-                <div className="h-7 w-px bg-slate-200 dark:bg-slate-700" />
+                <div className="h-7 w-px bg-slate-200" />
                 <div>
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Projected ARR</div>
-                  <div className="text-sm font-black font-mono text-emerald-600 dark:text-emerald-400">
+                  <div className="text-xs font-bold text-slate-400 uppercase">Projected ARR</div>
+                  <div className="text-sm font-black font-mono text-emerald-600">
                     {(totalPlatformSaasRevenue * 12).toLocaleString()} XAF
                   </div>
                 </div>
@@ -814,37 +814,37 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               {SAAS_COMMERCIAL_TIERS.map((plan) => (
                 <div
                   key={plan.tier}
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 p-5 flex flex-col justify-between space-y-4"
+                  className="rounded-xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col justify-between space-y-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-black uppercase tracking-tight text-purple-700 dark:text-purple-300">
+                      <span className="text-xs font-black uppercase tracking-tight text-purple-700">
                         {plan.tier}
                       </span>
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300">
+                      <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800">
                         Monthly License
                       </span>
                     </div>
                     <div>
                       {planPrices.priceFor(plan.tier) != null ? (
                         <>
-                          <span className="text-2xl font-black font-mono text-slate-900 dark:text-white">{planPrices.priceFor(plan.tier)!.toLocaleString()}</span>
+                          <span className="text-2xl font-black font-mono text-slate-900">{planPrices.priceFor(plan.tier)!.toLocaleString()}</span>
                           <span className="text-xs font-bold text-slate-400"> XAF / mo</span>
                         </>
                       ) : (
-                        <span data-testid="plan-price-unset" className="text-xs font-semibold text-amber-800 dark:text-amber-300">{pt('Not configured by the platform administrator')}</span>
+                        <span data-testid="plan-price-unset" className="text-xs font-semibold text-amber-800">{pt('Not configured by the platform administrator')}</span>
                       )}
                     </div>
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <p className="text-xs font-semibold text-slate-700">
                       {plan.targetFacility}
                     </p>
-                    <div className="text-[11px] font-mono text-teal-700 dark:text-teal-400">
+                    <div className="text-xs font-mono text-teal-700">
                       {plan.bedCapacity}
                     </div>
-                    <div className="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+                    <div className="space-y-1.5 pt-2 border-t border-slate-200/70">
                       {plan.includedModules.map((feat, i) => (
-                        <div key={i} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                        <div key={i} className="flex items-start gap-2 text-xs text-slate-600">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                           <span>{feat}</span>
                         </div>
                       ))}
@@ -864,10 +864,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
           </div>
 
           {/* Active Tenant Subscriptions Table */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs space-y-4 p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs space-y-4 p-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
                   <Building className="w-4 h-4 text-purple-600" />
                   Platform SaaS Owner Subscriptions (Hospital Tenants)
                 </h3>
@@ -886,49 +886,49 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
+                <thead className="bg-slate-50 border-b border-slate-100">
                   <tr>
-                    <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                       Subscription ID
                     </th>
-                    <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                       Hospital Tenant
                     </th>
-                    <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                       Plan Tier
                     </th>
-                    <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                       Provider
                     </th>
-                    <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                       Amount (XAF)
                     </th>
-                    <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                       Status
                     </th>
-                    <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                       Reference
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {subscriptions.map((sub) => (
-                    <tr key={sub.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                      <td className="px-5 py-3.5 font-mono text-[11px] font-bold text-slate-400">
+                    <tr key={sub.id} className="hover:bg-slate-50 transition">
+                      <td className="px-5 py-3.5 font-mono text-xs font-bold text-slate-400">
                         {sub.id}
                       </td>
-                      <td className="px-5 py-3.5 text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                      <td className="px-5 py-3.5 text-xs font-black text-slate-900 uppercase tracking-tight">
                         {sub.hospitalName}
                       </td>
-                      <td className="px-5 py-3.5 text-xs font-bold text-purple-600 dark:text-purple-400">
+                      <td className="px-5 py-3.5 text-xs font-bold text-purple-600">
                         {sub.planName}
                       </td>
                       <td className="px-5 py-3.5">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
+                          className={`px-2 py-0.5 rounded text-xs font-black uppercase ${
                             sub.provider === 'MTN MoMo'
-                              ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300'
-                              : 'bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-300'
+                              ? 'bg-amber-100 text-amber-900'
+                              : 'bg-orange-100 text-orange-900'
                           }`}
                         >
                           {sub.provider}
@@ -938,11 +938,11 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                         {sub.amount.toLocaleString()} XAF
                       </td>
                       <td className="px-5 py-3.5">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 border border-emerald-200 dark:border-emerald-800">
+                        <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-emerald-50 text-emerald-600 border border-emerald-200">
                           {sub.status}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-[10px] text-slate-500">
+                      <td className="px-5 py-3.5 font-mono text-xs text-slate-500">
                         {sub.reference}
                       </td>
                     </tr>
@@ -955,10 +955,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       )}
 
       {activeTab === 'hospital_billing' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-          <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div className="px-6 py-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight">
+              <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">
                 Hospital Billing & Itemized Patient Invoices
               </h2>
               <p className="text-xs text-slate-500">
@@ -974,14 +974,14 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search invoices by patient or ID..."
-                  className="pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none w-full md:w-64"
+                  className="pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none w-full md:w-64"
                 />
               </div>
 
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as any)}
-                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 focus:outline-none"
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-600 focus:outline-none"
               >
                 <option value="all">All Statuses</option>
                 <option value="unpaid">Unpaid</option>
@@ -1001,75 +1001,75 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
+              <thead className="bg-slate-50 border-b border-slate-100">
                 <tr>
-                  <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                     Invoice ID
                   </th>
-                  <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                     Patient & Line Items
                   </th>
-                  <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                     Subtotal
                   </th>
-                  <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                     Insurance Co-Pay
                   </th>
-                  <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                     Net Total
                   </th>
-                  <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                     Balance Due
                   </th>
-                  <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100">
                 {filteredInvoices.map((inv) => (
                   <tr
                     key={inv.id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                    className="hover:bg-slate-50 transition-colors"
                   >
-                    <td className="px-6 py-4 font-mono text-xs font-bold text-slate-600 dark:text-slate-300 uppercase">
+                    <td className="px-6 py-4 font-mono text-xs font-bold text-slate-600 uppercase">
                       <div>{inv.id}</div>
-                      <div className="text-[10px] text-slate-400 font-normal">
+                      <div className="text-xs text-slate-400 font-normal">
                         {inv.issuedAt.split('T')[0]}
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                      <div className="text-xs font-black text-slate-900 uppercase tracking-tight">
                         {inv.patientName}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      <div className="text-xs text-slate-500 mt-0.5">
                         {inv.lines.length} {inv.lines.length === 1 ? 'Item' : 'Items'}:{' '}
                         {inv.lines.map((l) => l.description).join(' + ')}
                       </div>
                     </td>
-                    <td className="px-6 py-4 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <td className="px-6 py-4 font-mono text-xs font-semibold text-slate-600">
                       {inv.subtotal.toLocaleString()} XAF
                     </td>
-                    <td className="px-6 py-4 font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
+                    <td className="px-6 py-4 font-mono text-xs font-semibold text-blue-600">
                       {inv.discount > 0 ? `-${inv.discount.toLocaleString()} XAF` : '0 XAF'}
                     </td>
-                    <td className="px-6 py-4 font-mono text-xs font-black text-slate-900 dark:text-white">
-                      {inv.totalAmount.toLocaleString()} <span className="text-[9px] text-slate-400">XAF</span>
+                    <td className="px-6 py-4 font-mono text-xs font-black text-slate-900">
+                      {inv.totalAmount.toLocaleString()} <span className="text-xs text-slate-400">XAF</span>
                     </td>
-                    <td className="px-6 py-4 font-mono text-xs font-bold text-rose-600 dark:text-rose-400">
+                    <td className="px-6 py-4 font-mono text-xs font-bold text-rose-600">
                       {inv.balanceDue > 0 ? `${inv.balanceDue.toLocaleString()} XAF` : '0 XAF'}
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                        className={`px-2 py-0.5 rounded-md text-xs font-black uppercase tracking-wider ${
                           inv.status === 'paid'
-                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                            ? 'bg-emerald-50 text-emerald-700'
                             : inv.status === 'partial'
-                            ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-slate-100 text-slate-600'
                         }`}
                       >
                         {inv.status}
@@ -1080,13 +1080,13 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                         {inv.balanceDue > 0 ? (
                           <button
                             onClick={() => handleInitiatePayment(inv)}
-                            className="py-1.5 px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-bold uppercase tracking-tight transition flex items-center gap-1.5 cursor-pointer"
+                            className="py-1.5 px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold uppercase tracking-tight transition flex items-center gap-1.5 cursor-pointer"
                           >
                             <Smartphone className="w-3.5 h-3.5 text-amber-300" />
                             <span>Settle Bill</span>
                           </button>
                         ) : (
-                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                          <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Settled</span>
                           </span>
@@ -1094,7 +1094,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
                         <button
                           onClick={() => setReceiptInvoice(inv)}
-                          className="py-1.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold flex items-center gap-1 transition cursor-pointer"
+                          className="py-1.5 px-2.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1 transition cursor-pointer"
                           title="View Itemized Invoice & Receipt"
                         >
                           <FileText className="w-3.5 h-3.5" />
@@ -1111,25 +1111,25 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       )}
 
       {/* RECENT SETTLED PAYMENTS GRID */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 className="text-sm font-bold text-slate-900 uppercase tracking-tight flex items-center gap-2">
             <Wallet className="w-4 h-4 text-teal-600" />
             Recent Point-of-Care Transactions
           </h3>
-          <span className="text-[11px] font-mono text-slate-400">Total: {payments.length} Records</span>
+          <span className="text-xs font-mono text-slate-400">Total: {payments.length} Records</span>
         </div>
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-slate-100">
           {payments.slice(0, 6).map((p) => (
             <div key={p.id} className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center ${
                     p.method === 'mobile_money'
-                      ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-600'
+                      ? 'bg-white border border-slate-200 text-slate-700'
                       : p.method === 'insurance'
-                      ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-600'
-                      : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600'
+                      ? 'bg-white border border-slate-200 text-slate-700'
+                      : 'bg-white border border-slate-200 text-slate-700'
                   }`}
                 >
                   {p.method === 'mobile_money' ? (
@@ -1141,10 +1141,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                   )}
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-tight">
+                  <div className="text-xs font-bold text-slate-900 uppercase tracking-tight">
                     {p.provider || 'Cash Payment'}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-mono uppercase">
+                  <div className="text-xs text-slate-400 font-mono uppercase">
                     Ref: {p.reference} · Inv: {p.invoiceId} · By: {p.recordedBy}
                   </div>
                 </div>
@@ -1153,7 +1153,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 <div className="text-xs font-black font-mono text-emerald-600">
                   +{p.amount.toLocaleString()} XAF
                 </div>
-                <div className="text-[10px] text-slate-400 font-medium">
+                <div className="text-xs text-slate-400 font-medium">
                   {p.timestamp.split('T')[0]}
                 </div>
               </div>
@@ -1164,10 +1164,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
       {/* WAVE 1 (MODULE 53 & FORM 2.33): CASHIER SHIFT OPENING & CLOSING RECONCILIATION */}
       {activeTab === 'cashier_shift' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-xs">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Receipt className="w-4 h-4 text-teal-600" />
                 Module 53 — Cashier Shift Opening, Float &amp; Closing Reconciliation (Form 2.33 / Report 3.3)
               </h2>
@@ -1206,34 +1206,34 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             {cashierShifts.map((sh) => (
               <div
                 key={sh.id}
-                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-3 text-xs"
+                className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
+                  <span className="font-mono font-bold text-teal-700">
                     {sh.shiftCode}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
                       sh.status === 'open'
-                        ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
                         : sh.status === 'closed_balanced'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                        : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-rose-50 text-rose-700 border border-rose-200'
                     }`}
                   >
                     {sh.status.replace('_', ' ')}
                   </span>
                 </div>
-                <div className="font-bold text-slate-900 dark:text-white">
+                <div className="font-bold text-slate-900">
                   {sh.deskName} · Cashier: {sh.cashierName}
                 </div>
-                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
+                <div className="grid grid-cols-2 gap-2 font-mono text-xs bg-white p-3 rounded-lg border border-slate-200">
                   <div>Opening Float: <strong>{sh.openingFloatXaf.toLocaleString()} XAF</strong></div>
                   <div>Cash Collected: <strong>+{sh.cashCollectedXaf.toLocaleString()} XAF</strong></div>
                   <div>MTN MoMo: <strong className="text-amber-600">+{sh.mtnMomoCollectedXaf.toLocaleString()} XAF</strong></div>
                   <div>Orange Money: <strong className="text-orange-600">+{sh.orangeMoneyCollectedXaf.toLocaleString()} XAF</strong></div>
                   <div>Prise en Charge: <strong>{sh.insurancePecVouchersXaf.toLocaleString()} XAF</strong></div>
-                  <div>Expected Drawer Cash: <strong className="text-teal-700 dark:text-teal-400">{sh.expectedClosingCashXaf.toLocaleString()} XAF</strong></div>
+                  <div>Expected Drawer Cash: <strong className="text-teal-700">{sh.expectedClosingCashXaf.toLocaleString()} XAF</strong></div>
                 </div>
                 {sh.status === 'open' ? (
                   <div className="flex items-center justify-between gap-2 pt-1">
@@ -1241,7 +1241,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                       type="number"
                       value={countedCashInput}
                       onChange={(e) => setCountedCashInput(apiMode ? Number(e.target.value) : Number(e.target.value) || 0)}
-                      className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs w-40"
+                      className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs w-40"
                       placeholder="Counted cash..."
                     />
                     <button
@@ -1270,7 +1270,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>
                       Counted: <strong>{(sh.countedPhysicalCashXaf || 0).toLocaleString()} XAF</strong> (Variance:{' '}
                       <strong>{(sh.varianceXaf || 0).toLocaleString()} XAF</strong>)
@@ -1287,10 +1287,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       {/* POINT-OF-CARE & MOBILE MONEY SETTLEMENT MODAL */}
       {showPaymentModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl relative">
+          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-6 shadow-sm relative">
             <button
               onClick={() => setShowPaymentModal(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1308,7 +1308,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 <Smartphone className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">
                   {modalScope === 'hospital_collection'
                     ? 'Point-of-Care Invoice Settlement'
                     : 'Mobile Money SaaS License Checkout'}
@@ -1325,17 +1325,17 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               {/* Payment Method Selector for Hospital Collection */}
               {modalScope === 'hospital_collection' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Settlement Channel
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setPayMethod('mobile_money')}
-                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${
+                      className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
                         payMethod === 'mobile_money'
-                          ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/40 text-teal-900 dark:text-teal-200'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                          ? 'border-teal-600 bg-teal-50 text-teal-900'
+                          : 'border-slate-200 text-slate-500'
                       }`}
                     >
                       MoMo / Orange
@@ -1343,10 +1343,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     <button
                       type="button"
                       onClick={() => setPayMethod('cash')}
-                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${
+                      className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
                         payMethod === 'cash'
-                          ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                          : 'border-slate-200 text-slate-500'
                       }`}
                     >
                       Cash Desk
@@ -1354,10 +1354,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     <button
                       type="button"
                       onClick={() => setPayMethod('insurance')}
-                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-bold transition cursor-pointer ${
+                      className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
                         payMethod === 'insurance'
-                          ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                          ? 'border-blue-600 bg-blue-50 text-blue-900'
+                          : 'border-slate-200 text-slate-500'
                       }`}
                     >
                       CNPS Voucher
@@ -1369,7 +1369,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               {/* Carrier Network Selection when Mobile Money is active */}
               {payMethod === 'mobile_money' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Select Carrier Network
                   </label>
                   <div className="grid grid-cols-2 gap-3">
@@ -1378,8 +1378,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                       onClick={() => setPayProvider('MTN MoMo')}
                       className={`py-2.5 px-3 rounded-xl border text-xs font-black uppercase flex items-center justify-center gap-2 transition cursor-pointer ${
                         payProvider === 'MTN MoMo'
-                          ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                          ? 'border-amber-500 bg-amber-50 text-amber-900'
+                          : 'border-slate-200 text-slate-500'
                       }`}
                     >
                       <span>MTN MoMo</span>
@@ -1389,8 +1389,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                       onClick={() => setPayProvider('Orange Money')}
                       className={`py-2.5 px-3 rounded-xl border text-xs font-black uppercase flex items-center justify-center gap-2 transition cursor-pointer ${
                         payProvider === 'Orange Money'
-                          ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-500'
+                          ? 'border-orange-500 bg-orange-50 text-orange-900'
+                          : 'border-slate-200 text-slate-500'
                       }`}
                     >
                       <span>Orange Money</span>
@@ -1403,7 +1403,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               {modalScope === 'platform_subscription' && (
                 <>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
                       Hospital Facility Name
                     </label>
                     <input
@@ -1411,11 +1411,11 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                       value={payHospitalName}
                       onChange={(e) => setPayHospitalName(e.target.value)}
                       required
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
                       SaaS License Tier
                     </label>
                     <select
@@ -1425,7 +1425,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                         setPayPlanName(tier);
                         setPayAmount(planPrices.priceFor(tier) ?? 0);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none"
                     >
                       <option value="Mobile Van Tier">Mobile Van Tier</option>
                       <option value="District Hospital Tier">District Hospital Tier</option>
@@ -1438,7 +1438,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               {/* Phone input for Mobile Money */}
               {payMethod === 'mobile_money' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Subscriber Mobile Number (+237)
                   </label>
                   <div className="relative">
@@ -1449,10 +1449,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                       onChange={(e) => setPayPhone(e.target.value)}
                       placeholder="+237 6XX XX XX XX"
                       required
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white focus:outline-none"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:outline-none"
                     />
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-1">
+                  <p className="text-xs text-slate-400 mt-1">
                     A USSD prompt (*126# / #150#) will pop up on this handset requesting PIN validation.
                   </p>
                 </div>
@@ -1460,7 +1460,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
               {apiMode && modalScope === 'hospital_collection' && payMethod !== 'cash' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Payment Reference (required)
                   </label>
                   <input
@@ -1468,13 +1468,13 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     aria-label="Payment reference"
                     value={payReference}
                     onChange={(e) => setPayReference(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:outline-none"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
                   Settlement Amount (XAF)
                 </label>
                 <div className="relative">
@@ -1486,7 +1486,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     min={apiMode ? 1 : 100}
                     step={apiMode ? 1 : undefined}
                     required
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-base font-black text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-base font-black text-slate-900 focus:outline-none"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
                     XAF
@@ -1499,7 +1499,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               )}
 
               {momoSuccessMsg && (
-                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-2">
                   <Check className="w-4 h-4 shrink-0 text-emerald-600" />
                   <span>{momoSuccessMsg}</span>
                 </div>
@@ -1540,15 +1540,15 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       {/* MULTI-LINE ITEMIZED INVOICE BUILDER MODAL */}
       {showNewInvoiceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl relative my-8">
+          <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 p-6 shadow-sm relative my-8">
             <button
               onClick={() => setShowNewInvoiceModal(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight mb-1 flex items-center gap-2">
+            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-1 flex items-center gap-2">
               <Plus className="w-4 h-4 text-teal-600" />
               Create Multi-Line Itemized Hospital Invoice
             </h3>
@@ -1559,13 +1559,13 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             <form onSubmit={handleCreateNewInvoice} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Select Patient
                   </label>
                   <select
                     value={newInvPatientId}
                     onChange={(e) => setNewInvPatientId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none"
                   >
                     {patients.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -1576,14 +1576,14 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 </div>
 
                 {/* Insurance Coverage Auto-Lookup */}
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
                       Active Insurance Coverage
                     </span>
                     {selectedPatientPolicy && (
-                      <label className="flex items-center gap-1.5 text-[11px] font-bold text-teal-700 dark:text-teal-400 cursor-pointer">
+                      <label className="flex items-center gap-1.5 text-xs font-bold text-teal-700 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={applyInsuranceDiscount}
@@ -1595,9 +1595,9 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     )}
                   </div>
                   {selectedPatientPolicy ? (
-                    <div className="text-xs font-bold text-slate-900 dark:text-white mt-1">
+                    <div className="text-xs font-bold text-slate-900 mt-1">
                       {selectedPatientPolicy.provider} ·{' '}
-                      <span className="text-teal-700 dark:text-teal-400">
+                      <span className="text-teal-700">
                         {selectedPatientPolicy.coverageLevel}
                       </span>
                     </div>
@@ -1611,10 +1611,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
               {/* Clinic price list: add lines from the tariffs the clinic configured */}
               <div className="space-y-1.5">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{pt('Add from your price list')}:</div>
+                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">{pt('Add from your price list')}:</div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <select aria-label={pt('Add from your price list')} value={pickTariffId} onChange={(e) => setPickTariffId(e.target.value)}
-                    className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-semibold max-w-xs">
+                    className="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold max-w-xs">
                     <option value="">--</option>
                     {PRICE_CATEGORIES.map((c) => entriesIn(priceBook.book, c).length > 0 && (
                       <optgroup key={c} label={c}>
@@ -1622,17 +1622,17 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                       </optgroup>
                     ))}
                   </select>
-                  <button type="button" disabled={!pickTariffId} onClick={handleAddTariffLine} className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold disabled:opacity-40 cursor-pointer">{pt('Add line')}</button>
-                  <button type="button" onClick={handleAddBlankLine} className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-bold cursor-pointer">{pt('Add a blank line')}</button>
+                  <button type="button" disabled={!pickTariffId} onClick={handleAddTariffLine} className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold disabled:opacity-40 cursor-pointer">{pt('Add line')}</button>
+                  <button type="button" onClick={handleAddBlankLine} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold cursor-pointer">{pt('Add a blank line')}</button>
                 </div>
                 {priceBook.book.entries.length === 0 && <UnpricedNotice item={pt('Prices and setup')} language={language} />}
-                {unpricedDraft && <p role="alert" className="text-[11px] text-amber-800 dark:text-amber-300">{pt('Some lines have no price. Set the price before issuing the invoice.')}</p>}
+                {unpricedDraft && <p role="alert" className="text-xs text-amber-800">{pt('Some lines have no price. Set the price before issuing the invoice.')}</p>}
               </div>
 
               {/* Line Items Table */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] font-bold text-slate-400 uppercase">
+                  <thead className="bg-slate-50 text-xs font-bold text-slate-400 uppercase">
                     <tr>
                       <th className="px-3 py-2">Service / Tariff Description</th>
                       <th className="px-3 py-2 w-28">Category</th>
@@ -1641,7 +1641,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                       <th className="px-3 py-2 w-10"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                  <tbody className="divide-y divide-slate-100 text-xs">
                     {draftLines.map((line) => (
                       <tr key={line.id}>
                         <td className="p-2">
@@ -1652,7 +1652,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                               handleUpdateDraftLine(line.id, 'description', e.target.value)
                             }
                             required
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
                           />
                         </td>
                         <td className="p-2">
@@ -1661,7 +1661,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                             onChange={(e) =>
                               handleUpdateDraftLine(line.id, 'category', e.target.value)
                             }
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-semibold text-slate-700 dark:text-slate-300 focus:outline-none"
+                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none"
                           >
                             <option value="consultation">Consult</option>
                             <option value="lab">Lab</option>
@@ -1679,7 +1679,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                               handleUpdateDraftLine(line.id, 'quantity', Number(e.target.value))
                             }
                             required
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs text-slate-900 dark:text-white focus:outline-none"
+                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-xs text-slate-900 focus:outline-none"
                           />
                         </td>
                         <td className="p-2">
@@ -1693,7 +1693,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                               handleUpdateDraftLine(line.id, 'unitPrice', e.target.value === '' ? null : Number(e.target.value))
                             }
                             required
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs font-bold text-slate-900 dark:text-white focus:outline-none"
+                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-xs font-bold text-slate-900 focus:outline-none"
                           />
                         </td>
                         <td className="p-2 text-center">
@@ -1712,14 +1712,14 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               </div>
 
               {/* Summary Breakdown */}
-              <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
-                <div className="flex justify-between text-slate-600 dark:text-slate-400">
+              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-1.5 text-xs">
+                <div className="flex justify-between text-slate-600">
                   <span>Gross Tariff Subtotal:</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white">
+                  <span className="font-mono font-bold text-slate-900">
                     {draftInvoiceTotals.subtotal.toLocaleString()} XAF
                   </span>
                 </div>
-                <div className="flex justify-between text-blue-600 dark:text-blue-400">
+                <div className="flex justify-between text-blue-600">
                   <span>
                     Insurance Co-Pay Deduction ({draftInvoiceTotals.coveragePct}% Covered):
                   </span>
@@ -1727,9 +1727,9 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     -{draftInvoiceTotals.discount.toLocaleString()} XAF
                   </span>
                 </div>
-                <div className="flex justify-between text-sm font-black text-slate-900 dark:text-white pt-1.5 border-t border-slate-200 dark:border-slate-700">
+                <div className="flex justify-between text-sm font-black text-slate-900 pt-1.5 border-t border-slate-200">
                   <span>Net Patient Responsibility:</span>
-                  <span className="font-mono text-teal-700 dark:text-teal-400">
+                  <span className="font-mono text-teal-700">
                     {draftInvoiceTotals.totalAmount.toLocaleString()} XAF
                   </span>
                 </div>
@@ -1739,7 +1739,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 <button
                   type="button"
                   onClick={() => setShowNewInvoiceModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-500 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-500 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1759,13 +1759,13 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
       {/* PRINTABLE ITEMIZED INVOICE & OFFICIAL RECEIPT MODAL */}
       {receiptInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl relative my-8 space-y-5">
-            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="bg-white w-full max-w-xl rounded-2xl border border-slate-200 p-6 shadow-sm relative my-8 space-y-5">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
-                <div className="text-[10px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-widest">
+                <div className="text-xs font-bold text-teal-700 uppercase tracking-widest">
                   Republic of Cameroon · Ministry of Public Health (MINSANTE)
                 </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-tight mt-0.5">
+                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight mt-0.5">
                   Official Hospital Invoice & Mobile Money Receipt
                 </h3>
                 <p className="text-xs font-mono text-slate-500">
@@ -1775,37 +1775,37 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               <button
                 onClick={() => setReceiptInvoice(null)}
                 aria-label="Close receipt"
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+            <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
               <div>
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Patient Beneficiary</div>
-                <div className="font-black text-slate-900 dark:text-white mt-0.5">
+                <div className="text-xs font-bold text-slate-400 uppercase">Patient Beneficiary</div>
+                <div className="font-black text-slate-900 mt-0.5">
                   {receiptInvoice.patientName}
                 </div>
-                <div className="font-mono text-[11px] text-slate-500">
+                <div className="font-mono text-xs text-slate-500">
                   Patient ID: {receiptInvoice.patientId}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Settlement Status</div>
-                <div className="font-black uppercase text-emerald-600 dark:text-emerald-400 mt-0.5">
+                <div className="text-xs font-bold text-slate-400 uppercase">Settlement Status</div>
+                <div className="font-black uppercase text-emerald-600 mt-0.5">
                   {receiptInvoice.status}
                 </div>
-                <div className="font-mono text-[11px] text-slate-500">
+                <div className="font-mono text-xs text-slate-500">
                   Balance Due: {receiptInvoice.balanceDue.toLocaleString()} XAF
                 </div>
               </div>
             </div>
 
             {/* Line Items */}
-            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="border border-slate-200 rounded-xl overflow-hidden">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-[10px] font-bold text-slate-400 uppercase">
+                <thead className="bg-slate-50 text-xs font-bold text-slate-400 uppercase">
                   <tr>
                     <th className="px-4 py-2.5">Clinical Service / Tariff Item</th>
                     <th className="px-4 py-2.5 text-center">Qty</th>
@@ -1813,19 +1813,19 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     <th className="px-4 py-2.5 text-right">Total (XAF)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {receiptInvoice.lines.map((line) => (
                     <tr key={line.id}>
-                      <td className="px-4 py-2.5 font-medium text-slate-900 dark:text-white">
+                      <td className="px-4 py-2.5 font-medium text-slate-900">
                         {line.description}
                       </td>
-                      <td className="px-4 py-2.5 text-center font-mono text-slate-600 dark:text-slate-400">
+                      <td className="px-4 py-2.5 text-center font-mono text-slate-600">
                         {line.quantity}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-600 dark:text-slate-400">
+                      <td className="px-4 py-2.5 text-right font-mono text-slate-600">
                         {line.unitPrice.toLocaleString()}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900 dark:text-white">
+                      <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
                         {line.total.toLocaleString()}
                       </td>
                     </tr>
@@ -1835,16 +1835,16 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             </div>
 
             {/* Financial Totals */}
-            <div className="space-y-1.5 text-xs border-t border-slate-200 dark:border-slate-800 pt-3">
-              <div className="flex justify-between text-slate-600 dark:text-slate-400">
+            <div className="space-y-1.5 text-xs border-t border-slate-200 pt-3">
+              <div className="flex justify-between text-slate-600">
                 <span>Subtotal:</span>
                 <span className="font-mono font-bold">{receiptInvoice.subtotal.toLocaleString()} XAF</span>
               </div>
-              <div className="flex justify-between text-blue-600 dark:text-blue-400">
+              <div className="flex justify-between text-blue-600">
                 <span>CNPS / Mutual Health Insurance Deduction:</span>
                 <span className="font-mono font-bold">-{receiptInvoice.discount.toLocaleString()} XAF</span>
               </div>
-              <div className="flex justify-between text-sm font-black text-slate-900 dark:text-white pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex justify-between text-sm font-black text-slate-900 pt-1 border-t border-slate-100">
                 <span>Net Patient Total:</span>
                 <span className="font-mono">{receiptInvoice.totalAmount.toLocaleString()} XAF</span>
               </div>
@@ -1852,7 +1852,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
             {/* Associated Payment Receipts */}
             <div className="space-y-2">
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                 Recorded Payment Settlements for {receiptInvoice.id}:
               </div>
               {payments.filter((p) => p.invoiceId === receiptInvoice.id).length > 0 ? (
@@ -1862,17 +1862,17 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                     .map((p) => (
                       <div
                         key={p.id}
-                        className="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 text-xs"
+                        className="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50/70 border border-emerald-200/70 text-xs"
                       >
                         <div>
-                          <span className="font-bold text-slate-900 dark:text-white">
+                          <span className="font-bold text-slate-900">
                             {p.provider || p.method}
                           </span>{' '}
-                          <span className="font-mono text-[11px] text-slate-500">
+                          <span className="font-mono text-xs text-slate-500">
                             (Ref: {p.reference})
                           </span>
                         </div>
-                        <span className="font-mono font-black text-emerald-700 dark:text-emerald-400">
+                        <span className="font-mono font-black text-emerald-700">
                           {p.amount.toLocaleString()} XAF
                         </span>
                       </div>
@@ -1883,7 +1883,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
               {receiptInvoice.balanceDue > 0 && (
                 <button
                   onClick={() => {
@@ -1899,7 +1899,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               )}
               <button
                 onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print Official Receipt</span>

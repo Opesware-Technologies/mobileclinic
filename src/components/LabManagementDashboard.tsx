@@ -452,27 +452,27 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
         </div>
       )}
       {actionError && (
-        <div role="alert" className="fixed top-4 inset-x-4 z-[60] p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-300 text-xs font-bold shadow-lg flex items-start justify-between gap-3">
+        <div role="alert" className="fixed top-4 inset-x-4 z-[60] p-3 rounded-lg bg-rose-50 text-rose-800 border border-rose-300 text-xs font-bold shadow-sm flex items-start justify-between gap-3">
           <span>{actionError}</span>
           <button type="button" onClick={() => setActionError(null)} aria-label="Dismiss error" className="shrink-0 cursor-pointer">x</button>
         </div>
       )}
       {/* Top Banner & Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 rounded-md">
+            <span className="px-2 py-0.5 text-xs font-black uppercase tracking-wider bg-teal-100 text-teal-800 rounded-md">
               LIS Diagnostic Platform
             </span>
             <span className="text-xs text-slate-400 font-mono">
               MINSANTE Specimen Chain-of-Custody
             </span>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2.5">
-            <Beaker className="w-7 h-7 text-teal-600 dark:text-teal-400" />
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-center gap-2.5">
+            <Beaker className="w-7 h-7 text-teal-600" />
             <span>Laboratory & Specimen Management</span>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Order standard MINSANTE diagnostic panels, monitor specimen transit, and record verified clinical biochemistry, hematology, and parasitology results.
           </p>
         </div>
@@ -499,69 +499,69 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
         <>
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
+            <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                   Total Orders
                 </span>
                 <Layers className="w-4 h-4 text-slate-400" />
               </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+              <div className="text-2xl font-black text-slate-900 mt-1">
                 {stats.total}
               </div>
-              <span className="text-[10px] text-slate-400">All accessions logged</span>
+              <span className="text-xs text-slate-400">All accessions logged</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/50 shadow-2xs">
+            <div className="p-4 rounded-xl bg-white border border-amber-200 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
                   Pending Collection
                 </span>
                 <Clock className="w-4 h-4 text-amber-600" />
               </div>
-              <div className="text-2xl font-black text-amber-900 dark:text-amber-200 mt-1">
+              <div className="text-2xl font-black text-amber-900 mt-1">
                 {stats.pendingCollection}
               </div>
-              <span className="text-[10px] text-amber-600/80">Awaiting phlebotomy</span>
+              <span className="text-xs text-amber-600/80">Awaiting phlebotomy</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-900/50 shadow-2xs">
+            <div className="p-4 rounded-xl bg-white border border-blue-200 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-blue-700 dark:text-blue-400 uppercase tracking-wider">
+                <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">
                   In Processing
                 </span>
                 <Microscope className="w-4 h-4 text-blue-600" />
               </div>
-              <div className="text-2xl font-black text-blue-900 dark:text-blue-200 mt-1">
+              <div className="text-2xl font-black text-blue-900 mt-1">
                 {stats.inProcessing}
               </div>
-              <span className="text-[10px] text-blue-600/80">In-bench laboratory</span>
+              <span className="text-xs text-blue-600/80">In-bench laboratory</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-900/50 shadow-2xs">
+            <div className="p-4 rounded-xl bg-white border border-teal-200 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider">
+                <span className="text-xs font-bold text-teal-700 uppercase tracking-wider">
                   Completed Reports
                 </span>
                 <CheckCircle2 className="w-4 h-4 text-teal-600" />
               </div>
-              <div className="text-2xl font-black text-teal-900 dark:text-teal-200 mt-1">
+              <div className="text-2xl font-black text-teal-900 mt-1">
                 {stats.completed}
               </div>
-              <span className="text-[10px] text-teal-600/80">Verified & printable</span>
+              <span className="text-xs text-teal-600/80">Verified & printable</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 shadow-2xs">
+            <div className="p-4 rounded-xl bg-white border border-rose-200 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
+                <span className="text-xs font-bold text-rose-700 uppercase tracking-wider">
                   Critical Flags
                 </span>
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
               </div>
-              <div className="text-2xl font-black text-rose-900 dark:text-rose-200 mt-1">
+              <div className="text-2xl font-black text-rose-900 mt-1">
                 {stats.criticalFlags}
               </div>
-              <span className="text-[10px] text-rose-600/80">Urgent clinician alert</span>
+              <span className="text-xs text-rose-600/80">Urgent clinician alert</span>
             </div>
           </div>
 
@@ -576,7 +576,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by Accession # (e.g. ACC-2026), patient name, clinic #, test..."
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono"
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono"
                 />
                 {searchQuery && (
                   <button
@@ -592,7 +592,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+                className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
               >
                 <option value="all">All Diagnostic Categories</option>
                 <option value="hematology">Hematology (NFS / CBC)</option>
@@ -607,7 +607,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               <select
                 value={selectedUrgency}
                 onChange={(e) => setSelectedUrgency(e.target.value)}
-                className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+                className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
               >
                 <option value="all">All Urgency Levels</option>
                 <option value="routine">Routine</option>
@@ -617,13 +617,13 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
             </div>
 
             {/* Status Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold border-b border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold border-b border-slate-200">
               <button
                 onClick={() => setSelectedStatusTab('all')}
                 className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer ${
                   selectedStatusTab === 'all'
-                    ? 'border-teal-600 text-teal-700 dark:text-teal-400'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'border-teal-600 text-teal-700'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
                 All Requests ({labOrders.length})
@@ -632,7 +632,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 onClick={() => setSelectedStatusTab('pending_collection')}
                 className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
                   selectedStatusTab === 'pending_collection'
-                    ? 'border-amber-600 text-amber-700 dark:text-amber-400'
+                    ? 'border-amber-600 text-amber-700'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -643,7 +643,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 onClick={() => setSelectedStatusTab('in_lab')}
                 className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
                   selectedStatusTab === 'in_lab'
-                    ? 'border-blue-600 text-blue-700 dark:text-blue-400'
+                    ? 'border-blue-600 text-blue-700'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -654,7 +654,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 onClick={() => setSelectedStatusTab('completed')}
                 className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
                   selectedStatusTab === 'completed'
-                    ? 'border-teal-600 text-teal-700 dark:text-teal-400'
+                    ? 'border-teal-600 text-teal-700'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -665,7 +665,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 onClick={() => setSelectedStatusTab('critical')}
                 className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
                   selectedStatusTab === 'critical'
-                    ? 'border-rose-600 text-rose-700 dark:text-rose-400'
+                    ? 'border-rose-600 text-rose-700'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -676,11 +676,11 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
           </div>
 
           {/* Central Lab Queue Table */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-bold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-4">Accession / Barcode</th>
                     <th className="py-3 px-4">Patient Details</th>
                     <th className="py-3 px-4">Requested Test</th>
@@ -690,13 +690,13 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {filteredOrders.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-12 text-center text-slate-400">
                         <Beaker className="w-8 h-8 mx-auto mb-2 opacity-40 text-teal-600" />
                         <p className="font-semibold text-sm">No laboratory orders matched your filter.</p>
-                        <p className="text-[11px]">Orders from consultations appear here; use "Walk-in lab order" only for walk-in patients.</p>
+                        <p className="text-xs">Orders from consultations appear here; use "Walk-in lab order" only for walk-in patients.</p>
                       </td>
                     </tr>
                   ) : (
@@ -705,16 +705,16 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                       return (
                         <tr
                           key={order.id}
-                          className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${
-                            hasCritical ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''
+                          className={`hover:bg-slate-50/80 transition-colors ${
+                            hasCritical ? 'bg-rose-50/30' : ''
                           }`}
                         >
                           {/* Accession & Barcode */}
                           <td className="py-3.5 px-4">
-                            <div className="font-mono font-bold text-teal-800 dark:text-teal-300">
+                            <div className="font-mono font-bold text-teal-800">
                               {order.accessionNumber}
                             </div>
-                            <div className="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+                            <div className="text-xs text-slate-400 flex items-center gap-1 font-mono">
                               <Barcode className="w-3 h-3 text-slate-400" />
                               <span>{order.specimenType.toUpperCase()}</span>
                             </div>
@@ -722,24 +722,24 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
                           {/* Patient Details */}
                           <td className="py-3.5 px-4">
-                            <div className="font-bold text-slate-900 dark:text-white">
+                            <div className="font-bold text-slate-900">
                               {order.patientName}
                             </div>
-                            <div className="text-[11px] text-slate-500 font-mono">
+                            <div className="text-xs text-slate-500 font-mono">
                               {order.clinicNumber}
                             </div>
                           </td>
 
                           {/* Test Name & Category */}
                           <td className="py-3.5 px-4 max-w-xs">
-                            <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                            <div className="font-bold text-slate-900 truncate">
                               {order.testName}
                             </div>
-                            <div className="text-[10px] text-slate-400 uppercase font-semibold">
+                            <div className="text-xs text-slate-400 uppercase font-semibold">
                               {order.testCategory}
                             </div>
                             {order.clinicalIndication && (
-                              <p className="text-[11px] text-slate-500 italic truncate mt-0.5" title={order.clinicalIndication}>
+                              <p className="text-xs text-slate-500 italic truncate mt-0.5" title={order.clinicalIndication}>
                                 "{order.clinicalIndication}"
                               </p>
                             )}
@@ -749,14 +749,14 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                           <td className="py-3.5 px-4">
                             <div className="space-y-1">
                               <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider ${
                                   order.specimenStatus === 'pending_collection'
-                                    ? 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300'
+                                    ? 'bg-amber-100 text-amber-800'
                                     : order.specimenStatus === 'collected'
-                                    ? 'bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300'
+                                    ? 'bg-sky-100 text-sky-800'
                                     : order.specimenStatus === 'received' || order.specimenStatus === 'processing'
-                                    ? 'bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300'
-                                    : 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300'
+                                    ? 'bg-blue-100 text-blue-800'
+                                    : 'bg-emerald-100 text-emerald-800'
                                 }`}
                               >
                                 {order.specimenStatus === 'pending_collection' && <Clock className="w-3 h-3" />}
@@ -769,7 +769,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                               </span>
 
                               {/* Progress bar */}
-                              <div className="w-24 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                              <div className="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                                 <div
                                   className={`h-full ${
                                     order.specimenStatus === 'pending_collection'
@@ -788,12 +788,12 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                           {/* Urgency */}
                           <td className="py-3.5 px-4">
                             <span
-                              className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                              className={`inline-block px-2 py-0.5 rounded-md text-xs font-black uppercase tracking-wider ${
                                 order.urgency === 'stat_emergency'
-                                  ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800'
+                                  ? 'bg-rose-100 text-rose-700 border border-rose-300'
                                   : order.urgency === 'urgent'
-                                  ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
-                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-slate-100 text-slate-600'
                               }`}
                             >
                               {order.urgency.replace('_', ' ')}
@@ -801,11 +801,11 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                           </td>
 
                           {/* Requested By & Date */}
-                          <td className="py-3.5 px-4 text-[11px]">
-                            <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          <td className="py-3.5 px-4 text-xs">
+                            <div className="font-semibold text-slate-800 truncate">
                               {order.requestedBy}
                             </div>
-                            <div className="text-slate-400 font-mono text-[10px]">
+                            <div className="text-slate-400 font-mono text-xs">
                               {new Date(order.requestedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </div>
                           </td>
@@ -874,7 +874,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                                 <>
                                   <button
                                     onClick={() => setViewingReportOrder(order)}
-                                    className="px-2.5 py-1.5 bg-teal-50 dark:bg-teal-950 border border-teal-300 dark:border-teal-700 text-teal-800 dark:text-teal-200 hover:bg-teal-100 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                                    className="px-2.5 py-1.5 bg-teal-50 border border-teal-300 text-teal-800 hover:bg-teal-100 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                                     title="View & Print Official Lab Report"
                                   >
                                     <FileText className="w-3.5 h-3.5" />
@@ -882,7 +882,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                                   </button>
                                   <button
                                     onClick={() => handleOpenResultsModal(order)}
-                                    className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer"
+                                    className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg border border-slate-200 cursor-pointer"
                                     title="Edit Results"
                                   >
                                     <Activity className="w-3.5 h-3.5" />
@@ -931,11 +931,11 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
       {/* MODAL 1: ORDER LAB TEST MODAL */}
       {isOrderModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden my-8">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-teal-50/50 dark:bg-slate-800/50">
+          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-sm overflow-hidden my-8">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-teal-50/50">
               <div className="flex items-center gap-2">
                 <Beaker className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Order Laboratory Test
                 </h3>
               </div>
@@ -950,7 +950,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
             <form onSubmit={handleCreateOrder} className="p-6 space-y-4">
               {/* Patient Selection */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   Select Patient *
                 </label>
                 {apiMode ? (
@@ -960,14 +960,14 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                     onChange={(e) => setOrderPatientId(e.target.value)}
                     required
                     placeholder="Patient ID from the patient registry"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
                   />
                 ) : (
                 <select
                   value={orderPatientId}
                   onChange={(e) => setOrderPatientId(e.target.value)}
                   required
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
                 >
                   {patients.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -980,13 +980,13 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
               {/* Standard Test Presets Picker */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   MINSANTE Predefined Diagnostic Panels
                 </label>
                 <select
                   value={orderTestName}
                   onChange={(e) => handleSelectPreset(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
                 >
                   {STANDARD_TEST_PRESETS.map((preset) => (
                     <option key={preset.name} value={preset.name}>
@@ -999,13 +999,13 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 {/* Category */}
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">
                     Category
                   </label>
                   <select
                     value={orderCategory}
                     onChange={(e) => setOrderCategory(e.target.value as LabTestCategory)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
                   >
                     <option value="hematology">Hematology</option>
                     <option value="parasitology">Parasitology</option>
@@ -1018,13 +1018,13 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
                 {/* Specimen Type */}
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">
                     Specimen Type
                   </label>
                   <select
                     value={orderSpecimenType}
                     onChange={(e) => setOrderSpecimenType(e.target.value as any)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
                   >
                     <option value="blood">Whole Blood (EDTA)</option>
                     <option value="serum">Serum (Dry Tube)</option>
@@ -1039,7 +1039,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
               {/* Urgency */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   Clinical Urgency Level
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -1055,7 +1055,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                             : urg === 'urgent'
                             ? 'bg-amber-600 text-white border-amber-600'
                             : 'bg-teal-700 text-white border-teal-700'
-                          : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
+                          : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       {urg === 'stat_emergency' ? 'STAT EMERGENCY' : urg.toUpperCase()}
@@ -1066,7 +1066,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
               {/* Indication */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   Clinical Indication / Diagnostic Suspicion
                 </label>
                 <textarea
@@ -1074,11 +1074,11 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                   value={orderIndication}
                   onChange={(e) => setOrderIndication(e.target.value)}
                   placeholder="e.g. Recurrent fever 39.5°C, abdominal cramps, rule out severe malaria or typhoid..."
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
+              <div className="pt-3 border-t border-slate-200 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsOrderModalOpen(false)}
@@ -1102,11 +1102,11 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
       {/* MODAL 2: SPECIMEN COLLECTION MODAL */}
       {collectingOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-amber-50 dark:bg-amber-950/40">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-amber-50">
               <div className="flex items-center gap-2">
                 <Droplet className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-bold text-amber-900 dark:text-amber-200">
+                <h3 className="text-base font-bold text-amber-900">
                   Phlebotomy & Specimen Collection
                 </h3>
               </div>
@@ -1119,47 +1119,47 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
             </div>
 
             <div className="p-6 space-y-4">
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl space-y-1 text-xs">
-                <div className="flex justify-between font-mono font-bold text-teal-700 dark:text-teal-400">
+              <div className="p-3 bg-slate-50 rounded-xl space-y-1 text-xs">
+                <div className="flex justify-between font-mono font-bold text-teal-700">
                   <span>{collectingOrder.accessionNumber}</span>
                   <span className="uppercase">{collectingOrder.specimenType}</span>
                 </div>
-                <div className="font-bold text-slate-900 dark:text-white">
+                <div className="font-bold text-slate-900">
                   {collectingOrder.patientName} ({collectingOrder.clinicNumber})
                 </div>
                 <div className="text-slate-500">{collectingOrder.testName}</div>
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   Collector / Phlebotomist Name
                 </label>
                 <input
                   type="text"
                   value={collectorName}
                   onChange={(e) => setCollectorName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   Specimen Container Barcode / Label ID
                 </label>
                 <input
                   type="text"
                   value={containerBarcode}
                   onChange={(e) => setContainerBarcode(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-semibold"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-mono font-semibold"
                 />
               </div>
 
-              <div className="p-3 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 rounded-xl text-teal-800 dark:text-teal-300 text-xs flex items-center gap-2">
+              <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-teal-800 text-xs flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-teal-600" />
                 <span>Affix label barcode to specimen tube before laboratory courier transit.</span>
               </div>
 
-              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
+              <div className="pt-2 border-t border-slate-200 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setCollectingOrder(null)}
@@ -1184,13 +1184,13 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
       {/* MODAL 3: RESULTS ENTRY & INTERPRETATION MODAL */}
       {recordingOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden my-8">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-blue-50/50 dark:bg-slate-800/50">
+          <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-sm overflow-hidden my-8">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-blue-50/50">
               <div>
-                <div className="text-[10px] font-mono font-bold text-teal-700 dark:text-teal-400">
+                <div className="text-xs font-mono font-bold text-teal-700">
                   {recordingOrder.accessionNumber} · {recordingOrder.clinicNumber}
                 </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                <h3 className="text-base font-black text-slate-900">
                   Enter Laboratory Results: {recordingOrder.testName}
                 </h3>
               </div>
@@ -1204,9 +1204,9 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
             <form onSubmit={handleSaveResults} className="p-6 space-y-5">
               {/* Patient Banner */}
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex items-center justify-between text-xs">
+              <div className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs">
                 <div>
-                  <span className="font-bold text-slate-900 dark:text-white">{recordingOrder.patientName}</span>
+                  <span className="font-bold text-slate-900">{recordingOrder.patientName}</span>
                   <span className="text-slate-400 ml-2">({recordingOrder.specimenType.toUpperCase()})</span>
                 </div>
                 <span className="font-semibold text-slate-500">
@@ -1217,23 +1217,23 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               {/* Analyte Parameters Table */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Analyte Results & Reference Intervals
                   </label>
                   <button
                     type="button"
                     onClick={handleAddParam}
-                    className="text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-bold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Add Parameter</span>
                   </button>
                 </div>
 
-                <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="bg-slate-50 dark:bg-slate-800 text-[10px] font-bold text-slate-500 uppercase">
+                      <tr className="bg-slate-50 text-xs font-bold text-slate-500 uppercase">
                         <th className="py-2.5 px-3">Parameter</th>
                         <th className="py-2.5 px-3">Measured Value</th>
                         <th className="py-2.5 px-3">Unit</th>
@@ -1241,7 +1241,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                         <th className="py-2.5 px-3">Flag</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-slate-100">
                       {resultItems.map((item, idx) => (
                         <tr key={idx} className="hover:bg-slate-50/50">
                           <td className="py-2 px-3">
@@ -1249,7 +1249,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                               type="text"
                               value={item.parameter}
                               onChange={(e) => handleResultChange(idx, 'parameter', e.target.value)}
-                              className="w-full px-2 py-1 bg-transparent border-b border-slate-200 dark:border-slate-700 font-semibold focus:outline-none"
+                              className="w-full px-2 py-1 bg-transparent border-b border-slate-200 font-semibold focus:outline-none"
                             />
                           </td>
                           <td className="py-2 px-3">
@@ -1258,7 +1258,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                               value={item.value}
                               onChange={(e) => handleResultChange(idx, 'value', e.target.value)}
                               placeholder="Value..."
-                              className="w-full px-2 py-1 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 font-mono font-bold focus:outline-none focus:ring-1 focus:ring-teal-500"
+                              className="w-full px-2 py-1 bg-white rounded-lg border border-slate-200 font-mono font-bold focus:outline-none focus:ring-1 focus:ring-teal-500"
                             />
                           </td>
                           <td className="py-2 px-3">
@@ -1266,7 +1266,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                               type="text"
                               value={item.unit}
                               onChange={(e) => handleResultChange(idx, 'unit', e.target.value)}
-                              className="w-20 px-2 py-1 bg-transparent text-slate-500 text-[11px] focus:outline-none"
+                              className="w-20 px-2 py-1 bg-transparent text-slate-500 text-xs focus:outline-none"
                             />
                           </td>
                           <td className="py-2 px-3">
@@ -1274,21 +1274,21 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                               type="text"
                               value={item.referenceRange}
                               onChange={(e) => handleResultChange(idx, 'referenceRange', e.target.value)}
-                              className="w-28 px-2 py-1 bg-transparent text-slate-400 text-[11px] font-mono focus:outline-none"
+                              className="w-28 px-2 py-1 bg-transparent text-slate-400 text-xs font-mono focus:outline-none"
                             />
                           </td>
                           <td className="py-2 px-3">
                             <select
                               value={item.flag || 'normal'}
                               onChange={(e) => handleResultChange(idx, 'flag', e.target.value as any)}
-                              className={`text-[10px] font-bold px-2 py-1 rounded-md border focus:outline-none cursor-pointer ${
+                              className={`text-xs font-bold px-2 py-1 rounded-md border focus:outline-none cursor-pointer ${
                                 item.flag === 'critical'
                                   ? 'bg-rose-100 text-rose-800 border-rose-300'
                                   : item.flag === 'high'
                                   ? 'bg-amber-100 text-amber-800 border-amber-300'
                                   : item.flag === 'low'
                                   ? 'bg-blue-100 text-blue-800 border-blue-300'
-                                  : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                                  : 'bg-slate-100 text-slate-700 border-slate-200'
                               }`}
                             >
                               <option value="normal">NORMAL</option>
@@ -1306,7 +1306,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
               {/* Interpretation */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   Biologist / Clinician Interpretation & Clinical Decision Support
                 </label>
                 <textarea
@@ -1314,37 +1314,37 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                   value={interpretationText}
                   onChange={(e) => setInterpretationText(e.target.value)}
                   placeholder="Clinical synthesis, alert notes, recommended follow-up therapy..."
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
 
               {/* Performed By */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">
                     Laboratory Technologist
                   </label>
                   <input
                     type="text"
                     value={technicianName}
                     onChange={(e) => setTechnicianName(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">
                     Attending Medical Validator
                   </label>
                   <input
                     type="text"
                     disabled
                     value={currentUser?.fullName || 'Dr. Kwame Mensah, MD'}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/50 text-slate-500 font-semibold"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-100 text-slate-500 font-semibold"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
+              <div className="pt-3 border-t border-slate-200 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setRecordingOrder(null)}
@@ -1368,7 +1368,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
       {/* MODAL 4: OFFICIAL PRINTABLE LAB REPORT MODAL */}
       {viewingReportOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white text-slate-900 rounded-2xl max-w-2xl w-full border border-slate-300 shadow-2xl overflow-hidden my-8">
+          <div className="bg-white text-slate-900 rounded-2xl max-w-2xl w-full border border-slate-300 shadow-sm overflow-hidden my-8">
             {/* Modal Controls (Not Printed) */}
             <div className="no-print px-6 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
               <span className="text-xs font-bold text-slate-600">
@@ -1395,10 +1395,10 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
             <div className="p-8 space-y-6 text-slate-900 bg-white">
               {/* Header: Republic of Cameroon MINSANTE */}
               <div className="text-center border-b-2 border-slate-900 pb-4">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-700">
                   RÉPUBLIQUE DU CAMEROUN · REPUBLIC OF CAMEROON
                 </div>
-                <div className="text-[10px] text-slate-500 italic">
+                <div className="text-xs text-slate-500 italic">
                   Paix - Travail - Patrie / Peace - Work - Fatherland
                 </div>
                 <div className="text-xs font-extrabold uppercase mt-1 text-slate-800">
@@ -1407,7 +1407,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 <div className="text-sm font-black text-teal-900 uppercase mt-0.5">
                   LABORATOIRE CENTRAL DE BIOLOGIE CLINIQUE
                 </div>
-                <div className="text-[10px] text-slate-500">
+                <div className="text-xs text-slate-500">
                   District de Santé de Bonassama · Hôpital de District & Unité Mobile
                 </div>
               </div>
@@ -1436,7 +1436,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               {/* Results Table */}
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-300 text-[10px] font-bold text-slate-600 uppercase bg-slate-100">
+                  <tr className="border-b border-slate-300 text-xs font-bold text-slate-600 uppercase bg-slate-100">
                     <th className="py-2 px-3">Analyte / Examination</th>
                     <th className="py-2 px-3">Result</th>
                     <th className="py-2 px-3">Unit</th>
@@ -1449,11 +1449,11 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                     <tr key={i} className={res.flag === 'critical' ? 'bg-rose-50 font-bold' : ''}>
                       <td className="py-2 px-3">{res.parameter}</td>
                       <td className="py-2 px-3 font-mono font-bold text-slate-900">{res.value}</td>
-                      <td className="py-2 px-3 text-slate-600 text-[11px]">{res.unit}</td>
-                      <td className="py-2 px-3 text-slate-500 font-mono text-[11px]">{res.referenceRange}</td>
+                      <td className="py-2 px-3 text-slate-600 text-xs">{res.unit}</td>
+                      <td className="py-2 px-3 text-slate-500 font-mono text-xs">{res.referenceRange}</td>
                       <td className="py-2 px-3 text-center">
                         <span
-                          className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                          className={`text-xs font-black uppercase px-2 py-0.5 rounded-full ${
                             res.flag === 'critical'
                               ? 'bg-rose-200 text-rose-900'
                               : res.flag === 'high' || res.flag === 'low'
@@ -1472,7 +1472,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               {/* Interpretation Section */}
               {viewingReportOrder.interpretation && (
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
-                  <div className="font-bold text-slate-800 uppercase text-[10px]">
+                  <div className="font-bold text-slate-800 uppercase text-xs">
                     Clinical Biology Diagnostic Interpretation:
                   </div>
                   <p className="text-slate-700 leading-relaxed font-serif">
@@ -1485,18 +1485,18 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
               <div className="pt-6 border-t-2 border-slate-800 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-3">
                   <QrCode className="w-12 h-12 text-slate-800" />
-                  <div className="text-[10px] text-slate-500">
+                  <div className="text-xs text-slate-500">
                     <span className="font-bold block text-slate-700">Digital MOH Verification</span>
                     <span>MINSANTE-LIS-{viewingReportOrder.accessionNumber}</span>
                   </div>
                 </div>
 
                 <div className="text-right space-y-1">
-                  <div className="text-[10px] text-slate-500">Validated Electronically by:</div>
+                  <div className="text-xs text-slate-500">Validated Electronically by:</div>
                   <div className="font-bold font-serif text-slate-900">
                     {viewingReportOrder.verifiedBy || 'Dr. Kwame Mensah, MD'}
                   </div>
-                  <div className="text-[10px] text-slate-500">Ordre National des Médecins: CM-ONMC-4821</div>
+                  <div className="text-xs text-slate-500">Ordre National des Médecins: CM-ONMC-4821</div>
                 </div>
               </div>
             </div>

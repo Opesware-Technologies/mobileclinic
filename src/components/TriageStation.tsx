@@ -311,12 +311,12 @@ export const TriageStation: React.FC<TriageStationProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             {t.triageTitle}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             {t.triageSubtitle}
           </p>
         </div>
@@ -324,7 +324,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
           <button
             type="button"
             onClick={() => setShowScannerModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-teal-600 dark:border-teal-500 text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-xs font-semibold shadow-xs transition-colors whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-teal-600 text-teal-600 hover:bg-teal-50 text-xs font-semibold shadow-xs transition-colors whitespace-nowrap"
           >
             <ScanLine className="w-4 h-4" />
             <span>Scan Patient QR</span>
@@ -351,7 +351,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
         </div>
       )}
       {feedbackMsg && (
-        <div className="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 flex items-center gap-3 text-sm">
+        <div className="p-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 flex items-center gap-3 text-sm">
           <CheckCircle2 className="w-5 h-5 text-teal-600 shrink-0" />
           <span>{feedbackMsg}</span>
         </div>
@@ -362,9 +362,9 @@ export const TriageStation: React.FC<TriageStationProps> = ({
         {/* Left Column: Patient Selection & Triage Form (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
           {/* Step 1: Select Patient */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              <h2 className="text-base font-semibold text-slate-900">
                 1. Select Patient for Intake
               </h2>
               {selectedPatient && (
@@ -388,14 +388,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder={t.searchPatientsPlaceholder}
-                      className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                     />
                     {searchQuery && (
                       <button
                         type="button"
                         onClick={() => setSearchQuery('')}
                         title="Clear search"
-                        className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                        className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -405,14 +405,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     type="button"
                     onClick={() => setShowScannerModal(true)}
                     title="Scan patient card or QR code"
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/80 text-teal-700 dark:text-teal-300 hover:bg-teal-100 text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 hover:bg-teal-100 text-xs font-semibold transition-colors shrink-0 cursor-pointer"
                   >
-                    <ScanLine className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                    <ScanLine className="w-4 h-4 text-teal-600" />
                     <span>Scan QR</span>
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                <div className="flex items-center justify-between text-xs text-slate-500 px-1">
                   <span>
                     <strong>{filteredPatients.length}</strong> {t.patientsFoundInDb}
                   </span>
@@ -427,7 +427,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   )}
                 </div>
 
-                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl">
+                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
                   {filteredPatients.length === 0 ? (
                     <div className="p-4 text-center text-xs text-slate-500">
                       No matching patient found. Tap "Register New Patient" above.
@@ -436,17 +436,17 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     filteredPatients.map((p) => (
                       <div
                         key={p.id}
-                        className="w-full px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between"
+                        className="w-full px-4 py-2.5 hover:bg-slate-50 transition-colors flex items-center justify-between"
                       >
                         <button
                           type="button"
                           onClick={() => selectPatient(p.id)}
                           className="text-left flex-1"
                         >
-                          <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                          <div className="text-sm font-semibold text-slate-900">
                             {p.fullName}
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                          <div className="text-xs text-slate-500">
                             <span>{p.clinicNumber}</span>
                             <span className="mx-1.5">·</span>
                             <span>{p.age} yrs, {p.gender}</span>
@@ -462,14 +462,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                               setQrPatientForModal(p);
                             }}
                             title="View Patient QR Health Pass"
-                            className="p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 hover:text-teal-600 transition-colors"
+                            className="p-1.5 rounded-md hover:bg-slate-200 text-slate-500 hover:text-teal-600 transition-colors"
                           >
                             <QrCode className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => selectPatient(p.id)}
-                            className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline"
+                            className="text-xs font-semibold text-teal-600 hover:underline"
                           >
                             Select →
                           </button>
@@ -480,12 +480,12 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                 <div>
-                  <div className="text-base font-bold text-slate-900 dark:text-white">
+                  <div className="text-base font-bold text-slate-900">
                     {selectedPatient.fullName}
                   </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  <div className="text-xs text-slate-600 mt-1">
                     <span>{selectedPatient.clinicNumber}</span>
                     <span className="mx-1.5">·</span>
                     <span>{selectedPatient.age} yrs, {selectedPatient.gender}</span>
@@ -495,7 +495,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     <span>{selectedPatient.phone}</span>
                   </div>
                   {selectedPatient.knownAllergies.length > 0 && selectedPatient.knownAllergies[0] !== 'None known' && (
-                    <div className="text-xs text-rose-600 dark:text-rose-400 font-medium mt-1">
+                    <div className="text-xs text-rose-600 font-medium mt-1">
                       Allergies: {selectedPatient.knownAllergies.join(', ')}
                     </div>
                   )}
@@ -504,13 +504,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   <button
                     type="button"
                     onClick={() => setQrPatientForModal(selectedPatient)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
                   >
                     <QrCode className="w-3.5 h-3.5 text-teal-600" />
                     <span>QR Pass</span>
                   </button>
                   <div className="text-right">
-                    <span className="text-[11px] font-mono text-slate-500">ID #{selectedPatient.clinicNumber}</span>
+                    <span className="text-xs font-mono text-slate-500">ID #{selectedPatient.clinicNumber}</span>
                   </div>
                 </div>
               </div>
@@ -520,20 +520,20 @@ export const TriageStation: React.FC<TriageStationProps> = ({
           {/* Step 2: Pre-Consultation Questionnaire */}
           {selectedPatient && (
             <form noValidate onSubmit={handleSubmitTriage} className="space-y-6">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h2 className="text-base font-semibold text-slate-900">
                     2. {t.preconsultHeader}
                   </h2>
                   <div className="flex items-center gap-1.5 text-xs font-medium">
                     <span className="text-slate-500">Predicted Acuity:</span>
                     <span
-                      className={`font-semibold uppercase tracking-wider text-[11px] px-2 py-0.5 rounded ${
+                      className={`font-semibold uppercase tracking-wider text-xs px-2 py-0.5 rounded ${
                         previewAcuity === 'emergency'
-                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                          ? 'bg-rose-100 text-rose-800'
                           : previewAcuity === 'urgent'
-                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                          : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-emerald-100 text-emerald-800'
                       }`}
                     >
                       {previewAcuity === 'emergency' ? t.emergency : previewAcuity === 'urgent' ? t.urgent : t.routine}
@@ -543,7 +543,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
                 {/* Question 1: Reason for visit */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="block text-xs font-semibold text-slate-700">
                     {t.qReasonForVisit} *
                   </label>
                   <input
@@ -555,14 +555,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     value={reasonForVisit}
                     onChange={(e) => { setReasonForVisit(e.target.value); fe.clearField('reasonForVisit'); }}
                     placeholder={t.qReasonPlaceholder}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
                   <fe.ErrorFor name="reasonForVisit" />
                 </div>
 
                 {/* Question 2: Symptoms */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="block text-xs font-semibold text-slate-700">
                     {t.qSymptoms}
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -575,8 +575,8 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                           onClick={() => handleToggleSymptom(item.key)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
                             isSelected
-                              ? 'bg-teal-50 border-teal-500 text-teal-800 dark:bg-teal-950 dark:border-teal-400 dark:text-teal-200 font-semibold'
-                              : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              ? 'bg-teal-50 border-teal-500 text-teal-800 font-semibold'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                           }`}
                         >
                           {item.label}
@@ -589,13 +589,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     value={symptomNotes}
                     onChange={(e) => setSymptomNotes(e.target.value)}
                     placeholder="Additional symptom details, severity notes..."
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 mt-2"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 mt-2"
                   />
                 </div>
 
                 {/* Question 3: Duration */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="block text-xs font-semibold text-slate-700">
                     {t.qDuration}
                   </label>
                   <div className="grid grid-cols-2 gap-3">
@@ -605,12 +605,12 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       max="100"
                       value={durationValue}
                       onChange={(e) => setDurationValue(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                      className="px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono"
+                      className="px-3.5 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
                     />
                     <select
                       value={durationUnit}
                       onChange={(e) => setDurationUnit(e.target.value as any)}
-                      className="px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      className="px-3.5 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                     >
                       <option value="hours">{t.durationHours}</option>
                       <option value="days">{t.durationDays}</option>
@@ -621,8 +621,8 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                 </div>
 
                 {/* Question 4: Prior Medication */}
-                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <label className="block text-xs font-semibold text-slate-700">
                     {t.qPriorMeds}
                   </label>
                   <div className="flex items-center gap-3">
@@ -631,8 +631,8 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       onClick={() => setTookPriorMeds(false)}
                       className={`px-4 py-1.5 rounded-lg text-xs font-medium border ${
                         !tookPriorMeds
-                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent font-semibold'
-                          : 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                          ? 'bg-slate-900 text-white border-transparent font-semibold'
+                          : 'bg-slate-50 text-slate-600 border-slate-200'
                       }`}
                     >
                       {t.no}
@@ -643,7 +643,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       className={`px-4 py-1.5 rounded-lg text-xs font-medium border ${
                         tookPriorMeds
                           ? 'bg-teal-600 text-white border-transparent font-semibold'
-                          : 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                          : 'bg-slate-50 text-slate-600 border-slate-200'
                       }`}
                     >
                       {t.yes}
@@ -652,7 +652,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
                   {tookPriorMeds && (
                     <div className="mt-2 space-y-1">
-                      <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                      <label className="block text-xs font-medium text-slate-600">
                         {t.qMedDetails}
                       </label>
                       <input
@@ -660,15 +660,15 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                         value={priorMedDetails}
                         onChange={(e) => setPriorMedDetails(e.target.value)}
                         placeholder={t.qMedDetailsPlaceholder}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                       />
                     </div>
                   )}
                 </div>
 
                 {/* Question 5: Pain Score */}
-                <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
                     <span>{t.painScoreLabel}</span>
                     <span className="font-mono text-teal-600 font-bold text-sm">{painScore} / 10</span>
                   </div>
@@ -678,9 +678,9 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     max="10"
                     value={painScore}
                     onChange={(e) => setPainScore(parseInt(e.target.value, 10))}
-                    className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-teal-600"
+                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-600"
                   />
-                  <div className="flex justify-between text-[11px] text-slate-500">
+                  <div className="flex justify-between text-xs text-slate-500">
                     <span>{t.painMild}</span>
                     <span>{t.painModerate}</span>
                     <span>{t.painSevere}</span>
@@ -689,16 +689,16 @@ export const TriageStation: React.FC<TriageStationProps> = ({
               </div>
 
               {/* Step 3: Triage Vitals */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
                     <Activity className="w-5 h-5 text-teal-600" />
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                    <h2 className="text-base font-semibold text-slate-900">
                       3. {t.vitalsHeader}
                     </h2>
                   </div>
                   {isDemoSeedEnabled() && <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
                       1-Click Presets:
                     </span>
                     <button
@@ -712,7 +712,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                         setRespiratoryRate('16');
                         setBloodGlucoseMgDl('96');
                       }}
-                      className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-teal-600 text-[10px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                      className="px-2 py-1 rounded-md border border-slate-200 bg-slate-50 hover:border-teal-600 text-xs font-semibold text-slate-700 cursor-pointer"
                     >
                       Normal Baseline
                     </button>
@@ -727,7 +727,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                         setRespiratoryRate('28');
                         setBloodGlucoseMgDl('115');
                       }}
-                      className="px-2 py-1 rounded-md border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:border-rose-600 text-[10px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer"
+                      className="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 hover:border-rose-600 text-xs font-semibold text-rose-700 cursor-pointer"
                     >
                       Sepsis / Severe Malaria
                     </button>
@@ -742,7 +742,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                         setRespiratoryRate('20');
                         setBloodGlucoseMgDl('142');
                       }}
-                      className="px-2 py-1 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 hover:border-amber-600 text-[10px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer"
+                      className="px-2 py-1 rounded-md border border-amber-200 bg-amber-50 hover:border-amber-600 text-xs font-semibold text-amber-800 cursor-pointer"
                     >
                       HTN Crisis
                     </button>
@@ -751,7 +751,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
                       {vitalLabel(t.systolic, 'systolicBp')}
                     </label>
                     <input
@@ -761,13 +761,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       placeholder="120"
                       value={systolicBp}
                       onChange={(e) => { setSystolicBp(e.target.value); fe.clearField('systolicBp'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
                     />
                     {fe.errors.systolicBp ? <fe.ErrorFor name="systolicBp" /> : vitalProblem('systolicBp', systolicBp, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('systolicBp', systolicBp, language)}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
                       {vitalLabel(t.diastolic, 'diastolicBp')}
                     </label>
                     <input
@@ -777,13 +777,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       placeholder="80"
                       value={diastolicBp}
                       onChange={(e) => { setDiastolicBp(e.target.value); fe.clearField('diastolicBp'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
                     />
                     {fe.errors.diastolicBp ? <fe.ErrorFor name="diastolicBp" /> : vitalProblem('diastolicBp', diastolicBp, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('diastolicBp', diastolicBp, language)}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
                       {vitalLabel(t.heartRate, 'heartRate')}
                     </label>
                     <input
@@ -793,13 +793,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       placeholder="72"
                       value={heartRate}
                       onChange={(e) => { setHeartRate(e.target.value); fe.clearField('heartRate'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
                     />
                     {fe.errors.heartRate ? <fe.ErrorFor name="heartRate" /> : vitalProblem('heartRate', heartRate, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('heartRate', heartRate, language)}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
                       {vitalLabel(t.temperature, 'temperatureC')}
                     </label>
                     <input
@@ -809,13 +809,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       placeholder="36.8"
                       value={temperatureC}
                       onChange={(e) => { setTemperatureC(e.target.value); fe.clearField('temperatureC'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
                     />
                     {fe.errors.temperatureC ? <fe.ErrorFor name="temperatureC" /> : vitalProblem('temperatureC', temperatureC, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('temperatureC', temperatureC, language)}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
                       {vitalLabel(t.spo2, 'spO2Percent')}
                     </label>
                     <input
@@ -825,13 +825,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       placeholder="98"
                       value={spO2Percent}
                       onChange={(e) => { setSpO2Percent(e.target.value); fe.clearField('spO2Percent'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
                     />
                     {fe.errors.spO2Percent ? <fe.ErrorFor name="spO2Percent" /> : vitalProblem('spO2Percent', spO2Percent, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('spO2Percent', spO2Percent, language)}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
                       {vitalLabel(t.bloodGlucose, 'bloodGlucoseMgDl')}
                     </label>
                     <input
@@ -841,13 +841,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       placeholder="100"
                       value={bloodGlucoseMgDl}
                       onChange={(e) => { setBloodGlucoseMgDl(e.target.value); fe.clearField('bloodGlucoseMgDl'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
                     />
                     {fe.errors.bloodGlucoseMgDl ? <fe.ErrorFor name="bloodGlucoseMgDl" /> : vitalProblem('bloodGlucoseMgDl', bloodGlucoseMgDl, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('bloodGlucoseMgDl', bloodGlucoseMgDl, language)}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
                       {vitalLabel(t.respiratoryRate, 'respiratoryRate')}
                     </label>
                     <input
@@ -857,13 +857,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       placeholder="18"
                       value={respiratoryRate}
                       onChange={(e) => { setRespiratoryRate(e.target.value); fe.clearField('respiratoryRate'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
                     />
                     {fe.errors.respiratoryRate ? <fe.ErrorFor name="respiratoryRate" /> : vitalProblem('respiratoryRate', respiratoryRate, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('respiratoryRate', respiratoryRate, language)}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
                       {vitalLabel(t.weight, 'weightKg')}
                     </label>
                     <input
@@ -873,7 +873,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       placeholder="65"
                       value={weightKg}
                       onChange={(e) => { setWeightKg(e.target.value); fe.clearField('weightKg'); }}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono tabular-nums"
                     />
                     {fe.errors.weightKg ? <fe.ErrorFor name="weightKg" /> : vitalProblem('weightKg', weightKg, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('weightKg', weightKg, language)}</p>}
                   </div>
@@ -881,7 +881,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
                 {/* Automated Triage Score Generator Card */}
                 <div className={`p-4 rounded-xl border ${automatedTriageResult.borderClass} ${automatedTriageResult.bgClass} space-y-3 mt-4`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-700/60 pb-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5">
                     <div className="flex items-center gap-2">
                       <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${
                         automatedTriageResult.acuity === 'emergency'
@@ -894,22 +894,22 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                             Automated Triage Score (MEWS / ETAT):
                           </span>
                           <span className={`text-xs font-black uppercase ${automatedTriageResult.colorClass}`}>
                             {automatedTriageResult.label}
                           </span>
                         </div>
-                        <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                        <span className="text-xs text-slate-600">
                           {automatedTriageResult.rationale}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 self-start sm:self-auto font-mono text-[11px]">
+                    <div className="flex items-center gap-1.5 self-start sm:self-auto font-mono text-xs">
                       <span className="text-slate-500">Urgency:</span>
-                      <span className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${
+                      <span className={`px-2 py-0.5 rounded font-bold uppercase text-xs ${
                         automatedTriageResult.acuity === 'emergency'
                           ? 'bg-rose-600 text-white'
                           : automatedTriageResult.acuity === 'urgent'
@@ -924,14 +924,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   {/* Physiological Triggers List */}
                   {automatedTriageResult.triggers.length > 0 && (
                     <div className="space-y-1 text-xs">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300 block text-[11px]">
+                      <span className="font-semibold text-slate-700 block text-xs">
                         Active Physiological Triggers:
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {automatedTriageResult.triggers.map((trigger: string, idx: number) => (
                           <span
                             key={idx}
-                            className="px-2 py-0.5 rounded bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-mono text-[11px]"
+                            className="px-2 py-0.5 rounded bg-white/80 border border-slate-200/80 text-slate-800 font-mono text-xs"
                           >
                             • {trigger}
                           </span>
@@ -941,8 +941,8 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   )}
 
                   {/* Action Recommendation */}
-                  <div className="text-[11px] text-slate-700 dark:text-slate-300 bg-white/60 dark:bg-slate-900/60 p-2 rounded-lg border border-slate-200/50 dark:border-slate-800">
-                    <strong className="text-slate-900 dark:text-white">Recommended Clinical Action: </strong>
+                  <div className="text-xs text-slate-700 bg-white/60 p-2 rounded-lg border border-slate-200/50">
+                    <strong className="text-slate-900">Recommended Clinical Action: </strong>
                     <span>{automatedTriageResult.recommendedAction}</span>
                   </div>
                 </div>
@@ -955,8 +955,8 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                         key={alert.id}
                         className={`p-4 rounded-xl border ${
                           alert.severity === 'critical'
-                            ? 'bg-rose-50 border-rose-300 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-100'
-                            : 'bg-amber-50 border-amber-300 text-amber-900 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-100'
+                            ? 'bg-rose-50 border-rose-300 text-rose-900'
+                            : 'bg-amber-50 border-amber-300 text-amber-900'
                         }`}
                       >
                         <div className="flex items-center gap-2 mb-1.5">
@@ -966,13 +966,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                         <p className="text-xs font-medium leading-relaxed mb-2">
                           {alert.message}
                         </p>
-                        <div className="p-2.5 rounded-lg bg-white/60 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800 text-[11px]">
+                        <div className="p-2.5 rounded-lg bg-white/60 border border-slate-200/50 text-xs">
                           <strong className="block mb-0.5">National Health Protocol Action:</strong>
                           <span className="italic">{alert.recommendation}</span>
                         </div>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {alert.triggeredBy.map((trig, idx) => (
-                            <span key={idx} className="px-1.5 py-0.5 rounded bg-black/5 text-[9px] font-bold uppercase">
+                            <span key={idx} className="px-1.5 py-0.5 rounded bg-black/5 text-xs font-bold uppercase">
                               {trig}
                             </span>
                           ))}
@@ -998,10 +998,10 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
         {/* Right Column: Triage Waiting Queue (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                <h2 className="text-base font-bold text-slate-900">
                   {t.waitingQueue}
                 </h2>
                 <span className="text-xs text-slate-500 font-mono">
@@ -1010,13 +1010,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
               </div>
 
               {/* Filter Tabs */}
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px] font-medium">
+              <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
                 <button
                   onClick={() => setTriageFilter('all')}
                   className={`px-2 py-1 rounded-md transition-colors ${
                     triageFilter === 'all'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   All
@@ -1026,7 +1026,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   className={`px-2 py-1 rounded-md transition-colors ${
                     triageFilter === 'emergency'
                       ? 'bg-rose-600 text-white shadow-xs font-semibold'
-                      : 'text-rose-600 dark:text-rose-400'
+                      : 'text-rose-600'
                   }`}
                 >
                   {t.emergency}
@@ -1036,7 +1036,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   className={`px-2 py-1 rounded-md transition-colors ${
                     triageFilter === 'urgent'
                       ? 'bg-amber-600 text-white shadow-xs font-semibold'
-                      : 'text-amber-600 dark:text-amber-400'
+                      : 'text-amber-600'
                   }`}
                 >
                   {t.urgent}
@@ -1046,7 +1046,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   className={`px-2 py-1 rounded-md transition-colors ${
                     triageFilter === 'routine'
                       ? 'bg-emerald-600 text-white shadow-xs font-semibold'
-                      : 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-emerald-600'
                   }`}
                 >
                   {t.routine}
@@ -1062,14 +1062,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   value={queueSearchQuery}
                   onChange={(e) => setQueueSearchQuery(e.target.value)}
                   placeholder={t.searchQueuePlaceholder}
-                  className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
                 {queueSearchQuery && (
                   <button
                     type="button"
                     onClick={() => setQueueSearchQuery('')}
                     title="Clear queue filter"
-                    className="absolute right-2 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    className="absolute right-2 top-2 text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1077,16 +1077,16 @@ export const TriageStation: React.FC<TriageStationProps> = ({
               </div>
 
             {/* Queue List */}
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-slate-100">
               {filteredQueue.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                <div className="py-8 text-center text-xs text-slate-500">
                   No patients in this queue. Screen and triage a patient on the left to queue them for consultation.
                 </div>
               ) : (
                 filteredQueue.map((item) => (
                   <div
                     key={item.id}
-                    className="py-3.5 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 rounded-xl px-2 transition-colors flex items-start justify-between gap-3"
+                    className="py-3.5 hover:bg-slate-50/70 rounded-xl px-2 transition-colors flex items-start justify-between gap-3"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
@@ -1099,26 +1099,26 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                               : 'bg-emerald-500'
                           }`}
                         />
-                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                        <span className="text-sm font-bold text-slate-900">
                           {item.patientName}
                         </span>
-                        <span className="text-[11px] font-mono text-slate-400">
+                        <span className="text-xs font-mono text-slate-400">
                           {item.clinicNumber}
                         </span>
                       </div>
 
-                      <div className="text-xs text-slate-700 dark:text-slate-300 font-medium line-clamp-1">
+                      <div className="text-xs text-slate-700 font-medium line-clamp-1">
                         {item.reasonForVisit}
                       </div>
 
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="flex items-center gap-2 text-xs text-slate-500">
                         <span>{item.durationValue} {item.durationUnit}</span>
                         <span>·</span>
                         <span>Pain {item.painScore}/10</span>
                         {item.tookPriorMedication && (
                           <>
                             <span>·</span>
-                            <span className="text-amber-600 dark:text-amber-400">Took meds prior</span>
+                            <span className="text-amber-600">Took meds prior</span>
                           </>
                         )}
                         {item.vitals?.temperatureC && (
@@ -1132,7 +1132,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
                     <button
                       onClick={() => onSelectPatientForConsult(item.patientId)}
-                      className="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 text-xs font-semibold hover:bg-teal-100 dark:hover:bg-teal-900 transition-colors"
+                      className="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 text-xs font-semibold hover:bg-teal-100 transition-colors"
                     >
                       <span>Consult</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -1148,11 +1148,11 @@ export const TriageStation: React.FC<TriageStationProps> = ({
       {/* New Patient Registration Modal */}
       {showNewPatientModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-slate-200">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                <h3 className="text-base font-semibold text-slate-900">
                   {t.newPatientIntake}
                 </h3>
               </div>
@@ -1166,7 +1166,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
             <form noValidate onSubmit={handleRegisterPatient} className="py-4 space-y-3.5 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Full Name *
                 </label>
                 <input
@@ -1177,14 +1177,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   value={newPatientName}
                   onChange={(e) => { setNewPatientName(e.target.value); regFe.clearField('newPatientName'); }}
                   placeholder="e.g. Fatima Zahra Diallo"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                 />
                   <regFe.ErrorFor name="newPatientName" />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Age (Years) *
                   </label>
                   <input
@@ -1196,19 +1196,19 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     {...regFe.fieldProps('newPatientAge')}
                     value={Number.isNaN(newPatientAge) ? '' : newPatientAge}
                     onChange={(e) => setNewPatientAge(parseInt(e.target.value, 10))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm font-mono"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm font-mono"
                   />
                   <regFe.ErrorFor name="newPatientAge" />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Gender *
                   </label>
                   <select
                     value={newPatientGender}
                     onChange={(e) => setNewPatientGender(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                   >
                     <option value="female">Female</option>
                     <option value="male">Male</option>
@@ -1219,7 +1219,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Village / Community *
                   </label>
                   <input
@@ -1230,13 +1230,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   value={newPatientVillage}
                     onChange={(e) => { setNewPatientVillage(e.target.value); regFe.clearField('newPatientVillage'); }}
                     placeholder="e.g. Maya Valley Sector 4"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                   />
                   <regFe.ErrorFor name="newPatientVillage" />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Phone Number
                   </label>
                   <input
@@ -1244,13 +1244,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     value={newPatientPhone}
                     onChange={(e) => setNewPatientPhone(e.target.value)}
                     placeholder="+1 555-..."
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Known Drug Allergies (comma separated)
                 </label>
                 <input
@@ -1258,12 +1258,12 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   value={newPatientAllergies}
                   onChange={(e) => setNewPatientAllergies(e.target.value)}
                   placeholder="e.g. Penicillin, Aspirin"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Chronic Medical Conditions
                 </label>
                 <input
@@ -1271,15 +1271,15 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   value={newPatientChronic}
                   onChange={(e) => setNewPatientChronic(e.target.value)}
                   placeholder="e.g. Hypertension, Asthma"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 text-sm"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={closeNewPatientModal}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
                 >
                   Cancel
                 </button>

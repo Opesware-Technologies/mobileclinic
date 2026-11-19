@@ -401,24 +401,24 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Toast Notification */}
       {notification && (
-        <div className="no-print fixed top-18 right-6 z-50 p-3 rounded-xl bg-teal-800 text-white shadow-lg flex items-center gap-2 border border-teal-600 text-xs font-semibold">
+        <div className="no-print fixed top-18 right-6 z-50 p-3 rounded-xl bg-teal-800 text-white shadow-sm flex items-center gap-2 border border-teal-600 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
           <span>{notification}</span>
         </div>
       )}
 
       {/* Header Bar */}
-      <div className="no-print border-b border-slate-200 dark:border-slate-800 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="no-print border-b border-slate-200 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-teal-600/10 dark:bg-teal-500/20 text-teal-700 dark:text-teal-400 flex items-center justify-center font-bold">
+            <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center font-bold">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white font-display">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 font-display">
                 Official Cameroon Health Document Templates
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Ministère de la Santé Publique (MINSANTE) Standardized Clinical Certificates & Referral Slips
               </p>
             </div>
@@ -427,14 +427,14 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
 
         {/* Top Controls */}
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden text-xs">
+          <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden text-xs">
             <button
               type="button"
               onClick={() => setActiveTab('editor')}
               className={`px-3 py-1.5 font-semibold transition cursor-pointer ${
                 activeTab === 'editor'
                   ? 'bg-teal-700 text-white'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                  : 'bg-white text-slate-700'
               }`}
             >
               Document Creator
@@ -445,11 +445,11 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
               className={`px-3 py-1.5 font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'archive'
                   ? 'bg-teal-700 text-white'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                  : 'bg-white text-slate-700'
               }`}
             >
               <span>Saved Archive</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-teal-900 text-teal-200 font-mono">
+              <span className="px-1.5 py-0.2 rounded-full text-xs bg-teal-900 text-teal-200 font-mono">
                 {documents.length}
               </span>
             </button>
@@ -476,8 +476,8 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
               </div>
             ) : null}
             {/* Template Selector Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-xs">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <FileCheck className="w-4 h-4 text-teal-600" />
                 <span>1. Select Official MINSANTE Template</span>
               </h2>
@@ -609,24 +609,24 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                       onClick={() => setSelectedTemplateType(tmpl.type)}
                       className={`w-full text-left p-3 rounded-xl border transition flex items-start gap-3 cursor-pointer ${
                         isSelected
-                          ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-500 ring-1 ring-teal-500'
-                          : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                          ? 'bg-teal-50 border-teal-500 ring-1 ring-teal-500'
+                          : 'bg-white border-slate-200 hover:border-slate-300'
                       }`}
                     >
                       <div
                         className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center ${
                           isSelected
                             ? 'bg-teal-700 text-white'
-                            : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
+                            : 'bg-slate-100 text-slate-500'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <strong className="text-xs font-bold text-slate-900 dark:text-white block truncate">
+                        <strong className="text-xs font-bold text-slate-900 block truncate">
                           {tmpl.title}
                         </strong>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block line-clamp-1">
+                        <span className="text-xs text-slate-500 block line-clamp-1">
                           {tmpl.desc}
                         </span>
                       </div>
@@ -637,20 +637,20 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
             </div>
 
             {/* Patient Auto-Fill Selector Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-xs">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <User className="w-4 h-4 text-teal-600" />
                 <span>2. Patient Auto-Fill from Local SQLite Store</span>
               </h2>
 
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-semibold text-slate-700">
                   Select Patient to Pre-populate Form:
                 </label>
                 <select
                   value={selectedPatientId}
                   onChange={(e) => handleSelectPatient(e.target.value)}
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-medium focus:ring-1 focus:ring-teal-500"
+                  className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 font-medium focus:ring-1 focus:ring-teal-500"
                 >
                   {patients.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -660,22 +660,22 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 </select>
 
                 {selectedPatient && (
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] space-y-1">
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
                     <div className="flex justify-between">
                       <span className="text-slate-500">National Health ID (INS):</span>
-                      <span className="font-mono font-bold text-teal-700 dark:text-teal-300">
+                      <span className="font-mono font-bold text-teal-700">
                         {selectedPatient.nationalHealthId || 'CM-INS-PENDING'}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Demographics:</span>
-                      <span className="text-slate-800 dark:text-slate-200">
+                      <span className="text-slate-800">
                         {selectedPatient.age} yrs · {selectedPatient.gender.toUpperCase()}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Health District & Region:</span>
-                      <span className="text-slate-800 dark:text-slate-200">
+                      <span className="text-slate-800">
                         {selectedPatient.healthDistrict || 'District'}, {selectedPatient.region || 'Littoral'}
                       </span>
                     </div>
@@ -685,8 +685,8 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
             </div>
 
             {/* Template-Specific Custom Fields Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-xs">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <Stethoscope className="w-4 h-4 text-teal-600" />
                 <span>3. Template Fields & Clinical Details</span>
               </h2>
@@ -695,25 +695,25 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 {/* Common Issuance Details */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Date of Issue
                     </label>
                     <input
                       type="date"
                       value={issuedDate}
                       onChange={(e) => setIssuedDate(e.target.value)}
-                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
                       Doctor MINSANTE ID
                     </label>
                     <input
                       type="text"
                       value={minSanteId}
                       onChange={(e) => setMinSanteId(e.target.value)}
-                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                      className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                     />
                   </div>
                 </div>
@@ -722,67 +722,67 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 {selectedTemplateType === 'medical_certificate' && (
                   <>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Purpose of Certificate
                       </label>
                       <input
                         type="text"
                         value={certPurpose}
                         onChange={(e) => setCertPurpose(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
 
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">
                           Blood Pressure
                         </label>
                         <input
                           type="text"
                           value={certBp}
                           onChange={(e) => setCertBp(e.target.value)}
-                          className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                          className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">
                           Heart Rate (bpm)
                         </label>
                         <input
                           type="number"
                           value={certHr}
                           onChange={(e) => setCertHr(Number(e.target.value))}
-                          className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                          className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">
                           Weight (kg)
                         </label>
                         <input
                           type="number"
                           value={certWeight}
                           onChange={(e) => setCertWeight(Number(e.target.value))}
-                          className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                          className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Physical & Mental Fitness Conclusion
                       </label>
                       <textarea
                         rows={2}
                         value={certClinicalConclusion}
                         onChange={(e) => setCertClinicalConclusion(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Fitness Determination
                       </label>
                       <div className="grid grid-cols-3 gap-2">
@@ -792,7 +792,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                           className={`py-1 rounded font-semibold text-xs border ${
                             certFitnessStatus === 'fit'
                               ? 'bg-emerald-600 text-white border-emerald-600'
-                              : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                              : 'bg-slate-50 text-slate-700 border-slate-200'
                           }`}
                         >
                           APTE (Fit)
@@ -803,7 +803,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                           className={`py-1 rounded font-semibold text-xs border ${
                             certFitnessStatus === 'unfit'
                               ? 'bg-rose-600 text-white border-rose-600'
-                              : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                              : 'bg-slate-50 text-slate-700 border-slate-200'
                           }`}
                         >
                           INAPTE (Unfit)
@@ -814,7 +814,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                           className={`py-1 rounded font-semibold text-xs border ${
                             certFitnessStatus === 'temporary_leave'
                               ? 'bg-amber-600 text-white border-amber-600'
-                              : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                              : 'bg-slate-50 text-slate-700 border-slate-200'
                           }`}
                         >
                           Repos Médical
@@ -827,25 +827,25 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 {selectedTemplateType === 'lab_referral' && (
                   <>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Target Reference Laboratory
                       </label>
                       <input
                         type="text"
                         value={targetLab}
                         onChange={(e) => setTargetLab(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Presumptive Clinical Diagnosis
                       </label>
                       <input
                         type="text"
                         value={labDiagnosis}
                         onChange={(e) => setLabDiagnosis(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
                   </>
@@ -854,25 +854,25 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 {selectedTemplateType === 'immunization_record' && (
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Mother’s Name
                       </label>
                       <input
                         type="text"
                         value={motherName}
                         onChange={(e) => setMotherName(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Father’s Name
                       </label>
                       <input
                         type="text"
                         value={fatherName}
                         onChange={(e) => setFatherName(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
                   </div>
@@ -881,25 +881,25 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 {selectedTemplateType === 'counter_referral' && (
                   <>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Receiving Hospital (Service de Spécialité)
                       </label>
                       <input
                         type="text"
                         value={receivingFacility}
                         onChange={(e) => setReceivingFacility(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Clinical Reason for Immediate Referral
                       </label>
                       <input
                         type="text"
                         value={referralReason}
                         onChange={(e) => setReferralReason(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
                   </>
@@ -908,25 +908,25 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 {selectedTemplateType === 'epidemic_notification' && (
                   <>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Suspected Epidemic Condition (SIMR / DLMEP)
                       </label>
                       <input
                         type="text"
                         value={suspectedDisease}
                         onChange={(e) => setSuspectedDisease(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-bold"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Epidemiological Week
                       </label>
                       <input
                         type="text"
                         value={epiWeek}
                         onChange={(e) => setEpiWeek(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                       />
                     </div>
                   </>
@@ -941,25 +941,25 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 ].includes(selectedTemplateType) && (
                   <>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Reference Protocol / Administrative Directive
                       </label>
                       <input
                         type="text"
                         value={secondaryReference}
                         onChange={(e) => setSecondaryReference(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
                         Clinical Observations & Official Certification Notes
                       </label>
                       <textarea
                         rows={3}
                         value={customDossierNote}
                         onChange={(e) => setCustomDossierNote(e.target.value)}
-                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-900"
                       />
                     </div>
                   </>
@@ -980,10 +980,10 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
           </div>
 
           {/* Right Live Document Preview Column (Printable Target) */}
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
             {/* Print Header Ribbon */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 text-xs">
-              <span className="font-bold text-slate-500 uppercase tracking-wider text-[11px]">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 text-xs">
+              <span className="font-bold text-slate-500 uppercase tracking-wider text-xs">
                 Live Standardized Document Sheet (Cameroon MINSANTE Specification)
               </span>
               <PrintActions onBeforePrint={issueBeforePrint} disabled={busy} />
@@ -1021,7 +1021,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                   {selectedTemplateType === 'inventory_requisition' && 'BON DE RÉQUISITION DE MÉDICAMENTS ESSENTIELS'}
                   {selectedTemplateType === 'staff_schedule_official' && 'TABLEAU OFFICIEL DE GARDE & PLANNING DU PERSONNEL'}
                 </h2>
-                <div className="text-[11px] font-mono text-slate-600">
+                <div className="text-xs font-mono text-slate-600">
                   N° D’ENREGISTREMENT: <strong>CM-DOC-2026-{selectedPatient?.clinicNumber || '0000'}</strong>
                 </div>
               </div>
@@ -1030,20 +1030,20 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
               <div className="border border-slate-900 p-3.5 rounded-lg font-sans text-xs space-y-1.5 bg-slate-50/50">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <span className="text-slate-600 text-[11px] block">Nom et Prénom(s) du Patient / Full Name:</span>
+                    <span className="text-slate-600 text-xs block">Nom et Prénom(s) du Patient / Full Name:</span>
                     <strong className="text-sm uppercase text-slate-950 font-bold">
                       {selectedPatient?.fullName || 'N/A'}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-slate-600 text-[11px] block">Identifiant National de Santé (INS):</span>
+                    <span className="text-slate-600 text-xs block">Identifiant National de Santé (INS):</span>
                     <strong className="text-sm font-mono text-teal-800 font-bold">
                       {selectedPatient?.nationalHealthId || 'CM-INS-PENDING'}
                     </strong>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-200 text-[11px]">
+                <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-200 text-xs">
                   <div>
                     <span className="text-slate-500">Âge / Sexe: </span>
                     <strong className="text-slate-900">
@@ -1074,10 +1074,10 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     </p>
 
                     <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs space-y-1 font-sans">
-                      <strong className="text-[11px] uppercase tracking-wider text-slate-700 block">
+                      <strong className="text-xs uppercase tracking-wider text-slate-700 block">
                         Constatations Cliniques d’Examen:
                       </strong>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                         <div>Tension Artérielle: <strong>{certBp}</strong></div>
                         <div>Fréquence Cardiaque: <strong>{certHr} bpm</strong></div>
                         <div>Poids Corporel: <strong>{certWeight} kg</strong></div>
@@ -1094,7 +1094,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                       DÉCISION: {certFitnessStatus === 'fit' ? 'APTE AU SERVICE' : certFitnessStatus === 'unfit' ? 'INAPTE TEMPORAIRE' : `REPOS MÉDICAL DE ${certSickLeaveDays} JOURS`}
                     </div>
 
-                    <p className="text-[11px] italic">
+                    <p className="text-xs italic">
                       En foi de quoi, ce certificat médical lui est délivré pour servir et valoir ce que de droit dans le cadre de: <em>{certPurpose}</em>.
                     </p>
                   </>
@@ -1109,7 +1109,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                       Prière de réaliser en urgence les investigations biologiques suivantes pour le patient ci-dessus identifié, suivi par {letterhead?.facilityName || facilityName || 'notre établissement'}.
                     </p>
                     <div className="p-3 bg-slate-50 border border-slate-300 rounded font-sans text-xs space-y-2">
-                      <strong className="block text-[11px] uppercase text-slate-800">
+                      <strong className="block text-xs uppercase text-slate-800">
                         Examens Biologiques Demandés:
                       </strong>
                       <ul className="list-disc list-inside space-y-1 font-medium">
@@ -1121,7 +1121,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     <p>
                       <strong>Hypothèse Diagnostique: </strong> {labDiagnosis}
                     </p>
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-xs text-slate-600">
                       <strong>Remarques de Prélèvement: </strong> {labNotes}
                     </p>
                   </>
@@ -1133,7 +1133,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                       Filiation: Enfant de <strong>{fatherName}</strong> et de <strong>{motherName}</strong>.
                       Poids de naissance: <strong>{birthWeightKg} kg</strong>. Poids actuel: <strong>{currentWeightKg} kg</strong>.
                     </p>
-                    <div className="border border-slate-900 rounded overflow-hidden font-sans text-[10px]">
+                    <div className="border border-slate-900 rounded overflow-hidden font-sans text-xs">
                       <table className="w-full text-left border-collapse">
                         <thead className="bg-slate-100 border-b border-slate-900 font-bold">
                           <tr>
@@ -1177,7 +1177,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                         </tbody>
                       </table>
                     </div>
-                    <p className="text-[11px] font-sans">
+                    <p className="text-xs font-sans">
                       <strong>Prochain Rendez-vous: </strong> {nextAppointment}
                     </p>
                   </>
@@ -1213,7 +1213,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                         Cas suspect de: <strong>{suspectedDisease}</strong>.
                       </p>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 font-sans text-[11px]">
+                    <div className="grid grid-cols-2 gap-2 font-sans text-xs">
                       <div>Semaine Épidémiologique: <strong>{epiWeek}</strong></div>
                       <div>Date Début Symptômes: <strong>{onsetDate}</strong></div>
                       <div>Coordonnées GPS: <strong>{gpsCoordinates}</strong></div>
@@ -1235,14 +1235,14 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 ].includes(selectedTemplateType) && (
                   <div className="space-y-3 font-sans text-xs">
                     <div className="p-3 bg-slate-50 border border-slate-300 rounded space-y-1">
-                      <strong className="text-[11px] uppercase tracking-wider text-slate-700 block">
+                      <strong className="text-xs uppercase tracking-wider text-slate-700 block">
                         Référence Réglementaire & Protocole:
                       </strong>
                       <p className="font-semibold text-slate-900">{secondaryReference}</p>
                     </div>
 
                     {/* Hydrated SQLite Clinical Summary Table */}
-                    <div className="grid grid-cols-3 gap-2 p-2.5 border border-slate-300 rounded text-[11px] bg-white">
+                    <div className="grid grid-cols-3 gap-2 p-2.5 border border-slate-300 rounded text-xs bg-white">
                       <div>
                         <span className="text-slate-500 block">Paramètres Vitaux:</span>
                         <strong>TA {certBp} · FC {certHr} bpm</strong>
@@ -1259,7 +1259,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
 
                     {selectedTemplateType === 'prescription_official' && (
                       <div className="border border-slate-900 rounded overflow-hidden">
-                        <div className="bg-slate-100 px-3 py-1.5 border-b border-slate-900 font-bold text-[11px] uppercase">
+                        <div className="bg-slate-100 px-3 py-1.5 border-b border-slate-900 font-bold text-xs uppercase">
                           Prescription Médicamenteuse (DCI - Liste Nationale MINSANTE)
                         </div>
                         <div className="p-3 space-y-2 text-xs">
@@ -1284,10 +1284,10 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
 
                     {selectedTemplateType === 'lab_results_report' && (
                       <div className="border border-slate-900 rounded overflow-hidden">
-                        <div className="bg-slate-100 px-3 py-1.5 border-b border-slate-900 font-bold text-[11px] uppercase">
+                        <div className="bg-slate-100 px-3 py-1.5 border-b border-slate-900 font-bold text-xs uppercase">
                           Résultats Biologiques Validés (SQLite LIS Store)
                         </div>
-                        <div className="p-3 space-y-1.5 text-[11px]">
+                        <div className="p-3 space-y-1.5 text-xs">
                           {(patientLabs.length > 0
                             ? patientLabs
                             : [
@@ -1315,7 +1315,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     )}
 
                     {selectedTemplateType === 'radiology_report' && (
-                      <div className="border border-slate-900 rounded p-3 space-y-1.5 text-[11px]">
+                      <div className="border border-slate-900 rounded p-3 space-y-1.5 text-xs">
                         <div className="font-bold uppercase text-slate-800">
                           Examen d’Imagerie & Compte Rendu Radiologique:
                         </div>
@@ -1335,7 +1335,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     {(selectedTemplateType === 'admission_form' ||
                       selectedTemplateType === 'discharge_summary' ||
                       selectedTemplateType === 'treatment_sheet') && (
-                      <div className="border border-slate-900 rounded p-3 space-y-1.5 text-[11px]">
+                      <div className="border border-slate-900 rounded p-3 space-y-1.5 text-xs">
                         <div className="font-bold uppercase text-slate-800">
                           Synthèse de Séjour Hospitalier (Unité IPD):
                         </div>
@@ -1354,7 +1354,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     )}
 
                     {selectedTemplateType === 'inventory_requisition' && (
-                      <div className="border border-slate-900 rounded overflow-hidden text-[10px]">
+                      <div className="border border-slate-900 rounded overflow-hidden text-xs">
                         <table className="w-full text-left border-collapse">
                           <thead className="bg-slate-100 border-b border-slate-900 font-bold">
                             <tr>
@@ -1379,7 +1379,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     )}
 
                     {selectedTemplateType === 'staff_schedule_official' && (
-                      <div className="border border-slate-900 rounded overflow-hidden text-[10px]">
+                      <div className="border border-slate-900 rounded overflow-hidden text-xs">
                         <table className="w-full text-left border-collapse">
                           <thead className="bg-slate-100 border-b border-slate-900 font-bold">
                             <tr>
@@ -1404,7 +1404,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     )}
 
                     <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-1 font-serif">
-                      <strong className="font-sans text-[11px] uppercase tracking-wider text-slate-700 block">
+                      <strong className="font-sans text-xs uppercase tracking-wider text-slate-700 block">
                         Observations Médicales & Conclusions Certifiées:
                       </strong>
                       <p className="text-xs leading-relaxed text-slate-900">{customDossierNote}</p>
@@ -1432,12 +1432,12 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
       ) : (
         /* Saved Documents Archive View */
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex items-center justify-between">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="text-base font-bold text-slate-900">
                 Archived Official Health Documents ({documents.length})
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500">
                 All certificates, referral slips, and vaccination records generated and stored in offline SQLite
               </p>
             </div>
@@ -1460,13 +1460,13 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                   onClick={() => setActiveArchiveDocId(doc.id)}
                   className={`p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between space-y-3 ${
                     isSelected
-                      ? 'bg-teal-50/70 dark:bg-teal-950/60 border-teal-500 ring-1 ring-teal-500'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                      ? 'bg-teal-50/70 border-teal-500 ring-1 ring-teal-500'
+                      : 'bg-white border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                      <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
                         {doc.verificationCode || 'DRAFT'}
                       </span>
                       <button
@@ -1479,20 +1479,20 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                       </button>
                     </div>
 
-                    <h3 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">
+                    <h3 className="text-xs font-bold text-slate-900 line-clamp-1">
                       {doc.title}
                     </h3>
-                    <p className="text-xs font-semibold text-teal-800 dark:text-teal-300">
+                    <p className="text-xs font-semibold text-teal-800">
                       Patient: {doc.patientName}
                     </p>
-                    <p className="text-[11px] text-slate-500 font-mono">
+                    <p className="text-xs text-slate-500 font-mono">
                       INS: {doc.nationalHealthId || 'CM-INS-PENDING'}
                     </p>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-500 flex items-center justify-between">
+                  <div className="pt-2 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
                     <span>Issued: {doc.issuedDate}</span>
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    <span className="font-semibold text-slate-700">
                       {doc.clinicianName.split(',')[0]}
                     </span>
                   </div>
@@ -1503,10 +1503,10 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
 
           {/* Active Document Full Inspector */}
           {activeArchiveDoc && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-bold text-slate-900">
                     Inspecting Archived Document: {activeArchiveDoc.title}
                   </h3>
                   <span className="text-xs font-mono text-slate-500">
@@ -1516,19 +1516,19 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print This Archived Copy</span>
                 </button>
               </div>
 
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl text-xs space-y-2 font-mono">
+              <div className="p-4 bg-slate-50 rounded-xl text-xs space-y-2 font-mono">
                 <div><strong>Patient:</strong> {activeArchiveDoc.patientName} (INS: {activeArchiveDoc.nationalHealthId})</div>
                 <div><strong>Facility:</strong> {activeArchiveDoc.facilityName}</div>
                 <div><strong>Clinician:</strong> {activeArchiveDoc.clinicianName} (MINSANTE: {activeArchiveDoc.minSanteId})</div>
                 <div><strong>Payload Content:</strong></div>
-                <pre className="p-3 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-700 text-[11px] overflow-x-auto text-slate-800 dark:text-slate-200">
+                <pre className="p-3 bg-white rounded border border-slate-200 text-xs overflow-x-auto text-slate-800">
                   {JSON.stringify(activeArchiveDoc.contentData, null, 2)}
                 </pre>
               </div>
