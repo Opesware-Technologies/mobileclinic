@@ -111,14 +111,87 @@ class GeneratedDocumentsTest {
     }
 
     @Test
-    void templateTypesAndVerificationCodeFormatAreTheTypeScript() throws Exception {
+    void templateTypesMatchTheClientAndCodesAreServerIssued() throws Exception {
+        // the offline archive union (src/types) is a subset; the documents module list is the full vocabulary
         String types = Files.readString(Path.of("src/types/index.ts"));
         Matcher m = Pattern.compile("export type DocumentTemplateType =([^;]+);").matcher(types);
         assertThat(m.find()).isTrue();
-        assertThat(GeneratedDocuments.TEMPLATE_TYPES).containsExactlyElementsOf(Pattern.compile("'([a-z_0-9]+)'").matcher(m.group(1)).results().map(x -> x.group(1)).toList());
+        assertThat(GeneratedDocuments.TEMPLATE_TYPES).containsAll(Pattern.compile("'([a-z_0-9]+)'").matcher(m.group(1)).results().map(x -> x.group(1)).toList());
+        String client = Files.readString(Path.of("src/components/documents/documentTypes.ts"));
+        String list = client.substring(client.indexOf("DOCUMENT_TYPES = ["), client.indexOf("] as const"));
+        assertThat(GeneratedDocuments.TEMPLATE_TYPES).containsExactlyElementsOf(Pattern.compile("'([a-z_0-9]+)'").matcher(list).results().map(x -> x.group(1)).toList());
         String ui = Files.readString(Path.of("src/components/DocumentTemplates.tsx"));
-        assertThat(ui).contains("verificationCode: `CM-${selectedTemplateType.slice(0, 3).toUpperCase()}-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`");
-        assertThat(GeneratedDocuments.verificationCode("lab_referral", Year.of(2026))).matches("CM-LAB-2026-[0-9A-Z]{5}");
+        assertThat(ui).doesNotContain("Math.random().toString(36)").doesNotContain("CM-AUTH-");   // the client never invents a code
+        assertThat(GeneratedDocuments.verificationCode("lab_referral", Year.of(2026))).matches("CM-LAB-2026-[0-9A-Z]{10}").matches(GeneratedDocuments.CODE);
+    }
+
+    @Test
+    void publicVerificationValidVoidUnknownDigestAndNoPhi() {
+        TenantContext c = ctx("ten_gd1", "clinician", "fac_g1");
+        Patient p = newPatient("ten_gd1", "fac_g1");
+        var d = service.save(c, doc(p.id(), "sick_leave_certificate"), "pv1");
+        assertThat(d.contentSha256()).matches("[0-9a-f]{64}");
+        var v = service.verifyPublic(d.verificationCode(), null);
+        assertThat(v.status()).isEqualTo("valid");
+        assertThat(v.documentType()).isEqualTo("sick_leave_certificate");
+        assertThat(v.issueDate()).isEqualTo("2026-11-15");
+        assertThat(v.organisation()).isEqualTo("G1");
+        assertThat(v.digestMatch()).isTrue();
+        assertThat(service.verifyPublic(d.verificationCode().toLowerCase(), d.contentSha256()).digestMatch()).isTrue();
+        assertThat(service.verifyPublic(d.verificationCode(), "0".repeat(64)).digestMatch()).isFalse();   // presented digest differs
+        // no PHI: the answer carries none of the patient, clinician or content values
+        assertThat(v.toString()).doesNotContain("Document Patient").doesNotContain(p.id()).doesNotContain("Dr Synthetic").doesNotContain("restDays");
+        // tampering with the stored content (as the owner, bypassing the app) breaks the digest
+        try (Connection con = pg.getPostgresDatabase().getConnection(); Statement st = con.createStatement()) {
+            st.execute("update governance.generated_document set content_data = '{\"restDays\":30}' where id = '" + d.id() + "'");
+        } catch (java.sql.SQLException e) { throw new AssertionError(e); }
+        assertThat(service.verifyPublic(d.verificationCode(), null).digestMatch()).isFalse();
+        var e = service.save(c, doc(p.id(), "medical_certificate"), "pv2");
+        service.voidDocument(c, e.id(), "issued in error", e.version());
+        assertThat(service.verifyPublic(e.verificationCode(), null).status()).isEqualTo("void");
+        assertThat(service.verifyPublic("CM-MED-2026-ZZZZZZZZZZ", null).status()).isEqualTo("unknown");
+        assertThat(service.verifyPublic("'; select 1 --", null)).isEqualTo(GeneratedDocumentService.PublicVerification.unknown());
+        assertThat(service.verifyPublic(null, null).status()).isEqualTo("unknown");
+    }
+
+    @Test
+    void publicVerifyHttpIsRateLimitedAndLeaksNothing() throws Exception {
+        TenantContextHolder.clear();
+        var pub = MockMvcBuilders.standaloneSetup(new com.opeshealth.governance.api.PublicDocumentVerificationController(service, new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(Clock.class), 3, 0)).build();
+        String body = pub.perform(get("/api/v1/public/documents/verify/CM-MED-2026-QQQQQQQQQQ")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(JSON.readTree(body).get("status").asText()).isEqualTo("unknown");
+        assertThat(JSON.readTree(body).has("patientName")).isFalse();
+        pub.perform(get("/api/v1/public/documents/verify/x")).andExpect(status().isOk());
+        pub.perform(get("/api/v1/public/documents/verify/y")).andExpect(status().isOk());
+        pub.perform(get("/api/v1/public/documents/verify/z")).andExpect(status().isTooManyRequests()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Retry-After"));
+    }
+
+    @Test
+    void payslipsHaveNoPatientButNeedAnAllowedFacility() {
+        TenantContext c = ctx("ten_gd2", "admin", "fac_p");
+        var in = new SaveInput("salary_payslip", "Payslip 2026-11", null, null, "F", "HR", null, "2026-11-30", JSON.readTree("{\"net\":1}"), "fac_p");
+        var d = service.save(c, in, "ps1");
+        assertThat(d.patientId()).isNull();
+        assertThat(d.facilityId()).isEqualTo("fac_p");
+        assertThat(service.verifyPublic(d.verificationCode(), null).status()).isEqualTo("valid");
+        assertThat(kind(() -> service.save(c, new SaveInput("salary_payslip", "P", null, null, "F", "HR", null, "2026-11-30", JSON.readTree("{}"), null), "ps2"))).isEqualTo(Kind.INVALID);
+        assertThat(kind(() -> service.save(c, new SaveInput("salary_payslip", "P", null, null, "F", "HR", null, "2026-11-30", JSON.readTree("{}"), "fac_other"), "ps3"))).isEqualTo(Kind.FACILITY_FORBIDDEN);
+    }
+
+    @Test
+    void letterheadFallsBackToTheTenantRecordAndIsAdminWritten() {
+        var branding = new com.opeshealth.governance.application.DocumentBrandingService(tx, new com.opeshealth.governance.infrastructure.JdbcDocumentBrandingRepository(app), CLOCK);
+        TenantContext admin = ctx("ten_gd4", "admin", "*");
+        assertThat(branding.effective(admin, null).organisationName()).isEqualTo("G4");
+        var in = new com.opeshealth.governance.application.DocumentBrandingService.Input("Org Four", null, "1 Street", "+000", null, "TAX-4", "REG-4", null, "ORG FOUR");
+        branding.put(admin, "*", in, 0L);
+        var eff = branding.effective(admin, "fac_x");
+        assertThat(eff.organisationName()).isEqualTo("Org Four");
+        assertThat(eff.taxId()).isEqualTo("TAX-4");
+        assertThat(kind(() -> branding.put(admin, "*", in, 0L))).isEqualTo(Kind.VERSION_CONFLICT);
+        assertThat(kind(() -> branding.put(ctx("ten_gd4", "clinician", "*"), "*", in, 1L))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(kind(() -> branding.put(admin, "*", new com.opeshealth.governance.application.DocumentBrandingService.Input(null, null, null, null, null, null, null, "javascript:x", null), 1L))).isEqualTo(Kind.INVALID);
+        assertThat(branding.effective(ctx("ten_gd3", "admin", "*"), null).organisationName()).isEqualTo("G3");   // RLS: tenant 3 never sees tenant 4
     }
 
     @Test

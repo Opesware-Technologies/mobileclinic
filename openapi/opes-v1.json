@@ -8752,6 +8752,113 @@
         "summary": "voidGeneratedDocument"
       }
     },
+    "/api/v1/governance/document-branding": {
+      "get": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "getDocumentBranding",
+        "x-opes-product": "platform-governance",
+        "description": "Effective letterhead: facility row over organisation row ('*') over the tenant / facility record names. Any staff role.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentBranding"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getDocumentBranding"
+      }
+    },
+    "/api/v1/governance/document-branding/{facilityId}": {
+      "put": {
+        "tags": [
+          "governance"
+        ],
+        "operationId": "putDocumentBranding",
+        "x-opes-product": "platform-governance",
+        "description": "Admin only. facilityId '*' is the organisation default. If-Match: 0 creates, otherwise the current version.",
+        "parameters": [
+          {
+            "name": "facilityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentBrandingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentBranding"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "putDocumentBranding"
+      }
+    },
     "/api/v1/governance/terminology/code-systems": {
       "get": {
         "tags": [
@@ -89055,7 +89162,6 @@
         "required": [
           "templateType",
           "title",
-          "patientId",
           "facilityName",
           "clinicianName",
           "issuedDate",
@@ -89082,7 +89188,17 @@
               "treatment_sheet",
               "consultation_form",
               "inventory_requisition",
-              "staff_schedule_official"
+              "staff_schedule_official",
+              "invoice",
+              "payment_receipt",
+              "credit_note",
+              "refund_note",
+              "salary_payslip",
+              "payroll_summary",
+              "insurance_claim",
+              "referral_letter",
+              "sick_leave_certificate",
+              "consent_form"
             ]
           },
           "title": {
@@ -89091,7 +89207,18 @@
             "maxLength": 300
           },
           "patientId": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required except for salary_payslip, payroll_summary, inventory_requisition, staff_schedule_official"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required (and only used) for the patient-less types"
           },
           "nationalHealthId": {
             "type": [
@@ -89150,8 +89277,6 @@
           "id",
           "templateType",
           "title",
-          "patientId",
-          "patientName",
           "facilityName",
           "clinicianName",
           "issuedDate",
@@ -89190,17 +89315,33 @@
               "treatment_sheet",
               "consultation_form",
               "inventory_requisition",
-              "staff_schedule_official"
+              "staff_schedule_official",
+              "invoice",
+              "payment_receipt",
+              "credit_note",
+              "refund_note",
+              "salary_payslip",
+              "payroll_summary",
+              "insurance_claim",
+              "referral_letter",
+              "sick_leave_certificate",
+              "consent_form"
             ]
           },
           "title": {
             "type": "string"
           },
           "patientId": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "patientName": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "description": "From the patient record"
           },
           "nationalHealthId": {
@@ -89230,7 +89371,18 @@
           },
           "verificationCode": {
             "type": "string",
-            "description": "CM-<TPL>-<year>-<5 base-36 chars>, generated by the server"
+            "description": "CM-<TPL>-<year>-<10 base-36 chars>, generated by the server; public check at verificationUrl"
+          },
+          "verificationUrl": {
+            "type": "string",
+            "description": "https://medicabria.com/verify/<code>, the QR target"
+          },
+          "contentSha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SHA-256 computed by the database at issue"
           },
           "createdAt": {
             "type": "string",
@@ -89281,6 +89433,150 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "DocumentBrandingRequest": {
+        "type": "object",
+        "properties": {
+          "organisationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taxId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "registrationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logoDataUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "data:image/png|jpeg;base64,... (max 300000 chars)"
+          },
+          "watermarkText": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DocumentBranding": {
+        "type": "object",
+        "required": [
+          "facilityId",
+          "version"
+        ],
+        "properties": {
+          "facilityId": {
+            "type": "string"
+          },
+          "organisationName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "facilityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taxId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "registrationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logoDataUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "data:image/png|jpeg;base64,... (max 300000 chars)"
+          },
+          "watermarkText": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

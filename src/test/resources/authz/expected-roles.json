@@ -747,6 +747,16 @@
   "saas_admin",
   "admin"
  ],
+ "GET /api/v1/governance/document-branding": [
+  "admin",
+  "cashier",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/governance/document-templates": [
   "saas_admin",
   "admin",
@@ -5945,6 +5955,9 @@
  "PUT /api/v1/facility-preparedness/records/{id}": [
   "admin",
   "clinician"
+ ],
+ "PUT /api/v1/governance/document-branding/{facilityId}": [
+  "admin"
  ],
  "PUT /api/v1/governance/document-templates/{id}": [
   "admin",
