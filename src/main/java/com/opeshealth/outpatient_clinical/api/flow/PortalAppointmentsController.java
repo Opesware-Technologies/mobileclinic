@@ -31,7 +31,7 @@ public class PortalAppointmentsController {
     private TenantContext portalGate() { TenantContext ctx = gate(flags); service.authorizePortal(ctx); return ctx; }
 
     @GetMapping("/appointments")
-    public SchedulingRepository.Page<Appointment> list(@PathVariable String patientId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
+    public SchedulingRepository.Page<SchedulingService.PortalAppointment> list(@PathVariable String patientId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         return service.portalList(portalGate(), patientId, cursor, limit);
     }
 
@@ -39,23 +39,23 @@ public class PortalAppointmentsController {
     public java.util.List<SchedulingService.PortalVisitType> visitTypes(@PathVariable String patientId) { return service.portalVisitTypes(portalGate(), patientId); }
 
     @GetMapping("/appointments/{id}")
-    public Appointment get(@PathVariable String patientId, @PathVariable String id) { return service.portalGet(portalGate(), patientId, id); }
+    public SchedulingService.PortalAppointment get(@PathVariable String patientId, @PathVariable String id) { return service.portalGet(portalGate(), patientId, id); }
 
     @PostMapping("/appointments") @ResponseStatus(HttpStatus.CREATED)
-    public Appointment request(@PathVariable String patientId, @RequestBody(required = false) PortalRequestBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+    public SchedulingService.PortalAppointment request(@PathVariable String patientId, @RequestBody(required = false) PortalRequestBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = portalGate();
         var in = b == null ? null : new SchedulingService.PortalRequestInput(b.facilityId(), b.visitTypeCode(), instant(b.startsAt(), "startsAt"), instant(b.endsAt(), "endsAt"), b.reason());
         return service.portalRequest(ctx, patientId, in, key);
     }
 
     @PostMapping("/appointments/{id}/cancel")
-    public Appointment cancel(@PathVariable String patientId, @PathVariable String id, @RequestBody(required = false) CancelBody b, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+    public SchedulingService.PortalAppointment cancel(@PathVariable String patientId, @PathVariable String id, @RequestBody(required = false) CancelBody b, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
         TenantContext ctx = portalGate();
         return service.portalCancel(ctx, patientId, id, b == null ? null : b.reason(), version(ifMatch));
     }
 
     @PostMapping("/appointments/{id}/reschedule")
-    public Appointment reschedule(@PathVariable String patientId, @PathVariable String id, @RequestBody(required = false) RescheduleBody b, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+    public SchedulingService.PortalAppointment reschedule(@PathVariable String patientId, @PathVariable String id, @RequestBody(required = false) RescheduleBody b, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
         TenantContext ctx = portalGate();
         if (b == null) throw new com.opeshealth.platform.application.forms.FormRegister.Failure(com.opeshealth.platform.application.forms.FormRegister.Failure.Kind.INVALID, "body is required");
         return service.portalReschedule(ctx, patientId, id, instant(b.startsAt(), "startsAt"), instant(b.endsAt(), "endsAt"), b.reason(), version(ifMatch));

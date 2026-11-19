@@ -4751,7 +4751,7 @@ Request body: `PortalAppointmentRequest`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 201 | OK | Appointment |
+| 201 | OK | PortalAppointment |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -4773,7 +4773,7 @@ Role patient only (checked before any header or body); the patient must be linke
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 200 | OK | Appointment |
+| 200 | OK | PortalAppointment |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -4800,7 +4800,7 @@ Request body: `PortalAppointmentCancel`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 200 | OK | Appointment |
+| 200 | OK | PortalAppointment |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
@@ -4831,7 +4831,7 @@ Request body: `PortalAppointmentReschedule`
 
 | Response | Meaning | Schema |
 |---|---|---|
-| 200 | OK | Appointment |
+| 200 | OK | PortalAppointment |
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |

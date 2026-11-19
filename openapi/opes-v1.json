@@ -4474,7 +4474,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Appointment"
+                  "$ref": "#/components/schemas/PortalAppointment"
                 }
               }
             }
@@ -4585,7 +4585,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Appointment"
+                  "$ref": "#/components/schemas/PortalAppointment"
                 }
               }
             }
@@ -4647,7 +4647,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Appointment"
+                  "$ref": "#/components/schemas/PortalAppointment"
                 }
               }
             }
@@ -4725,7 +4725,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Appointment"
+                  "$ref": "#/components/schemas/PortalAppointment"
                 }
               }
             }
@@ -88552,6 +88552,109 @@
           }
         }
       },
+      "PortalAppointment": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "visitTypeCode",
+          "startsAt",
+          "endsAt",
+          "status",
+          "channel",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "visitTypeCode": {
+            "type": "string"
+          },
+          "providerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clinicianName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name and title from the staff directory; null when unknown"
+          },
+          "roomId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roomName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Room / service point display name; null when unknown"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "confirmed",
+              "checked_in",
+              "no_show",
+              "cancelled",
+              "rescheduled"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "desk",
+              "phone",
+              "portal"
+            ]
+          },
+          "rescheduledTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "statusReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
       "PortalAppointmentPage": {
         "type": "object",
         "required": [
@@ -88561,7 +88664,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Appointment"
+              "$ref": "#/components/schemas/PortalAppointment"
             }
           },
           "nextCursor": {
@@ -88876,6 +88979,19 @@
               "pharmacist_verified",
               "partially_dispensed"
             ]
+          },
+          "prescriberId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prescriberName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name and title from the staff directory; null when unknown"
           },
           "createdAt": {
             "type": "string",

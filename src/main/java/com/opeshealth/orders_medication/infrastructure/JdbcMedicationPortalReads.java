@@ -23,13 +23,13 @@ public class JdbcMedicationPortalReads implements Reads {
 
     @Override
     public Page<Prescription> activePrescriptions(String t, String patientId, String cursor, int limit) {
-        StringBuilder sql = new StringBuilder("select id, facility_id, encounter_id, state, created_at, verified_at from orders_medication.rx_order where tenant_id = ? and patient_id = ? and state in ('ordered', 'pharmacist_verified', 'partially_dispensed')");
+        StringBuilder sql = new StringBuilder("select id, facility_id, encounter_id, state, prescriber_id, created_at, verified_at from orders_medication.rx_order where tenant_id = ? and patient_id = ? and state in ('ordered', 'pharmacist_verified', 'partially_dispensed')");
         List<Object> args = new ArrayList<>(List.of(t, patientId));
         keyset(sql, args, cursor, "created_at", "id");
         sql.append(" order by created_at desc, id desc limit ?");
         args.add(limit + 1);
-        List<Prescription> rows = jdbc.query(sql.toString(), (rs, i) -> new Prescription(rs.getString("id"), rs.getString("facility_id"), rs.getString("encounter_id"), rs.getString("state"), inst(rs, "created_at"), inst(rs, "verified_at"), List.of()), args.toArray());
-        rows = rows.stream().map(r -> new Prescription(r.id(), r.facilityId(), r.encounterId(), r.state(), r.createdAt(), r.verifiedAt(), lines(t, r.id()))).toList();
+        List<Prescription> rows = jdbc.query(sql.toString(), (rs, i) -> new Prescription(rs.getString("id"), rs.getString("facility_id"), rs.getString("encounter_id"), rs.getString("state"), rs.getString("prescriber_id"), null, inst(rs, "created_at"), inst(rs, "verified_at"), List.of()), args.toArray());
+        rows = rows.stream().map(r -> new Prescription(r.id(), r.facilityId(), r.encounterId(), r.state(), r.prescriberId(), r.prescriberName(), r.createdAt(), r.verifiedAt(), lines(t, r.id()))).toList();
         return page(rows, limit, r -> cursor(r.createdAt(), r.id()));
     }
     private List<PrescriptionLine> lines(String t, String orderId) {

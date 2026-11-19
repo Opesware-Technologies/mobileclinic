@@ -20,6 +20,7 @@ public class WorkforceConfig {
     /** Tenant audit trail every service built here writes to (D250). */
     @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
 
+    @Bean com.opeshealth.workforce.application.StaffDirectory staffDirectory(JdbcTemplate jdbc) { return new com.opeshealth.workforce.application.StaffDirectory(new JdbcStaffDirectoryReads(jdbc)); }
     @Bean @ConditionalOnMissingBean Clock workforceClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys workforceIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean com.opeshealth.workforce.application.PayrollSummaryService payrollSummaryService(com.opeshealth.platform.application.TenantScopedTransactions tx, JdbcTemplate jdbc) {

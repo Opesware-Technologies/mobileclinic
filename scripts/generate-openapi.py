@@ -704,14 +704,19 @@ def patient_portal_backend(paths, schemas):
     schemas["PortalVisitTypeList"] = {"type": "array", "items": ref("PortalVisitType")}
     schemas["PortalAppointmentCancel"] = obj(["reason"], {"reason": s_("string", minLength=1, maxLength=300)})
     schemas["PortalAppointmentReschedule"] = obj(["startsAt", "endsAt"], {"startsAt": dt(), "endsAt": dt(), "reason": nul("string", maxLength=300)})
-    page("PortalAppointmentPage", "Appointment")
+    schemas["PortalAppointment"] = obj(["id", "patientId", "visitTypeCode", "startsAt", "endsAt", "status", "channel", "version"], {"id": s_("string"), "facilityId": s_("string"), "patientId": s_("string"),
+        "visitTypeCode": s_("string"), "providerId": nul("string"), "clinicianName": nul("string", description="Display name and title from the staff directory; null when unknown"), "roomId": nul("string"),
+        "roomName": nul("string", description="Room / service point display name; null when unknown"), "startsAt": dt(), "endsAt": dt(),
+        "status": s_("string", enum=["requested", "confirmed", "checked_in", "no_show", "cancelled", "rescheduled"]), "channel": s_("string", enum=["desk", "phone", "portal"]),
+        "rescheduledTo": nul("string"), "statusReason": nul("string"), "createdAt": dt(), "updatedAt": dt(), "version": s_("integer")})
+    page("PortalAppointmentPage", "PortalAppointment")
     b, t, pr_ = "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments", "outpatient_clinical", "clinical-records"
     op("get", b, "listMyPortalAppointments", t, pr_, pr + "Keyset page, newest start first. Flag api.outpatient_clinical.", [pp] + cl, "PortalAppointmentPage")
-    op("post", b, "requestMyPortalAppointment", t, pr_, pr + "Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.", [pp, ikey], "Appointment", code="201", body="PortalAppointmentRequest", errs=("400", "403", "404", "409", "422"))
+    op("post", b, "requestMyPortalAppointment", t, pr_, pr + "Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.", [pp, ikey], "PortalAppointment", code="201", body="PortalAppointmentRequest", errs=("400", "403", "404", "409", "422"))
     op("get", "/api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types", "listMyPortalVisitTypes", t, pr_, pr + "The clinic's ACTIVE visit types (tenant-wide catalogue) a patient may request.", [pp], "PortalVisitTypeList", errs=("403", "404"))
-    op("get", b + "/{id}", "getMyPortalAppointment", t, pr_, pr + "One of the patient's own appointments.", [pp, idp], "Appointment")
-    op("post", b + "/{id}/cancel", "cancelMyPortalAppointment", t, pr_, pr + "Cancels a requested or confirmed visit; reason required; audited.", [pp, idp, ifm], "Appointment", body="PortalAppointmentCancel", errs=("400", "403", "404", "409", "412"))
-    op("post", b + "/{id}/reschedule", "rescheduleMyPortalAppointment", t, pr_, pr + "The old visit becomes rescheduled and a NEW requested visit is returned; audited.", [pp, idp, ifm], "Appointment", body="PortalAppointmentReschedule", errs=("400", "403", "404", "409", "412"))
+    op("get", b + "/{id}", "getMyPortalAppointment", t, pr_, pr + "One of the patient's own appointments.", [pp, idp], "PortalAppointment")
+    op("post", b + "/{id}/cancel", "cancelMyPortalAppointment", t, pr_, pr + "Cancels a requested or confirmed visit; reason required; audited.", [pp, idp, ifm], "PortalAppointment", body="PortalAppointmentCancel", errs=("400", "403", "404", "409", "412"))
+    op("post", b + "/{id}/reschedule", "rescheduleMyPortalAppointment", t, pr_, pr + "The old visit becomes rescheduled and a NEW requested visit is returned; audited.", [pp, idp, ifm], "PortalAppointment", body="PortalAppointmentReschedule", errs=("400", "403", "404", "409", "412"))
 
     # diagnostics: released results only
     schemas["PortalLabResult"] = obj(["id", "accessionNumber", "testName", "versionNo", "kind", "results", "releasedAt"], {"id": s_("string"), "accessionNumber": s_("string"), "testName": s_("string"), "testCategory": s_("string"),
@@ -734,6 +739,7 @@ def patient_portal_backend(paths, schemas):
     schemas["PortalPrescriptionLine"] = obj(["lineNo", "medicationName"], {"lineNo": s_("integer"), "medicationName": s_("string"), "dosage": s_("string"), "frequency": s_("string"), "durationDays": s_("integer"),
         "quantityOrdered": s_("integer"), "quantityDispensed": s_("integer"), "instructions": s_("string")})
     schemas["PortalPrescription"] = obj(["id", "state", "createdAt", "lines"], {"id": s_("string"), "facilityId": nul("string"), "encounterId": s_("string"), "state": s_("string", enum=["ordered", "pharmacist_verified", "partially_dispensed"]),
+        "prescriberId": nul("string"), "prescriberName": nul("string", description="Display name and title from the staff directory; null when unknown"),
         "createdAt": dt(), "verifiedAt": ndt(), "lines": arr(ref("PortalPrescriptionLine"))})
     page("PortalPrescriptionPage", "PortalPrescription")
     op("get", "/api/v1/orders-medication/portal/patients/{patientId}/prescriptions", "listMyPortalPrescriptions", "orders_medication", "e-prescribing-pharmacy", pr + "ACTIVE prescriptions only. Flag api.orders_medication.", [pp] + cl, "PortalPrescriptionPage")

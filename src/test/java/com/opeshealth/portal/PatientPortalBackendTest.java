@@ -88,6 +88,7 @@ class PatientPortalBackendTest {
     private static PortalInboxService inbox;
     private static SchedulingService scheduling;
     private static MockMvc mvc;
+    private static com.opeshealth.revenue_cycle.application.payments.CollectionService collections;
     private static Patient mine, other;
     private static final Clock CLOCK = Clock.systemUTC();
 
@@ -102,7 +103,7 @@ class PatientPortalBackendTest {
         try (Connection c = pg.getPostgresDatabase().getConnection(); Statement s = c.createStatement()) {
             s.execute("CREATE ROLE portal_be LOGIN PASSWORD 'x' IN ROLE opes_app NOSUPERUSER NOBYPASSRLS");
             s.execute("INSERT INTO platform.tenants (tenant_id, display_name) VALUES ('" + T + "','A'),('" + T2 + "','B')");
-            for (String f : List.of("api.patient_access", "api.patient_engagement", "api.outpatient_clinical"))
+            for (String f : List.of("api.patient_access", "api.patient_engagement", "api.outpatient_clinical", "api.revenue_cycle", "api.provider_adapters"))
                 s.execute("INSERT INTO platform.tenant_feature_flags (tenant_id, flag, enabled) VALUES ('" + T + "','" + f + "',true)");
         }
         DriverManagerDataSource ds = new DriverManagerDataSource(pg.getJdbcUrl("portal_be", "postgres"), "portal_be", "x");
@@ -112,18 +113,35 @@ class PatientPortalBackendTest {
         patients = new PatientService(tx, pr, new OutboxPatientEvents(app), ClinicNumberFormat.legacy(CLOCK), CLOCK);
         portal = new PortalService(tx, new JdbcPortalRepository(app), pr, new OutboxPatientEvents(app), CLOCK);
         diagnostics = new DiagnosticsPortalService(tx, new JdbcDiagnosticsPortalReads(app), new com.opeshealth.diagnostics.infrastructure.PatientAccessPortalLinks(portal));
-        medication = new MedicationPortalService(tx, new JdbcMedicationPortalReads(app), new com.opeshealth.orders_medication.infrastructure.PatientAccessPortalLinks(portal));
+        var staffDir = new com.opeshealth.workforce.application.StaffDirectory(new com.opeshealth.workforce.infrastructure.JdbcStaffDirectoryReads(app));
+        medication = new MedicationPortalService(tx, new JdbcMedicationPortalReads(app), new com.opeshealth.orders_medication.infrastructure.PatientAccessPortalLinks(portal))
+                .withPrescribers(new com.opeshealth.orders_medication.infrastructure.WorkforcePrescriberDirectory(staffDir));
         billing = new BillingPortalService(tx, new JdbcBillingPortalReads(app), new com.opeshealth.revenue_cycle.infrastructure.PatientAccessPortalLinks(portal));
         documents = new DocumentsPortalService(tx, new JdbcDocumentsPortalReads(app), new com.opeshealth.governance.infrastructure.PatientAccessPortalLinks(portal));
         var idem = new JdbcIdempotencyKeys(app);
         inbox = new PortalInboxService(tx, new JdbcPortalInboxRepository(app), new com.opeshealth.patient_engagement.infrastructure.PatientAccessPortalLinks(portal), new OutboxEngagementEvents(app), idem, CLOCK);
         scheduling = new SchedulingService(tx, new JdbcSchedulingRepository(app), new FlowSettingsService(tx, new JdbcFlowSettingsRepository(app), CLOCK), null, new OutboxOutpatientEvents(app), idem, CLOCK)
-                .withPortal(new com.opeshealth.outpatient_clinical.infrastructure.PatientAccessPortalLinks(portal));
+                .withPortal(new com.opeshealth.outpatient_clinical.infrastructure.PatientAccessPortalLinks(portal))
+                .withDirectory(new com.opeshealth.outpatient_clinical.infrastructure.DirectoryClinicDirectory(staffDir, new com.opeshealth.hospital_operations.application.ResourceDirectory(new com.opeshealth.hospital_operations.infrastructure.JdbcOperationsRepository(app))));
+        // a synthetic provider: accepts every request-to-pay, never confirms (the collection stays pending)
+        var fakeProvider = new com.opeshealth.revenue_cycle.application.payments.PaymentProvider() {
+            public String name() { return "MTN MoMo"; }
+            public Initiation requestToPay(CollectionRequest r) { return new Initiation("tok-" + r.referenceId(), null, null); }
+            public StatusResult status(Lookup l) { return new StatusResult(State.PENDING, null, null); }
+        };
+        collections = new com.opeshealth.revenue_cycle.application.payments.CollectionService(tx, app, new com.opeshealth.revenue_cycle.infrastructure.JdbcRevenueRepository(app), null,
+                java.util.Map.of("MTN MoMo", fakeProvider), idem, CLOCK, "XAF", (tenant, id) -> "https://callback.invalid/" + id);
         var flags = new JdbcTenantFeatureFlags(tx, app);
         mvc = MockMvcBuilders.standaloneSetup(new PortalController(portal, flags), new PortalInboxController(inbox, flags),
-                        new com.opeshealth.outpatient_clinical.api.flow.PortalAppointmentsController(scheduling, flags))
-                .setControllerAdvice(new PatientAccessProblemAdvice(), new EngagementProblemAdvice(), new com.opeshealth.platform.api.FormRegisterProblemAdvice()).build();
+                        new com.opeshealth.outpatient_clinical.api.flow.PortalAppointmentsController(scheduling, flags),
+                        new com.opeshealth.revenue_cycle.api.BillingPortalController(billing, flags, new org.springframework.beans.factory.support.StaticListableBeanFactory(java.util.Map.of("collections", collections)).getBeanProvider(com.opeshealth.revenue_cycle.application.payments.CollectionService.class)))
+                .setControllerAdvice(new PatientAccessProblemAdvice(), new EngagementProblemAdvice(), new com.opeshealth.platform.api.FormRegisterProblemAdvice(), new com.opeshealth.revenue_cycle.api.RevenueProblemAdvice()).build();
 
+        // synthetic staff (linked to login subject 'clin') and a room, for display names only
+        owner.update("insert into workforce.staff_employee (tenant_id, id, employee_number, full_name, role, system_app_role, department, contract_type, onmc_license_number, hire_date, phone, email, status, annual_leave_days_remaining, created_by_actor, created_at) "
+                + "values (?,'emp-1','E-1','Dr Synthetic Ndi','Senior Clinician','clinician','Clinical OPD','Permanent (CDI)','LIC-SYN','2020-01-01','+237600000009','syn@example.invalid','active',10,'adm',now())", T);
+        owner.update("insert into workforce.employee_login_link (tenant_id, employee_id, subject_id, linked_at, linked_by) values (?,'emp-1','clin',now(),'adm')", T);
+        owner.update("insert into hospital_operations.resource (tenant_id, id, facility_id, name, category, status, created_by_actor, created_at) values (?,'room-1','f1','Consult Room 2','room','available','adm',now())", T);
         mine = patient(T, "Portal Mine");
         other = patient(T, "Portal Other");   // same tenant, NOT linked to the caller
         portal.link(ctx(T, "adm", "admin"), mine.id(), "acct-mine");
@@ -233,6 +251,14 @@ class PatientPortalBackendTest {
         assertThat(documents.documents(me(), mine.id(), null, 50).items()).singleElement().satisfies(d -> assertThat(d.verificationCode()).isEqualTo("VC-M"));   // voided hidden
         assertThat(inbox.notifications(me(), mine.id(), null, 50).items()).extracting(PortalInboxService.Notification::id).containsExactly("sms-M");
         assertThat(scheduling.portalList(me(), mine.id(), null, 50).items()).extracting(a -> a.id()).containsExactly("appt-M");
+        // display names come from the read-only directories (employee id or login subject); unknown = null
+        owner.update("update outpatient_clinical.appointment set provider_id = 'clin', room_id = 'room-1' where tenant_id = ? and id = 'appt-M'", T);
+        var appt = scheduling.portalGet(me(), mine.id(), "appt-M");
+        assertThat(appt.clinicianName()).isEqualTo("Dr Synthetic Ndi, Senior Clinician");
+        assertThat(appt.roomName()).isEqualTo("Consult Room 2");
+        owner.update("update outpatient_clinical.appointment set provider_id = 'nobody', room_id = null where tenant_id = ? and id = 'appt-M'", T);
+        assertThat(scheduling.portalGet(me(), mine.id(), "appt-M").clinicianName()).isNull();
+        assertThat(medication.activePrescriptions(me(), mine.id(), null, 50).items().get(0).prescriberName()).isEqualTo("Dr Synthetic Ndi, Senior Clinician");
     }
 
     @Test
@@ -300,19 +326,19 @@ class PatientPortalBackendTest {
         var in = new SchedulingService.PortalRequestInput("f1", "gen", s, s.plus(30, ChronoUnit.MINUTES), "Synthetic cough");
         var a = scheduling.portalRequest(me(), mine.id(), in, "k-appt");
         assertThat(scheduling.portalRequest(me(), mine.id(), in, "k-appt").id()).isEqualTo(a.id());
-        assertThat(a.status().db()).isEqualTo("requested");
-        assertThat(a.channel().db()).isEqualTo("portal");
+        assertThat(a.status()).isEqualTo("requested");
+        assertThat(a.channel()).isEqualTo("portal");
         assertThat(a.statusReason()).isEqualTo("Synthetic cough");
         assertThat(scheduling.portalVisitTypes(me(), mine.id())).extracting(SchedulingService.PortalVisitType::code).containsExactly("gen");
         notFound(() -> scheduling.portalVisitTypes(me(), other.id()));
         // cancel needs a reason and the right version
         assertThatThrownBy(() -> scheduling.portalCancel(me(), mine.id(), a.id(), " ", 1L)).isInstanceOf(Failure.class);
         assertThatThrownBy(() -> scheduling.portalCancel(me(), mine.id(), a.id(), "travel", 9L)).isInstanceOfSatisfying(Failure.class, e -> assertThat(e.kind()).isEqualTo(Failure.Kind.VERSION_CONFLICT));
-        assertThat(scheduling.portalCancel(me(), mine.id(), a.id(), "travel", 1L).status().db()).isEqualTo("cancelled");
+        assertThat(scheduling.portalCancel(me(), mine.id(), a.id(), "travel", 1L).status()).isEqualTo("cancelled");
         // reschedule the seeded visit
         var next = scheduling.portalReschedule(me(), mine.id(), "appt-M", s.plus(1, ChronoUnit.DAYS), s.plus(1, ChronoUnit.DAYS).plus(20, ChronoUnit.MINUTES), "clash", 1L);
-        assertThat(next.status().db()).isEqualTo("requested");
-        assertThat(scheduling.portalGet(me(), mine.id(), "appt-M").status().db()).isEqualTo("rescheduled");
+        assertThat(next.status()).isEqualTo("requested");
+        assertThat(scheduling.portalGet(me(), mine.id(), "appt-M").status()).isEqualTo("rescheduled");
         // a facility where the patient is neither registered nor seen: 422; seen there (checked-in visit) = allowed
         var elsewhere = new SchedulingService.PortalRequestInput("f9", "gen", s.plus(2, ChronoUnit.DAYS), s.plus(2, ChronoUnit.DAYS).plus(30, ChronoUnit.MINUTES), null);
         assertThatThrownBy(() -> scheduling.portalRequest(me(), mine.id(), elsewhere, "k-f9")).isInstanceOfSatisfying(Failure.class, e -> assertThat(e.kind()).isEqualTo(Failure.Kind.UNPROCESSABLE));
@@ -364,5 +390,34 @@ class PatientPortalBackendTest {
                 .isInstanceOf(Exception.class);
         assertThatThrownBy(() -> tx.execute(me(), () -> app.update("delete from patient_engagement.portal_message"))).isInstanceOf(Exception.class);   // never deleted
         assertThatThrownBy(() -> tx.execute(me(), () -> app.update("update patient_engagement.portal_message set body = 'changed'"))).isInstanceOf(Exception.class);   // never edited
+    }
+
+    @Test
+    void ownMobileMoneyPaymentStatusIsReadableOnlyByThatPatient() throws Exception {
+        String base = "/api/v1/revenue-cycle/portal/patients/";
+        TenantContextHolder.set(me());
+        String body = mvc.perform(post(base + mine.id() + "/invoices/inv-M/mobile-money-payments").header("Idempotency-Key", "k-mm").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"amount\":400,\"provider\":\"MTN MoMo\",\"payerPhone\":\"+237600000002\"}")).andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("pending")).andReturn().getResponse().getContentAsString();
+        String id = body.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        // own -> 200
+        mvc.perform(get(base + mine.id() + "/invoices/inv-M/mobile-money-payments/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.invoiceId").value("inv-M"));
+        // amount above the balance due is refused; paying another patient's invoice is 404
+        mvc.perform(post(base + mine.id() + "/invoices/inv-M/mobile-money-payments").header("Idempotency-Key", "k-mm2").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"amount\":401,\"provider\":\"MTN MoMo\",\"payerPhone\":\"+237600000002\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post(base + mine.id() + "/invoices/inv-O/mobile-money-payments").header("Idempotency-Key", "k-mm3").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"amount\":100,\"provider\":\"MTN MoMo\",\"payerPhone\":\"+237600000002\"}")).andExpect(status().isNotFound());
+        // the payment under the wrong invoice, another patient's id, or read by another patient: 404
+        mvc.perform(get(base + mine.id() + "/invoices/inv-O/mobile-money-payments/" + id)).andExpect(status().isNotFound());
+        mvc.perform(get(base + mine.id() + "/invoices/inv-MD/mobile-money-payments/" + id)).andExpect(status().isNotFound());
+        mvc.perform(get(base + other.id() + "/invoices/inv-M/mobile-money-payments/" + id)).andExpect(status().isNotFound());
+        TenantContextHolder.set(ctx(T, "acct-other", "patient"));
+        mvc.perform(get(base + other.id() + "/invoices/inv-O/mobile-money-payments/" + id)).andExpect(status().isNotFound());
+        mvc.perform(get(base + mine.id() + "/invoices/inv-M/mobile-money-payments/" + id)).andExpect(status().isNotFound());
+        // wrong role -> 403 before any header or body is used
+        for (String role : List.of("cashier", "admin", "clinician")) {
+            TenantContextHolder.set(ctx(T, "u", role));
+            mvc.perform(get(base + mine.id() + "/invoices/inv-M/mobile-money-payments/" + id)).andExpect(status().isForbidden());
+            mvc.perform(post(base + mine.id() + "/invoices/inv-M/mobile-money-payments").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        }
     }
 }

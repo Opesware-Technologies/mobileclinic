@@ -25,8 +25,10 @@ public class OrdersMedicationConfig {
     @org.springframework.beans.factory.annotation.Autowired private com.opeshealth.platform.application.AuditRecorder auditRecorder;
 
     @Bean @ConditionalOnMissingBean Clock ordersClock() { return Clock.systemUTC(); }
-    @Bean com.opeshealth.orders_medication.application.MedicationPortalService medicationPortalService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.patient_access.application.PortalService portal) {
-        return new com.opeshealth.orders_medication.application.MedicationPortalService(tx, new JdbcMedicationPortalReads(jdbc), new PatientAccessPortalLinks(portal));
+    @Bean com.opeshealth.orders_medication.application.MedicationPortalService medicationPortalService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.patient_access.application.PortalService portal,
+            org.springframework.beans.factory.ObjectProvider<com.opeshealth.workforce.application.StaffDirectory> staff) {
+        return new com.opeshealth.orders_medication.application.MedicationPortalService(tx, new JdbcMedicationPortalReads(jdbc), new PatientAccessPortalLinks(portal))
+                .withPrescribers(new WorkforcePrescriberDirectory(staff.getIfAvailable()));
     }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys ordersIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
     @Bean @ConditionalOnMissingBean(OutboxReader.class) OutboxReader outboxReader(TenantScopedTransactions tx, JdbcTemplate jdbc) { return new JdbcOutboxReader(tx, jdbc); }

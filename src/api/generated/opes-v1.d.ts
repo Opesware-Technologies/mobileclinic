@@ -25574,8 +25574,35 @@ export interface components {
             endsAt: string;
             reason?: string | null;
         };
+        PortalAppointment: {
+            id: string;
+            facilityId?: string;
+            patientId: string;
+            visitTypeCode: string;
+            providerId?: string | null;
+            /** @description Display name and title from the staff directory; null when unknown */
+            clinicianName?: string | null;
+            roomId?: string | null;
+            /** @description Room / service point display name; null when unknown */
+            roomName?: string | null;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            status: "requested" | "confirmed" | "checked_in" | "no_show" | "cancelled" | "rescheduled";
+            /** @enum {string} */
+            channel: "desk" | "phone" | "portal";
+            rescheduledTo?: string | null;
+            statusReason?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            version: number;
+        };
         PortalAppointmentPage: {
-            items: components["schemas"]["Appointment"][];
+            items: components["schemas"]["PortalAppointment"][];
             nextCursor?: string | null;
         };
         /** @description A RELEASED lab result (a signed result version exists); unreleased results are never returned */
@@ -25657,6 +25684,9 @@ export interface components {
             encounterId?: string;
             /** @enum {string} */
             state: "ordered" | "pharmacist_verified" | "partially_dispensed";
+            prescriberId?: string | null;
+            /** @description Display name and title from the staff directory; null when unknown */
+            prescriberName?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -42061,7 +42091,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Appointment"];
+                    "application/json": components["schemas"]["PortalAppointment"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -42115,7 +42145,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Appointment"];
+                    "application/json": components["schemas"]["PortalAppointment"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -42149,7 +42179,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Appointment"];
+                    "application/json": components["schemas"]["PortalAppointment"];
                 };
             };
             400: components["responses"]["Problem"];
@@ -42185,7 +42215,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Appointment"];
+                    "application/json": components["schemas"]["PortalAppointment"];
                 };
             };
             400: components["responses"]["Problem"];

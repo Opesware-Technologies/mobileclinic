@@ -24,6 +24,7 @@ public class OperationsConfig {
 
     @Bean @ConditionalOnMissingBean Clock operationsClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys operationsIdempotencyKeys(JdbcTemplate jdbc) { return new JdbcIdempotencyKeys(jdbc); }
+    @Bean com.opeshealth.hospital_operations.application.ResourceDirectory resourceDirectory(OperationsRepository repo) { return new com.opeshealth.hospital_operations.application.ResourceDirectory(repo); }
     @Bean OperationsRepository operationsRepository(JdbcTemplate jdbc) { return new JdbcOperationsRepository(jdbc); }
     @Bean OperationsEvents operationsEvents(JdbcTemplate jdbc) { return new OutboxOperationsEvents(jdbc); }
 

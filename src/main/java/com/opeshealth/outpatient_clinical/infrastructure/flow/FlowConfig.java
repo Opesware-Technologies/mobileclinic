@@ -21,9 +21,12 @@ public class FlowConfig {
         return new FlowSettingsService(tx, new JdbcFlowSettingsRepository(jdbc), clock).withAudit(audit);
     }
     @Bean SchedulingService schedulingService(TenantScopedTransactions tx, JdbcTemplate jdbc, FlowSettingsService s, @Qualifier("outpatientPatientDirectory") PatientDirectory dir, OutpatientEvents ev, IdempotencyKeys idem, Clock clock, AuditRecorder audit,
-                                                com.opeshealth.patient_access.application.PortalService portal) {
+                                                com.opeshealth.patient_access.application.PortalService portal,
+                                                org.springframework.beans.factory.ObjectProvider<com.opeshealth.workforce.application.StaffDirectory> staff,
+                                                org.springframework.beans.factory.ObjectProvider<com.opeshealth.hospital_operations.application.ResourceDirectory> rooms) {
         return new SchedulingService(tx, new JdbcSchedulingRepository(jdbc), s, dir, ev, idem, clock).withAudit(audit)
-                .withPortal(new com.opeshealth.outpatient_clinical.infrastructure.PatientAccessPortalLinks(portal));
+                .withPortal(new com.opeshealth.outpatient_clinical.infrastructure.PatientAccessPortalLinks(portal))
+                .withDirectory(new com.opeshealth.outpatient_clinical.infrastructure.DirectoryClinicDirectory(staff.getIfAvailable(), rooms.getIfAvailable()));
     }
     @Bean QueueService queueService(TenantScopedTransactions tx, JdbcTemplate jdbc, FlowSettingsService s, @Qualifier("outpatientPatientDirectory") PatientDirectory dir, OutpatientEvents ev, IdempotencyKeys idem, Clock clock, AuditRecorder audit) {
         return new QueueService(tx, new JdbcQueueRepository(jdbc), s, dir, ev, idem, clock).withAudit(audit);

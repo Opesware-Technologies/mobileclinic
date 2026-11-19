@@ -48,21 +48,33 @@ public class SchedulingService {
     }
 
     public SchedulingService withAudit(AuditRecorder audit) { this.audit = java.util.Objects.requireNonNull(audit, "audit"); return this; }
+    private com.opeshealth.outpatient_clinical.application.ClinicDirectory directory = com.opeshealth.outpatient_clinical.application.ClinicDirectory.NONE;
+    public SchedulingService withDirectory(com.opeshealth.outpatient_clinical.application.ClinicDirectory d) { this.directory = java.util.Objects.requireNonNull(d, "directory"); return this; }
     public SchedulingService withPortal(com.opeshealth.outpatient_clinical.application.PortalLinks portal) { this.portal = java.util.Objects.requireNonNull(portal, "portal"); return this; }
 
     // ---- patient portal (role patient; scoped by the patient_access portal link, D421) ----
     public static final java.util.Set<String> PORTAL_ROLES = java.util.Set.of("patient");
     public record PortalRequestInput(String facilityId, String visitTypeCode, Instant startsAt, Instant endsAt, String reason) {}
 
+    /** What a patient sees of an appointment: no creator/series internals; clinician and room as display names (null when unknown). */
+    public record PortalAppointment(String id, String facilityId, String patientId, String visitTypeCode, String providerId, String clinicianName, String roomId, String roomName,
+                                    Instant startsAt, Instant endsAt, String status, String channel, String rescheduledTo, String statusReason, Instant createdAt, Instant updatedAt, long version) {}
+
+    private PortalAppointment view(TenantContext ctx, Appointment a) {
+        return new PortalAppointment(a.id(), a.facilityId(), a.patientId(), a.visitTypeCode(), a.providerId(), directory.clinicianName(ctx, a.providerId()), a.roomId(), directory.roomName(ctx, a.roomId()),
+                a.startsAt(), a.endsAt(), a.status().db(), a.channel().db(), a.rescheduledTo(), a.statusReason(), a.createdAt(), a.updatedAt(), a.version());
+    }
+
     public void authorizePortal(TenantContext ctx) { requireRole(ctx, PORTAL_ROLES); }
 
     /** The caller's own linked patient's appointments, newest first. Another patient (same tenant) answers 404. */
-    public SchedulingRepository.Page<Appointment> portalList(TenantContext ctx, String patientId, String cursor, int limit) {
+    public SchedulingRepository.Page<PortalAppointment> portalList(TenantContext ctx, String patientId, String cursor, int limit) {
         requireRole(ctx, PORTAL_ROLES);
         return tx.execute(ctx, () -> {
             portal.requireLinked(ctx, patientId);
             var f = new SchedulingRepository.Filter(patientId, null, null, null, null, null, null);
-            return repo.page(ctx.tenantId(), f, java.util.Set.of(TenantContext.ALL_FACILITIES), cursor, Math.max(1, Math.min(limit, 200)));
+            var page = repo.page(ctx.tenantId(), f, java.util.Set.of(TenantContext.ALL_FACILITIES), cursor, Math.max(1, Math.min(limit, 200)));
+            return new SchedulingRepository.Page<>(page.items().stream().map(a -> view(ctx, a)).toList(), page.nextCursor());
         });
     }
 
@@ -74,13 +86,13 @@ public class SchedulingService {
         return tx.execute(ctx, () -> { portal.requireLinked(ctx, patientId); return repo.visitTypes(ctx.tenantId()).stream().filter(VisitType::active).map(v -> new PortalVisitType(v.code(), v.nameEn(), v.nameFr(), v.defaultMinutes())).toList(); });
     }
 
-    public Appointment portalGet(TenantContext ctx, String patientId, String id) {
+    public PortalAppointment portalGet(TenantContext ctx, String patientId, String id) {
         requireRole(ctx, PORTAL_ROLES);
-        return tx.execute(ctx, () -> loadOwn(ctx, patientId, id));
+        return tx.execute(ctx, () -> view(ctx, loadOwn(ctx, patientId, id)));
     }
 
     /** A patient asks for a visit: status requested, channel portal; the clinic confirms. Idempotent on the key. */
-    public Appointment portalRequest(TenantContext ctx, String patientId, PortalRequestInput in, String key) {
+    public PortalAppointment portalRequest(TenantContext ctx, String patientId, PortalRequestInput in, String key) {
         requireRole(ctx, PORTAL_ROLES);
         requireKey(key);
         if (in == null) throw invalid("body is required");
@@ -95,18 +107,18 @@ public class SchedulingService {
                 throw new Failure(Kind.UNPROCESSABLE, "FACILITY_NOT_ALLOWED: visits can be requested only at a facility where the patient is registered or has been seen");
             String hash = IdempotencyKeys.sha256("portal-appt|" + patientId + "|" + fac + "|" + vt + "|" + s + "|" + e + "|" + why);
             var prior = replay(idempotency, ctx, key, hash, id -> loadOwn(ctx, patientId, id));
-            if (prior.isPresent()) return prior.get();
+            if (prior.isPresent()) return view(ctx, loadOwn(ctx, patientId, prior.get().id()));
             activeVisitType(ctx, vt);
             Instant now = now();
             Appointment a = new Appointment(UUID.randomUUID().toString(), fac, patientId, vt, null, null, s, e, Status.REQUESTED, Channel.PORTAL, null, null, why, ctx.actorId(), now, now, 1);
             insertChecked(ctx, a);
             if (idempotency != null) idempotency.remember(ctx.tenantId(), key, hash, a.id());
-            return a;
+            return view(ctx, a);
         });
     }
 
     /** Cancel with a reason (required). Only from requested/confirmed; If-Match guarded. */
-    public Appointment portalCancel(TenantContext ctx, String patientId, String id, String reason, Long ifMatch) {
+    public PortalAppointment portalCancel(TenantContext ctx, String patientId, String id, String reason, Long ifMatch) {
         requireRole(ctx, PORTAL_ROLES);
         if (ifMatch == null) throw new Failure(Kind.INVALID, "If-Match header is required");
         String why = required(reason, 300, "reason");
@@ -118,12 +130,12 @@ public class SchedulingService {
             if (!repo.update(ctx.tenantId(), n, ifMatch)) throw new Failure(Kind.VERSION_CONFLICT, "appointment changed concurrently");
             audit.record(ctx, n.facilityId(), "BOOK_RESOURCE", n.id(), "Portal: patient cancelled appointment " + n.id());
             FlowEvents.publish(events, ctx, n.facilityId(), n.id(), "appointment", "cancel", "patientId", n.patientId(), "status", n.status().db());
-            return n;
+            return view(ctx, n);
         });
     }
 
     /** Ask for another time: the old visit becomes rescheduled and a NEW requested visit (channel portal) is created; the clinic confirms it. */
-    public Appointment portalReschedule(TenantContext ctx, String patientId, String id, Instant startsAt, Instant endsAt, String reason, Long ifMatch) {
+    public PortalAppointment portalReschedule(TenantContext ctx, String patientId, String id, Instant startsAt, Instant endsAt, String reason, Long ifMatch) {
         requireRole(ctx, PORTAL_ROLES);
         if (ifMatch == null) throw new Failure(Kind.INVALID, "If-Match header is required");
         if (startsAt == null || endsAt == null || !endsAt.isAfter(startsAt)) throw invalid("startsAt and endsAt are required and endsAt must be after startsAt");
@@ -140,7 +152,7 @@ public class SchedulingService {
             if (!repo.update(ctx.tenantId(), old, ifMatch)) throw new Failure(Kind.VERSION_CONFLICT, "appointment changed concurrently");
             insertChecked(ctx, next);
             audit.record(ctx, cur.facilityId(), "BOOK_RESOURCE", cur.id(), "Portal: patient rescheduled appointment " + cur.id() + " to " + next.id() + (why == null ? "" : " (" + why + ")"));
-            return next;
+            return view(ctx, next);
         });
     }
 
