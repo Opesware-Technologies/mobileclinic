@@ -224,21 +224,21 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/65 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full my-4 shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[94vh] print-document-container">
+      <div className="bg-white rounded-2xl max-w-4xl w-full my-4 shadow-sm border border-slate-200 flex flex-col max-h-[94vh] print-document-container">
         {/* Modal Top Control Bar (Never Printed) */}
-        <div className="no-print p-4 sm:px-6 sm:py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/90 rounded-t-2xl">
+        <div className="no-print p-4 sm:px-6 sm:py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50 rounded-t-2xl">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold shadow-xs">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
                 <span>{patient.fullName} — Encounter History PDF Summary</span>
-                <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">
                   {patient.clinicNumber}
                 </span>
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500">
                 Formatted longitudinal medical report ready for printing, PDF export, or patient transfer
               </p>
             </div>
@@ -257,7 +257,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
             <button
               type="button"
               onClick={handleDownloadHtmlDoc}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
               title="Download standalone HTML/PDF document file"
             >
               <Download className="w-4 h-4 text-slate-500" />
@@ -267,7 +267,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+              className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer transition-colors"
               title="Close Preview"
             >
               <X className="w-5 h-5" />
@@ -278,27 +278,27 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
         {/* Printable Document Body */}
         <div
           ref={printContentRef}
-          className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950 print:p-0 print:m-0 print:text-black print:bg-white"
+          className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 text-slate-900 bg-white print:p-0 print:m-0 print:text-black print:bg-white"
         >
           {/* Document Header */}
-          <div className="border-b-2 border-teal-700 dark:border-teal-500 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="border-b-2 border-teal-700 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <div className="w-12 h-12 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
                 <HeartPulse className="w-7 h-7" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase font-display">
+                  <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase font-display">
                     Medicabria
                   </h1>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-200">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-800">
                     Opes Health Systems
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5">
+                <p className="text-xs text-slate-600 font-medium mt-0.5">
                   Medicabria
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500">
                   Comprehensive Longitudinal Patient Encounter & Clinical History Summary
                 </p>
               </div>
@@ -306,13 +306,13 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
 
             <div className="flex items-center gap-3 self-end sm:self-auto shrink-0">
               <div className="text-right">
-                <div className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                <div className="text-xs font-mono font-bold text-slate-900">
                   {patient.clinicNumber}
                 </div>
-                <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-mono text-slate-500">
                   Generated: {todayStr}
                 </div>
-                <div className="text-[10px] text-teal-600 dark:text-teal-400 font-medium">
+                <div className="text-xs text-teal-600 font-medium">
                   Device copy (not server-verified)
                 </div>
               </div>
@@ -323,45 +323,45 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
           </div>
 
           {/* Master Patient Demographics Card */}
-          <div className="bg-slate-50 dark:bg-slate-900/60 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          <div className="bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block mb-0.5">Full Name</span>
-              <span className="text-sm font-bold text-slate-900 dark:text-white">{patient.fullName}</span>
+              <span className="text-xs font-semibold text-slate-500 block mb-0.5">Full Name</span>
+              <span className="text-sm font-bold text-slate-900">{patient.fullName}</span>
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block mb-0.5">Age & Gender</span>
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">
+              <span className="text-xs font-semibold text-slate-500 block mb-0.5">Age & Gender</span>
+              <span className="text-sm font-semibold text-slate-900">
                 {patient.age} yrs · <span className="capitalize">{patient.gender}</span>
               </span>
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block mb-0.5">Village / Community</span>
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">{patient.village}</span>
+              <span className="text-xs font-semibold text-slate-500 block mb-0.5">Village / Community</span>
+              <span className="text-sm font-semibold text-slate-900">{patient.village}</span>
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block mb-0.5">Primary Contact</span>
-              <span className="text-sm font-mono font-semibold text-slate-900 dark:text-white">{patient.phone}</span>
+              <span className="text-xs font-semibold text-slate-500 block mb-0.5">Primary Contact</span>
+              <span className="text-sm font-mono font-semibold text-slate-900">{patient.phone}</span>
             </div>
 
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block mb-0.5">Emergency Contact</span>
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-500 block mb-0.5">Emergency Contact</span>
+              <span className="text-xs font-medium text-slate-700">
                 {patient.emergencyContact || 'None on file'}
               </span>
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block mb-0.5">Registration Date</span>
-              <span className="text-xs font-mono text-slate-700 dark:text-slate-300">{patient.registeredAt}</span>
+              <span className="text-xs font-semibold text-slate-500 block mb-0.5">Registration Date</span>
+              <span className="text-xs font-mono text-slate-700">{patient.registeredAt}</span>
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block mb-0.5">Chronic Conditions</span>
-              <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
+              <span className="text-xs font-semibold text-slate-500 block mb-0.5">Chronic Conditions</span>
+              <span className="text-xs font-medium text-slate-800">
                 {patient.chronicConditions.length > 0 ? patient.chronicConditions.join(', ') : 'None documented'}
               </span>
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-slate-500 block mb-0.5">Drug Allergies</span>
-              <span className={`text-xs font-medium ${patient.knownAllergies.length > 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-700 dark:text-slate-300'}`}>
+              <span className="text-xs font-semibold text-slate-500 block mb-0.5">Drug Allergies</span>
+              <span className={`text-xs font-medium ${patient.knownAllergies.length > 0 ? 'text-rose-600 font-bold' : 'text-slate-700'}`}>
                 {patient.knownAllergies.length > 0 ? patient.knownAllergies.join(', ') : 'No known drug allergies (NKDA)'}
               </span>
             </div>
@@ -369,50 +369,50 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
 
           {/* Longitudinal Clinical Summary Statistics Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <span className="text-slate-500 block text-[11px]">Total Encounters</span>
-              <span className="text-lg font-black text-slate-900 dark:text-white font-mono">
+            <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs">
+              <span className="text-slate-500 block text-xs">Total Encounters</span>
+              <span className="text-lg font-black text-slate-900 font-mono">
                 {patientEncounters.length}
               </span>
-              <span className="text-[10px] text-teal-600 dark:text-teal-400 block mt-0.5">Lifetime Mobile Visits</span>
+              <span className="text-xs text-teal-600 block mt-0.5">Lifetime Mobile Visits</span>
             </div>
-            <div className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <span className="text-slate-500 block text-[11px]">First Visit Recorded</span>
-              <span className="text-xs font-bold text-slate-900 dark:text-white font-mono block mt-1">
+            <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs">
+              <span className="text-slate-500 block text-xs">First Visit Recorded</span>
+              <span className="text-xs font-bold text-slate-900 font-mono block mt-1">
                 {patientEncounters[patientEncounters.length - 1]?.date || 'N/A'}
               </span>
-              <span className="text-[10px] text-slate-400 block">Initial Outreach Intake</span>
+              <span className="text-xs text-slate-400 block">Initial Outreach Intake</span>
             </div>
-            <div className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <span className="text-slate-500 block text-[11px]">Latest Visit Recorded</span>
-              <span className="text-xs font-bold text-slate-900 dark:text-white font-mono block mt-1">
+            <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs">
+              <span className="text-slate-500 block text-xs">Latest Visit Recorded</span>
+              <span className="text-xs font-bold text-slate-900 font-mono block mt-1">
                 {patientEncounters[0]?.date || 'N/A'}
               </span>
-              <span className="text-[10px] text-slate-400 block">Most Recent Encounter</span>
+              <span className="text-xs text-slate-400 block">Most Recent Encounter</span>
             </div>
-            <div className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <span className="text-slate-500 block text-[11px]">Scheduled Revisit</span>
-              <span className="text-xs font-bold text-teal-700 dark:text-teal-400 font-mono block mt-1">
+            <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs">
+              <span className="text-slate-500 block text-xs">Scheduled Revisit</span>
+              <span className="text-xs font-bold text-teal-700 font-mono block mt-1">
                 {patientFollowUps.find((f) => f.status === 'pending')?.dueDate || (patientEncounters[0]?.followUpDate || 'None Scheduled')}
               </span>
-              <span className="text-[10px] text-slate-400 block">Community Care Plan</span>
+              <span className="text-xs text-slate-400 block">Community Care Plan</span>
             </div>
           </div>
 
           {/* Longitudinal Vitals Comparison Table */}
           {patientEncounters.some((e) => e.vitals) && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                   <Activity className="w-3.5 h-3.5 text-teal-600" />
                   <span>Longitudinal Vitals Comparison Table</span>
                 </h3>
-                <span className="text-[11px] text-slate-400 font-mono">Chronological progression</span>
+                <span className="text-xs text-slate-400 font-mono">Chronological progression</span>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+              <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-100 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                  <thead className="bg-slate-100 text-xs font-semibold text-slate-700">
                     <tr>
                       <th className="py-2 px-3">Date</th>
                       <th className="py-2 px-3">Clinician</th>
@@ -424,11 +424,11 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
                       <th className="py-2 px-3">Weight</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                  <tbody className="divide-y divide-slate-100 bg-white">
                     {patientEncounters.map((enc) => (
-                      <tr key={enc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                        <td className="py-2 px-3 font-bold text-slate-900 dark:text-white">{enc.date}</td>
-                        <td className="py-2 px-3 text-slate-600 dark:text-slate-400 text-[11px]">{enc.clinicianName}</td>
+                      <tr key={enc.id} className="hover:bg-slate-50">
+                        <td className="py-2 px-3 font-bold text-slate-900">{enc.date}</td>
+                        <td className="py-2 px-3 text-slate-600 text-xs">{enc.clinicianName}</td>
                         <td className="py-2 px-3">
                           {enc.vitals?.systolicBp && enc.vitals?.diastolicBp ? (
                             <span className={enc.vitals.systolicBp >= 140 ? 'text-amber-600 font-bold' : ''}>
@@ -457,18 +457,18 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
 
           {/* Chronological Encounter Detail Cards */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                 <Stethoscope className="w-3.5 h-3.5 text-teal-600" />
                 <span>Detailed Clinical Encounters Log ({patientEncounters.length})</span>
               </h3>
-              <span className="text-[11px] text-slate-400 font-mono">Sorted most recent first</span>
+              <span className="text-xs text-slate-400 font-mono">Sorted most recent first</span>
             </div>
 
             {patientEncounters.length === 0 ? (
-              <div className="text-center py-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-slate-500">
+              <div className="text-center py-8 border border-dashed border-slate-300 rounded-xl p-6 text-slate-500">
                 <p className="text-xs font-medium">No clinical encounters recorded for this patient yet.</p>
-                <p className="text-[11px] text-slate-400 mt-1">Patient registered in Medicabria SQLite database on {patient.registeredAt}.</p>
+                <p className="text-xs text-slate-400 mt-1">Patient registered in Medicabria SQLite database on {patient.registeredAt}.</p>
               </div>
             ) : (
               patientEncounters.map((enc, index) => {
@@ -476,44 +476,44 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
                 return (
                   <div
                     key={enc.id}
-                    className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-3.5 print-card"
+                    className="p-5 rounded-xl border border-slate-200 bg-white shadow-2xs space-y-3.5 print-card"
                   >
                     {/* Encounter Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-100 pb-2.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="w-6 h-6 rounded-md bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 font-bold text-xs flex items-center justify-center font-mono">
+                        <span className="w-6 h-6 rounded-md bg-teal-100 text-teal-800 font-bold text-xs flex items-center justify-center font-mono">
                           #{encounterIndex}
                         </span>
-                        <span className="text-base font-bold text-slate-900 dark:text-white">
+                        <span className="text-base font-bold text-slate-900">
                           {enc.primaryDiagnosis}
                         </span>
                         {enc.secondaryDiagnosis && (
-                          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                          <span className="text-xs text-slate-500 font-medium">
                             · {enc.secondaryDiagnosis}
                           </span>
                         )}
                       </div>
                       <div className="text-xs text-slate-500 font-mono">
-                        Date: <strong className="text-slate-900 dark:text-white">{enc.date}</strong> · Clinician: {enc.clinicianName} ({enc.clinicianRole})
+                        Date: <strong className="text-slate-900">{enc.date}</strong> · Clinician: {enc.clinicianName} ({enc.clinicianRole})
                       </div>
                     </div>
 
                     {/* Chief Complaint & Physical Exam */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                      <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-lg border border-slate-100 dark:border-slate-800">
+                      <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
                         <span className="font-semibold text-slate-500 block mb-0.5">Chief Complaint:</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-medium">{enc.chiefComplaint}</span>
+                        <span className="text-slate-800 font-medium">{enc.chiefComplaint}</span>
                       </div>
-                      <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-lg border border-slate-100 dark:border-slate-800">
+                      <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
                         <span className="font-semibold text-slate-500 block mb-0.5">Examination Findings:</span>
-                        <span className="text-slate-800 dark:text-slate-200 font-medium">{enc.examinationNotes}</span>
+                        <span className="text-slate-800 font-medium">{enc.examinationNotes}</span>
                       </div>
                     </div>
 
                     {/* Point-of-Care Lab Tests */}
                     {enc.labTests && enc.labTests.length > 0 && (
                       <div className="text-xs space-y-1.5">
-                        <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                        <span className="font-bold text-slate-700 flex items-center gap-1">
                           <TestTube2 className="w-3.5 h-3.5 text-teal-600" />
                           <span>Point-of-Care Lab Tests ({enc.labTests.length})</span>
                         </span>
@@ -521,10 +521,10 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
                           {enc.labTests.map((lt) => (
                             <div
                               key={lt.id}
-                              className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between font-mono text-[11px]"
+                              className="px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between font-mono text-xs"
                             >
-                              <span className="text-slate-800 dark:text-slate-200">{lt.testName}</span>
-                              <span className="font-bold text-teal-700 dark:text-teal-400">{lt.result}</span>
+                              <span className="text-slate-800">{lt.testName}</span>
+                              <span className="font-bold text-teal-700">{lt.result}</span>
                             </div>
                           ))}
                         </div>
@@ -534,26 +534,26 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
                     {/* Prescriptions & Instructions */}
                     {enc.prescriptions && enc.prescriptions.length > 0 && (
                       <div className="text-xs space-y-1.5">
-                        <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                        <span className="font-bold text-slate-700 flex items-center gap-1">
                           <Pill className="w-3.5 h-3.5 text-teal-600" />
                           <span>Dispensed Medications & Instructions ({enc.prescriptions.length})</span>
                         </span>
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+                        <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
                           {enc.prescriptions.map((rx, rxIdx) => (
-                            <div key={rxIdx} className="p-2.5 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                            <div key={rxIdx} className="p-2.5 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
                               <div>
-                                <span className="font-bold text-slate-900 dark:text-white">
+                                <span className="font-bold text-slate-900">
                                   {rx.medicationName} ({rx.dosage})
                                 </span>
                                 <span className="text-slate-500 mx-1.5">·</span>
-                                <span className="text-slate-600 dark:text-slate-300">{rx.frequency}</span>
+                                <span className="text-slate-600">{rx.frequency}</span>
                                 <span className="text-slate-500 mx-1.5">·</span>
-                                <span className="text-slate-600 dark:text-slate-300">{rx.durationDays} days</span>
-                                <div className="text-[11px] text-teal-700 dark:text-teal-400 italic mt-0.5">
+                                <span className="text-slate-600">{rx.durationDays} days</span>
+                                <div className="text-xs text-teal-700 italic mt-0.5">
                                   {rx.instructions}
                                 </div>
                               </div>
-                              <span className="font-mono font-bold text-xs text-slate-700 dark:text-slate-300 self-start sm:self-auto shrink-0">
+                              <span className="font-mono font-bold text-xs text-slate-700 self-start sm:self-auto shrink-0">
                                 Qty: {rx.quantityDispensed}
                               </span>
                             </div>
@@ -564,14 +564,14 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
 
                     {/* Follow-up Revisit Notice */}
                     {enc.followUpRequired && enc.followUpDate && (
-                      <div className="p-2.5 bg-teal-50 dark:bg-teal-950/40 rounded-lg border border-teal-200 dark:border-teal-900/60 text-xs text-teal-900 dark:text-teal-200 flex items-center justify-between flex-wrap gap-2">
+                      <div className="p-2.5 bg-teal-50 rounded-lg border border-teal-200 text-xs text-teal-900 flex items-center justify-between flex-wrap gap-2">
                         <div className="flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-teal-700 dark:text-teal-300" />
+                          <Clock className="w-3.5 h-3.5 text-teal-700" />
                           <span>
                             Scheduled Revisit: <strong className="font-mono">{enc.followUpDate}</strong> — {enc.followUpReason || 'Clinical progression check'}
                           </span>
                         </div>
-                        <span className="font-mono text-[10px] text-teal-700 dark:text-teal-300 uppercase tracking-wider">
+                        <span className="font-mono text-xs text-teal-700 uppercase tracking-wider">
                           Follow-Up Active
                         </span>
                       </div>
@@ -585,8 +585,8 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
           {/* Outstanding Community Follow-Up Plans */}
           {patientFollowUps.length > 0 && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-teal-600" />
                   <span>Community Outreach Follow-Up Records ({patientFollowUps.length})</span>
                 </h3>
@@ -595,18 +595,18 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
                 {patientFollowUps.map((fu) => (
                   <div
                     key={fu.id}
-                    className="p-3 bg-slate-50 dark:bg-slate-900/40 rounded-lg border border-slate-200 dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
                     <div>
-                      <div className="font-bold text-slate-900 dark:text-white">
-                        Due Date: <span className="font-mono text-teal-700 dark:text-teal-300">{fu.dueDate}</span>
+                      <div className="font-bold text-slate-900">
+                        Due Date: <span className="font-mono text-teal-700">{fu.dueDate}</span>
                       </div>
-                      <div className="text-slate-600 dark:text-slate-400 mt-0.5">
+                      <div className="text-slate-600 mt-0.5">
                         Clinical Purpose: {fu.reason}
                       </div>
                     </div>
-                    <div className="text-right text-[11px] font-mono">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                    <div className="text-right text-xs font-mono">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                         Assigned: {fu.assignedStaff}
                       </span>
                     </div>
@@ -617,27 +617,27 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
           )}
 
           {/* Legal / Professional Medical Signatures */}
-          <div className="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-end justify-between gap-6 text-xs text-slate-500 page-break-inside-avoid">
+          <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-6 text-xs text-slate-500 page-break-inside-avoid">
             <div>
-              <span className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
+              <span className="block font-semibold text-slate-800 mb-1">
                 Attending Physician / Mobile Clinic Director:
               </span>
               <div className="pt-8 border-b border-dashed border-slate-400 w-56 font-mono text-xs">
                 Signature & License #
               </div>
-              <span className="text-[10px] text-slate-400 mt-0.5 block">
+              <span className="text-xs text-slate-400 mt-0.5 block">
                 Developed by Opes Health Systems
               </span>
             </div>
 
             <div className="text-right space-y-1">
-              <div className="inline-block p-2 border border-slate-300 dark:border-slate-700 rounded text-center text-[10px] font-mono text-slate-500">
+              <div className="inline-block p-2 border border-slate-300 rounded text-center text-xs font-mono text-slate-500">
                 [ CLINICAL FIELD VERIFICATION STAMP ]
               </div>
-              <div className="text-[11px] text-slate-400 font-mono">
+              <div className="text-xs text-slate-400 font-mono">
                 Printed from this device; not server-verified
               </div>
-              <div className="text-[10px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 Confidential Medical Document — Intended for Clinical Care Continuity Only
               </div>
             </div>
@@ -645,8 +645,8 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
         </div>
 
         {/* Modal Bottom Footer (Never Printed) */}
-        <div className="no-print p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900/90 rounded-b-2xl">
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="no-print p-4 border-t border-slate-200 flex items-center justify-between bg-slate-50 rounded-b-2xl">
+          <span className="text-xs text-slate-500">
             {patientEncounters.length} clinical encounter{patientEncounters.length === 1 ? '' : 's'} included in summary
           </span>
           <div className="flex items-center gap-2">
@@ -661,7 +661,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold cursor-pointer transition-colors"
+              className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold cursor-pointer transition-colors"
             >
               Close
             </button>

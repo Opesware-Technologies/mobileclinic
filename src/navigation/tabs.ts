@@ -10,7 +10,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard, LayoutGrid, ClipboardList, HeartPulse, Stethoscope, Users, CalendarCheck, Video, Bed, HeartHandshake,
-  TestTube2, Microscope, ScanLine, Package, Pill, Smartphone, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
+  TestTube2, Microscope, ScanLine, ScanSearch, Package, Pill, Smartphone, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
   CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Siren, FormInput, Compass, Network, RefreshCw, ScrollText,
   UserRound, Coins, CheckSquare, HandCoins, Webhook, Rocket, FlaskConical, DatabaseZap, UserCog, ListChecks, Globe2, Tags,
   Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ShieldAlert, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale,
@@ -74,6 +74,7 @@ export const TABS: TabDef[] = [
   { id: 'ordering-desk', en: 'Orders and medication reconciliation', fr: 'Prescriptions et conciliation médicamenteuse', icon: ScrollText, roles: ['admin', 'clinician', 'pharmacist'], endpoints: ['orders-medication/prescription-orders'], flag: 'orders_medication' },
 
   // Diagnostics and pharmacy.
+  { id: 'radiology', en: 'Radiology worklist', fr: 'Liste de travail de radiologie', icon: ScanSearch, roles: ['admin', 'clinician', 'saas_admin', 'radiographer'], endpoints: ['diagnostics/radiology-studies'] },
   { id: 'lab', en: 'Laboratory and imaging', fr: 'Laboratoire et imagerie', icon: TestTube2, roles: ['admin', 'clinician', 'saas_admin', 'lab_technician', 'radiographer'], endpoints: ['diagnostics/lab-orders', 'diagnostics/radiology-studies'] },
   { id: 'pharmacy', en: 'Pharmacy stock', fr: 'Stock de la pharmacie', icon: Package, roles: ['admin', 'clinician', 'saas_admin', 'pharmacist'], endpoints: ['orders-medication/stock-lots'] },
 

@@ -35,14 +35,12 @@ interface LoginViewProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
   onLoginSuccess: (user: UserAccount) => void;
-  darkMode: boolean;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({
   language,
   onLanguageChange,
   onLoginSuccess,
-  darkMode,
 }) => {
   const { loginWithBiometrics, loginWithGoogle, loginWithKeycloak, keycloakError, isBiometricAvailable } = useAuth();
   const kcOn = getApiAuthMode() === 'keycloak' && !!keycloakConfigFromEnv();

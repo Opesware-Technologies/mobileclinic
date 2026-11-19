@@ -306,15 +306,17 @@ test('hospital_operations + revenue_cycle ON: pharmacy desk dispense shows the s
     'GET /api/v1/revenue-cycle/invoices': () => ({ status: 200, body: { items: [{ id: 'inv-1', invoiceNumber: 'INV-2026-900', patientId: 'p-syn-1', status: 'unpaid', subtotal: 0, tax: 0, discount: 0, totalAmount: 0, balanceDue: 0, version: 1,
       lines: [{ description: 'Dispensed: Synthetic amoxicillin', quantity: 4, unitPrice: 0, total: 0, category: 'pharmacy', unpriced: true }] }], nextCursor: null } }),
   });
-  await scenario('desk_pharmacy_cashier', api, 'admin', async (page) => {
-    await openTab(page, 'desk-pharmacy'); // not in the admin menu; deep link (admin may open it)
+  // Only a pharmacist dispenses (server DISPENSE_ROLES); the cashier desk is checked as the cashier.
+  await scenario('desk_pharmacy_cashier', api, 'pharmacist', async (page) => {
+    await nav(page, 'Dispensing queue');
     await page.getByText('Synthetic Desk Patient').first().waitFor();
     const sent = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/worklist-items/wi-rx-1/dispense'));
     await page.getByRole('button', { name: /^Dispense/ }).click();
     await sent;
     await page.getByText(/Stock shortfall: dispensed 4 of 10/).first().waitFor();
     assert.equal(api.requests.filter((r) => r.method === 'POST' && r.path.endsWith('/dispense')).length, 1);
-
+  });
+  await scenario('desk_cashier_unpriced', api, 'cashier', async (page) => {
     await nav(page, 'Cashier desk');
     await page.getByTestId('cashier-invoice').waitFor();
     await page.getByText(/1 line\(s\) are UNPRICED/).waitFor();

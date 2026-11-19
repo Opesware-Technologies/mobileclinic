@@ -43,8 +43,6 @@ interface TopBarProps {
   onLanguageChange: (lang: Language) => void;
   role: AppRole;
   onRoleChange: (role: AppRole) => void;
-  darkMode: boolean;
-  onToggleDarkMode: () => void;
   onDataMutated: () => void;
   currentUser?: UserAccount | null;
   onLogout?: () => void;
@@ -59,8 +57,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onLanguageChange,
   role,
   onRoleChange,
-  darkMode,
-  onToggleDarkMode,
   onDataMutated,
   currentUser,
   onLogout,

@@ -81,13 +81,13 @@ export const SalarySetup: React.FC<{ role: AppRole; language?: string }> = ({ ro
   return (
     <section className="max-w-7xl mx-auto p-4 md:p-6 space-y-4 text-sm" lang={language} aria-labelledby="salary-title" data-testid="salary-setup">
       <h1 id="salary-title" className="text-lg font-bold flex items-center gap-2"><Banknote className="w-5 h-5 text-teal-700" aria-hidden="true" />{t('Salaries')}</h1>
-      <p role="note" className="text-xs p-2 rounded border bg-slate-50 dark:bg-slate-900">{t('Amounts are whole XAF. Statutory CNPS and tax are computed by the payroll engine, not here.')}</p>
-      {!mayEdit && <p role="note" className="text-xs p-2 rounded border bg-slate-50 dark:bg-slate-900">{t('Only an administrator can change salaries.')}</p>}
+      <p role="note" className="text-xs p-2 rounded border bg-slate-50">{t('Amounts are whole XAF. Statutory CNPS and tax are computed by the payroll engine, not here.')}</p>
+      {!mayEdit && <p role="note" className="text-xs p-2 rounded border bg-slate-50">{t('Only an administrator can change salaries.')}</p>}
       {error && <div role="alert" className="p-2 rounded border border-red-300 bg-red-50 text-red-900 text-xs">{error}</div>}
       {note && <div role="status" className="p-2 rounded border border-emerald-300 bg-emerald-50 text-xs">{note}</div>}
       <div className="overflow-x-auto">
         <table className="w-full border text-left" aria-label={t('Salaries')}>
-          <thead><tr className="bg-slate-50 dark:bg-slate-900 text-xs">
+          <thead><tr className="bg-slate-50 text-xs">
             <th className="p-2">{t('Employee')}</th><th className="p-2">{t('Grade / scale')}</th>{FIELDS.map(([k, l]) => <th key={k} className="p-2">{t(l)}</th>)}<th className="p-2">{t('Effective date')}</th>
           </tr></thead>
           <tbody>

@@ -119,22 +119,12 @@ export default function App() {
   }, []);
   const [selectedPatientId, setSelectedPatientId] = useState<string>('p-103'); // starts with queued emergency case
   const [activeSlipEncounter, setActiveSlipEncounter] = useState<ClinicalEncounter | null>(null);
-  const [darkMode, setDarkMode] = useState<boolean>(false);
   const [dataVersion, setDataVersion] = useState<number>(0);
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
   const t = translations[language];
   const pendingSyncCount = offlineDb.getPendingSyncCount();
-
-  // Dark mode effect
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [darkMode]);
 
   // Role change: an empty hash, or a screen the new role may not open, lands on the role's dashboard.
   // A deep link opened directly keeps its URL and shows the Not authorised / Page not found panel instead.
@@ -146,10 +136,6 @@ export default function App() {
     if (!hashTab || (switched && !canSeeTab(roles, canonicalTab(hashTab)))) replaceTab(landingTab(role));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, isAuthenticated]);
-
-  const handleToggleDarkMode = () => {
-    setDarkMode(!darkMode);
-  };
 
   const handleDataMutated = () => {
     setDataVersion((v) => v + 1);
@@ -175,7 +161,6 @@ export default function App() {
         <LoginView
           language={language}
           onLanguageChange={setLanguage}
-          darkMode={darkMode}
           onLoginSuccess={handleLoginSuccess}
         />
       </div>
@@ -215,8 +200,6 @@ export default function App() {
         onLanguageChange={setLanguage}
         role={role}
         onRoleChange={switchRole}
-        darkMode={darkMode}
-        onToggleDarkMode={handleToggleDarkMode}
         onDataMutated={handleDataMutated}
         currentUser={currentUser}
         onLogout={logout}
@@ -331,6 +314,14 @@ export default function App() {
             {currentTab === 'lab' && (
               <LabManagementDashboard
                 key={`lab-${dataVersion}-${language}`}
+                language={language}
+                onDataMutated={handleDataMutated}
+              />
+            )}
+
+            {currentTab === 'radiology' && (
+              <LabImagingWorkflow
+                key={`radiology-${dataVersion}-${language}`}
                 language={language}
                 onDataMutated={handleDataMutated}
               />

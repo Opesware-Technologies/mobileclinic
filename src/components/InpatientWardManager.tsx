@@ -420,17 +420,17 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       <PaediatricsPanel language={language} />
       <OncologyPanel language={language} />
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-400">
+          <div className="flex items-center gap-2 text-xs font-semibold text-teal-700">
             <span>Phase 2 Clinical Operations</span>
             <span>·</span>
             <span className="font-mono">IPD & Bedside Nursing Rounds</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-0.5">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
             Inpatient Ward & Bed Management (IPD)
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
             Real-time bed occupancy matrix, direct inpatient admissions, bedside nursing vitals rounds, and clinical discharge summaries.
           </p>
         </div>
@@ -452,16 +452,16 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
         </div>
       )}
       {writeError && (
-        <div role="alert" className="fixed top-4 right-4 z-[100] max-w-md p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs font-semibold text-red-900 shadow-lg flex items-start gap-2">
+        <div role="alert" className="fixed top-4 right-4 z-[100] max-w-md p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs font-semibold text-red-900 shadow-sm flex items-start gap-2">
           <span className="flex-1">{writeError}</span>
           <button type="button" aria-label="Dismiss error" onClick={() => setWriteError(null)} className="cursor-pointer"><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
 
       {bannerMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-semibold text-emerald-800">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{bannerMessage}</span>
           </div>
           <button
@@ -475,62 +475,62 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
       {/* Ward Status KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Active Inpatients
             </span>
-            <Users className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            <Users className="w-4 h-4 text-teal-600" />
           </div>
-          <span className="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">
+          <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
             {activeAdmissions.length}
           </span>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Across {wards.length} hospital wards
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Available Beds
             </span>
-            <Bed className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <Bed className="w-4 h-4 text-emerald-600" />
           </div>
-          <span className="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">
+          <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
             {beds.filter((b) => b.status === 'available').length}
           </span>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Ready for immediate assignment
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Critical / ICU
             </span>
-            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+            <AlertCircle className="w-4 h-4 text-rose-600" />
           </div>
-          <span className="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">
+          <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
             {icuOccupiedCount}
           </span>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             High-acuity continuous monitoring
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Bio-Cleaning Queue
             </span>
-            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <Clock className="w-4 h-4 text-amber-600" />
           </div>
-          <span className="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">
+          <span className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
             {beds.filter((b) => b.status === 'cleaning').length}
           </span>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Click bed card to mark sanitized
           </p>
         </div>
@@ -540,7 +540,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Left: Ward Selection & Search */}
         <div className="w-full lg:w-72 space-y-4 shrink-0">
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -548,12 +548,12 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter bed, patient, diagnosis..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-teal-600"
+                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <h3 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
                 Hospital Wards
               </h3>
               <div className="space-y-1">
@@ -561,8 +561,8 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                   onClick={() => setSelectedWardId('all')}
                   className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
                     selectedWardId === 'all'
-                      ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/80'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                      ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                      : 'text-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   <span>All Wards ({beds.length} Beds)</span>
@@ -578,12 +578,12 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       onClick={() => setSelectedWardId(w.id)}
                       className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-between cursor-pointer ${
                         isSelected
-                          ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/80'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                          ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                          : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       <span className="truncate pr-2">{w.name}</span>
-                      <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
+                      <span className="text-xs font-mono text-slate-500 shrink-0 tabular-nums">
                         {occ}/{wardBeds.length}
                       </span>
                     </button>
@@ -593,16 +593,16 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold text-slate-900">
               Quick Inpatient Admission
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-500 leading-relaxed">
               Click any available bed card on the ward map or launch the direct admission form below.
             </p>
             <button
               onClick={() => openAdmitModal()}
-              className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 text-xs font-bold transition-colors cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
             >
               Launch Admission Form
             </button>
@@ -632,23 +632,23 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
             return (
               <div
                 key={ward.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs"
+                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs"
               >
-                <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-800/40">
+                <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-xl bg-teal-700 flex items-center justify-center text-white shrink-0">
                       <Building2 className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      <h3 className="text-sm font-bold text-slate-900">
                         {ward.name}
                       </h3>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider">
+                      <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">
                         {ward.category} Ward · {ward.capacity} Configured Beds
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  <div className="flex items-center gap-3 text-xs font-semibold text-emerald-700">
                     <div className="w-2 h-2 rounded-full bg-emerald-500" />
                     <span className="font-mono tabular-nums">{freeCount} Free</span>
                   </div>
@@ -677,10 +677,10 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                         }}
                         className={`p-4 rounded-xl border transition-colors cursor-pointer flex flex-col justify-between ${
                           bed.status === 'occupied'
-                            ? 'bg-teal-50/40 dark:bg-teal-950/25 border-teal-200 dark:border-teal-800/80 hover:border-teal-500'
+                            ? 'bg-teal-50/40 border-teal-200 hover:border-teal-500'
                             : bed.status === 'available'
-                            ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-teal-600'
-                            : 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/80 hover:border-amber-500'
+                            ? 'bg-white border-slate-200 hover:border-teal-600'
+                            : 'bg-amber-50/40 border-amber-200 hover:border-amber-500'
                         }`}
                       >
                         <div>
@@ -688,21 +688,21 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                             <span
                               className={`text-xs font-mono font-bold ${
                                 bed.status === 'occupied'
-                                  ? 'text-teal-700 dark:text-teal-300'
+                                  ? 'text-teal-700'
                                   : bed.status === 'cleaning'
-                                  ? 'text-amber-700 dark:text-amber-300'
-                                  : 'text-slate-500 dark:text-slate-400'
+                                  ? 'text-amber-700'
+                                  : 'text-slate-500'
                               }`}
                             >
                               {bed.label}
                             </span>
                             <span
-                              className={`text-[10px] font-semibold uppercase tracking-wider ${
+                              className={`text-xs font-semibold uppercase tracking-wider ${
                                 bed.status === 'occupied'
-                                  ? 'text-teal-700 dark:text-teal-400'
+                                  ? 'text-teal-700'
                                   : bed.status === 'cleaning'
-                                  ? 'text-amber-700 dark:text-amber-400'
-                                  : 'text-emerald-600 dark:text-emerald-400'
+                                  ? 'text-amber-700'
+                                  : 'text-emerald-600'
                               }`}
                             >
                               {bed.status}
@@ -712,15 +712,15 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                           {bed.status === 'occupied' && admission ? (
                             <div className="space-y-2">
                               <div
-                                className="text-sm font-bold text-slate-900 dark:text-white truncate"
+                                className="text-sm font-bold text-slate-900 truncate"
                                 title={admission.patientName}
                               >
                                 {admission.patientName}
                               </div>
-                              <div className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
+                              <div className="text-xs text-slate-600 line-clamp-2 leading-snug">
                                 {admission.provisionalDiagnosis}
                               </div>
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-1">
+                              <div className="text-xs text-slate-500 flex items-center justify-between pt-1">
                                 <span>{admission.admittedBy}</span>
                                 <span className="font-mono">
                                   {notesCount} round{notesCount === 1 ? '' : 's'}
@@ -729,19 +729,19 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                             </div>
                           ) : bed.status === 'available' ? (
                             <div className="py-5 text-center space-y-1">
-                              <div className="text-xs font-bold text-teal-700 dark:text-teal-400">
+                              <div className="text-xs font-bold text-teal-700">
                                 + Assign Patient to Bed
                               </div>
-                              <div className="text-[11px] text-slate-400">
+                              <div className="text-xs text-slate-400">
                                 Click to admit inpatient
                               </div>
                             </div>
                           ) : (
                             <div className="py-5 text-center space-y-1">
-                              <div className="text-xs font-bold text-amber-700 dark:text-amber-300">
+                              <div className="text-xs font-bold text-amber-700">
                                 Bio-Cleaning Required
                               </div>
-                              <div className="text-[11px] text-amber-600 dark:text-amber-400 underline">
+                              <div className="text-xs text-amber-600 underline">
                                 Click to mark sanitized & ready
                               </div>
                             </div>
@@ -750,15 +750,15 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
                         {bed.status === 'occupied' && admission && (
                           <div
-                            className="pt-3 mt-3 border-t border-teal-200/60 dark:border-teal-800/60 flex items-center justify-between gap-1"
+                            className="pt-3 mt-3 border-t border-teal-200/60 flex items-center justify-between gap-1"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <button
                               onClick={() => setActiveRoundsAdmission(admission)}
-                              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-teal-600 text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-600 text-xs font-semibold text-slate-700 flex items-center gap-1 cursor-pointer"
                               title="Bedside Nursing Rounds & Vitals"
                             >
-                              <ClipboardList className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                              <ClipboardList className="w-3.5 h-3.5 text-teal-600" />
                               <span>Rounds</span>
                             </button>
 
@@ -767,17 +767,17 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                                 onClick={() =>
                                   onSelectPatientForConsult(admission.patientId)
                                 }
-                                className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-teal-600 text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-600 text-xs font-semibold text-slate-700 flex items-center gap-1 cursor-pointer"
                                 title="Open Patient in Doctor SOAP Consult"
                               >
-                                <Stethoscope className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                                <Stethoscope className="w-3.5 h-3.5 text-teal-600" />
                                 <span>Consult</span>
                               </button>
                             )}
 
                             <button
                               onClick={() => setDischargingAdmission(admission)}
-                              className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800/80 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[11px] font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-700 flex items-center gap-1 cursor-pointer"
                               title="Discharge Inpatient"
                             >
                               <LogOut className="w-3.5 h-3.5" />
@@ -795,31 +795,31 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
           {/* Recent Discharges Log */}
           {dischargedAdmissions.length > 0 && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+              <h3 className="text-sm font-bold text-slate-900">
                 Recent Inpatient Discharges ({dischargedAdmissions.length})
               </h3>
-              <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+              <div className="divide-y divide-slate-200/70">
                 {dischargedAdmissions.map((adm) => (
                   <div
                     key={adm.id}
                     className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <span className="font-bold text-slate-900 dark:text-white">
+                      <span className="font-bold text-slate-900">
                         {adm.patientName}
                       </span>
                       <span className="text-slate-400 mx-2">·</span>
-                      <span className="text-slate-600 dark:text-slate-300">
+                      <span className="text-slate-600">
                         {adm.provisionalDiagnosis}
                       </span>
                       {adm.summary && (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        <p className="text-xs text-slate-500 mt-0.5">
                           Summary: {adm.summary}
                         </p>
                       )}
                     </div>
-                    <span className="text-[11px] font-mono text-slate-400 shrink-0">
+                    <span className="text-xs font-mono text-slate-400 shrink-0">
                       Discharged{' '}
                       {adm.dischargeDate
                         ? new Date(adm.dischargeDate).toLocaleDateString()
@@ -836,11 +836,11 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       {/* MODAL 1: ADMIT INPATIENT */}
       {isAdmitModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2">
-                <Bed className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <Bed className="w-5 h-5 text-teal-600" />
+                <h3 className="text-sm font-bold text-slate-900">
                   Admit Patient to Inpatient Ward
                 </h3>
               </div>
@@ -854,7 +854,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
             <form noValidate onSubmit={handleConfirmAdmission} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Select Patient *
                 </label>
                 <select
@@ -862,7 +862,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                   {...admitFe.fieldProps('admitPatientId')}
                   value={admitPatientId}
                   onChange={(e) => { setAdmitPatientId(e.target.value); admitFe.clearField('admitPatientId'); }}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
                   required
                 >
                   {patients.map((p) => (
@@ -876,7 +876,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Target Hospital Ward *
                   </label>
                   <select
@@ -889,7 +889,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       );
                       setAdmitBedId(avail[0]?.id || '');
                     }}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
                   >
                     {wards.map((w) => (
                       <option key={w.id} value={w.id}>
@@ -900,7 +900,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Assign Available Bed *
                   </label>
                   <select
@@ -908,7 +908,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                     {...admitFe.fieldProps('admitBedId')}
                     value={admitBedId}
                     onChange={(e) => { setAdmitBedId(e.target.value); admitFe.clearField('admitBedId'); }}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-900 focus:outline-none"
                     required
                   >
                     {availableBedsForSelectedWard.length === 0 ? (
@@ -926,7 +926,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Provisional Admission Diagnosis (ICD-10) *
                 </label>
                 <select
@@ -934,7 +934,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                     if (e.target.value) setAdmitDiagnosis(e.target.value);
                   }}
                   value=""
-                  className="w-full mb-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 focus:outline-none"
+                  className="w-full mb-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 focus:outline-none"
                 >
                   <option value="">-- Quick Select MINSANTE IPD Diagnosis --</option>
                   {COMMON_IPD_DIAGNOSES.map((d) => (
@@ -950,29 +950,29 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                   value={admitDiagnosis}
                   onChange={(e) => { setAdmitDiagnosis(e.target.value); admitFe.clearField('admitDiagnosis'); }}
                   placeholder="Enter provisional diagnosis..."
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
                   required
                 />
                 <admitFe.ErrorFor name="admitDiagnosis" />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Admitting Clinician
                 </label>
                 <input
                   type="text"
                   value={admitClinician}
                   onChange={(e) => setAdmitClinician(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={closeAdmit}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -993,14 +993,14 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       {/* MODAL 2: BEDSIDE NURSING ROUNDS & VITALS CONSOLE */}
       {activeRoundsAdmission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden my-8">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+          <div className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-sm overflow-hidden my-8">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div>
-                <div className="text-[11px] font-mono font-bold text-teal-700 dark:text-teal-400 uppercase">
+                <div className="text-xs font-mono font-bold text-teal-700 uppercase">
                   Electronic Nursing Rounds · Bed{' '}
                   {beds.find((b) => b.id === activeRoundsAdmission.bedId)?.label}
                 </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   {activeRoundsAdmission.patientName}
                 </h3>
               </div>
@@ -1012,7 +1012,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       if (!closeRounds()) return;
                       onSelectPatientForConsult(patId);
                     }}
-                    className="px-3 py-1.5 rounded-xl border border-teal-600 text-teal-700 dark:text-teal-300 text-xs font-bold hover:bg-teal-50 dark:hover:bg-teal-950/40 flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-teal-600 text-teal-700 text-xs font-bold hover:bg-teal-50 flex items-center gap-1.5 cursor-pointer"
                   >
                     <Stethoscope className="w-3.5 h-3.5" />
                     <span>Open SOAP Consult</span>
@@ -1030,26 +1030,26 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
             <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 max-h-[80vh] overflow-y-auto">
               {/* Left: Log New Bedside Round */}
               <form noValidate onSubmit={handleSaveNursingRound} className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1 text-xs">
-                  <div className="font-bold text-slate-900 dark:text-white">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
+                  <div className="font-bold text-slate-900">
                     Admission Diagnosis:
                   </div>
-                  <div className="text-slate-600 dark:text-slate-300">
+                  <div className="text-slate-600">
                     {activeRoundsAdmission.provisionalDiagnosis}
                   </div>
-                  <div className="text-[11px] text-slate-400 pt-1">
+                  <div className="text-xs text-slate-400 pt-1">
                     Admitted by {activeRoundsAdmission.admittedBy} on{' '}
                     {new Date(activeRoundsAdmission.admittedAt).toLocaleString()}
                   </div>
                 </div>
 
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Record New Bedside Vitals & Nursing Round
                 </h4>
 
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase">
+                    <label className="block text-xs font-bold text-slate-500 uppercase">
                       Sys BP ({VITAL_PLAUSIBILITY.systolicBp.unit})
                     </label>
                     <input
@@ -1058,12 +1058,12 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       {...roundFe.fieldProps('systolicBp')}
                       value={roundSystolic}
                       onChange={(e) => { setRoundSystolic(e.target.value); roundFe.clearField('systolicBp'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
                     />
                     {roundFe.errors.systolicBp ? <roundFe.ErrorFor name="systolicBp" /> : vitalProblem('systolicBp', roundSystolic, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('systolicBp', roundSystolic, language)}</p>}
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase">
+                    <label className="block text-xs font-bold text-slate-500 uppercase">
                       Dia BP ({VITAL_PLAUSIBILITY.diastolicBp.unit})
                     </label>
                     <input
@@ -1072,12 +1072,12 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       {...roundFe.fieldProps('diastolicBp')}
                       value={roundDiastolic}
                       onChange={(e) => { setRoundDiastolic(e.target.value); roundFe.clearField('diastolicBp'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
                     />
                     {roundFe.errors.diastolicBp ? <roundFe.ErrorFor name="diastolicBp" /> : vitalProblem('diastolicBp', roundDiastolic, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('diastolicBp', roundDiastolic, language)}</p>}
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase">
+                    <label className="block text-xs font-bold text-slate-500 uppercase">
                       HR (bpm) ({VITAL_PLAUSIBILITY.heartRate.unit})
                     </label>
                     <input
@@ -1086,12 +1086,12 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       {...roundFe.fieldProps('heartRate')}
                       value={roundHr}
                       onChange={(e) => { setRoundHr(e.target.value); roundFe.clearField('heartRate'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
                     />
                     {roundFe.errors.heartRate ? <roundFe.ErrorFor name="heartRate" /> : vitalProblem('heartRate', roundHr, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('heartRate', roundHr, language)}</p>}
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase">
+                    <label className="block text-xs font-bold text-slate-500 uppercase">
                       Temp °C ({VITAL_PLAUSIBILITY.temperatureC.unit})
                     </label>
                     <input
@@ -1100,12 +1100,12 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       {...roundFe.fieldProps('temperatureC')}
                       value={roundTemp}
                       onChange={(e) => { setRoundTemp(e.target.value); roundFe.clearField('temperatureC'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
                     />
                     {roundFe.errors.temperatureC ? <roundFe.ErrorFor name="temperatureC" /> : vitalProblem('temperatureC', roundTemp, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('temperatureC', roundTemp, language)}</p>}
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase">
+                    <label className="block text-xs font-bold text-slate-500 uppercase">
                       SpO2 % ({VITAL_PLAUSIBILITY.spO2Percent.unit})
                     </label>
                     <input
@@ -1114,14 +1114,14 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       {...roundFe.fieldProps('spO2Percent')}
                       value={roundSpo2}
                       onChange={(e) => { setRoundSpo2(e.target.value); roundFe.clearField('spO2Percent'); }}
-                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-900"
                     />
                     {roundFe.errors.spO2Percent ? <roundFe.ErrorFor name="spO2Percent" /> : vitalProblem('spO2Percent', roundSpo2, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('spO2Percent', roundSpo2, language)}</p>}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Clinical Observation / Bedside Status *
                   </label>
                   <textarea
@@ -1130,14 +1130,14 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                     value={roundObservation}
                     onChange={(e) => { setRoundObservation(e.target.value); roundFe.clearField('roundObservation'); }}
                     placeholder="Document consciousness, pain level, urine output, respiratory effort..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
                     required
                   />
                   <roundFe.ErrorFor name="roundObservation" />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Medications Administered & Nursing Interventions
                   </label>
                   <input
@@ -1145,7 +1145,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                     value={roundInterventions}
                     onChange={(e) => setRoundInterventions(e.target.value)}
                     placeholder="e.g., IV Artesunate 2.4mg/kg H24 administered, IV line flushed..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
                   />
                 </div>
 
@@ -1161,23 +1161,23 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
               {/* Right: Chronological Nursing Notes History */}
               <div className="space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Chronological Nursing Rounds ({activeAdmissionNotes.length})
                 </h4>
 
                 <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
                   {activeAdmissionNotes.length === 0 ? (
-                    <div className="p-6 text-center rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-400">
+                    <div className="p-6 text-center rounded-xl border border-slate-200 text-xs text-slate-400">
                       No bedside nursing rounds logged yet for this admission.
                     </div>
                   ) : (
                     activeAdmissionNotes.map((note) => (
                       <div
                         key={note.id}
-                        className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-2 text-xs"
+                        className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2 text-xs"
                       >
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-bold text-teal-700 dark:text-teal-400">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-teal-700">
                             {note.nurseName}
                           </span>
                           <span className="font-mono text-slate-400">
@@ -1191,7 +1191,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                         </div>
 
                         {note.vitals && (
-                          <div className="flex flex-wrap gap-2 py-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                          <div className="flex flex-wrap gap-2 py-1.5 px-2.5 rounded-lg bg-white border border-slate-200/80 font-mono text-xs text-slate-700">
                             {note.vitals.systolicBp && (
                               <span>
                                 BP: <strong>{note.vitals.systolicBp}/{note.vitals.diastolicBp}</strong>
@@ -1215,12 +1215,12 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                           </div>
                         )}
 
-                        <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
+                        <p className="text-slate-800 leading-relaxed">
                           {note.observation}
                         </p>
                         {note.interventions && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            <strong className="text-slate-700 dark:text-slate-300">
+                          <p className="text-xs text-slate-500">
+                            <strong className="text-slate-700">
                               Interventions:
                             </strong>{' '}
                             {note.interventions}
@@ -1239,9 +1239,9 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
       {/* MODAL 3: DISCHARGE SUMMARY */}
       {dischargingAdmission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <h3 className="text-sm font-bold text-slate-900">
                 Inpatient Clinical Discharge Summary
               </h3>
               <button
@@ -1253,20 +1253,20 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
             </div>
 
             <form noValidate onSubmit={handleConfirmDischarge} className="p-6 space-y-4">
-              <div className="text-xs text-slate-600 dark:text-slate-300">
+              <div className="text-xs text-slate-600">
                 Discharging{' '}
-                <strong className="text-slate-900 dark:text-white">
+                <strong className="text-slate-900">
                   {dischargingAdmission.patientName}
                 </strong>{' '}
                 from bed{' '}
-                <strong className="font-mono text-teal-700 dark:text-teal-400">
+                <strong className="font-mono text-teal-700">
                   {beds.find((b) => b.id === dischargingAdmission.bedId)?.label}
                 </strong>
                 .
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Final Discharge Instructions & Clinical Summary *
                 </label>
                 <textarea
@@ -1275,15 +1275,15 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                   {...dischargeFe.fieldProps('dischargeSummary')}
                   value={dischargeSummary}
                   onChange={(e) => { setDischargeSummary(e.target.value); dischargeFe.clearField('dischargeSummary'); }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
                   required
                 />
                 <dischargeFe.ErrorFor name="dischargeSummary" />
               </div>
 
               {/* IPD Billing Reconciliation Checkbox */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-                <label className="flex items-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-300 cursor-pointer">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <label className="flex items-center gap-2 text-xs font-bold text-teal-800 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={autoBillDischarge && !apiMode}
@@ -1291,49 +1291,49 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                     onChange={(e) => setAutoBillDischarge(e.target.checked)}
                     className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
                   />
-                  <Wallet className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                  <Wallet className="w-3.5 h-3.5 text-teal-600" />
                   <span>Auto-Generate Itemized Inpatient Stay Invoice</span>
                 </label>
                 {apiMode && (
-                  <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                  <p className="text-xs text-amber-700">
                     Not available in API mode: no invoice is generated on discharge (prices are owned by the server). Create the invoice in the Revenue hub.
                   </p>
                 )}
                 {autoBillDischarge && !apiMode && (
                   <div className="grid grid-cols-2 gap-3 pt-1 text-xs">
                     <div>
-                      <span className="block text-[11px] text-slate-500 font-medium">Billed Bed Days:</span>
+                      <span className="block text-xs text-slate-500 font-medium">Billed Bed Days:</span>
                       <input
                         type="number"
                         min="1"
                         max="90"
                         value={dischargeBedDays}
                         onChange={(e) => setDischargeBedDays(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-xs"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-xs"
                       />
                     </div>
                     <div className="col-span-2 space-y-1.5">
                       {bedTariffs.length === 0 ? (
                         <UnpricedNotice item="the ward bed-day" category="inpatient_bed" />
                       ) : (
-                        <label className="block text-[11px] text-slate-500 font-medium">Bed-day tariff
+                        <label className="block text-xs text-slate-500 font-medium">Bed-day tariff
                           <select aria-label="Bed-day tariff" value={dischargeBedTariffId} onChange={(e) => setDischargeBedTariffId(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
                             <option value="">--</option>
                             {bedTariffs.map((b) => <option key={b.id} value={b.id}>{b.name} ({formatXaf(b.priceXaf)})</option>)}
                           </select>
                         </label>
                       )}
-                      <label className="block text-[11px] text-slate-500 font-medium">Extra daily tariff (optional, e.g. nursing)
+                      <label className="block text-xs text-slate-500 font-medium">Extra daily tariff (optional, e.g. nursing)
                         <select aria-label="Extra daily tariff" value={dischargeExtraTariffId} onChange={(e) => setDischargeExtraTariffId(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
                           <option value="">--</option>
                           {priceBook.entries.map((b) => <option key={b.id} value={b.id}>{b.name} ({formatXaf(b.priceXaf)})</option>)}
                         </select>
                       </label>
                       <div className="text-right">
-                        <span className="text-[10px] text-slate-400 uppercase font-semibold">Estimated Gross: </span>
-                        <span className="font-mono font-bold text-slate-900 dark:text-white">
+                        <span className="text-xs text-slate-400 uppercase font-semibold">Estimated Gross: </span>
+                        <span className="font-mono font-bold text-slate-900">
                           {(() => {
                             const bed = priceBook.entries.find((e) => e.id === dischargeBedTariffId);
                             if (!bed) return 'UNPRICED';
@@ -1351,7 +1351,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 <button
                   type="button"
                   onClick={closeDischarge}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
                 >
                   Cancel
                 </button>

@@ -46,6 +46,7 @@ import { toProblemInfo } from '../api/apiCommon';
 import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
 import { collectAll } from '../api/apiCommon';
 import { createDiagnosticsApi } from '../api/diagnosticsApi';
+import { createLabWorkflowApi, releasedResultsFor, type ReleasedResult } from '../api/labWorkflowApi';
 import { toUiLabOrder, type DiagLabOrder } from '../api/diagnosticsSource';
 import { buildLabOrder, LAB_TEST_NAMES } from '../api/diagnosticsLabOrder';
 import { createOrderingApi, type PrescriptionOrder, type PrescriptionOrderRequest } from '../api/orderingApi';
@@ -70,6 +71,10 @@ const FR: Record<string, string> = {
   'Where each part is saved': 'Où chaque partie est enregistrée',
   'Encounter': 'Consultation', 'Lab orders': 'Examens de laboratoire', 'Prescriptions': 'Prescriptions',
   'server': 'serveur', 'this device': 'cet appareil', 'refused': 'refusé',
+  'Could not load the released results': 'Impossible de charger les résultats validés',
+  'Released results': 'Résultats validés',
+  'Critical result': 'Résultat critique',
+  'Signed by': 'Signé par',
   'Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on the diagnostics module too.':
     "Examens refusés : la consultation est enregistrée sur le serveur mais les examens resteraient sur cet appareil. Demandez à un administrateur d'activer aussi le module diagnostics.",
   'Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on the outpatient module too.':
@@ -282,6 +287,20 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
     );
     return () => { live = false; };
   }, [diagnosticsApi, selectedPatientId, lisRefreshTick]);
+  // Released (validated and signed) results for the ordering clinician, with the server's critical flag. API mode only.
+  const labWorkflowApi = useModuleApi('diagnostics', createLabWorkflowApi);
+  const [releasedResults, setReleasedResults] = useState<ReleasedResult[] | null>(null);
+  const [releasedError, setReleasedError] = useState<string | null>(null);
+  useEffect(() => {
+    setReleasedResults(null); setReleasedError(null);
+    if (!labWorkflowApi || !selectedPatientId) return;
+    let live = true;
+    releasedResultsFor(labWorkflowApi, selectedPatientId).then(
+      (items) => { if (live) setReleasedResults(items); },
+      (e) => { if (live) setReleasedError(toProblemInfo(e).message); },
+    );
+    return () => { live = false; };
+  }, [labWorkflowApi, selectedPatientId, lisRefreshTick]);
   const patientLisOrders: DiagLabOrder[] = useMemo(() => {
     if (!activePatient) return [];
     if (diagnosticsApi) return serverLabs ?? [];
@@ -533,12 +552,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
       {/* Header */}
-      <div className="border-b border-slate-200 dark:border-slate-800 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             {t.consultTitle}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             {t.consultSubtitle}
           </p>
         </div>
@@ -556,13 +575,13 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               }}
               onFocus={() => setIsSearchFocused(true)}
               placeholder={t.searchConsultationPlaceholder}
-              className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-xs"
+              className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-xs"
             />
             {patientSearchQuery && (
               <button
                 type="button"
                 onClick={() => setPatientSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
                 title="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -572,8 +591,8 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
           {/* Autocomplete / Search Results Popover */}
           {isSearchFocused && (
-            <div className="absolute left-0 right-0 mt-1.5 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-              <div className="p-2 bg-slate-50 dark:bg-slate-800/60 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+            <div className="absolute left-0 right-0 mt-1.5 z-50 bg-white border border-slate-200 rounded-xl shadow-sm max-h-80 overflow-y-auto divide-y divide-slate-100">
+              <div className="p-2 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
                 <span>SQLite Store Search Results</span>
                 <span className="font-mono">{searchResults.length} matching</span>
               </div>
@@ -595,20 +614,20 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                         setIsSearchFocused(false);
                         setPatientSearchQuery('');
                       }}
-                      className={`w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition flex items-center justify-between gap-3 cursor-pointer ${
-                        isSelected ? 'bg-teal-50/60 dark:bg-teal-950/40 border-l-4 border-teal-500' : ''
+                      className={`w-full text-left p-3 hover:bg-slate-50 transition flex items-center justify-between gap-3 cursor-pointer ${
+                        isSelected ? 'bg-teal-50/60 border-l-4 border-teal-500' : ''
                       }`}
                     >
                       <div className="space-y-0.5 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-xs text-slate-900 dark:text-white truncate">
+                          <span className="font-semibold text-xs text-slate-900 truncate">
                             {p.fullName}
                           </span>
-                          <span className="font-mono text-[10px] px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          <span className="font-mono text-xs px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">
                             {p.clinicNumber}
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate flex items-center gap-1.5">
+                        <div className="text-xs text-slate-500 truncate flex items-center gap-1.5">
                           <span>{p.age}y, {p.gender}</span>
                           <span>·</span>
                           <span>{p.village}</span>
@@ -616,8 +635,8 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                           <span className="font-mono">{p.id}</span>
                         </div>
                         {queued && (
-                          <div className="text-[10px] text-slate-600 dark:text-slate-400 truncate flex items-center gap-1 mt-0.5">
-                            <span className="font-semibold text-teal-600 dark:text-teal-400">Chief Complaint:</span>
+                          <div className="text-xs text-slate-600 truncate flex items-center gap-1 mt-0.5">
+                            <span className="font-semibold text-teal-600">Chief Complaint:</span>
                             <span className="truncate">{queued.reasonForVisit}</span>
                           </div>
                         )}
@@ -626,18 +645,18 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       <div className="shrink-0 flex items-center gap-2">
                         {queued ? (
                           <span
-                            className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                            className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                               queued.triageAcuity === 'emergency'
-                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                ? 'bg-rose-100 text-rose-800'
                                 : queued.triageAcuity === 'urgent'
-                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-emerald-100 text-emerald-800'
                             }`}
                           >
                             {queued.triageAcuity}
                           </span>
                         ) : (
-                          <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                          <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
                             Direct Chart
                           </span>
                         )}
@@ -653,7 +672,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
       {/* Quick Queued Patients Switcher Strip */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
           Waiting Queue:
         </span>
         {preconsultQueue.length === 0 ? (
@@ -669,19 +688,19 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer border ${
                   isSelected
                     ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
-                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-teal-400'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-teal-400'
                 }`}
               >
                 <span>{item.patientName}</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold uppercase ${
+                  className={`px-1.5 py-0.2 rounded-full text-xs font-bold uppercase ${
                     isSelected
                       ? 'bg-white/20 text-white'
                       : item.triageAcuity === 'emergency'
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                      ? 'bg-rose-100 text-rose-700'
                       : item.triageAcuity === 'urgent'
-                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                      ? 'bg-amber-100 text-amber-700'
+                      : 'bg-emerald-100 text-emerald-700'
                   }`}
                 >
                   {item.triageAcuity}
@@ -725,20 +744,20 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
         </div>
       )}
       {notification && (
-        <div className="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 flex items-center gap-3 text-sm">
+        <div className="p-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 flex items-center gap-3 text-sm">
           <CheckCircle className="w-5 h-5 text-teal-600 shrink-0" />
           <span>{notification}</span>
         </div>
       )}
 
       {!activePatient ? (
-        <div className="py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 space-y-6 max-w-2xl mx-auto shadow-xs text-center">
-          <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center mx-auto">
+        <div className="py-12 bg-white rounded-2xl border border-slate-200 p-8 space-y-6 max-w-2xl mx-auto shadow-xs text-center">
+          <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center mx-auto">
             <Stethoscope className="w-6 h-6" />
           </div>
 
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg font-bold text-slate-900">
               {t.selectPatientPrompt}
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -754,13 +773,13 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               value={patientSearchQuery}
               onChange={(e) => setPatientSearchQuery(e.target.value)}
               placeholder="Type patient name or ID (e.g. Maria, p-101, MC-2026-081)..."
-              className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-inner"
+              className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
 
           {/* Instant Search Results Grid */}
           <div className="text-left space-y-2 max-h-64 overflow-y-auto">
-            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-1">
+            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">
               Found {searchResults.length} {t.patientsFoundInDb}
             </div>
 
@@ -772,34 +791,34 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                     key={p.id}
                     type="button"
                     onClick={() => selectPatient(p.id)}
-                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-950/30 transition text-left cursor-pointer flex items-start justify-between gap-2"
+                    className="p-3 rounded-xl border border-slate-200 hover:border-teal-500 hover:bg-teal-50/40 transition text-left cursor-pointer flex items-start justify-between gap-2"
                   >
                     <div>
-                      <span className="font-bold text-xs text-slate-900 dark:text-white block">
+                      <span className="font-bold text-xs text-slate-900 block">
                         {p.fullName}
                       </span>
-                      <span className="font-mono text-[10px] text-teal-600 dark:text-teal-400">
+                      <span className="font-mono text-xs text-teal-600">
                         {p.clinicNumber} · {p.id}
                       </span>
-                      <span className="block text-[11px] text-slate-500 mt-0.5">
+                      <span className="block text-xs text-slate-500 mt-0.5">
                         {p.age}y, {p.village}
                       </span>
                     </div>
 
                     {queued ? (
                       <span
-                        className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full ${
                           queued.triageAcuity === 'emergency'
-                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                            ? 'bg-rose-100 text-rose-800'
                             : queued.triageAcuity === 'urgent'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-emerald-100 text-emerald-800'
                         }`}
                       >
                         {queued.triageAcuity}
                       </span>
                     ) : (
-                      <span className="text-[9px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                      <span className="text-xs text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
                         Registry
                       </span>
                     )}
@@ -812,18 +831,18 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
       ) : (
         <div className="space-y-6">
           {/* Patient Overview & Pre-Consultation Summary Banner */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                  <h2 className="text-lg font-bold text-slate-900">
                     {activePatient.fullName}
                   </h2>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                     {activePatient.clinicNumber}
                   </span>
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <div className="text-xs text-slate-500 mt-1">
                   <span>{activePatient.age} years old</span>
                   <span className="mx-1.5">·</span>
                   <span className="capitalize">{activePatient.gender}</span>
@@ -841,10 +860,10 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   <span
                     className={`font-semibold uppercase tracking-wider text-xs px-2.5 py-1 rounded-md ${
                       activePreconsult.triageAcuity === 'emergency'
-                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                        ? 'bg-rose-100 text-rose-800'
                         : activePreconsult.triageAcuity === 'urgent'
-                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-emerald-100 text-emerald-800'
                     }`}
                   >
                     {t[activePreconsult.triageAcuity]}
@@ -855,43 +874,43 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
             {/* Structured Pre-Consult Highlights */}
             {activePreconsult ? (
-              <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-900 uppercase tracking-wider">
                   <Activity className="w-4 h-4 text-teal-600" />
                   <span>{t.preconsultSummary}</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   <div>
-                    <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
+                    <span className="font-semibold text-slate-500 block mb-0.5">
                       Chief Complaint / Reason:
                     </span>
-                    <span className="text-slate-900 dark:text-white font-medium">
+                    <span className="text-slate-900 font-medium">
                       {activePreconsult.reasonForVisit}
                     </span>
                   </div>
 
                   <div>
-                    <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
+                    <span className="font-semibold text-slate-500 block mb-0.5">
                       Symptoms & Duration:
                     </span>
-                    <span className="text-slate-900 dark:text-white font-medium">
+                    <span className="text-slate-900 font-medium">
                       {activePreconsult.symptoms.join(', ')} ({activePreconsult.durationValue} {activePreconsult.durationUnit})
                     </span>
                     {activePreconsult.symptomNotes && (
-                      <p className="text-[11px] text-slate-500 mt-0.5 italic">
+                      <p className="text-xs text-slate-500 mt-0.5 italic">
                         "{activePreconsult.symptomNotes}"
                       </p>
                     )}
                   </div>
 
                   <div>
-                    <span className="font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
+                    <span className="font-semibold text-slate-500 block mb-0.5">
                       Prior Medication & Pain:
                     </span>
-                    <div className="text-slate-900 dark:text-white font-medium">
+                    <div className="text-slate-900 font-medium">
                       {activePreconsult.tookPriorMedication ? (
-                        <span className="text-amber-600 dark:text-amber-400">
+                        <span className="text-amber-600">
                           Yes: {activePreconsult.priorMedicationDetails || 'Self-medicated'}
                         </span>
                       ) : (
@@ -905,7 +924,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
                 {/* Vitals Ribbon */}
                 {activePreconsult.vitals && (
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap gap-4 text-xs font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                  <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-4 text-xs font-mono tabular-nums text-slate-700">
                     {activePreconsult.vitals.systolicBp && activePreconsult.vitals.diastolicBp && (
                       <span className="font-semibold">
                         BP: {activePreconsult.vitals.systolicBp}/{activePreconsult.vitals.diastolicBp} mmHg
@@ -918,7 +937,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       <span
                         className={
                           activePreconsult.vitals.temperatureC >= 38.3
-                            ? 'font-bold text-rose-600 dark:text-rose-400'
+                            ? 'font-bold text-rose-600'
                             : ''
                         }
                       >
@@ -936,8 +955,8 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
                 {/* Real-time CDS Alerts Layer */}
                 {cdsAlerts.length > 0 && (
-                  <div className="pt-3 border-t border-slate-200 dark:border-slate-700/60 space-y-3">
-                    <div className="flex items-center gap-2 text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-widest">
+                  <div className="pt-3 border-t border-slate-200 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-black text-rose-600 uppercase tracking-widest">
                       <AlertCircle className="w-3.5 h-3.5" />
                       <span>Critical Decision Alerts Triggered</span>
                     </div>
@@ -946,22 +965,22 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                         key={alert.id}
                         className={`p-3 rounded-xl border ${
                           alert.severity === 'critical'
-                            ? 'bg-rose-50/50 border-rose-200 text-rose-900 dark:bg-rose-950/20 dark:border-rose-900 dark:text-rose-100'
-                            : 'bg-amber-50/50 border-amber-200 text-amber-900 dark:bg-amber-950/20 dark:border-amber-900 dark:text-amber-100'
+                            ? 'bg-rose-50/50 border-rose-200 text-rose-900'
+                            : 'bg-amber-50/50 border-amber-200 text-amber-900'
                         }`}
                       >
                         <div className="flex items-center gap-2 mb-1">
                           <h3 className="font-bold text-xs">{alert.title}</h3>
-                          <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${
+                          <span className={`text-xs font-black uppercase px-1.5 py-0.5 rounded ${
                             alert.severity === 'critical' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
                           }`}>
                             {alert.severity}
                           </span>
                         </div>
-                        <p className="text-[11px] leading-relaxed mb-2 opacity-80 italic">
+                        <p className="text-xs leading-relaxed mb-2 opacity-80 italic">
                           {alert.message}
                         </p>
-                        <div className="p-2 rounded-lg bg-white/40 dark:bg-slate-900/40 border border-white/50 dark:border-slate-800 text-[10px]">
+                        <div className="p-2 rounded-lg bg-white/40 border border-white/50 text-xs">
                           <strong className="block mb-0.5 text-slate-500 uppercase tracking-tighter">Clinical Recommendation:</strong>
                           <span>{alert.recommendation}</span>
                         </div>
@@ -971,18 +990,18 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 )}
               </div>
             ) : (
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl text-xs text-slate-500">
+              <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-500">
                 Direct chart consultation (Pre-consult questionnaire was skipped or not required).
               </div>
             )}
 
             {/* Historical Vitals Trend Visualization (Recharts) */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between pb-2">
                 <button
                   type="button"
                   onClick={() => setShowVitalsChart(!showVitalsChart)}
-                  className="flex items-center gap-2 text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer"
+                  className="flex items-center gap-2 text-xs font-bold text-teal-700 hover:text-teal-800 cursor-pointer"
                 >
                   <TrendingUp className="w-4 h-4 text-teal-600" />
                   <span>
@@ -991,7 +1010,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       : 'Show Longitudinal Vitals Visualization (Heart Rate, Blood Pressure, Weight Over Time)'}
                   </span>
                 </button>
-                <span className="text-[11px] font-mono text-slate-400">
+                <span className="text-xs font-mono text-slate-400">
                   SQLite Longitudinal Record
                 </span>
               </div>
@@ -1010,14 +1029,14 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
           <form onSubmit={handleSaveEncounter} className="space-y-6">
             {/* 1. Clinical Examination & Diagnosis */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
                 <Stethoscope className="w-5 h-5 text-teal-600" />
                 <span>Clinical Examination & Diagnosis</span>
               </h2>
 
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-semibold text-slate-700">
                   {t.examNotesTitle}
                 </label>
                 <textarea
@@ -1025,14 +1044,14 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   value={examNotes}
                   onChange={(e) => setExamNotes(e.target.value)}
                   placeholder={t.examNotesPlaceholder}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 leading-relaxed"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 leading-relaxed"
                 />
               </div>
 
               {/* Diagnosis Inputs */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="block text-xs font-semibold text-slate-700">
                     {t.primaryDiagnosis} *
                   </label>
                   <input
@@ -1041,7 +1060,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                     value={primaryDiagnosis}
                     onChange={(e) => setPrimaryDiagnosis(e.target.value)}
                     placeholder="e.g. Malaria (Uncomplicated)"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
                   {/* Quick Select Common Diagnoses */}
                   <div className="flex flex-wrap gap-1.5 pt-1">
@@ -1050,7 +1069,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                         key={diag}
                         type="button"
                         onClick={() => setPrimaryDiagnosis(diag)}
-                        className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950 hover:text-teal-700 transition-colors"
+                        className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-700 transition-colors"
                       >
                         + {diag}
                       </button>
@@ -1059,7 +1078,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="block text-xs font-semibold text-slate-700">
                     {t.secondaryDiagnosis}
                   </label>
                   <input
@@ -1067,16 +1086,16 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                     value={secondaryDiagnosis}
                     onChange={(e) => setSecondaryDiagnosis(e.target.value)}
                     placeholder="e.g. Mild dehydration, Nutritional deficiency"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
                 </div>
               </div>
             </div>
 
             {/* 2. Rapid Diagnostic Tests & Central LIS Queue */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
                   <TestTube2 className="w-5 h-5 text-teal-600" />
                   <span>{t.labTestsTitle} & Central LIS Integration</span>
                 </h2>
@@ -1086,11 +1105,11 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               </div>
 
               {/* Order Test Form */}
-              <div className="flex flex-col sm:flex-row items-center gap-3 bg-slate-50 dark:bg-slate-800/40 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="flex flex-col sm:flex-row items-center gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                 <select
                   value={newTestName}
                   onChange={(e) => setNewTestName(e.target.value)}
-                  className="w-full sm:w-2/5 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full sm:w-2/5 px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
                 >
                   {LAB_TEST_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
@@ -1101,7 +1120,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   onChange={(e) => setNewTestResult(e.target.value)}
                   aria-label={tx('Point-of-care test (bedside, not a laboratory-released result)')}
                   placeholder={tx('Point-of-care test (bedside, not a laboratory-released result)')}
-                  className="w-full sm:w-1/4 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full sm:w-1/4 px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
                 />
 
                 <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -1115,7 +1134,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   <button
                     type="button"
                     onClick={handleDispatchToCentralLis}
-                    className="flex-1 sm:flex-initial px-3 py-2 rounded-lg border border-teal-600 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                    className="flex-1 sm:flex-initial px-3 py-2 rounded-lg border border-teal-600 text-teal-700 hover:bg-teal-50 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
                   >
                     Send to Central LIS
                   </button>
@@ -1124,17 +1143,17 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
               {/* Recorded Bedside Tests Table */}
               {labTests.length > 0 && (
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
                   {labTests.map((lt) => (
                     <div
                       key={lt.id}
-                      className="px-4 py-2.5 flex items-center justify-between text-xs bg-white dark:bg-slate-900"
+                      className="px-4 py-2.5 flex items-center justify-between text-xs bg-white"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="font-semibold text-slate-900 dark:text-white">
+                        <span className="font-semibold text-slate-900">
                           {lt.testName}
                         </span>
-                        <span className="px-2 py-0.5 rounded font-mono text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        <span className="px-2 py-0.5 rounded font-mono text-xs bg-slate-100 text-slate-700">
                           {lt.result}
                         </span>
                         <span className="text-[12px] font-semibold text-slate-600">{tx('Point-of-care')}</span>
@@ -1152,47 +1171,73 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               )}
 
               {labLoadError && <div role="alert" className="text-sm text-amber-900">{tx('Could not load the lab orders from the server')}: {labLoadError}</div>}
+              {releasedError && <div role="alert" className="text-sm text-amber-900">{tx('Could not load the released results')}: {releasedError}</div>}
+              {releasedResults && releasedResults.length > 0 && (
+                <div className="space-y-2 pt-2" data-testid="released-results">
+                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    {tx('Released results')} ({releasedResults.length})
+                  </div>
+                  {releasedResults.map((r) => (
+                    <div key={r.order.id} className="bg-white border border-slate-200 rounded-lg p-3 text-sm">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-semibold text-slate-800">{r.order.testName} · {r.order.accessionNumber}</span>
+                        {r.critical && (
+                          <span className="text-xs font-bold text-rose-700 border border-rose-300 rounded px-1.5 py-0.5">{tx('Critical result')}</span>
+                        )}
+                      </div>
+                      <ul className="mt-1 space-y-0.5">
+                        {r.version.results.map((res, i) => (
+                          <li key={i} className={res.flag === 'critical' ? 'font-bold text-rose-700' : 'text-slate-700'}>
+                            {res.parameter}: {res.value} {res.unit} <span className="text-slate-500">({res.referenceRange})</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="text-xs text-slate-500 mt-1">{tx('Signed by')} {r.version.signedBy} · {new Date(r.version.signedAt).toLocaleString()}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
               {/* Active Patient's Central LIS Lab Orders & Verified Results */}
               {patientLisOrders.length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                     {tx('Lab orders and results for this patient')} ({patientLisOrders.length})
                   </div>
-                  <div className="divide-y divide-slate-200/70 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                  <div className="divide-y divide-slate-200/70 border border-slate-200 rounded-xl overflow-hidden">
                     {patientLisOrders.map((ord) => {
                       const hasCrit = ord.hasCriticalResult ?? ord.results?.some((r) => r.flag === 'critical');
                       return (
                         <div
                           key={ord.id}
-                          className="p-3 bg-slate-50/40 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                          className="p-3 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                         >
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
+                              <span className="font-mono font-bold text-teal-700">
                                 {ord.accessionNumber}
                               </span>
-                              <span className="font-bold text-slate-900 dark:text-white">
+                              <span className="font-bold text-slate-900">
                                 {ord.testName}
                               </span>
                               {hasCrit && (
-                                <span className="text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400">
+                                <span className="text-xs font-bold uppercase text-rose-600">
                                   · CRITICAL ABNORMAL
                                 </span>
                               )}
                             </div>
                             {ord.results && ord.results.length > 0 ? (
-                              <div className="text-[11px] font-mono text-slate-600 dark:text-slate-300">
+                              <div className="text-xs font-mono text-slate-600">
                                 {ord.results
                                   .map((r) => `${r.parameter}: ${r.value} ${r.unit}`)
                                   .join(' · ')}
                               </div>
                             ) : (
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              <div className="text-xs text-slate-500">
                                 Status: {ord.specimenStatus.replace('_', ' ')} ({ord.urgency})
                               </div>
                             )}
                           </div>
-                          <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400 shrink-0 uppercase">
+                          <span className="text-xs font-mono font-semibold text-slate-500 shrink-0 uppercase">
                             {ord.status}
                           </span>
                         </div>
@@ -1204,9 +1249,9 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
             </div>
 
             {/* 3. Pharmacy Dispensing & Prescription */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
                   <Pill className="w-5 h-5 text-teal-600" />
                   <span>{t.rxTitle}</span>
                 </h2>
@@ -1250,16 +1295,16 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               />
 
               {/* Dispense Row Form */}
-              <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       {t.selectMedication}
                     </label>
                     <select
                       value={selectedMedId}
                       onChange={(e) => setSelectedMedId(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
                     >
                       {inventory.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -1270,7 +1315,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       {t.dosage}
                     </label>
                     <input
@@ -1278,18 +1323,18 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       value={dosage}
                       onChange={(e) => setDosage(e.target.value)}
                       placeholder="e.g. 500mg or 1 strip"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       {t.frequency}
                     </label>
                     <select
                       value={frequency}
                       onChange={(e) => setFrequency(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
                     >
                       <option value={t.freqTDS}>{t.freqTDS}</option>
                       <option value={t.freqBD}>{t.freqBD}</option>
@@ -1302,7 +1347,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       {t.rxDurationDays || t.durationDays}
                     </label>
                     <input
@@ -1311,12 +1356,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       max="90"
                       value={durationDays}
                       onChange={(e) => setDurationDays(parseInt(e.target.value, 10))}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       {t.quantity}
                     </label>
                     <input
@@ -1325,12 +1370,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       max="200"
                       value={quantityDispensed}
                       onChange={(e) => setQuantityDispensed(parseInt(e.target.value, 10))}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Patient Instructions
                     </label>
                     <input
@@ -1338,7 +1383,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       value={instructions}
                       onChange={(e) => setInstructions(e.target.value)}
                       placeholder="e.g. Take with food, finish course"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
                     />
                   </div>
                 </div>
@@ -1357,17 +1402,17 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
               {/* Prescription Items Table */}
               {prescriptions.length > 0 && (
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
                   {prescriptions.map((p, idx) => (
                     <div
                       key={idx}
-                      className="px-4 py-3 flex items-center justify-between text-xs bg-white dark:bg-slate-900"
+                      className="px-4 py-3 flex items-center justify-between text-xs bg-white"
                     >
                       <div>
-                        <div className="font-bold text-slate-900 dark:text-white">
+                        <div className="font-bold text-slate-900">
                           {p.medicationName} — <span className="font-normal">{p.dosage}</span>
                         </div>
-                        <div className="text-slate-500 dark:text-slate-400 mt-0.5">
+                        <div className="text-slate-500 mt-0.5">
                           <span>{p.frequency}</span>
                           <span className="mx-1.5">·</span>
                           <span>{p.durationDays} days</span>
@@ -1381,7 +1426,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                         <button
                           type="button"
                           onClick={() => setLabelModalPrescription(p)}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900 text-[11px] font-semibold transition-colors"
+                          className="flex items-center gap-1 px-2.5 py-1 rounded bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-semibold transition-colors"
                         >
                           <Printer className="w-3 h-3" />
                           <span>Packet Label</span>
@@ -1418,9 +1463,9 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
             )}
 
             {/* 4. Follow-Up Revisit Scheduling */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
                   <CalendarPlus className="w-5 h-5 text-teal-600" />
                   <span>{t.scheduleFollowUpPrompt}</span>
                 </h2>
@@ -1438,7 +1483,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               {followUpRequired && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-slate-700 mb-1">
                       {t.followUpDate} *
                     </label>
                     <input
@@ -1446,12 +1491,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       required
                       value={followUpDate}
                       onChange={(e) => setFollowUpDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-slate-700 mb-1">
                       {t.followUpReason}
                     </label>
                     <input
@@ -1459,7 +1504,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       value={followUpReason}
                       onChange={(e) => setFollowUpReason(e.target.value)}
                       placeholder="e.g. Check temperature and fever resolution, BP check"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                     />
                   </div>
                 </div>
@@ -1467,7 +1512,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
             </div>
 
             {/* Complete Encounter Action Bar */}
-            <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="text-xs text-slate-500">
                   <span>Clinician: <strong>{clinicianName || '—'}</strong></span>
@@ -1477,14 +1522,14 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 {encounterSink.mode === 'api' ? (
                   <p className="text-sm text-slate-700" data-testid="server-billing">{tx('Charges are posted by the server (consultation, lab results, dispensing). No invoice is built on this device.')}</p>
                 ) : (<>
-                <label className="flex items-center gap-2 text-xs font-semibold text-teal-800 dark:text-teal-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-semibold text-teal-800 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={autoGenerateInvoice}
                     onChange={(e) => setAutoGenerateInvoice(e.target.checked)}
                     className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
                   />
-                  <Wallet className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                  <Wallet className="w-3.5 h-3.5 text-teal-600" />
                   <span>
                     Auto-Generate Hospital Invoice ({invoiceEstimate.unpriced > 0 ? `${invoiceEstimate.unpriced} UNPRICED` : formatXaf(invoiceEstimate.total)} gross · CNPS Co-Pay Auto-Applied)
                   </span>

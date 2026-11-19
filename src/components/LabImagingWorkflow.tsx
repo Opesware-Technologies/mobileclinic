@@ -112,7 +112,7 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
                 Diagnostic Radiology & Imaging Studies ({radiologyStudies.length})
               </h3>
               <span className="text-xs text-slate-500 font-mono">
@@ -138,18 +138,18 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
               return (
                 <div
                   key={study.id}
-                  className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 flex flex-col justify-between"
+                  className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4 flex flex-col justify-between"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono font-bold text-teal-700 dark:text-teal-300 uppercase">
+                      <span className="text-xs font-mono font-bold text-teal-700 uppercase">
                         {study.id}
                       </span>
                       <span
                         className={`text-xs font-bold uppercase ${
                           study.status === 'completed'
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-amber-600 dark:text-amber-400'
+                            ? 'text-emerald-600'
+                            : 'text-amber-600'
                         }`}
                       >
                         {study.status}
@@ -169,10 +169,10 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                         )}
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-tight">
+                        <h4 className="text-sm font-bold text-slate-900 uppercase tracking-tight">
                           {study.type.toUpperCase()} · {study.bodyPart}
                         </h4>
-                        <p className="text-xs font-bold text-teal-700 dark:text-teal-400">
+                        <p className="text-xs font-bold text-teal-700">
                           {pat?.fullName || study.patientName || 'Patient Record'} ({pat?.clinicNumber})
                         </p>
                         <span className="text-xs text-slate-400 font-mono">
@@ -182,16 +182,16 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                     </div>
 
                     {study.findings && (
-                      <div className="text-xs text-slate-600 dark:text-slate-300">
-                        <strong className="text-slate-900 dark:text-white">
+                      <div className="text-xs text-slate-600">
+                        <strong className="text-slate-900">
                           Findings:
                         </strong>{' '}
                         {study.findings}
                       </div>
                     )}
 
-                    <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
-                      <strong className="block text-slate-900 dark:text-white uppercase text-xs tracking-wider mb-1 font-bold">
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-600">
+                      <strong className="block text-slate-900 uppercase text-xs tracking-wider mb-1 font-bold">
                         Radiologist Clinical Impression:
                       </strong>
                       {study.interpretation ||
@@ -206,7 +206,7 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                         setRadFindings(study.findings || '');
                         setRadInterpretation(study.interpretation || '');
                       }}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-600 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl border border-slate-200 hover:border-teal-600 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
                     >
                       {study.interpretation
                         ? 'Update Radiology Report'
@@ -221,9 +221,9 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
           {/* Order New Imaging Study Modal */}
           {isRadiologyOrderOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50  p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                  <h3 className="text-sm font-bold text-slate-900">
                     Order Radiology / Ultrasound Study
                   </h3>
                   <button
@@ -235,7 +235,7 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                 </div>
                 <form onSubmit={handleCreateRadiologyOrder} className="p-6 space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       Patient *
                     </label>
                     {apiMode ? (
@@ -244,13 +244,13 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                         value={radPatientId}
                         onChange={(e) => setRadPatientId(e.target.value)}
                         placeholder="Patient ID from the patient registry"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900"
                       />
                     ) : (
                     <select
                       value={radPatientId}
                       onChange={(e) => setRadPatientId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900"
                     >
                       {patients.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -262,13 +262,13 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         Modality
                       </label>
                       <select
                         value={radType}
                         onChange={(e) => setRadType(e.target.value as any)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900"
                       >
                         <option value="xray">X-Ray (Radiographie)</option>
                         <option value="ultrasound">Ultrasound (Échographie)</option>
@@ -277,20 +277,20 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         Anatomical Region *
                       </label>
                       <input
                         type="text"
                         value={radBodyPart}
                         onChange={(e) => setRadBodyPart(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
                         required
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       Initial Findings / Clinical Indication
                     </label>
                     <textarea
@@ -298,14 +298,14 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                       value={radFindings}
                       onChange={(e) => setRadFindings(e.target.value)}
                       placeholder="Enter clinical indication or preliminary findings..."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
                     />
                   </div>
                   <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
                       onClick={() => setIsRadiologyOrderOpen(false)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                      className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -325,9 +325,9 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
           {/* Update Radiology Report Modal */}
           {editingRadStudy && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50  p-4">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                  <h3 className="text-sm font-bold text-slate-900">
                     Radiologist Report · {editingRadStudy.id}
                   </h3>
                   <button
@@ -339,26 +339,26 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                 </div>
                 <form onSubmit={handleSaveRadiologyReport} className="p-6 space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       Radiological Findings *
                     </label>
                     <textarea
                       rows={3}
                       value={radFindings}
                       onChange={(e) => setRadFindings(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       Formal Clinical Impression *
                     </label>
                     <textarea
                       rows={2}
                       value={radInterpretation}
                       onChange={(e) => setRadInterpretation(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
                       required
                     />
                   </div>
@@ -366,7 +366,7 @@ export const LabImagingWorkflow: React.FC<LabImagingWorkflowProps> = ({ language
                     <button
                       type="button"
                       onClick={() => setEditingRadStudy(null)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                      className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
                     >
                       Cancel
                     </button>
