@@ -107,7 +107,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
 <body>
   <div class="header">
     <div>
-      <h1 class="title">Mobileclinic Longitudinal Clinical Summary</h1>
+      <h1 class="title">Medicabria Longitudinal Clinical Summary</h1>
       <div class="subtitle">Medicabria · Developed by Opes Health Systems</div>
       <div class="subtitle">Official Patient Encounter History & Field Record · Date: ${todayStr}</div>
     </div>
@@ -289,7 +289,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase font-display">
-                    Mobileclinic
+                    Medicabria
                   </h1>
                   <span className="text-xs font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-800">
                     Opes Health Systems
@@ -468,7 +468,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
             {patientEncounters.length === 0 ? (
               <div className="text-center py-8 border border-dashed border-slate-300 rounded-xl p-6 text-slate-500">
                 <p className="text-xs font-medium">No clinical encounters recorded for this patient yet.</p>
-                <p className="text-xs text-slate-400 mt-1">Patient registered in Mobileclinic SQLite database on {patient.registeredAt}.</p>
+                <p className="text-xs text-slate-400 mt-1">Patient registered in Medicabria SQLite database on {patient.registeredAt}.</p>
               </div>
             ) : (
               patientEncounters.map((enc, index) => {

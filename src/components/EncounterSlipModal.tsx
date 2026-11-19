@@ -74,7 +74,7 @@ export const EncounterSlipModal: React.FC<EncounterSlipModalProps> = ({
                 Medicabria Health Slip
               </h2>
               <span className="text-xs text-slate-500 block">
-                Opes Health Systems · Mobile Medical Van Unit #MC-04
+                Medicabria · Mobile Medical Van Unit #MC-04
               </span>
             </div>
           </div>
@@ -238,7 +238,7 @@ export const EncounterSlipModal: React.FC<EncounterSlipModalProps> = ({
           </div>
           <div className="text-right">
             <span className="text-xs text-slate-400 font-mono">
-              Opes Health Systems Mobile Medical Network
+              Medicabria · Developed by Opes Health Systems
             </span>
           </div>
         </div>
