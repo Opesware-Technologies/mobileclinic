@@ -42,6 +42,18 @@ describe('RulePoliciesPanel', () => {
     await screen.findByText('Version approved.');
     expect(reqs.find((r) => r.path.endsWith('/v2/approve'))!.headers['If-Match']).toBe('2');
   });
+  it('offers edit only to the roles the server accepts (admin, platform_admin)', async () => {
+    const routes = { [`GET ${RP}`]: () => ({ items: [fam] }), [`GET ${RP}/news2`]: () => pol, [`GET ${RP}/news2/versions`]: () => ({ items: [ver] }) };
+    for (const [role, acts] of [['saas_admin', false], ['clinician', false], ['platform_admin', true]] as const) {
+      installApi([], routes);
+      const { unmount } = render(<RulePoliciesPanel role={role} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+      await screen.findByTestId('policy-detail');
+      expect(!!screen.queryByRole('button', { name: 'Propose (draft)' }), role).toBe(acts);
+      expect(!!screen.queryByText(/Read-only: your role/), role).toBe(!acts);
+      unmount();
+    }
+  });
   it('a 403 on approve is shown', async () => {
     installApi([], { [`GET ${RP}`]: () => ({ items: [fam] }), [`GET ${RP}/news2`]: () => pol, [`GET ${RP}/news2/versions`]: () => ({ items: [ver] }), [`POST ${RP}/news2/versions/v2/approve`]: () => ({ status: 403, body: { status: 403, detail: 'maker cannot approve' } }) });
     render(<RulePoliciesPanel role="admin" />);

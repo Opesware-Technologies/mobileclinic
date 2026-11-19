@@ -2310,7 +2310,8 @@
   "cashier",
   "lab_technician",
   "radiographer",
-  "hr_payroll"
+  "hr_payroll",
+  "accountant"
  ],
  "GET /api/v1/platform/api-usage": [
   "admin"
@@ -2415,7 +2416,8 @@
   "cashier",
   "lab_technician",
   "radiographer",
-  "hr_payroll"
+  "hr_payroll",
+  "accountant"
  ],
  "GET /api/v1/platform/my-subscription": [
   "admin"
@@ -2523,7 +2525,8 @@
   "cashier",
   "lab_technician",
   "radiographer",
-  "hr_payroll"
+  "hr_payroll",
+  "accountant"
  ],
  "GET /api/v1/platform/webhooks/subscriptions": [
   "admin"
@@ -2741,12 +2744,14 @@
  "GET /api/v1/revenue-cycle/cashier-shifts": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/cashier-shifts/{id}": [
   "saas_admin",
   "admin",
-  "clinician"
+  "clinician",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/catalogue-items": [
   "saas_admin",
@@ -2761,37 +2766,44 @@
  "GET /api/v1/revenue-cycle/claims": [
   "admin",
   "cashier",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/claims/{id}": [
   "admin",
   "cashier",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/claims/{id}/fhir": [
   "admin",
   "cashier",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/claims/{id}/response/fhir": [
   "admin",
   "cashier",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/claims/{id}/responses": [
   "admin",
   "cashier",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/credit-notes": [
   "admin",
   "cashier",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/credit-notes/{id}": [
   "admin",
   "cashier",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/gateway-logs": [
   "saas_admin",
@@ -2799,21 +2811,25 @@
  ],
  "GET /api/v1/revenue-cycle/general-ledger/accounts": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/general-ledger/entries": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/general-ledger/entries/{id}": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/invoices": [
   "saas_admin",
   "admin",
   "clinician",
-  "cashier"
+  "cashier",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/invoices/by-patient/{patientId}": [
   "saas_admin",
@@ -2824,21 +2840,25 @@
   "saas_admin",
   "admin",
   "clinician",
-  "cashier"
+  "cashier",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/invoices/{id}/payments": [
   "saas_admin",
   "admin",
   "clinician",
-  "cashier"
+  "cashier",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/journal-entries": [
   "saas_admin",
-  "admin"
+  "admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/journal-entries/{id}": [
   "saas_admin",
-  "admin"
+  "admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/letters-of-guarantee": [
   "saas_admin",
@@ -2854,7 +2874,8 @@
   "saas_admin",
   "admin",
   "cashier",
-  "clinician"
+  "clinician",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/payer-conventions": [
   "saas_admin",
@@ -2922,39 +2943,48 @@
  ],
  "GET /api/v1/revenue-cycle/reports/adjustments": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/ar-ageing": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/balance-sheet": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/cashier-shifts": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/claims-denials": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/daily-cash": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/profit-loss": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/tax-summary": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/trial-balance": [
   "admin",
-  "saas_admin"
+  "saas_admin",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/tariff-changes": [
   "admin",
@@ -3666,42 +3696,56 @@
  ],
  "GET /api/v1/workforce/payroll-summary": [
   "admin",
-  "hr_payroll"
+  "hr_payroll",
+  "accountant"
  ],
  "GET /api/v1/workforce/payslips": [
-  "admin"
+  "admin",
+  "accountant",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/payslips/{id}": [
-  "admin"
+  "admin",
+  "accountant",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/payslips/{id}/pay-source": [
-  "admin"
+  "admin",
+  "accountant",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-credentials": [
   "admin",
-  "clinician"
+  "clinician",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-credentials/expiring": [
   "admin",
-  "clinician"
+  "clinician",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-credentials/{id}": [
   "admin",
-  "clinician"
+  "clinician",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-employees": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-employees/{id}": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-shifts": [
   "admin",
-  "clinician"
+  "clinician",
+  "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-shifts/{id}": [
   "admin",
-  "clinician"
+  "clinician",
+  "hr_payroll"
  ],
  "PATCH /api/v1/analytics-bi/records/{id}": [
   "admin",
@@ -5251,7 +5295,8 @@
   "cashier",
   "lab_technician",
   "radiographer",
-  "hr_payroll"
+  "hr_payroll",
+  "accountant"
  ],
  "POST /api/v1/platform/roles/assignments/grant": [
   "admin"
@@ -5964,43 +6009,54 @@
   "hr_payroll"
  ],
  "POST /api/v1/workforce/payslips": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/payslips/{id}/approval": [
   "admin"
  ],
  "POST /api/v1/workforce/payslips/{id}/dipe-declaration": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/payslips/{id}/payment": [
   "admin"
  ],
  "POST /api/v1/workforce/staff-credentials": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-credentials/{id}/renewal": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-credentials/{id}/status": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-employees": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-employees/{id}/offboard": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-shifts": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-shifts/{id}/absence": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-shifts/{id}/completion": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "POST /api/v1/workforce/staff-shifts/{id}/start": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ],
  "PUT /api/v1/ambulance-fleet/catalogue/{id}": [
   "admin"
@@ -6440,6 +6496,7 @@
   "hr_payroll"
  ],
  "PUT /api/v1/workforce/staff-employees/{id}": [
-  "admin"
+  "admin",
+  "hr_payroll"
  ]
 }

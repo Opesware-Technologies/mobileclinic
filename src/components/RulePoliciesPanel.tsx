@@ -17,7 +17,8 @@ export const RulePoliciesPanel: React.FC<{ role?: string; language?: WpLanguage 
   const t = wpT(language);
   const client = useRuntimeClient();
   const api = useMemo(() => (client ? createRulePoliciesApi(client) : null), [client]);
-  const mayAct = role === 'admin' || role === 'saas_admin';
+  // Only the roles the server accepts for propose/approve/reject (expected-roles.json): admin and platform_admin.
+  const mayAct = role === 'admin' || role === 'platform_admin';
   const [families, setFamilies] = useState<RulePolicyFamily[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [sel, setSel] = useState('');

@@ -24,7 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class CreditNoteService {
     public static final Set<String> PROPOSE_ROLES = Set.of("admin", "cashier");
     public static final Set<String> DECIDE_ROLES = Set.of("admin");
-    public static final Set<String> READ_ROLES = Set.of("admin", "cashier", "saas_admin");
+    public static final Set<String> READ_ROLES = Set.of("admin", "cashier", "saas_admin", "accountant");
 
     public record CreditNote(String id, String facilityId, String invoiceId, String noteNumber, String kind, long amountXaf, String reason, String debitCode, String debitName, String creditCode, String creditName,
                              String invoiceSnapshot, String status, String maker, Instant madeAt, String checker, Instant decidedAt, String decisionNote, String appliedRef) {}

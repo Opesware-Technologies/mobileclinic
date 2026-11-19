@@ -38,6 +38,8 @@ public class CashService {
 
     public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "saas_admin");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
+    /** Cashier-shift reconciliation reads: READ_ROLES plus the read-only accountant (conventions and letters stay READ_ROLES). */
+    public static final Set<String> SHIFT_READ_ROLES = Set.of("admin", "clinician", "saas_admin", "accountant");
     public static final long PEC_START = 8841;
 
     public record ConventionInput(String payerName, PayerType payerType, int negotiatedDiscountPct, int defaultCoPayPct, long annualCeilingPerBeneficiaryXaf, Channel channel, int paymentTermsDays,
@@ -161,12 +163,12 @@ public class CashService {
     }
 
     public Shift getShift(TenantContext ctx, String id) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, SHIFT_READ_ROLES);
         return tx.execute(ctx, () -> loadShift(ctx, id, false));
     }
 
     public Page<Shift> shifts(TenantContext ctx, ShiftStatus status, String cursor, int limit) {
-        requireRole(ctx, READ_ROLES);
+        requireRole(ctx, SHIFT_READ_ROLES);
         return tx.execute(ctx, () -> repo.shifts(ctx.tenantId(), status, ctx.allowedFacilityIds(), cursor, bounded(limit)));
     }
 

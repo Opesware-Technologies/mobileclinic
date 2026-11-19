@@ -31,7 +31,7 @@ public class TariffLedgerService {
     }
 
     public static final Set<String> TARIFF_READ_ROLES = Set.of("admin", "clinician", "saas_admin");
-    public static final Set<String> LEDGER_READ_ROLES = Set.of("admin", "saas_admin");
+    public static final Set<String> LEDGER_READ_ROLES = Set.of("admin", "saas_admin", "accountant");
     public static final Set<String> WRITE_ROLES = Set.of("admin");
 
     public record TariffInput(Category category, String tariffCode, String name, long standardPriceXaf, int cnpsCoPayPct, long subsidizedPriceXaf, String ledgerAccountCode, String ledgerAccountName, boolean taxExempt) {}

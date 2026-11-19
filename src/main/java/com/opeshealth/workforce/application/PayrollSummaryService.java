@@ -11,7 +11,7 @@ import java.util.Set;
  * Roles: admin and hr_payroll (the pay-configuration roles). Totals only, never an individual's amounts. Facility-scoped actors see their facilities only.
  */
 public class PayrollSummaryService {
-    public static final Set<String> ROLES = Set.of("admin", "hr_payroll");
+    public static final Set<String> ROLES = Set.of("admin", "hr_payroll", "accountant");
 
     public record Row(String periodMonth, String status, int payslips, long gross, long employeeDeductions, long employerCnps, long netPayable, int dipeDeclared) {}
     public record Summary(String fromMonth, String toMonth, List<Row> rows, Row total) {}

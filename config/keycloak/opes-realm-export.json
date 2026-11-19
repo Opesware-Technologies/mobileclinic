@@ -64,6 +64,10 @@
       {
         "name": "hr_payroll",
         "description": "OPES application role 'hr_payroll' (KeycloakJwtConverter.KNOWN_ROLES)"
+      },
+      {
+        "name": "accountant",
+        "description": "OPES application role 'accountant' (KeycloakJwtConverter.KNOWN_ROLES): read-only finance (ledger, journal, statements, reports, claims, payroll summary)"
       }
     ]
   },

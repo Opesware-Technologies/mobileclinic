@@ -30,7 +30,12 @@ public class StaffService {
         return this;
     }
 
-    public static final Set<String> ROLES = Set.of("admin");
+    /** Staff records and payslip preparation/reads: clinic admin and the HR login role. */
+    public static final Set<String> ROLES = Set.of("admin", "hr_payroll");
+    /** Payslip approval and payment: admin only (no maker-checker on payslips yet, so HR who prepares a payslip must not also approve or pay it). */
+    public static final Set<String> APPROVE_PAY_ROLES = Set.of("admin");
+    /** Payslip reads: ROLES plus the read-only accountant (posts payroll to the books; never writes here). */
+    public static final Set<String> PAYSLIP_READ_ROLES = Set.of("admin", "hr_payroll", "accountant");
 
     public record EmployeeInput(String facilityId, String fullName, Role role, SystemRole systemRole, Department department, Contract contract, String onmcLicenseNumber, LocalDate licenseExpiryDate,
                                 LocalDate hireDate, String phone, String email, Lifecycle status, String emergencyContact, Integer lastAppraisalScore, int annualLeaveDaysRemaining, String assignedWard, String cnpsMatricule) {}
@@ -175,16 +180,16 @@ public class StaffService {
 
     /** What a payslip used: the pay-configuration version and statutory set (empty for a payslip generated through a legacy path). */
     public java.util.Optional<com.opeshealth.workforce.domain.PayConfig.PaySource> paySource(TenantContext ctx, String payslipId) {
-        requireRole(ctx);
+        requireRole(ctx, PAYSLIP_READ_ROLES);
         return tx.execute(ctx, () -> {
             repo.findPayslip(ctx.tenantId(), payslipId, false).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found"));
             return payConfig == null ? java.util.Optional.<com.opeshealth.workforce.domain.PayConfig.PaySource>empty() : payConfig.source(ctx.tenantId(), payslipId);
         });
     }
 
-    public Payslip approve(TenantContext ctx, String id) { return step(ctx, id, "approved", p -> p.approved(ctx.actorId())); }
+    public Payslip approve(TenantContext ctx, String id) { requireRole(ctx, APPROVE_PAY_ROLES); return step(ctx, id, "approved", p -> p.approved(ctx.actorId())); }
 
-    public Payslip markPaid(TenantContext ctx, String id) { return step(ctx, id, "paid", p -> p.paid(now())); }
+    public Payslip markPaid(TenantContext ctx, String id) { requireRole(ctx, APPROVE_PAY_ROLES); return step(ctx, id, "paid", p -> p.paid(now())); }
 
     public Payslip declareDipe(TenantContext ctx, String id) { return step(ctx, id, "dipe_declared", Payslip::withDipeDeclared); }
 
@@ -200,12 +205,12 @@ public class StaffService {
     }
 
     public Payslip getPayslip(TenantContext ctx, String id) {
-        requireRole(ctx);
+        requireRole(ctx, PAYSLIP_READ_ROLES);
         return tx.execute(ctx, () -> repo.findPayslip(ctx.tenantId(), id, false).orElseThrow(() -> new WorkforceException(Kind.NOT_FOUND, "payslip not found")));
     }
 
     public Page<Payslip> payslips(TenantContext ctx, String employeeId, String periodMonth, PayslipStatus status, String cursor, int limit) {
-        requireRole(ctx);
+        requireRole(ctx, PAYSLIP_READ_ROLES);
         return tx.execute(ctx, () -> repo.payslips(ctx.tenantId(), employeeId, periodMonth, status, cursor, bounded(limit)));
     }
 
@@ -244,7 +249,9 @@ public class StaffService {
         if (facilityId != null && !ctx.canAccessFacility(facilityId)) throw new WorkforceException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
     }
 
-    private static void requireRole(TenantContext ctx) {
-        if (ctx.roles().stream().noneMatch(ROLES::contains)) throw new WorkforceException(Kind.FORBIDDEN, "role not permitted");
+    private static void requireRole(TenantContext ctx) { requireRole(ctx, ROLES); }
+
+    private static void requireRole(TenantContext ctx, Set<String> allowed) {
+        if (ctx.roles().stream().noneMatch(allowed::contains)) throw new WorkforceException(Kind.FORBIDDEN, "role not permitted");
     }
 }

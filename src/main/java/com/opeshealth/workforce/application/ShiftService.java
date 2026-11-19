@@ -27,8 +27,8 @@ public class ShiftService {
         return this;
     }
 
-    public static final Set<String> READ_ROLES = Set.of("admin", "clinician");
-    public static final Set<String> MANAGE_ROLES = Set.of("admin");
+    public static final Set<String> READ_ROLES = Set.of("admin", "clinician", "hr_payroll");
+    public static final Set<String> MANAGE_ROLES = Set.of("admin", "hr_payroll");
 
     public record ShiftInput(String facilityId, String userId, String userName, Instant startTime, Instant endTime, String role, String assignedArea) {}
 

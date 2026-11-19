@@ -19,7 +19,7 @@ import java.util.Set;
  * Not built (no data model): budget vs actual (no budget lines exist) and P&amp;L by cost centre (the ledger has no cost centres).
  */
 public class FinanceReportsService {
-    public static final Set<String> READ_ROLES = Set.of("admin", "saas_admin");
+    public static final Set<String> READ_ROLES = Set.of("admin", "saas_admin", "accountant");
     public static final int MAX_RANGE_DAYS = 400;
 
     /** Facility scope: null = all facilities of the tenant. */
