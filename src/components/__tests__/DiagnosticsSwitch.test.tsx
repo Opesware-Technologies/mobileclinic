@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { LabManagementDashboard } from '../LabManagementDashboard.tsx';
 import { LabImagingWorkflow } from '../LabImagingWorkflow.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
@@ -44,11 +44,16 @@ function installApi(opts: { flagOn: boolean; writeStatus?: number; getStatus?: n
     if (path.startsWith('/api/v1/platform/api-flags')) return reply(200, { flags: { diagnostics: opts.flagOn } });
     if (r.method === 'GET') {
       if (opts.getStatus && opts.getStatus >= 400) return reply(opts.getStatus, { title: 'ERR', detail: 'diagnostics read failed' });
+      if (path.endsWith('/workflow')) return reply(200, path.includes('lab-2') ? { releaseState: 'awaiting_release', resultVersion: 0, hasCriticalResult: true, criticalAcknowledged: false, accessionLegacy: false } : { releaseState: 'no_results', resultVersion: 0, hasCriticalResult: false, criticalAcknowledged: false, accessionLegacy: false });
+      if (path.endsWith('/critical-escalations')) return reply(200, { items: [] });
+      if (/\/lab-orders\/lab-2$/.test(path)) return reply(200, { ...criticalOrder, version: 4 });
       if (path.startsWith('/api/v1/diagnostics/lab-orders')) return reply(200, { items: [labOrder, criticalOrder], nextCursor: null });
       if (path.startsWith('/api/v1/diagnostics/radiology-studies')) return reply(200, { items: [study], nextCursor: null });
     }
     if (r.method === 'POST' && path.startsWith('/api/v1/diagnostics/')) {
       if ((opts.writeStatus ?? 200) >= 400) return reply(opts.writeStatus!, { title: 'ERR', status: opts.writeStatus, detail: 'server refused the write' });
+      if (path.endsWith('/release')) return reply(200, criticalOrder);
+      if (path.endsWith('/critical-escalations')) return reply(201, { id: 'esc-1', resultVersionNo: 1, recordedBy: 'u', calledPersonName: 'Dr Y', calledPersonRole: 'ward doctor', method: 'telephone', calledAt: '2026-11-01T10:00:00Z', readBackConfirmed: true, recordedAt: '2026-11-01T10:01:00Z' });
       if (path.endsWith('/lab-orders')) return reply(201, { ...labOrder, id: 'lab-3', accessionNumber: 'ACC-9003' });
       if (path.endsWith('/radiology-studies')) return reply(201, { ...study, id: 'rad-2' });
       if (path.endsWith('/specimen')) return reply(200, { ...labOrder, specimenStatus: (r.body as { specimenStatus: string }).specimenStatus });
@@ -116,7 +121,7 @@ describe('LabManagementDashboard DataSource switch', () => {
     const spy = vi.spyOn(offlineDb, 'createLabOrder');
     renderLab();
     await screen.findByText('Server CBC');
-    fireEvent.click(screen.getByText('Order Lab Test'));
+    fireEvent.click(screen.getByText('Walk-in lab order'));
     fireEvent.change(screen.getByLabelText('Patient ID'), { target: { value: 'srv-p1' } });
     fireEvent.click(screen.getByText('Generate Accession & Order'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.url.endsWith('/diagnostics/lab-orders'))).toBe(true));
@@ -131,7 +136,7 @@ describe('LabManagementDashboard DataSource switch', () => {
     const spy = vi.spyOn(offlineDb, 'createLabOrder');
     renderLab();
     await screen.findByText('Server CBC');
-    fireEvent.click(screen.getByText('Order Lab Test'));
+    fireEvent.click(screen.getByText('Walk-in lab order'));
     fireEvent.change(screen.getByLabelText('Patient ID'), { target: { value: 'srv-p1' } });
     fireEvent.click(screen.getByText('Generate Accession & Order'));
     expect(await screen.findByRole('alert')).toHaveTextContent('server refused the write');
@@ -154,25 +159,51 @@ describe('LabManagementDashboard DataSource switch', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('(b)(c) flag ON: radiology order uses the client; its error is visible and nothing is written offline', async () => {
-    const reqs = installApi({ flagOn: true });
-    const spy = vi.spyOn(offlineDb, 'orderRadiology');
+  it('imaging is not on the lab screen: it points to the radiology worklist', async () => {
+    installApi({ flagOn: true });
     renderLab();
     await screen.findByText('Server CBC');
-    fireEvent.click(screen.getByText(/Radiology \(1\)/));
-    expect(await screen.findByText(/Server Chest/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Server Patient/).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByText(/Order (Imaging|Radiology|Study)|New (Imaging|Radiology)|\+ ?Order/i));
-    fireEvent.change(screen.getByLabelText('Radiology patient ID'), { target: { value: 'srv-p1' } });
-    fireEvent.click(screen.getByText('Submit Imaging Order'));
-    await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.url.endsWith('/radiology-studies'))).toBe(true));
-    expect(spy).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Radiology \(/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('imaging-redirect')).toHaveTextContent(/radiology worklist/);
+  });
+
+  it('flag ON: specimen rejection needs a reason and sends status rejected with it', async () => {
+    const reqs = installApi({ flagOn: true });
+    renderLab();
+    await screen.findByText('Server CBC');
+    fireEvent.click(screen.getAllByText('Reject')[0]);
+    const form = await screen.findByTestId('specimen-reject-form');
+    fireEvent.click(within(form).getByText('Reject specimen', { selector: 'button' }));
+    expect(await within(form).findByRole('alert')).toHaveTextContent(/reason is required/);
+    fireEvent.change(within(form).getByLabelText('Rejection reason'), { target: { value: 'haemolysed' } });
+    fireEvent.click(within(form).getByText('Reject specimen', { selector: 'button' }));
+    await waitFor(() => expect(reqs.some((r) => r.url.endsWith('/specimen') && (r.body as { specimenStatus: string }).specimenStatus === 'rejected'
+      && String((r.body as { note: string }).note).includes('haemolysed'))).toBe(true));
+  });
+
+  it('flag ON: a result awaiting validation is released with If-Match + Idempotency-Key; a critical call is logged', async () => {
+    const reqs = installApi({ flagOn: true });
+    renderLab();
+    fireEvent.click(await screen.findByText('Validate & release'));
+    await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.url.endsWith('/lab-2/release'))).toBe(true));
+    const rel = reqs.find((r) => r.url.endsWith('/lab-2/release'))!;
+    expect(rel.headers['If-Match']).toBe('4');
+    expect(rel.headers['Idempotency-Key']).toBeTruthy();
+    expect(screen.getByTestId('critical-flag')).toHaveTextContent(/call not yet logged/);
+    fireEvent.click(screen.getByText('Log critical call'));
+    const form = await screen.findByTestId('critical-call-form');
+    fireEvent.change(within(form).getByLabelText('Person called'), { target: { value: 'Dr Y' } });
+    fireEvent.change(within(form).getByLabelText('Their role'), { target: { value: 'ward doctor' } });
+    fireEvent.click(within(form).getByLabelText('Result read back and confirmed'));
+    fireEvent.click(within(form).getByText('Save call'));
+    await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.url.endsWith('/lab-2/critical-escalations')
+      && (r.body as { readBackConfirmed: boolean }).readBackConfirmed === true && !!r.headers['Idempotency-Key'])).toBe(true));
   });
 
   it('(c) flag ON + read error: banner and the offline copy (reads only)', async () => {
     installApi({ flagOn: true, getStatus: 500 });
     renderLab();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load lab and radiology data from the server/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load lab data from the server/);
     expect(screen.getByText(`All Requests (${offlineDb.getLabOrders().length})`)).toBeInTheDocument();
   });
 });
@@ -184,13 +215,24 @@ describe('LabImagingWorkflow DataSource switch (radiology read)', () => {
   it('(a) flag OFF shows offline studies; (b) flag ON shows server studies', async () => {
     installApi({ flagOn: false });
     const { unmount } = render(<LabImagingWorkflow language="en" />);
-    fireEvent.click(screen.getByText(/Radiology & Imaging/));
+    expect(screen.getByTestId('radiology-worklist')).toBeInTheDocument();
     expect(screen.queryByText(/Server Chest/)).not.toBeInTheDocument();
     unmount();
     configureApiRuntime(null);
     installApi({ flagOn: true });
     render(<LabImagingWorkflow language="en" />);
-    fireEvent.click(screen.getByText(/Radiology & Imaging/));
     expect(await screen.findByText(/Server Chest/)).toBeInTheDocument();
+  });
+
+  it('flag ON: radiology order uses the client and nothing is written offline', async () => {
+    const reqs = installApi({ flagOn: true });
+    const spy = vi.spyOn(offlineDb, 'orderRadiology');
+    render(<LabImagingWorkflow language="en" />);
+    expect(await screen.findByText(/Server Chest/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Order Imaging Study'));
+    fireEvent.change(screen.getByLabelText('Radiology patient ID'), { target: { value: 'srv-p1' } });
+    fireEvent.click(screen.getByText('Submit Imaging Order'));
+    await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.url.endsWith('/radiology-studies'))).toBe(true));
+    expect(spy).not.toHaveBeenCalled();
   });
 });
