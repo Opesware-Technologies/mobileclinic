@@ -31,8 +31,8 @@ const billingRoutes = (over: Record<string, (r: any) => { status: number; body: 
 
 async function openPaymentModal() {
   await screen.findByText('Api Payer'); // wait until the flag resolved and the API invoices replaced the offline copy
-  fireEvent.click(await screen.findByText('Settle Bill'));
-  await screen.findByLabelText('Settlement amount');
+  fireEvent.click(await screen.findByRole('button', { name: 'Take payment' }));
+  await screen.findByLabelText('Amount (XAF)');
 }
 
 describe('HospitalRevenueHub DataSource switch', () => {
@@ -45,8 +45,8 @@ describe('HospitalRevenueHub DataSource switch', () => {
     render(<HospitalRevenueHub language="en" />);
     await waitFor(() => expect(reqs.some((r) => r.path.includes('api-flags'))).toBe(true));
     expect(screen.queryByText('Api Payer')).not.toBeInTheDocument();
-    fireEvent.click((await screen.findAllByText('Settle Bill'))[0]);
-    fireEvent.click(await screen.findByText(/Send USSD Push & Charge/));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Take payment' }))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: /Charge .* XAF/ }));
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1), { timeout: 3000 });
     expect(reqs.filter((r) => r.path.includes('/revenue-cycle'))).toHaveLength(0);
   });
@@ -78,11 +78,11 @@ describe('HospitalRevenueHub DataSource switch', () => {
     const pay = vi.spyOn(offlineDb, 'recordPayment');
     render(<HospitalRevenueHub language="en" />);
     await openPaymentModal();
-    fireEvent.click(screen.getByText('Cash Desk'));
-    fireEvent.change(screen.getByLabelText('Settlement amount'), { target: { value: '9000' } });
-    fireEvent.click(screen.getByText(/Record .* XAF Settlement/));
+    fireEvent.click(screen.getByRole('tab', { name: 'Cash' }));
+    fireEvent.change(screen.getByLabelText('Amount (XAF)'), { target: { value: '9000' } });
+    fireEvent.click(screen.getByText(/Record .* XAF/));
     expect(await screen.findByRole('alert')).toHaveTextContent('payment exceeds the balance due');
-    fireEvent.click(screen.getByText(/Record .* XAF Settlement/));
+    fireEvent.click(screen.getByText(/Record .* XAF/));
     await waitFor(() => expect(reqs.filter((r) => r.method === 'POST')).toHaveLength(2));
     const keys = reqs.filter((r) => r.method === 'POST').map((r) => r.headers['Idempotency-Key']);
     expect(keys[0]).toBe(keys[1]);
@@ -93,9 +93,9 @@ describe('HospitalRevenueHub DataSource switch', () => {
     const reqs = installMockApi({ revenue_cycle: true }, billingRoutes());
     render(<HospitalRevenueHub language="en" />);
     await openPaymentModal();
-    fireEvent.click(screen.getByText('Cash Desk'));
-    fireEvent.change(screen.getByLabelText('Settlement amount'), { target: { value: '1000.5' } });
-    fireEvent.submit(screen.getByLabelText('Settlement amount').closest('form')!);
+    fireEvent.click(screen.getByRole('tab', { name: 'Cash' }));
+    fireEvent.change(screen.getByLabelText('Amount (XAF)'), { target: { value: '1000.5' } });
+    fireEvent.submit(screen.getByLabelText('Amount (XAF)').closest('form')!);
     expect(await screen.findByRole('alert')).toHaveTextContent(/whole number of XAF/);
     expect(reqs.filter((r) => r.method === 'POST')).toHaveLength(0);
   });
@@ -117,11 +117,11 @@ describe('HospitalRevenueHub DataSource switch', () => {
     const open = vi.spyOn(offlineDb, 'openCashierShift');
     const close = vi.spyOn(offlineDb, 'closeCashierShift');
     render(<HospitalRevenueHub language="en" />);
-    fireEvent.click(await screen.findByText(/Cashier Shift & Float/));
-    fireEvent.click(await screen.findByText(/Open New Cashier Shift/));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Cashier shifts' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open shift' }));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.path.endsWith('/cashier-shifts'))).toBe(true));
     expect(reqs.find((r) => r.method === 'POST')!.headers['Idempotency-Key']).toMatch(/\S{8,}/);
-    fireEvent.click(await screen.findByText(/Close & Reconcile Shift/));
+    fireEvent.click(await screen.findByRole('button', { name: 'Close shift' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('shift already closed');
     expect(open).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
@@ -148,8 +148,8 @@ describe('InsuranceVerifier (payer conventions, letters of guarantee) DataSource
     const reqs = installMockApi({ revenue_cycle: false }, pecRoutes());
     const spy = vi.spyOn(offlineDb, 'issueLetterOfGuarantee');
     render(<InsuranceVerifier />);
-    fireEvent.click(await screen.findByText('Issue Prise en Charge'));
-    fireEvent.submit(screen.getByText('Authorized Clinical Indication').closest('form')!);
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue letter of guarantee' }));
+    fireEvent.submit(screen.getByText('Clinical indication').closest('form')!);
     expect(spy).toHaveBeenCalledTimes(1);
     expect(reqs.filter((r) => r.path.includes('/revenue-cycle'))).toHaveLength(0);
   });
@@ -160,16 +160,16 @@ describe('InsuranceVerifier (payer conventions, letters of guarantee) DataSource
     }));
     const spy = vi.spyOn(offlineDb, 'issueLetterOfGuarantee');
     render(<InsuranceVerifier />);
-    fireEvent.click(await screen.findByText('Issue Prise en Charge'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue letter of guarantee' }));
     expect((await screen.findAllByText(/Api Payer Corp/)).length).toBeGreaterThan(0);
-    const form = screen.getByText('Authorized Clinical Indication').closest('form')!;
+    const form = screen.getByText('Clinical indication').closest('form')!;
 
-    fireEvent.change(screen.getByLabelText('Ceiling amount'), { target: { value: '1000.5' } });
+    fireEvent.change(screen.getByLabelText('Ceiling amount (XAF)'), { target: { value: '1000.5' } });
     fireEvent.submit(form);
     expect(await screen.findByRole('alert')).toHaveTextContent(/whole number of XAF/);
     expect(reqs.filter((r) => r.method === 'POST')).toHaveLength(0);
 
-    fireEvent.change(screen.getByLabelText('Ceiling amount'), { target: { value: '300000' } });
+    fireEvent.change(screen.getByLabelText('Ceiling amount (XAF)'), { target: { value: '300000' } });
     fireEvent.submit(form);
     await waitFor(() => expect(reqs.filter((r) => r.method === 'POST')).toHaveLength(1));
     expect(reqs.find((r) => r.method === 'POST')!.headers['Idempotency-Key']).toMatch(/\S{8,}/);

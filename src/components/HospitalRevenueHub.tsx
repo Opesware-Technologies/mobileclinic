@@ -1,48 +1,11 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Hospital Revenue & Billing Hub
- * Supports Dual-Channel Billing: Hospital Patient Collections & Platform SaaS Subscriptions
- * Multi-Line MINSANTE Tariff Invoicing, Insurance Co-Pay Auto-Deduction & Printable Receipts
- * With Recharts Volume Visualizations & PaymentGatewayManager Integration
- * Developed by Opes Health Systems
+ * Revenue and billing: invoices, payments, cashier shifts, mobile money setup and platform subscriptions.
  */
 
-import React, { useState, useMemo } from 'react';
-import {
-  Wallet,
-  Receipt,
-  Plus,
-  CheckCircle2,
-  AlertCircle,
-  Smartphone,
-  Printer,
-  DollarSign,
-  TrendingUp,
-  BarChart3,
-  Layers,
-  ShieldCheck,
-  X,
-  PhoneCall,
-  Check,
-  Send,
-  Building,
-  FileText,
-  Trash2,
-} from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  PieChart,
-  Pie,
-  Cell,
-  CartesianGrid,
-} from 'recharts';
+import React, { useId, useState, useMemo } from 'react';
+import { Plus, Printer, X, Check, Trash2 } from 'lucide-react';
 import {
   Language,
   BillingInvoice,
@@ -62,6 +25,8 @@ import { usePlanPrices } from '../pricing/usePlanPrices.ts';
 import { prT } from '../i18n/pricingScreens';
 import { PaymentGatewayManager } from './PaymentGatewayManager.tsx';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
+import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls } from './ui';
+import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page';
 import { GeneralLedgerPanel } from './GeneralLedgerPanel.tsx';
 import { FinanceReportsPanel } from './finance/FinanceReportsPanel';
 import { PayrollRunPanel } from './finance/PayrollRunPanel';
@@ -79,38 +44,66 @@ const SAAS_COMMERCIAL_TIERS: Array<{
 }> = [
   {
     tier: 'Mobile Van Tier',
-    targetFacility: 'Rural Outreach Vans & Health Centers (CSI)',
-    bedCapacity: 'Up to 15 Outreach Beds · 5 Clinician Seats',
+    targetFacility: 'Outreach vans and health centres',
+    bedCapacity: 'Up to 15 beds, 5 clinicians',
     includedModules: [
-      'Offline SQLite Field Engine + P2P Mesh Sync',
-      'ETAT / MEWS Triage & SOAP Consultation',
-      'Point-of-Care Malaria RDT & CENAME Pharmacy',
-      'MTN MoMo & Orange Money Bedside USSD Push',
+      'Works offline and syncs between devices',
+      'Triage and consultation',
+      'Rapid tests and pharmacy',
+      'MTN MoMo and Orange Money payments',
     ],
   },
   {
     tier: 'District Hospital Tier',
-    targetFacility: 'District Hospitals (CMA / Hôpital de District)',
-    bedCapacity: 'Up to 80 Inpatient Beds · 25 Clinician Seats',
+    targetFacility: 'District hospitals',
+    bedCapacity: 'Up to 80 beds, 25 clinicians',
     includedModules: [
-      'All Mobile Van Tier Capabilities',
-      'Full Inpatient Ward & Bed Management (IPD)',
-      'Central LIS Specimen Barcode & DICOM Radiology',
-      'MINSANTE ANC, CNLS HIV/ART & TB DOTS Registries',
+      'Everything in Mobile Van Tier',
+      'Wards and bed management',
+      'Laboratory and radiology',
+      'Antenatal, HIV and TB registers',
     ],
   },
   {
     tier: 'Regional Referral Tier',
-    targetFacility: 'Regional & Tertiary Referral Hospitals (Hôpital Général)',
-    bedCapacity: 'Unlimited Wards & Beds · Unlimited Staff Seats',
+    targetFacility: 'Regional and referral hospitals',
+    bedCapacity: 'Unlimited beds and staff',
     includedModules: [
-      'All District Hospital Tier Capabilities',
-      'HL7 FHIR R4 Bundle & National DHIS2 Surveillance Feed',
-      'CNPS / Corporate Insurance Co-Pay Engine',
-      'Multi-Site Cloud PostgreSQL Replication & DR Snapshots',
+      'Everything in District Hospital Tier',
+      'National reporting and data exchange',
+      'Insurance co-pay billing',
+      'Multi-site backup and recovery',
     ],
   },
 ];
+
+const ctl = `${controlCls} min-h-10`;
+const NOTE = 'p-3 rounded-xl border text-sm';
+const DIALOG_WIDTH = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' };
+
+/** Solid white dialog: one title, a close button, the form's actions at the bottom right. */
+const Dialog: React.FC<{ title: string; subtitle?: string; onClose: () => void; closeLabel: string; size?: 'sm' | 'md' | 'lg'; children: React.ReactNode }> = ({
+  title, subtitle, onClose, closeLabel, size = 'sm', children,
+}) => {
+  const id = useId();
+  return (
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-labelledby={id} className={`bg-white w-full ${DIALOG_WIDTH[size]} min-w-0 rounded-2xl border border-slate-200 p-5 sm:p-6`}>
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="min-w-0 pt-1.5">
+            <h2 id={id} className="text-base font-semibold text-slate-900">{title}</h2>
+            {subtitle && <p className="text-sm text-slate-600 break-words">{subtitle}</p>}
+          </div>
+          <button type="button" onClick={onClose} aria-label={closeLabel}
+            className="no-print w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+};
 
 function extractCoveragePct(coverageLevel?: string): number {
   if (!coverageLevel) return 0;
@@ -140,7 +133,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
   // Active top-level tab
   const [activeTab, setActiveTab] = useState<
-    'hospital_billing' | 'platform_saas' | 'gateway_manager' | 'cashier_shift'
+    'hospital_billing' | 'payments' | 'platform_saas' | 'gateway_manager' | 'cashier_shift'
   >('hospital_billing');
 
   // Wave 1: Cashier Shift & Float Reconciliation (Module 53 & Form 2.33)
@@ -289,12 +282,12 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
     insuranceCount += invoiceInsuranceDiscounts;
 
     return [
-      { name: 'MTN Mobile Money', value: mtnCount, color: '#f59e0b' },
-      { name: 'Orange Money', value: omCount, color: '#f97316' },
-      { name: 'Hospital Cash Desk', value: cashCount, color: '#10b981' },
-      { name: 'CNPS / Health Insurance', value: insuranceCount, color: '#3b82f6' },
+      { name: 'MTN MoMo', value: mtnCount },
+      { name: 'Orange Money', value: omCount },
+      { name: language === 'fr' ? 'Espèces' : 'Cash', value: cashCount },
+      { name: language === 'fr' ? 'Assurance' : 'Insurance', value: insuranceCount },
     ];
-  }, [payments, subscriptions, invoices]);
+  }, [payments, subscriptions, invoices, language]);
 
   // Handle triggering payment modal
   const handleInitiatePayment = (
@@ -519,699 +512,210 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
     setReceiptInvoice(created);
   };
 
+  const fr = language === 'fr';
+  const L = (en: string, frText: string) => (fr ? frText : en);
+  const xaf = (n: number) => `${n.toLocaleString()} XAF`;
+
+  // Payments: search as you type + pagination, existing order kept. Totals above use the full `payments` list.
+  const [paymentSearch, setPaymentSearch] = useState('');
+  const debouncedPaymentSearch = useDebouncedValue(paymentSearch).trim().toLowerCase();
+  const filteredPayments = useMemo(() => {
+    if (!debouncedPaymentSearch) return payments;
+    return payments.filter((p) =>
+      [p.provider, p.reference, p.invoiceId, p.recordedBy, p.method].some((v) => (v ?? '').toString().toLowerCase().includes(debouncedPaymentSearch)));
+  }, [payments, debouncedPaymentSearch]);
+  const paymentPg = usePagination(filteredPayments, { pageSize: 20, resetKey: `${activeTab}|${debouncedPaymentSearch}` });
+
+  const openInvoiceCount = invoices.filter((i) => i.balanceDue > 0).length;
+  const paidInvoiceCount = invoices.filter((i) => i.status === 'paid').length;
+  const mobileMoneyCount = payments.filter((p) => p.method === 'mobile_money').length + subscriptions.length;
+  const channelMax = Math.max(1, ...paymentMethodData.map((c) => c.value));
+  const receiptPayments = receiptInvoice ? payments.filter((p) => p.invoiceId === receiptInvoice.id) : [];
+
+  const invoiceStatus = (status: string) => {
+    if (status === 'paid') return <Badge tone="ok">{L('Paid', 'Payée')}</Badge>;
+    if (status === 'partial') return <Badge tone="info">{L('Partly paid', 'Partiellement payée')}</Badge>;
+    if (status === 'unpaid') return <Badge tone="warn">{L('Unpaid', 'Impayée')}</Badge>;
+    if (status === 'void') return <Badge>{L('Void', 'Annulée')}</Badge>;
+    return <Badge>{status}</Badge>;
+  };
+  const shiftStatus = (status: string) => {
+    if (status === 'open') return <Badge tone="warn">{L('Open', 'Ouvert')}</Badge>;
+    if (status === 'closed_balanced') return <Badge tone="ok">{L('Balanced', 'Équilibré')}</Badge>;
+    if (status === 'closed_variance') return <Badge tone="danger">{L('Variance', 'Écart')}</Badge>;
+    return <Badge>{status.replace('_', ' ')}</Badge>;
+  };
+  const closeLabel = L('Close', 'Fermer');
+  const openNewInvoice = () => setShowNewInvoiceModal(true);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      {/* Server-backed registers: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
-      <GeneralLedgerPanel language={language} />
-      <FinanceReportsPanel language={language} />
-      <PayrollRunPanel language={language} />
-      <ClaimsRegisterPanel language={language} />
-      <CreditNotesPanel language={language} />
+    <Page>
       {apiMode && rev.loadError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
-          Could not load billing data from the server ({rev.loadError}). Showing the offline copy, which may be out of date.
+        <div role="alert" className={`${NOTE} bg-amber-50 border-amber-200 text-amber-900`}>
+          {L('Could not load billing data from the server', 'Impossible de charger la facturation depuis le serveur')} ({rev.loadError}). {L('Showing the saved copy, which may be out of date.', 'La copie enregistrée est affichée et peut ne pas être à jour.')}
         </div>
       )}
       {writeError && !showPaymentModal && (
-        <div role="alert" className="fixed top-4 right-4 z-[100] max-w-md p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs font-semibold text-red-900 shadow-sm flex items-start gap-2">
+        <div role="alert" className={`${NOTE} fixed top-4 right-4 z-[100] max-w-md bg-red-50 border-red-200 text-red-900 flex items-start gap-2`}>
           <span className="flex-1">{writeError}</span>
-          <button type="button" aria-label="Dismiss error" onClick={() => setWriteError(null)} className="cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+          <button type="button" aria-label={L('Dismiss error', 'Fermer le message')} onClick={() => setWriteError(null)} className="cursor-pointer"><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
       )}
-      {/* Header and Sub-Navigation Tabs */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <h1 className="text-xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-            <Wallet className="w-5 h-5 text-teal-600" />
-            Hospital Revenue & Mobile Money Gateway
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            MINSANTE Tariff Invoicing, CNPS Insurance Co-Pay Deduction, MTN MoMo / Orange Money USSD Push & Multi-Tenant SaaS Billing.
-          </p>
-        </div>
 
-        {/* Tab Switcher */}
-        <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl gap-1">
-          <button
-            onClick={() => setActiveTab('hospital_billing')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'hospital_billing'
-                ? 'bg-white text-teal-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Receipt className="w-3.5 h-3.5" />
-            <span>Hospital Billing</span>
-          </button>
+      <PageHeader
+        title={L('Revenue and billing', 'Recettes et facturation')}
+        actions={<Button onClick={openNewInvoice}><Plus className="w-4 h-4" aria-hidden="true" />{L('New invoice', 'Nouvelle facture')}</Button>}
+      />
 
-          <button
-            onClick={() => setActiveTab('platform_saas')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'platform_saas'
-                ? 'bg-white text-purple-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Building className="w-3.5 h-3.5" />
-            <span>Platform SaaS Subscriptions</span>
-          </button>
+      <StatGrid className="max-sm:grid-cols-1!">
+        <StatTile label={L('Collected (XAF)', 'Encaissé (XAF)')} value={totalHospitalRevenue.toLocaleString()} tone="ok" />
+        <StatTile label={L('Outstanding (XAF)', 'Reste à payer (XAF)')} value={totalOutstanding.toLocaleString()} tone={totalOutstanding > 0 ? 'warn' : 'neutral'} />
+        <StatTile label={L('Open invoices', 'Factures ouvertes')} value={openInvoiceCount} />
+        <StatTile label={L('Paid invoices', 'Factures payées')} value={paidInvoiceCount} />
+        <StatTile label={L('Mobile money payments', 'Paiements mobile money')} value={mobileMoneyCount} />
+      </StatGrid>
 
-          <button
-            onClick={() => setActiveTab('gateway_manager')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'gateway_manager'
-                ? 'bg-white text-amber-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Smartphone className="w-3.5 h-3.5 text-amber-500" />
-            <span>PaymentGatewayManager</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('cashier_shift')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'cashier_shift'
-                ? 'bg-white text-teal-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Receipt className="w-3.5 h-3.5 text-teal-600" />
-            <span>Cashier Shift &amp; Float (Mod #53)</span>
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Cards Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-              Hospital Care Collected
-            </span>
-            <TrendingUp className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black text-slate-900 font-mono">
-              {totalHospitalRevenue.toLocaleString()}
-            </span>
-            <span className="text-xs font-bold text-slate-400 uppercase">XAF</span>
-          </div>
-          <span className="text-xs text-slate-400">Direct point-of-care settlements</span>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-purple-600 uppercase tracking-widest">
-              Platform SaaS MRR
-            </span>
-            <Building className="w-4 h-4 text-purple-500" />
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black text-purple-600 font-mono">
-              {totalPlatformSaasRevenue.toLocaleString()}
-            </span>
-            <span className="text-xs font-bold text-slate-400 uppercase">XAF</span>
-          </div>
-          <span className="text-xs text-slate-400">
-            ARR: {(totalPlatformSaasRevenue * 12).toLocaleString()} XAF/yr ({subscriptions.length} Tenants)
-          </span>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-              Pending Patient Balances
-            </span>
-            <AlertCircle className="w-4 h-4 text-amber-500" />
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black text-amber-600 font-mono">
-              {totalOutstanding.toLocaleString()}
-            </span>
-            <span className="text-xs font-bold text-slate-400 uppercase">XAF</span>
-          </div>
-          <span className="text-xs text-slate-400">
-            Across {invoices.filter((i) => i.balanceDue > 0).length} open invoices
-          </span>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-              MoMo & Orange Volume
-            </span>
-            <Smartphone className="w-4 h-4 text-teal-500" />
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black text-slate-900 font-mono">
-              {payments.filter((p) => p.method === 'mobile_money').length + subscriptions.length}
-            </span>
-            <span className="text-xs font-bold text-slate-400 uppercase">Txns</span>
-          </div>
-          <span className="text-xs text-emerald-600 font-bold">
-            100% USSD API Push Verified
-          </span>
-        </div>
-      </div>
-
-      {/* RECHARTS REVENUE & TRANSACTION VOLUME VISUALIZATIONS */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-teal-600" />
-                Revenue & Transaction Volume Trends (XAF)
-              </h3>
-              <p className="text-xs text-slate-500">
-                Comparing Hospital Patient Collections vs. Platform SaaS Owner Subscriptions.
-              </p>
-            </div>
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-              Daily Aggregate
-            </span>
-          </div>
-
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dailyVolumeData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                <YAxis
-                  tick={{ fontSize: 10 }}
-                  tickFormatter={(val) => `${(val / 1000).toFixed(0)}k`}
-                />
-                <Tooltip
-                  formatter={(value: any) => [`${Number(value).toLocaleString()} XAF`, '']}
-                  contentStyle={{
-                    backgroundColor: '#1e293b',
-                    borderRadius: '8px',
-                    color: '#fff',
-                    fontSize: '11px',
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                <Bar
-                  dataKey="hospitalCare"
-                  name="Hospital Patient Care"
-                  fill="#0d9488"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="platformSaas"
-                  name="Platform SaaS Subscriptions"
-                  fill="#8b5cf6"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Payment Provider & Channel Distribution */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div className="mb-4">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-              <Layers className="w-4 h-4 text-amber-500" />
-              Settlement Channels
-            </h3>
-            <p className="text-xs text-slate-500">MTN MoMo vs Orange Money vs Cash & CNPS</p>
-          </div>
-
-          <div className="h-48 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={paymentMethodData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={45}
-                  outerRadius={70}
-                  paddingAngle={4}
-                  dataKey="value"
-                >
-                  {paymentMethodData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(value: any) => [`${Number(value).toLocaleString()} XAF`, '']}
-                  contentStyle={{
-                    backgroundColor: '#1e293b',
-                    borderRadius: '8px',
-                    color: '#fff',
-                    fontSize: '11px',
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="space-y-1.5 pt-2 border-t border-slate-100">
-            {paymentMethodData.map((item, idx) => (
-              <div key={idx} className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: item.color }} />
-                  <span className="text-slate-600 font-medium">{item.name}</span>
-                </div>
-                <span className="font-bold font-mono text-slate-900">
-                  {item.value.toLocaleString()} XAF
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* CONDITIONAL TAB CONTENTS */}
-      {activeTab === 'gateway_manager' && (
-        <PaymentGatewayManager
-          language={language}
-          onGatewayUpdated={() => setDataVersion((v) => v + 1)}
-          onOpenTestPayment={(provider, scope) => {
-            setPayProvider(provider);
-            setModalScope(scope);
-            setPayMethod('mobile_money');
-            setSelectedInvoice(invoices[0] || null);
-            setShowPaymentModal(true);
-          }}
-        />
-      )}
-
-      {activeTab === 'platform_saas' && (
-        <div className="space-y-6">
-          {/* Commercial Multi-Tenant SaaS Subscription Tier Matrix */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <div className="text-xs font-bold text-purple-600 uppercase tracking-wider">
-                  Commercial SaaS Licensing Architecture
-                </div>
-                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight mt-0.5">
-                  Multi-Tenant Hospital Subscription Tiers (XAF / FCFA)
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Standardized Cameroon & CEMAC health facility SaaS licensing with instant MTN MoMo and Orange Money WebPay activation.
-                </p>
-              </div>
-              <div className="flex items-center gap-4 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
-                <div>
-                  <div className="text-xs font-bold text-slate-400 uppercase">Current MRR</div>
-                  <div className="text-sm font-black font-mono text-slate-900">
-                    {totalPlatformSaasRevenue.toLocaleString()} XAF
-                  </div>
-                </div>
-                <div className="h-7 w-px bg-slate-200" />
-                <div>
-                  <div className="text-xs font-bold text-slate-400 uppercase">Projected ARR</div>
-                  <div className="text-sm font-black font-mono text-emerald-600">
-                    {(totalPlatformSaasRevenue * 12).toLocaleString()} XAF
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {SAAS_COMMERCIAL_TIERS.map((plan) => (
-                <div
-                  key={plan.tier}
-                  className="rounded-xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col justify-between space-y-4"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black uppercase tracking-tight text-purple-700">
-                        {plan.tier}
-                      </span>
-                      <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800">
-                        Monthly License
-                      </span>
-                    </div>
-                    <div>
-                      {planPrices.priceFor(plan.tier) != null ? (
-                        <>
-                          <span className="text-2xl font-black font-mono text-slate-900">{planPrices.priceFor(plan.tier)!.toLocaleString()}</span>
-                          <span className="text-xs font-bold text-slate-400"> XAF / mo</span>
-                        </>
-                      ) : (
-                        <span data-testid="plan-price-unset" className="text-xs font-semibold text-amber-800">{pt('Not configured by the platform administrator')}</span>
-                      )}
-                    </div>
-                    <p className="text-xs font-semibold text-slate-700">
-                      {plan.targetFacility}
-                    </p>
-                    <div className="text-xs font-mono text-teal-700">
-                      {plan.bedCapacity}
-                    </div>
-                    <div className="space-y-1.5 pt-2 border-t border-slate-200/70">
-                      {plan.includedModules.map((feat, i) => (
-                        <div key={i} className="flex items-start gap-2 text-xs text-slate-600">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{feat}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => handleInitiatePayment(undefined, plan.tier)}
-                    className="w-full py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Smartphone className="w-3.5 h-3.5" />
-                    <span>Provision / Renew{planPrices.priceFor(plan.tier) != null ? ` (${formatXaf(planPrices.priceFor(plan.tier)!)})` : ''}</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Active Tenant Subscriptions Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs space-y-4 p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-                  <Building className="w-4 h-4 text-purple-600" />
-                  Platform SaaS Owner Subscriptions (Hospital Tenants)
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Automated monthly license renewals paid by hospital health districts via MTN MoMo and Orange Money APIs.
-                </p>
-              </div>
-              <button
-                onClick={() => handleInitiatePayment()}
-                className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Renew Hospital Subscription via MoMo</span>
-              </button>
-            </div>
-
-            <div className="px-5 py-3 border-b border-slate-100">
-              <SearchInput
-                value={subscriptionSearch}
-                onChange={setSubscriptionSearch}
-                label="Search subscriptions"
-                placeholder="Search subscriptions by hospital, plan, status or reference..."
-                className="md:max-w-sm"
-              />
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-slate-50 border-b border-slate-100">
-                  <tr>
-                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      Subscription ID
-                    </th>
-                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      Hospital Tenant
-                    </th>
-                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      Plan Tier
-                    </th>
-                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      Provider
-                    </th>
-                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      Amount (XAF)
-                    </th>
-                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      Status
-                    </th>
-                    <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                      Reference
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredSubscriptions.length === 0 && (
-                    <tr><td colSpan={7} className="px-5 py-3.5 text-xs text-slate-500">{language === 'fr' ? 'Aucun abonnement ne correspond.' : 'No subscriptions match.'}</td></tr>
-                  )}
-                  {subscriptionPg.pageItems.map((sub) => (
-                    <tr key={sub.id} className="hover:bg-slate-50 transition">
-                      <td className="px-5 py-3.5 font-mono text-xs font-bold text-slate-400">
-                        {sub.id}
-                      </td>
-                      <td className="px-5 py-3.5 text-xs font-black text-slate-900 uppercase tracking-tight">
-                        {sub.hospitalName}
-                      </td>
-                      <td className="px-5 py-3.5 text-xs font-bold text-purple-600">
-                        {sub.planName}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs font-black uppercase ${
-                            sub.provider === 'MTN MoMo'
-                              ? 'bg-amber-100 text-amber-900'
-                              : 'bg-orange-100 text-orange-900'
-                          }`}
-                        >
-                          {sub.provider}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-xs font-black text-emerald-600">
-                        {sub.amount.toLocaleString()} XAF
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-emerald-50 text-emerald-600 border border-emerald-200">
-                          {sub.status}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-slate-500">
-                        {sub.reference}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Pagination {...subscriptionPg.bar} language={language} className="px-5 pb-3" />
-          </div>
-        </div>
-      )}
+      <Segmented
+        label={L('Billing views', 'Vues de facturation')}
+        value={activeTab}
+        onChange={setActiveTab}
+        options={[
+          { value: 'hospital_billing', label: L('Invoices', 'Factures') },
+          { value: 'payments', label: L('Payments', 'Paiements') },
+          { value: 'cashier_shift', label: L('Cashier shifts', 'Sessions de caisse') },
+          { value: 'gateway_manager', label: L('Mobile money setup', 'Configuration mobile money') },
+          { value: 'platform_saas', label: L('Platform subscriptions', 'Abonnements plateforme') },
+        ]}
+      />
 
       {activeTab === 'hospital_billing' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <div className="px-6 py-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">
-                Hospital Billing & Itemized Patient Invoices
-              </h2>
-              <p className="text-xs text-slate-500">
-                Itemized MINSANTE clinical tariffs, CNPS / Mutuelle co-pay deductions, and point-of-care Mobile Money settlements.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                label="Search invoices"
-                placeholder="Search invoices by patient or ID..."
-                className="md:w-64"
-              />
-
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as any)}
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-600 focus:outline-none"
-              >
-                <option value="all">All Statuses</option>
-                <option value="unpaid">Unpaid</option>
-                <option value="partial">Partial</option>
-                <option value="paid">Paid</option>
-              </select>
-
-              <button
-                onClick={() => setShowNewInvoiceModal(true)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Create Itemized Invoice</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-slate-50 border-b border-slate-100">
+        <Panel>
+          <Toolbar>
+            <SearchInput value={searchQuery} onChange={setSearchQuery} label={L('Search invoices', 'Rechercher une facture')}
+              placeholder={L('Search patient or invoice number', 'Rechercher un patient ou un numéro de facture')} />
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)} aria-label={L('Status', 'Statut')}
+              className="border border-slate-300 bg-white text-slate-800">
+              <option value="all">{L('All statuses', 'Tous les statuts')}</option>
+              <option value="unpaid">{L('Unpaid', 'Impayée')}</option>
+              <option value="partial">{L('Partly paid', 'Partiellement payée')}</option>
+              <option value="paid">{L('Paid', 'Payée')}</option>
+            </select>
+          </Toolbar>
+          {filteredInvoices.length === 0 ? (
+            <EmptyState
+              title={invoices.length === 0 ? L('No invoices yet.', 'Aucune facture.') : L('No invoices match.', 'Aucune facture ne correspond.')}
+              body={invoices.length === 0 ? L('Use “New invoice” to bill a patient.', 'Utilisez « Nouvelle facture » pour facturer un patient.') : undefined}
+              action={invoices.length === 0 ? undefined
+                : <Button size="sm" tone="plain" onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}>{L('Clear filters', 'Effacer les filtres')}</Button>}
+            />
+          ) : (
+            <Table label={L('Invoices', 'Factures')}>
+              <thead>
                 <tr>
-                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                    Invoice ID
-                  </th>
-                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                    Patient & Line Items
-                  </th>
-                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                    Subtotal
-                  </th>
-                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                    Insurance Co-Pay
-                  </th>
-                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                    Net Total
-                  </th>
-                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                    Balance Due
-                  </th>
-                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                    Actions
-                  </th>
+                  <th scope="col">{L('Invoice', 'Facture')}</th>
+                  <th scope="col">{L('Patient', 'Patient')}</th>
+                  <th scope="col" className="text-right">{L('Subtotal', 'Sous-total')}</th>
+                  <th scope="col" className="text-right">{L('Insurance', 'Assurance')}</th>
+                  <th scope="col" className="text-right">{L('Total', 'Total')}</th>
+                  <th scope="col" className="text-right">{L('Balance', 'Solde')}</th>
+                  <th scope="col">{L('Status', 'Statut')}</th>
+                  <th scope="col" className="text-right">{L('Actions', 'Actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredInvoices.length === 0 && (
-                  <tr><td colSpan={8} className="px-6 py-4 text-xs text-slate-500">{language === 'fr' ? 'Aucune facture ne correspond.' : 'No invoices match.'}</td></tr>
-                )}
+              <tbody>
                 {invoicePg.pageItems.map((inv) => (
-                  <tr
-                    key={inv.id}
-                    className="hover:bg-slate-50 transition-colors"
-                  >
-                    <td className="px-6 py-4 font-mono text-xs font-bold text-slate-600 uppercase">
-                      <div>{inv.id}</div>
-                      <div className="text-xs text-slate-400 font-normal">
-                        {inv.issuedAt.split('T')[0]}
-                      </div>
+                  <tr key={inv.id} className="h-12">
+                    <td className="whitespace-nowrap">
+                      <div className="font-medium text-slate-900">{inv.id}</div>
+                      <div className="text-xs text-slate-500 tabular-nums">{inv.issuedAt.split('T')[0]}</div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="text-xs font-black text-slate-900 uppercase tracking-tight">
-                        {inv.patientName}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        {inv.lines.length} {inv.lines.length === 1 ? 'Item' : 'Items'}:{' '}
-                        {inv.lines.map((l) => l.description).join(' + ')}
-                      </div>
+                    <td className="min-w-48">
+                      <div className="font-medium text-slate-900">{inv.patientName}</div>
+                      <div className="text-xs text-slate-500">{inv.lines.map((l) => l.description).join(', ')}</div>
                     </td>
-                    <td className="px-6 py-4 font-mono text-xs font-semibold text-slate-600">
-                      {inv.subtotal.toLocaleString()} XAF
-                    </td>
-                    <td className="px-6 py-4 font-mono text-xs font-semibold text-blue-600">
-                      {inv.discount > 0 ? `-${inv.discount.toLocaleString()} XAF` : '0 XAF'}
-                    </td>
-                    <td className="px-6 py-4 font-mono text-xs font-black text-slate-900">
-                      {inv.totalAmount.toLocaleString()} <span className="text-xs text-slate-400">XAF</span>
-                    </td>
-                    <td className="px-6 py-4 font-mono text-xs font-bold text-rose-600">
-                      {inv.balanceDue > 0 ? `${inv.balanceDue.toLocaleString()} XAF` : '0 XAF'}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`px-2 py-0.5 rounded-md text-xs font-black uppercase tracking-wider ${
-                          inv.status === 'paid'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : inv.status === 'partial'
-                            ? 'bg-amber-50 text-amber-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {inv.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        {inv.balanceDue > 0 ? (
-                          <button
-                            onClick={() => handleInitiatePayment(inv)}
-                            className="py-1.5 px-3 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold uppercase tracking-tight transition flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <Smartphone className="w-3.5 h-3.5 text-amber-300" />
-                            <span>Settle Bill</span>
-                          </button>
-                        ) : (
-                          <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Settled</span>
-                          </span>
-                        )}
-
-                        <button
-                          onClick={() => setReceiptInvoice(inv)}
-                          className="py-1.5 px-2.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1 transition cursor-pointer"
-                          title="View Itemized Invoice & Receipt"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                          <span>Receipt</span>
-                        </button>
+                    <td className="text-right tabular-nums whitespace-nowrap text-slate-700">{xaf(inv.subtotal)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap text-slate-700">{inv.discount > 0 ? `-${xaf(inv.discount)}` : '0 XAF'}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap font-semibold text-slate-900">{xaf(inv.totalAmount)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap text-slate-900">{inv.balanceDue > 0 ? xaf(inv.balanceDue) : '0 XAF'}</td>
+                    <td>{invoiceStatus(inv.status)}</td>
+                    <td className="text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        {inv.balanceDue > 0 && <Button size="sm" onClick={() => handleInitiatePayment(inv)}>{L('Take payment', 'Encaisser')}</Button>}
+                        <Button size="sm" tone="plain" onClick={() => setReceiptInvoice(inv)}>{L('Receipt', 'Reçu')}</Button>
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-          <Pagination {...invoicePg.bar} language={language} className="px-6 pb-3" />
-        </div>
+            </Table>
+          )}
+          <Pagination {...invoicePg.bar} language={language} />
+        </Panel>
       )}
 
-      {/* RECENT SETTLED PAYMENTS GRID */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900 uppercase tracking-tight flex items-center gap-2">
-            <Wallet className="w-4 h-4 text-teal-600" />
-            Recent Point-of-Care Transactions
-          </h3>
-          <span className="text-xs font-mono text-slate-400">Total: {payments.length} Records</span>
-        </div>
-        <div className="divide-y divide-slate-100">
-          {payments.slice(0, 6).map((p) => (
-            <div key={p.id} className="p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                    p.method === 'mobile_money'
-                      ? 'bg-white border border-slate-200 text-slate-700'
-                      : p.method === 'insurance'
-                      ? 'bg-white border border-slate-200 text-slate-700'
-                      : 'bg-white border border-slate-200 text-slate-700'
-                  }`}
-                >
-                  {p.method === 'mobile_money' ? (
-                    <Smartphone className="w-4 h-4" />
-                  ) : p.method === 'insurance' ? (
-                    <ShieldCheck className="w-4 h-4" />
-                  ) : (
-                    <DollarSign className="w-4 h-4" />
-                  )}
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900 uppercase tracking-tight">
-                    {p.provider || 'Cash Payment'}
-                  </div>
-                  <div className="text-xs text-slate-400 font-mono uppercase">
-                    Ref: {p.reference} · Inv: {p.invoiceId} · By: {p.recordedBy}
-                  </div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-xs font-black font-mono text-emerald-600">
-                  +{p.amount.toLocaleString()} XAF
-                </div>
-                <div className="text-xs text-slate-400 font-medium">
-                  {p.timestamp.split('T')[0]}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {activeTab === 'payments' && (
+        <>
+          <Panel>
+            <Toolbar>
+              <SearchInput value={paymentSearch} onChange={setPaymentSearch} label={L('Search payments', 'Rechercher un paiement')}
+                placeholder={L('Search reference, invoice or channel', 'Rechercher une référence, une facture ou un canal')} />
+            </Toolbar>
+            {filteredPayments.length === 0 ? (
+              <EmptyState
+                title={payments.length === 0 ? L('No payments recorded yet.', 'Aucun paiement enregistré.') : L('No payments match.', 'Aucun paiement ne correspond.')}
+                action={payments.length === 0 ? undefined : <Button size="sm" tone="plain" onClick={() => setPaymentSearch('')}>{L('Clear search', 'Effacer la recherche')}</Button>}
+              />
+            ) : (
+              <Table label={L('Payments', 'Paiements')}>
+                <thead>
+                  <tr>
+                    <th scope="col">{L('Date', 'Date')}</th>
+                    <th scope="col">{L('Channel', 'Canal')}</th>
+                    <th scope="col">{L('Reference', 'Référence')}</th>
+                    <th scope="col">{L('Invoice', 'Facture')}</th>
+                    <th scope="col">{L('Recorded by', 'Enregistré par')}</th>
+                    <th scope="col" className="text-right">{L('Amount', 'Montant')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paymentPg.pageItems.map((p) => (
+                    <tr key={p.id} className="h-12">
+                      <td className="whitespace-nowrap tabular-nums text-slate-700">{p.timestamp.split('T')[0]}</td>
+                      <td className="font-medium text-slate-900">{p.provider || L('Cash', 'Espèces')}</td>
+                      <td className="text-slate-700 tabular-nums">{p.reference}</td>
+                      <td className="text-slate-700">{p.invoiceId}</td>
+                      <td className="text-slate-700">{p.recordedBy}</td>
+                      <td className="text-right tabular-nums whitespace-nowrap font-semibold text-slate-900">{xaf(p.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+            <Pagination {...paymentPg.bar} language={language} />
+          </Panel>
 
-      {/* WAVE 1 (MODULE 53 & FORM 2.33): CASHIER SHIFT OPENING & CLOSING RECONCILIATION */}
+          <Panel title={L('Collected by channel', 'Encaissements par canal')}>
+            <ul className="divide-y divide-slate-200/70">
+              {paymentMethodData.map((item) => (
+                <li key={item.name} className="py-3 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 text-sm">
+                  <span className="text-slate-700">{item.name}</span>
+                  <span aria-hidden="true" className="hidden sm:block h-2 rounded-full bg-slate-100">
+                    <span className="block h-full rounded-full bg-slate-500" style={{ width: `${Math.round((item.value / channelMax) * 100)}%` }} />
+                  </span>
+                  <span className="text-right tabular-nums font-semibold text-slate-900 whitespace-nowrap">{xaf(item.value)}</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </>
+      )}
+
       {activeTab === 'cashier_shift' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-            <div>
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-teal-600" />
-                Module 53 — Cashier Shift Opening, Float &amp; Closing Reconciliation (Form 2.33 / Report 3.3)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Track opening float, physical cash drawer vs MTN MoMo / Orange Money digital collections, and supervisor sign-off
-              </p>
-            </div>
-            <button
+        <Panel
+          title={L('Cashier shifts', 'Sessions de caisse')}
+          actions={
+            <Button
+              tone="plain"
               onClick={async () => {
                 if (apiMode) {
                   setWriteError(null);
@@ -1231,727 +735,569 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 });
                 setDataVersion((v) => v + 1);
               }}
-              className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <Plus className="w-4 h-4" />
-              <span>Open New Cashier Shift ({newShiftFloatXaf.toLocaleString()} XAF Float)</span>
-            </button>
-          </div>
-
-          <SearchInput
-            value={shiftSearch}
-            onChange={setShiftSearch}
-            label="Search cashier shifts"
-            placeholder="Search shifts by code, desk, cashier or status..."
-            className="md:max-w-sm"
-          />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {shiftPg.pageItems.map((sh) => (
-              <div
-                key={sh.id}
-                className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-teal-700">
-                    {sh.shiftCode}
-                  </span>
-                  <span
-                    className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
-                      sh.status === 'open'
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                        : sh.status === 'closed_balanced'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-rose-50 text-rose-700 border border-rose-200'
-                    }`}
-                  >
-                    {sh.status.replace('_', ' ')}
-                  </span>
-                </div>
-                <div className="font-bold text-slate-900">
-                  {sh.deskName} · Cashier: {sh.cashierName}
-                </div>
-                <div className="grid grid-cols-2 gap-2 font-mono text-xs bg-white p-3 rounded-lg border border-slate-200">
-                  <div>Opening Float: <strong>{sh.openingFloatXaf.toLocaleString()} XAF</strong></div>
-                  <div>Cash Collected: <strong>+{sh.cashCollectedXaf.toLocaleString()} XAF</strong></div>
-                  <div>MTN MoMo: <strong className="text-amber-600">+{sh.mtnMomoCollectedXaf.toLocaleString()} XAF</strong></div>
-                  <div>Orange Money: <strong className="text-orange-600">+{sh.orangeMoneyCollectedXaf.toLocaleString()} XAF</strong></div>
-                  <div>Prise en Charge: <strong>{sh.insurancePecVouchersXaf.toLocaleString()} XAF</strong></div>
-                  <div>Expected Drawer Cash: <strong className="text-teal-700">{sh.expectedClosingCashXaf.toLocaleString()} XAF</strong></div>
-                </div>
-                {sh.status === 'open' ? (
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <input
-                      type="number"
-                      value={countedCashInput}
-                      onChange={(e) => setCountedCashInput(apiMode ? Number(e.target.value) : Number(e.target.value) || 0)}
-                      className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-xs w-40"
-                      placeholder="Counted cash..."
-                    />
-                    <button
-                      onClick={async () => {
-                        if (apiMode) {
-                          setWriteError(null);
-                          try {
-                            await rev.closeShift(sh.id, countedCashInput, supervisorSignName, 'Clôture de caisse vérifiée.');
-                            setDataVersion((v) => v + 1);
-                          } catch (err) {
-                            setWriteError(`Cashier shift not closed: ${errorMessage(err)}`);
-                          }
-                          return;
-                        }
-                        offlineDb.closeCashierShift(
-                          sh.id,
-                          countedCashInput,
-                          supervisorSignName,
-                          'Clôture de caisse vérifiée.'
-                        );
-                        setDataVersion((v) => v + 1);
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
-                    >
-                      Close &amp; Reconcile Shift
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>
-                      Counted: <strong>{(sh.countedPhysicalCashXaf || 0).toLocaleString()} XAF</strong> (Variance:{' '}
-                      <strong>{(sh.varianceXaf || 0).toLocaleString()} XAF</strong>)
-                    </span>
-                    <span>Signed: {sh.supervisorSignOff}</span>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+              <Plus className="w-4 h-4" aria-hidden="true" />{L('Open shift', 'Ouvrir une session')}
+            </Button>
+          }
+        >
+          <Toolbar>
+            <SearchInput value={shiftSearch} onChange={setShiftSearch} label={L('Search cashier shifts', 'Rechercher une session de caisse')}
+              placeholder={L('Search shift, desk, cashier or status', 'Rechercher une session, une caisse, un caissier ou un statut')} />
+          </Toolbar>
+          {filteredShifts.length === 0 ? (
+            <EmptyState
+              title={cashierShifts.length === 0 ? L('No cashier shift yet.', 'Aucune session de caisse.') : L('No shifts match.', 'Aucune session ne correspond.')}
+              action={cashierShifts.length === 0 ? undefined : <Button size="sm" tone="plain" onClick={() => setShiftSearch('')}>{L('Clear search', 'Effacer la recherche')}</Button>}
+            />
+          ) : (
+            <Table label={L('Cashier shifts', 'Sessions de caisse')}>
+              <thead>
+                <tr>
+                  <th scope="col">{L('Shift', 'Session')}</th>
+                  <th scope="col">{L('Status', 'Statut')}</th>
+                  <th scope="col" className="text-right">{L('Opening float', 'Fond de caisse')}</th>
+                  <th scope="col" className="text-right">{L('Cash', 'Espèces')}</th>
+                  <th scope="col" className="text-right">MTN MoMo</th>
+                  <th scope="col" className="text-right">Orange Money</th>
+                  <th scope="col" className="text-right">{L('Insurance', 'Assurance')}</th>
+                  <th scope="col" className="text-right">{L('Expected cash', 'Espèces attendues')}</th>
+                  <th scope="col" className="text-right">{L('Counted', 'Compté')}</th>
+                  <th scope="col" className="text-right">{L('Variance', 'Écart')}</th>
+                  <th scope="col">{L('Closing', 'Clôture')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shiftPg.pageItems.map((sh) => (
+                  <tr key={sh.id} className="h-14">
+                    <td className="min-w-48">
+                      <div className="font-medium text-slate-900">{sh.shiftCode}</div>
+                      <div className="text-xs text-slate-500">{sh.deskName} · {sh.cashierName}</div>
+                    </td>
+                    <td>{shiftStatus(sh.status)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{xaf(sh.openingFloatXaf)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{xaf(sh.cashCollectedXaf)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{xaf(sh.mtnMomoCollectedXaf)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{xaf(sh.orangeMoneyCollectedXaf)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{xaf(sh.insurancePecVouchersXaf)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap font-semibold text-slate-900">{xaf(sh.expectedClosingCashXaf)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{sh.status === 'open' ? '–' : xaf(sh.countedPhysicalCashXaf || 0)}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{sh.status === 'open' ? '–' : xaf(sh.varianceXaf || 0)}</td>
+                    <td className="whitespace-nowrap">
+                      {sh.status === 'open' ? (
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            aria-label={L('Counted cash (XAF)', 'Espèces comptées (XAF)')}
+                            value={countedCashInput}
+                            onChange={(e) => setCountedCashInput(apiMode ? Number(e.target.value) : Number(e.target.value) || 0)}
+                            className={`${ctl} w-32! text-right tabular-nums`}
+                          />
+                          <Button
+                            size="sm"
+                            onClick={async () => {
+                              if (apiMode) {
+                                setWriteError(null);
+                                try {
+                                  await rev.closeShift(sh.id, countedCashInput, supervisorSignName, 'Clôture de caisse vérifiée.');
+                                  setDataVersion((v) => v + 1);
+                                } catch (err) {
+                                  setWriteError(`Cashier shift not closed: ${errorMessage(err)}`);
+                                }
+                                return;
+                              }
+                              offlineDb.closeCashierShift(
+                                sh.id,
+                                countedCashInput,
+                                supervisorSignName,
+                                'Clôture de caisse vérifiée.'
+                              );
+                              setDataVersion((v) => v + 1);
+                            }}
+                          >
+                            {L('Close shift', 'Clôturer')}
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-600">{L('Signed by', 'Signé par')} {sh.supervisorSignOff}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
           <Pagination {...shiftPg.bar} language={language} />
-        </div>
+        </Panel>
       )}
 
-      {/* POINT-OF-CARE & MOBILE MONEY SETTLEMENT MODAL */}
-      {showPaymentModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-6 shadow-sm relative">
-            <button
-              onClick={() => setShowPaymentModal(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
+      {activeTab === 'gateway_manager' && (
+        <PaymentGatewayManager
+          language={language}
+          onGatewayUpdated={() => setDataVersion((v) => v + 1)}
+          onOpenTestPayment={(provider, scope) => {
+            setPayProvider(provider);
+            setModalScope(scope);
+            setPayMethod('mobile_money');
+            setSelectedInvoice(invoices[0] || null);
+            setShowPaymentModal(true);
+          }}
+        />
+      )}
 
-            <div className="flex items-center gap-3 mb-4">
-              <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center font-black ${
-                  payMethod === 'mobile_money' && payProvider === 'MTN MoMo'
-                    ? 'bg-amber-400 text-slate-950'
-                    : payMethod === 'mobile_money'
-                    ? 'bg-orange-500 text-white'
-                    : 'bg-teal-600 text-white'
-                }`}
-              >
-                <Smartphone className="w-5 h-5" />
+      {activeTab === 'platform_saas' && (
+        <>
+          <Panel title={L('Subscription plans', 'Formules d’abonnement')}>
+            <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm mb-4">
+              <div>
+                <dt className="text-xs text-slate-500">{L('Collected per month', 'Encaissé par mois')}</dt>
+                <dd className="font-semibold text-slate-900 tabular-nums">{xaf(totalPlatformSaasRevenue)}</dd>
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">
-                  {modalScope === 'hospital_collection'
-                    ? 'Point-of-Care Invoice Settlement'
-                    : 'Mobile Money SaaS License Checkout'}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {modalScope === 'hospital_collection'
-                    ? `Invoice #${selectedInvoice?.id || ''} · ${selectedInvoice?.patientName || ''}`
-                    : 'Platform SaaS Subscription Renewal'}
-                </p>
+                <dt className="text-xs text-slate-500">{L('Per year at this rate', 'Par an à ce rythme')}</dt>
+                <dd className="font-semibold text-slate-900 tabular-nums">{xaf(totalPlatformSaasRevenue * 12)}</dd>
               </div>
+            </dl>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {SAAS_COMMERCIAL_TIERS.map((plan) => (
+                <div key={plan.tier} className="rounded-xl border border-slate-200/70 p-4 flex flex-col gap-3 min-w-0">
+                  <div className="text-sm font-semibold text-slate-900">{plan.tier}</div>
+                  <div>
+                    {planPrices.priceFor(plan.tier) != null ? (
+                      <>
+                        <span className="text-2xl font-semibold text-slate-900 tabular-nums">{planPrices.priceFor(plan.tier)!.toLocaleString()}</span>
+                        <span className="text-xs text-slate-500"> {L('XAF per month', 'XAF par mois')}</span>
+                      </>
+                    ) : (
+                      <span data-testid="plan-price-unset" className="text-xs font-medium text-amber-800">{pt('Not configured by the platform administrator')}</span>
+                    )}
+                  </div>
+                  <p className="text-sm text-slate-700">{plan.targetFacility}</p>
+                  <p className="text-xs text-slate-500">{plan.bedCapacity}</p>
+                  <ul className="space-y-1 text-sm text-slate-600 list-disc pl-5 border-t border-slate-200/70 pt-3">
+                    {plan.includedModules.map((feat, i) => <li key={i}>{feat}</li>)}
+                  </ul>
+                  <Button tone="plain" className="mt-auto" onClick={() => handleInitiatePayment(undefined, plan.tier)}>
+                    {L('Renew', 'Renouveler')}{planPrices.priceFor(plan.tier) != null ? ` (${formatXaf(planPrices.priceFor(plan.tier)!)})` : ''}
+                  </Button>
+                </div>
+              ))}
             </div>
+          </Panel>
 
-            <form onSubmit={handleExecuteMoMoPayment} className="space-y-4">
-              {/* Payment Method Selector for Hospital Collection */}
-              {modalScope === 'hospital_collection' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                    Settlement Channel
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPayMethod('mobile_money')}
-                      className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                        payMethod === 'mobile_money'
-                          ? 'border-teal-600 bg-teal-50 text-teal-900'
-                          : 'border-slate-200 text-slate-500'
-                      }`}
-                    >
-                      MoMo / Orange
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPayMethod('cash')}
-                      className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                        payMethod === 'cash'
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                          : 'border-slate-200 text-slate-500'
-                      }`}
-                    >
-                      Cash Desk
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPayMethod('insurance')}
-                      className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                        payMethod === 'insurance'
-                          ? 'border-blue-600 bg-blue-50 text-blue-900'
-                          : 'border-slate-200 text-slate-500'
-                      }`}
-                    >
-                      CNPS Voucher
-                    </button>
-                  </div>
-                </div>
-              )}
+          <Panel
+            title={L('Subscription payments', 'Paiements d’abonnement')}
+            actions={<Button tone="plain" onClick={() => handleInitiatePayment()}>{L('Renew subscription', 'Renouveler l’abonnement')}</Button>}
+          >
+            <Toolbar>
+              <SearchInput value={subscriptionSearch} onChange={setSubscriptionSearch} label={L('Search subscriptions', 'Rechercher un abonnement')}
+                placeholder={L('Search hospital, plan, status or reference', 'Rechercher un hôpital, une formule, un statut ou une référence')} />
+            </Toolbar>
+            {filteredSubscriptions.length === 0 ? (
+              <EmptyState
+                title={subscriptions.length === 0 ? L('No subscription payments yet.', 'Aucun paiement d’abonnement.') : L('No subscriptions match.', 'Aucun abonnement ne correspond.')}
+                action={subscriptions.length === 0 ? undefined : <Button size="sm" tone="plain" onClick={() => setSubscriptionSearch('')}>{L('Clear search', 'Effacer la recherche')}</Button>}
+              />
+            ) : (
+              <Table label={L('Subscription payments', 'Paiements d’abonnement')}>
+                <thead>
+                  <tr>
+                    <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                    <th scope="col">{L('Plan', 'Formule')}</th>
+                    <th scope="col">{L('Channel', 'Canal')}</th>
+                    <th scope="col">{L('Reference', 'Référence')}</th>
+                    <th scope="col">{L('Status', 'Statut')}</th>
+                    <th scope="col" className="text-right">{L('Amount', 'Montant')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {subscriptionPg.pageItems.map((sub) => (
+                    <tr key={sub.id} className="h-12">
+                      <td>
+                        <div className="font-medium text-slate-900">{sub.hospitalName}</div>
+                        <div className="text-xs text-slate-500">{sub.id}</div>
+                      </td>
+                      <td className="text-slate-700">{sub.planName}</td>
+                      <td className="text-slate-700">{sub.provider}</td>
+                      <td className="text-slate-700 tabular-nums">{sub.reference}</td>
+                      <td><Badge tone={sub.status === 'successful' ? 'ok' : 'warn'}>{sub.status}</Badge></td>
+                      <td className="text-right tabular-nums whitespace-nowrap font-semibold text-slate-900">{xaf(sub.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+            <Pagination {...subscriptionPg.bar} language={language} />
+          </Panel>
+        </>
+      )}
 
-              {/* Carrier Network Selection when Mobile Money is active */}
-              {payMethod === 'mobile_money' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                    Select Carrier Network
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setPayProvider('MTN MoMo')}
-                      className={`py-2.5 px-3 rounded-xl border text-xs font-black uppercase flex items-center justify-center gap-2 transition cursor-pointer ${
-                        payProvider === 'MTN MoMo'
-                          ? 'border-amber-500 bg-amber-50 text-amber-900'
-                          : 'border-slate-200 text-slate-500'
-                      }`}
-                    >
-                      <span>MTN MoMo</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPayProvider('Orange Money')}
-                      className={`py-2.5 px-3 rounded-xl border text-xs font-black uppercase flex items-center justify-center gap-2 transition cursor-pointer ${
-                        payProvider === 'Orange Money'
-                          ? 'border-orange-500 bg-orange-50 text-orange-900'
-                          : 'border-slate-200 text-slate-500'
-                      }`}
-                    >
-                      <span>Orange Money</span>
-                    </button>
-                  </div>
-                </div>
-              )}
+      {/* Server-backed registers: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
+      <GeneralLedgerPanel language={language} />
+      <FinanceReportsPanel language={language} />
+      <PayrollRunPanel language={language} />
+      <ClaimsRegisterPanel language={language} />
+      <CreditNotesPanel language={language} />
 
-              {/* Scope specific inputs */}
-              {modalScope === 'platform_subscription' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-                      Hospital Facility Name
-                    </label>
-                    <input
-                      type="text"
-                      value={payHospitalName}
-                      onChange={(e) => setPayHospitalName(e.target.value)}
-                      required
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-                      SaaS License Tier
-                    </label>
+      {showPaymentModal && (
+        <Dialog
+          title={modalScope === 'hospital_collection' ? L('Take payment', 'Encaisser un paiement') : L('Renew subscription', 'Renouveler l’abonnement')}
+          subtitle={modalScope === 'hospital_collection' ? `${selectedInvoice?.id || ''} · ${selectedInvoice?.patientName || ''}` : undefined}
+          onClose={() => setShowPaymentModal(false)}
+          closeLabel={closeLabel}
+        >
+          <form onSubmit={handleExecuteMoMoPayment} className="space-y-4">
+            {modalScope === 'hospital_collection' && (
+              <Segmented
+                label={L('Payment method', 'Mode de paiement')}
+                value={payMethod}
+                onChange={setPayMethod}
+                options={[
+                  { value: 'mobile_money', label: L('Mobile money', 'Mobile money') },
+                  { value: 'cash', label: L('Cash', 'Espèces') },
+                  { value: 'insurance', label: L('Insurance voucher', 'Bon d’assurance') },
+                ]}
+              />
+            )}
+
+            {payMethod === 'mobile_money' && (
+              <Segmented
+                label={L('Mobile money operator', 'Opérateur mobile money')}
+                value={payProvider}
+                onChange={setPayProvider}
+                options={[
+                  { value: 'MTN MoMo', label: 'MTN MoMo' },
+                  { value: 'Orange Money', label: 'Orange Money' },
+                ]}
+              />
+            )}
+
+            {modalScope === 'platform_subscription' && (
+              <>
+                <FormField label={L('Hospital name', 'Nom de l’hôpital')}>
+                  {(f) => <input {...f} type="text" value={payHospitalName} onChange={(e) => setPayHospitalName(e.target.value)} required className={ctl} />}
+                </FormField>
+                <FormField label={L('Plan', 'Formule')}>
+                  {(f) => (
                     <select
+                      {...f}
                       value={payPlanName}
                       onChange={(e) => {
                         const tier = e.target.value as any;
                         setPayPlanName(tier);
                         setPayAmount(planPrices.priceFor(tier) ?? 0);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none"
+                      className={ctl}
                     >
                       <option value="Mobile Van Tier">Mobile Van Tier</option>
                       <option value="District Hospital Tier">District Hospital Tier</option>
                       <option value="Regional Referral Tier">Regional Referral Tier</option>
                     </select>
-                  </div>
-                </>
-              )}
+                  )}
+                </FormField>
+              </>
+            )}
 
-              {/* Phone input for Mobile Money */}
-              {payMethod === 'mobile_money' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-                    Subscriber Mobile Number (+237)
-                  </label>
-                  <div className="relative">
-                    <PhoneCall className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="tel"
-                      value={payPhone}
-                      onChange={(e) => setPayPhone(e.target.value)}
-                      placeholder="+237 6XX XX XX XX"
-                      required
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:outline-none"
-                    />
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    A USSD prompt (*126# / #150#) will pop up on this handset requesting PIN validation.
-                  </p>
-                </div>
-              )}
+            {payMethod === 'mobile_money' && (
+              <FormField label={L('Payer’s phone number', 'Numéro de téléphone du payeur')} hint={L('The payer confirms the payment on this phone.', 'Le payeur confirme le paiement sur ce téléphone.')}>
+                {(f) => <input {...f} type="tel" value={payPhone} onChange={(e) => setPayPhone(e.target.value)} placeholder="+237 6XX XX XX XX" required className={`${ctl} tabular-nums`} />}
+              </FormField>
+            )}
 
-              {apiMode && modalScope === 'hospital_collection' && payMethod !== 'cash' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-                    Payment Reference (required)
-                  </label>
-                  <input
-                    type="text"
-                    aria-label="Payment reference"
-                    value={payReference}
-                    onChange={(e) => setPayReference(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:outline-none"
-                  />
-                </div>
-              )}
+            {apiMode && modalScope === 'hospital_collection' && payMethod !== 'cash' && (
+              <FormField label={L('Payment reference', 'Référence du paiement')}>
+                {(f) => <input {...f} type="text" value={payReference} onChange={(e) => setPayReference(e.target.value)} className={ctl} />}
+              </FormField>
+            )}
 
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-                  Settlement Amount (XAF)
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    value={payAmount}
-                    aria-label="Settlement amount"
-                    onChange={(e) => setPayAmount(Number(e.target.value))}
-                    min={apiMode ? 1 : 100}
-                    step={apiMode ? 1 : undefined}
-                    required
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-base font-black text-slate-900 focus:outline-none"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                    XAF
-                  </span>
-                </div>
+            <FormField label={L('Amount (XAF)', 'Montant (XAF)')}>
+              {(f) => (
+                <input
+                  {...f}
+                  type="number"
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(Number(e.target.value))}
+                  min={apiMode ? 1 : 100}
+                  step={apiMode ? 1 : undefined}
+                  required
+                  className={`${ctl} text-right text-base font-semibold tabular-nums`}
+                />
+              )}
+            </FormField>
+
+            {writeError && (
+              <div role="alert" className={`${NOTE} bg-red-50 border-red-200 text-red-900`}>{writeError}</div>
+            )}
+            {momoSuccessMsg && (
+              <div className={`${NOTE} bg-emerald-50 border-emerald-200 text-emerald-900 flex items-center gap-2`}>
+                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{momoSuccessMsg}</span>
               </div>
+            )}
 
-              {writeError && (
-                <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs font-bold">{writeError}</div>
-              )}
-
-              {momoSuccessMsg && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-2">
-                  <Check className="w-4 h-4 shrink-0 text-emerald-600" />
-                  <span>{momoSuccessMsg}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={isProcessingMoMo}
-                className={`w-full py-3 rounded-xl text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-2 cursor-pointer ${
-                  payMethod === 'mobile_money' && payProvider === 'MTN MoMo'
-                    ? 'bg-amber-400 hover:bg-amber-500 text-slate-950'
-                    : payMethod === 'mobile_money'
-                    ? 'bg-orange-500 hover:bg-orange-600 text-white'
-                    : 'bg-teal-600 hover:bg-teal-700 text-white'
-                }`}
-              >
-                {isProcessingMoMo ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                    <span>Processing Settlement...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>
-                      {payMethod === 'mobile_money'
-                        ? `Send USSD Push & Charge ${payAmount.toLocaleString()} XAF`
-                        : `Record ${payAmount.toLocaleString()} XAF Settlement`}
-                    </span>
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-        </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setShowPaymentModal(false)}>{L('Cancel', 'Annuler')}</Button>
+              <Button type="submit" busy={isProcessingMoMo}>
+                {payMethod === 'mobile_money'
+                  ? `${L('Charge', 'Débiter')} ${xaf(payAmount)}`
+                  : `${L('Record', 'Enregistrer')} ${xaf(payAmount)}`}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       )}
 
-      {/* MULTI-LINE ITEMIZED INVOICE BUILDER MODAL */}
       {showNewInvoiceModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 p-6 shadow-sm relative my-8">
-            <button
-              onClick={() => setShowNewInvoiceModal(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight mb-1 flex items-center gap-2">
-              <Plus className="w-4 h-4 text-teal-600" />
-              Create Multi-Line Itemized Hospital Invoice
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Add Cameroon MINSANTE clinical tariff items and automatically apply CNPS / Mutual health insurance co-pay coverage.
-            </p>
-
-            <form onSubmit={handleCreateNewInvoice} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-                    Select Patient
-                  </label>
-                  <select
-                    value={newInvPatientId}
-                    onChange={(e) => setNewInvPatientId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none"
-                  >
+        <Dialog title={L('New invoice', 'Nouvelle facture')} onClose={() => setShowNewInvoiceModal(false)} closeLabel={closeLabel} size="lg">
+          <form onSubmit={handleCreateNewInvoice} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField label={L('Patient', 'Patient')}>
+                {(f) => (
+                  <select {...f} value={newInvPatientId} onChange={(e) => setNewInvPatientId(e.target.value)} className={ctl}>
                     {patients.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.fullName} ({p.clinicNumber})
                       </option>
                     ))}
                   </select>
-                </div>
+                )}
+              </FormField>
+              <div className="flex flex-col gap-1 min-w-0 text-sm">
+                <span className="font-medium text-slate-800">{L('Insurance', 'Assurance')}</span>
+                {selectedPatientPolicy ? (
+                  <>
+                    <span className="text-slate-900">{selectedPatientPolicy.provider} · {selectedPatientPolicy.coverageLevel}</span>
+                    <label className="inline-flex items-center gap-2 text-slate-700 cursor-pointer">
+                      <input type="checkbox" checked={applyInsuranceDiscount} onChange={(e) => setApplyInsuranceDiscount(e.target.checked)} className="rounded border-slate-300" />
+                      <span>{L('Apply insurance cover', 'Appliquer la couverture')}</span>
+                    </label>
+                  </>
+                ) : (
+                  <span className="text-slate-600 min-h-10 inline-flex items-center">{L('No active policy: the patient pays in full.', 'Aucune police active : le patient paie la totalité.')}</span>
+                )}
+              </div>
+            </div>
 
-                {/* Insurance Coverage Auto-Lookup */}
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
-                      Active Insurance Coverage
-                    </span>
-                    {selectedPatientPolicy && (
-                      <label className="flex items-center gap-1.5 text-xs font-bold text-teal-700 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={applyInsuranceDiscount}
-                          onChange={(e) => setApplyInsuranceDiscount(e.target.checked)}
-                          className="rounded border-slate-300"
-                        />
-                        <span>Apply Co-Pay</span>
-                      </label>
+            {/* Clinic price list: add lines from the tariffs the clinic configured */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="flex-1 min-w-56">
+                  <FormField label={pt('Add from your price list')}>
+                    {(f) => (
+                      <select {...f} value={pickTariffId} onChange={(e) => setPickTariffId(e.target.value)} className={ctl}>
+                        <option value="">--</option>
+                        {PRICE_CATEGORIES.map((c) => entriesIn(priceBook.book, c).length > 0 && (
+                          <optgroup key={c} label={c}>
+                            {entriesIn(priceBook.book, c).map((e) => <option key={e.id} value={e.id}>{e.name} ({formatXaf(e.priceXaf)})</option>)}
+                          </optgroup>
+                        ))}
+                      </select>
                     )}
-                  </div>
-                  {selectedPatientPolicy ? (
-                    <div className="text-xs font-bold text-slate-900 mt-1">
-                      {selectedPatientPolicy.provider} ·{' '}
-                      <span className="text-teal-700">
-                        {selectedPatientPolicy.coverageLevel}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="text-xs text-slate-500 mt-1">
-                      Self-Pay Patient (No active CNPS/Mutuelle policy on file)
-                    </div>
-                  )}
+                  </FormField>
                 </div>
+                <Button tone="plain" disabled={!pickTariffId} onClick={handleAddTariffLine}>{pt('Add line')}</Button>
+                <Button tone="plain" onClick={handleAddBlankLine}>{pt('Add a blank line')}</Button>
               </div>
+              {priceBook.book.entries.length === 0 && <UnpricedNotice item={pt('Prices and setup')} language={language} />}
+              {unpricedDraft && <p role="alert" className="text-sm text-amber-800">{pt('Some lines have no price. Set the price before issuing the invoice.')}</p>}
+            </div>
 
-              {/* Clinic price list: add lines from the tariffs the clinic configured */}
-              <div className="space-y-1.5">
-                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">{pt('Add from your price list')}:</div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <select aria-label={pt('Add from your price list')} value={pickTariffId} onChange={(e) => setPickTariffId(e.target.value)}
-                    className="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold max-w-xs">
-                    <option value="">--</option>
-                    {PRICE_CATEGORIES.map((c) => entriesIn(priceBook.book, c).length > 0 && (
-                      <optgroup key={c} label={c}>
-                        {entriesIn(priceBook.book, c).map((e) => <option key={e.id} value={e.id}>{e.name} ({formatXaf(e.priceXaf)})</option>)}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <button type="button" disabled={!pickTariffId} onClick={handleAddTariffLine} className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold disabled:opacity-40 cursor-pointer">{pt('Add line')}</button>
-                  <button type="button" onClick={handleAddBlankLine} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold cursor-pointer">{pt('Add a blank line')}</button>
-                </div>
-                {priceBook.book.entries.length === 0 && <UnpricedNotice item={pt('Prices and setup')} language={language} />}
-                {unpricedDraft && <p role="alert" className="text-xs text-amber-800">{pt('Some lines have no price. Set the price before issuing the invoice.')}</p>}
-              </div>
+            <Table label={L('Invoice lines', 'Lignes de la facture')}>
+              <thead>
+                <tr>
+                  <th scope="col">{L('Description', 'Description')}</th>
+                  <th scope="col">{L('Category', 'Catégorie')}</th>
+                  <th scope="col" className="text-right">{L('Qty', 'Qté')}</th>
+                  <th scope="col" className="text-right">{L('Unit price (XAF)', 'Prix unitaire (XAF)')}</th>
+                  <th scope="col"><span className="sr-only">{L('Remove', 'Retirer')}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {draftLines.length === 0 && (
+                  <tr><td colSpan={5} className="text-slate-500">{L('No lines yet.', 'Aucune ligne.')}</td></tr>
+                )}
+                {draftLines.map((line) => (
+                  <tr key={line.id}>
+                    <td>
+                      <input
+                        type="text"
+                        aria-label={L('Description', 'Description')}
+                        value={line.description}
+                        onChange={(e) => handleUpdateDraftLine(line.id, 'description', e.target.value)}
+                        required
+                        className={`${ctl} min-w-40`}
+                      />
+                    </td>
+                    <td>
+                      <select
+                        aria-label={L('Category', 'Catégorie')}
+                        value={line.category}
+                        onChange={(e) => handleUpdateDraftLine(line.id, 'category', e.target.value)}
+                        className={`${ctl} min-w-32`}
+                      >
+                        <option value="consultation">{L('Consultation', 'Consultation')}</option>
+                        <option value="lab">{L('Laboratory', 'Laboratoire')}</option>
+                        <option value="pharmacy">{L('Pharmacy', 'Pharmacie')}</option>
+                        <option value="bed">{L('Ward bed', 'Lit')}</option>
+                        <option value="procedure">{L('Procedure', 'Acte')}</option>
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        aria-label={L('Quantity', 'Quantité')}
+                        min={1}
+                        value={line.quantity}
+                        onChange={(e) => handleUpdateDraftLine(line.id, 'quantity', Number(e.target.value))}
+                        required
+                        className={`${ctl} w-20! text-right tabular-nums`}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        aria-label={L('Unit price (XAF)', 'Prix unitaire (XAF)')}
+                        min={0}
+                        step={1}
+                        value={line.unitPrice ?? ''}
+                        placeholder={pt('UNPRICED')}
+                        onChange={(e) => handleUpdateDraftLine(line.id, 'unitPrice', e.target.value === '' ? null : Number(e.target.value))}
+                        required
+                        className={`${ctl} w-32! text-right tabular-nums`}
+                      />
+                    </td>
+                    <td className="text-right">
+                      <button
+                        type="button"
+                        aria-label={L('Remove line', 'Retirer la ligne')}
+                        onClick={() => handleRemoveDraftLine(line.id)}
+                        className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-red-700 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
 
-              {/* Line Items Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <table className="w-full text-left border-collapse">
-                  <thead className="bg-slate-50 text-xs font-bold text-slate-400 uppercase">
-                    <tr>
-                      <th className="px-3 py-2">Service / Tariff Description</th>
-                      <th className="px-3 py-2 w-28">Category</th>
-                      <th className="px-3 py-2 w-16">Qty</th>
-                      <th className="px-3 py-2 w-28">Unit (XAF)</th>
-                      <th className="px-3 py-2 w-10"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {draftLines.map((line) => (
-                      <tr key={line.id}>
-                        <td className="p-2">
-                          <input
-                            type="text"
-                            value={line.description}
-                            onChange={(e) =>
-                              handleUpdateDraftLine(line.id, 'description', e.target.value)
-                            }
-                            required
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none"
-                          />
-                        </td>
-                        <td className="p-2">
-                          <select
-                            value={line.category}
-                            onChange={(e) =>
-                              handleUpdateDraftLine(line.id, 'category', e.target.value)
-                            }
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none"
-                          >
-                            <option value="consultation">Consult</option>
-                            <option value="lab">Lab</option>
-                            <option value="pharmacy">Pharmacy</option>
-                            <option value="bed">Ward Bed</option>
-                            <option value="procedure">Procedure</option>
-                          </select>
-                        </td>
-                        <td className="p-2">
-                          <input
-                            type="number"
-                            min={1}
-                            value={line.quantity}
-                            onChange={(e) =>
-                              handleUpdateDraftLine(line.id, 'quantity', Number(e.target.value))
-                            }
-                            required
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-xs text-slate-900 focus:outline-none"
-                          />
-                        </td>
-                        <td className="p-2">
-                          <input
-                            type="number"
-                            min={0}
-                            step={1}
-                            value={line.unitPrice ?? ''}
-                            placeholder={pt('UNPRICED')}
-                            onChange={(e) =>
-                              handleUpdateDraftLine(line.id, 'unitPrice', e.target.value === '' ? null : Number(e.target.value))
-                            }
-                            required
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-xs font-bold text-slate-900 focus:outline-none"
-                          />
-                        </td>
-                        <td className="p-2 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveDraftLine(line.id)}
-                            className="p-1 text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <dl className="text-sm space-y-2">
+              <div className="flex justify-between gap-3 text-slate-600">
+                <dt>{L('Subtotal', 'Sous-total')}</dt>
+                <dd className="tabular-nums text-slate-900">{xaf(draftInvoiceTotals.subtotal)}</dd>
               </div>
+              <div className="flex justify-between gap-3 text-slate-600">
+                <dt>{L('Insurance cover', 'Couverture assurance')} ({draftInvoiceTotals.coveragePct}%)</dt>
+                <dd className="tabular-nums text-slate-900">-{xaf(draftInvoiceTotals.discount)}</dd>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2 text-base font-semibold text-slate-900">
+                <dt>{L('Patient pays', 'À payer par le patient')}</dt>
+                <dd className="tabular-nums">{xaf(draftInvoiceTotals.totalAmount)}</dd>
+              </div>
+            </dl>
 
-              {/* Summary Breakdown */}
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-1.5 text-xs">
-                <div className="flex justify-between text-slate-600">
-                  <span>Gross Tariff Subtotal:</span>
-                  <span className="font-mono font-bold text-slate-900">
-                    {draftInvoiceTotals.subtotal.toLocaleString()} XAF
-                  </span>
-                </div>
-                <div className="flex justify-between text-blue-600">
-                  <span>
-                    Insurance Co-Pay Deduction ({draftInvoiceTotals.coveragePct}% Covered):
-                  </span>
-                  <span className="font-mono font-bold">
-                    -{draftInvoiceTotals.discount.toLocaleString()} XAF
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm font-black text-slate-900 pt-1.5 border-t border-slate-200">
-                  <span>Net Patient Responsibility:</span>
-                  <span className="font-mono text-teal-700">
-                    {draftInvoiceTotals.totalAmount.toLocaleString()} XAF
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewInvoiceModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-500 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={draftLines.length === 0 || unpricedDraft}
-                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer disabled:opacity-40"
-                >
-                  Issue Itemized Invoice ({draftInvoiceTotals.totalAmount.toLocaleString()} XAF)
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setShowNewInvoiceModal(false)}>{L('Cancel', 'Annuler')}</Button>
+              <Button type="submit" disabled={draftLines.length === 0 || unpricedDraft}>
+                {L('Issue invoice', 'Émettre la facture')} ({xaf(draftInvoiceTotals.totalAmount)})
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       )}
 
-      {/* PRINTABLE ITEMIZED INVOICE & OFFICIAL RECEIPT MODAL */}
       {receiptInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white w-full max-w-xl rounded-2xl border border-slate-200 p-6 shadow-sm relative my-8 space-y-5">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+        <Dialog
+          title={L('Invoice and receipt', 'Facture et reçu')}
+          subtitle={`${receiptInvoice.id} · ${receiptInvoice.issuedAt.split('T')[0]}`}
+          onClose={() => setReceiptInvoice(null)}
+          closeLabel={L('Close receipt', 'Fermer le reçu')}
+          size="md"
+        >
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
               <div>
-                <div className="text-xs font-bold text-teal-700 uppercase tracking-widest">
-                  Republic of Cameroon · Ministry of Public Health (MINSANTE)
-                </div>
-                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight mt-0.5">
-                  Official Hospital Invoice & Mobile Money Receipt
-                </h3>
-                <p className="text-xs font-mono text-slate-500">
-                  Document No: {receiptInvoice.id} · Issued: {receiptInvoice.issuedAt.split('T')[0]}
-                </p>
-              </div>
-              <button
-                onClick={() => setReceiptInvoice(null)}
-                aria-label="Close receipt"
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
-              <div>
-                <div className="text-xs font-bold text-slate-400 uppercase">Patient Beneficiary</div>
-                <div className="font-black text-slate-900 mt-0.5">
-                  {receiptInvoice.patientName}
-                </div>
-                <div className="font-mono text-xs text-slate-500">
-                  Patient ID: {receiptInvoice.patientId}
-                </div>
+                <div className="text-xs text-slate-500">{L('Patient', 'Patient')}</div>
+                <div className="font-semibold text-slate-900">{receiptInvoice.patientName}</div>
+                <div className="text-xs text-slate-500">{receiptInvoice.patientId}</div>
               </div>
               <div className="text-right">
-                <div className="text-xs font-bold text-slate-400 uppercase">Settlement Status</div>
-                <div className="font-black uppercase text-emerald-600 mt-0.5">
-                  {receiptInvoice.status}
-                </div>
-                <div className="font-mono text-xs text-slate-500">
-                  Balance Due: {receiptInvoice.balanceDue.toLocaleString()} XAF
-                </div>
+                <div>{invoiceStatus(receiptInvoice.status)}</div>
+                <div className="text-xs text-slate-500 mt-1">{L('Balance', 'Solde')}: <span className="tabular-nums text-slate-900">{xaf(receiptInvoice.balanceDue)}</span></div>
               </div>
             </div>
 
-            {/* Line Items */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-50 text-xs font-bold text-slate-400 uppercase">
-                  <tr>
-                    <th className="px-4 py-2.5">Clinical Service / Tariff Item</th>
-                    <th className="px-4 py-2.5 text-center">Qty</th>
-                    <th className="px-4 py-2.5 text-right">Unit</th>
-                    <th className="px-4 py-2.5 text-right">Total (XAF)</th>
+            <Table label={L('Invoice lines', 'Lignes de la facture')}>
+              <thead>
+                <tr>
+                  <th scope="col">{L('Description', 'Description')}</th>
+                  <th scope="col" className="text-right">{L('Qty', 'Qté')}</th>
+                  <th scope="col" className="text-right">{L('Unit price', 'Prix unitaire')}</th>
+                  <th scope="col" className="text-right">{L('Total (XAF)', 'Total (XAF)')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {receiptInvoice.lines.map((line) => (
+                  <tr key={line.id}>
+                    <td className="text-slate-900">{line.description}</td>
+                    <td className="text-right tabular-nums text-slate-700">{line.quantity}</td>
+                    <td className="text-right tabular-nums text-slate-700">{line.unitPrice.toLocaleString()}</td>
+                    <td className="text-right tabular-nums font-semibold text-slate-900">{line.total.toLocaleString()}</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {receiptInvoice.lines.map((line) => (
-                    <tr key={line.id}>
-                      <td className="px-4 py-2.5 font-medium text-slate-900">
-                        {line.description}
-                      </td>
-                      <td className="px-4 py-2.5 text-center font-mono text-slate-600">
-                        {line.quantity}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-600">
-                        {line.unitPrice.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
-                        {line.total.toLocaleString()}
-                      </td>
-                    </tr>
+                ))}
+              </tbody>
+            </Table>
+
+            <dl className="text-sm space-y-2">
+              <div className="flex justify-between gap-3 text-slate-600">
+                <dt>{L('Subtotal', 'Sous-total')}</dt>
+                <dd className="tabular-nums text-slate-900">{xaf(receiptInvoice.subtotal)}</dd>
+              </div>
+              <div className="flex justify-between gap-3 text-slate-600">
+                <dt>{L('Insurance cover', 'Couverture assurance')}</dt>
+                <dd className="tabular-nums text-slate-900">-{xaf(receiptInvoice.discount)}</dd>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2 text-base font-semibold text-slate-900">
+                <dt>{L('Total', 'Total')}</dt>
+                <dd className="tabular-nums">{xaf(receiptInvoice.totalAmount)}</dd>
+              </div>
+            </dl>
+
+            <div className="border-t border-slate-200 pt-3">
+              <div className="text-sm font-medium text-slate-800 mb-1">{L('Payments', 'Paiements')}</div>
+              {receiptPayments.length > 0 ? (
+                <ul className="divide-y divide-slate-200/70 text-sm">
+                  {receiptPayments.map((p) => (
+                    <li key={p.id} className="py-2 flex items-center justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="text-slate-900">{p.provider || p.method}</span>{' '}
+                        <span className="text-xs text-slate-500">{p.reference}</span>
+                      </span>
+                      <span className="tabular-nums font-semibold text-slate-900 whitespace-nowrap">{xaf(p.amount)}</span>
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Financial Totals */}
-            <div className="space-y-1.5 text-xs border-t border-slate-200 pt-3">
-              <div className="flex justify-between text-slate-600">
-                <span>Subtotal:</span>
-                <span className="font-mono font-bold">{receiptInvoice.subtotal.toLocaleString()} XAF</span>
-              </div>
-              <div className="flex justify-between text-blue-600">
-                <span>CNPS / Mutual Health Insurance Deduction:</span>
-                <span className="font-mono font-bold">-{receiptInvoice.discount.toLocaleString()} XAF</span>
-              </div>
-              <div className="flex justify-between text-sm font-black text-slate-900 pt-1 border-t border-slate-100">
-                <span>Net Patient Total:</span>
-                <span className="font-mono">{receiptInvoice.totalAmount.toLocaleString()} XAF</span>
-              </div>
-            </div>
-
-            {/* Associated Payment Receipts */}
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Recorded Payment Settlements for {receiptInvoice.id}:
-              </div>
-              {payments.filter((p) => p.invoiceId === receiptInvoice.id).length > 0 ? (
-                <div className="space-y-1.5">
-                  {payments
-                    .filter((p) => p.invoiceId === receiptInvoice.id)
-                    .map((p) => (
-                      <div
-                        key={p.id}
-                        className="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50/70 border border-emerald-200/70 text-xs"
-                      >
-                        <div>
-                          <span className="font-bold text-slate-900">
-                            {p.provider || p.method}
-                          </span>{' '}
-                          <span className="font-mono text-xs text-slate-500">
-                            (Ref: {p.reference})
-                          </span>
-                        </div>
-                        <span className="font-mono font-black text-emerald-700">
-                          {p.amount.toLocaleString()} XAF
-                        </span>
-                      </div>
-                    ))}
-                </div>
+                </ul>
               ) : (
-                <div className="text-xs text-slate-500 italic">No payments recorded yet.</div>
+                <p className="text-sm text-slate-500">{L('No payments recorded yet.', 'Aucun paiement enregistré.')}</p>
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+            <div className="no-print flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => window.print()}><Printer className="w-4 h-4" aria-hidden="true" />{L('Print', 'Imprimer')}</Button>
               {receiptInvoice.balanceDue > 0 && (
-                <button
+                <Button
                   onClick={() => {
                     const inv = receiptInvoice;
                     setReceiptInvoice(null);
                     handleInitiatePayment(inv);
                   }}
-                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Smartphone className="w-3.5 h-3.5" />
-                  <span>Settle Balance ({receiptInvoice.balanceDue.toLocaleString()} XAF)</span>
-                </button>
+                  {L('Take payment', 'Encaisser')} ({xaf(receiptInvoice.balanceDue)})
+                </Button>
               )}
-              <button
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print Official Receipt</span>
-              </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
-    </div>
+    </Page>
   );
 };

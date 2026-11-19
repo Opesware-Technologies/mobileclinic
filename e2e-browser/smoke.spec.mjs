@@ -118,21 +118,21 @@ test('revenue_cycle ON: invoice created on the server, overpayment refused visib
   });
   await scenario('revenue_invoice_overpayment', api, 'admin', async (page) => {
     await nav(page, 'Revenue and billing');
-    await page.getByRole('button', { name: /Create Itemized Invoice/ }).click();
+    await page.getByRole('button', { name: 'New invoice', exact: true }).click();
     await page.getByLabel('Add from your price list').selectOption({ label: 'Synthetic Consultation (1,234 XAF)' });
     await page.getByRole('button', { name: 'Add line', exact: true }).click();
     const created = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/revenue-cycle/invoices'));
-    await page.getByRole('button', { name: /Issue Itemized Invoice/ }).click();
+    await page.getByRole('button', { name: /Issue invoice/ }).click();
     const post = await created;
     assert.equal(post.postDataJSON().lines[0].unitPrice, 1234);
     assert.match(post.headers()['idempotency-key'] ?? '', /\S{8,}/);
     await page.getByText('inv-e2e-1').first().waitFor();
     await page.getByRole('button', { name: 'Close receipt' }).click();
     await page.getByText('Synthetic Payer').first().waitFor();
-    await page.getByText('Settle Bill').first().click();
-    await page.getByRole('button', { name: 'Cash Desk', exact: true }).click();
-    await page.getByLabel('Settlement amount').fill('999999');
-    await page.getByRole('button', { name: /Record .* XAF Settlement/ }).click();
+    await page.getByRole('button', { name: 'Take payment', exact: true }).first().click();
+    await page.getByRole('tab', { name: 'Cash', exact: true }).click();
+    await page.getByLabel('Amount (XAF)').fill('999999');
+    await page.getByRole('button', { name: /Record .* XAF/ }).click();
     await page.getByRole('alert').filter({ hasText: 'payment exceeds the balance due' }).first().waitFor();
   });
 });

@@ -1,13 +1,10 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Insurance & Mutual Health Coverage Verifier
- * Supports CNPS, Community Mutuelles & Private Insurers with Offline Override,
- * Policy Enrollment & Interactive Co-Pay Estimator
- * Developed by Opes Health Systems
+ * Insurance: patient policies (verification, paper-certificate override, co-pay estimate), letters of guarantee and payer agreements.
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useId, useMemo } from 'react';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useModuleApi } from '../api/moduleSource';
 import { createPatientAccessApi, type InsurancePolicy, type InsuranceVerification } from '../api/patientAccessApi';
@@ -23,21 +20,31 @@ import {
   PayerConvention,
   LetterOfGuarantee,
 } from '../types/index.ts';
-import {
-  CheckCircle,
-  XCircle,
-  AlertTriangle,
-  ShieldCheck,
-  Search,
-  ShieldAlert,
-  History,
-  Plus,
-  Calculator,
-  X,
-  FileCheck,
-  Building2,
-  Printer,
-} from 'lucide-react';
+import { Plus, X } from 'lucide-react';
+import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls } from './ui';
+import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
+
+const ctl = `${controlCls} min-h-10`;
+
+/** Solid white dialog: one title, a close button, the form's actions at the bottom right. */
+const Dialog: React.FC<{ title: string; onClose: () => void; closeLabel: string; children: React.ReactNode }> = ({ title, onClose, closeLabel, children }) => {
+  const id = useId();
+  return (
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-labelledby={id} className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <h2 id={id} className="text-base font-semibold text-slate-900 pt-2">{title}</h2>
+          <button type="button" onClick={onClose} aria-label={closeLabel}
+            className="w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+};
 
 function parseCoveragePercentage(coverageLevel?: string): number {
   if (!coverageLevel) return 0;
@@ -260,18 +267,45 @@ export const InsuranceVerifier: React.FC = () => {
     setShowPecModal(false);
   };
 
-  const filteredPolicies = policies.filter((p) => {
+  const lang = typeof document !== 'undefined' ? document.documentElement.lang : undefined;
+  const L = (en: string, fr: string) => (lang === 'fr' ? fr : en);
+  const [view, setView] = useState<'policies' | 'letters' | 'conventions'>('policies');
+  const [letterSearch, setLetterSearch] = useState('');
+  const [conventionSearch, setConventionSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(searchQuery).trim().toLowerCase();
+  const debouncedLetterSearch = useDebouncedValue(letterSearch).trim().toLowerCase();
+  const debouncedConventionSearch = useDebouncedValue(conventionSearch).trim().toLowerCase();
+
+  const filteredPolicies = useMemo(() => policies.filter((p) => {
     const patient = patients[p.patientId];
     const patientName = patient?.fullName.toLowerCase() || '';
     const policyNum = p.policyNumber.toLowerCase();
     const provider = p.provider.toLowerCase();
-    const query = searchQuery.toLowerCase();
     return (
-      patientName.includes(query) ||
-      policyNum.includes(query) ||
-      provider.includes(query)
+      patientName.includes(debouncedSearch) ||
+      policyNum.includes(debouncedSearch) ||
+      provider.includes(debouncedSearch)
     );
-  });
+  }), [policies, patients, debouncedSearch]);
+  const filteredLetters = useMemo(() => {
+    if (!debouncedLetterSearch) return lettersOfGuarantee;
+    return lettersOfGuarantee.filter((pec) =>
+      [pec.pecNumber, pec.patientName, pec.payerName, pec.diagnosisCode].some((v) => (v ?? '').toString().toLowerCase().includes(debouncedLetterSearch)));
+  }, [lettersOfGuarantee, debouncedLetterSearch]);
+  const filteredConventions = useMemo(() => {
+    if (!debouncedConventionSearch) return conventions;
+    return conventions.filter((c) =>
+      [c.conventionCode, c.payerName, c.claimSubmissionChannel].some((v) => (v ?? '').toString().toLowerCase().includes(debouncedConventionSearch)));
+  }, [conventions, debouncedConventionSearch]);
+  const policyPg = usePagination(filteredPolicies, { pageSize: 20, resetKey: debouncedSearch });
+  const logPg = usePagination(logs, { pageSize: 10, resetKey: paApi ? selectedPolicy?.id : undefined });
+  const letterPg = usePagination(filteredLetters, { pageSize: 20, resetKey: debouncedLetterSearch });
+  const conventionPg = usePagination(filteredConventions, { pageSize: 20, resetKey: debouncedConventionSearch });
+
+  // Counts always come from the full lists, never from a page or a search.
+  const activeCount = policies.filter((p) => p.status === 'active').length;
+  const expiredCount = policies.filter((p) => p.status === 'expired').length;
+  const pendingCount = policies.length - activeCount - expiredCount;
 
   const coPayBreakdown = useMemo(() => {
     const pct = selectedPolicy ? parseCoveragePercentage(selectedPolicy.coverageLevel) : 0;
@@ -280,647 +314,398 @@ export const InsuranceVerifier: React.FC = () => {
     return { pct, insurerShare, patientCoPay };
   }, [selectedPolicy, estimateAmountXaf]);
 
+  const statusBadge = (status: string) => {
+    if (status === 'active') return <Badge tone="ok">{L('Active', 'Active')}</Badge>;
+    if (status === 'expired') return <Badge tone="danger">{L('Expired', 'Expirée')}</Badge>;
+    if (status === 'pending_verification') return <Badge tone="warn">{L('To check', 'À contrôler')}</Badge>;
+    return <Badge tone="warn">{status.replace('_', ' ')}</Badge>;
+  };
+  const selectedPatient = selectedPolicy ? patients[selectedPolicy.patientId] : undefined;
+  const closeLabel = L('Close', 'Fermer');
+  const openPec = () => { setPecError(null); setShowPecModal(true); };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <Page>
       {apiMode && rev.loadError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
-          Could not load payer conventions and letters of guarantee from the server ({rev.loadError}). Showing the offline copy, which may be out of date.
+        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+          {L('Could not load payer agreements and letters of guarantee from the server', 'Impossible de charger les conventions et les prises en charge depuis le serveur')} ({rev.loadError}). {L('Showing the saved copy, which may be out of date.', 'La copie enregistrée est affichée et peut ne pas être à jour.')}
         </div>
       )}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">
-            Insurance & Coverage Verification
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Validate patient policy eligibility against CNPS, Community Mutuelles, and corporate insurers with automatic co-pay calculation
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
-            <input
-              type="text"
-              placeholder="Search patient, provider, or policy #..."
-              className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:border-teal-600 outline-none transition-colors"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          <button
-            onClick={() => setShowEnrollModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Register Policy</span>
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={L('Insurance', 'Assurance')}
+        subtitle={L('Check a patient’s cover before billing.', 'Contrôlez la couverture d’un patient avant de facturer.')}
+        actions={
+          <>
+            <Button tone="plain" onClick={openPec}>{L('Issue letter of guarantee', 'Émettre une prise en charge')}</Button>
+            <Button onClick={() => setShowEnrollModal(true)}><Plus className="w-4 h-4" aria-hidden="true" />{L('Register policy', 'Enregistrer une police')}</Button>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Policy List & History */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-teal-600" />
-                Enrolled Patient Policies ({filteredPolicies.length})
-              </h2>
-              <span className="text-xs font-mono text-slate-500">
-                CNPS · Mutuelles · Corporate
-              </span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+      <StatGrid className="xl:grid-cols-4!">
+        <StatTile label={L('Active policies', 'Polices actives')} value={activeCount} tone="ok" />
+        <StatTile label={L('Policies to check', 'Polices à contrôler')} value={pendingCount} tone={pendingCount > 0 ? 'warn' : 'neutral'} />
+        <StatTile label={L('Expired policies', 'Polices expirées')} value={expiredCount} tone={expiredCount > 0 ? 'danger' : 'neutral'} />
+        <StatTile label={L('Letters of guarantee', 'Prises en charge')} value={lettersOfGuarantee.length} />
+      </StatGrid>
+
+      <Segmented
+        label={L('Insurance views', 'Vues assurance')}
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'policies', label: L('Policies', 'Polices'), count: policies.length },
+          { value: 'letters', label: L('Letters of guarantee', 'Prises en charge'), count: lettersOfGuarantee.length },
+          { value: 'conventions', label: L('Payer agreements', 'Conventions'), count: conventions.length },
+        ]}
+      />
+
+      {view === 'policies' && (
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <Panel className="lg:col-span-2">
+              <Toolbar>
+                <SearchInput value={searchQuery} onChange={setSearchQuery} label={L('Search policies', 'Rechercher une police')}
+                  placeholder={L('Search patient, insurer or policy number', 'Rechercher un patient, un assureur ou un numéro de police')} />
+              </Toolbar>
+              {filteredPolicies.length === 0 ? (
+                <EmptyState
+                  title={policies.length === 0 ? L('No policies registered yet.', 'Aucune police enregistrée.') : L('No policy matches this search.', 'Aucune police ne correspond à cette recherche.')}
+                  action={policies.length === 0 ? undefined
+                    : <Button size="sm" tone="plain" onClick={() => setSearchQuery('')}>{L('Clear search', 'Effacer la recherche')}</Button>}
+                />
+              ) : (
+                <Table label={L('Policies', 'Polices')}>
+                  <thead>
+                    <tr>
+                      <th scope="col">{L('Patient', 'Patient')}</th>
+                      <th scope="col">{L('Insurer', 'Assureur')}</th>
+                      <th scope="col">{L('Cover', 'Couverture')}</th>
+                      <th scope="col">{L('Policy number', 'N° de police')}</th>
+                      <th scope="col">{L('Status', 'Statut')}</th>
+                      <th scope="col" className="text-right">{L('Action', 'Action')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {policyPg.pageItems.map((p) => {
+                      const isSelected = selectedPolicy?.id === p.id;
+                      return (
+                        <tr key={p.id} className="h-12 cursor-pointer hover:bg-white/70" onClick={() => setSelectedPolicy(p)}>
+                          <td>
+                            <div className="font-medium text-slate-900">{patients[p.patientId]?.fullName || L('Registered patient', 'Patient enregistré')}</div>
+                            <div className="text-xs text-slate-500">{patients[p.patientId]?.clinicNumber}</div>
+                          </td>
+                          <td className="text-slate-700">{p.provider}</td>
+                          <td className="text-slate-700">{p.coverageLevel}</td>
+                          <td className="text-slate-700 tabular-nums">{p.policyNumber}</td>
+                          <td>{statusBadge(p.status)}</td>
+                          <td className="text-right whitespace-nowrap">
+                            {isSelected
+                              ? <Badge tone="info">{L('Selected', 'Sélectionnée')}</Badge>
+                              : <Button size="sm" tone="plain" onClick={() => setSelectedPolicy(p)}>{L('Select', 'Sélectionner')}</Button>}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+              )}
+              <Pagination {...policyPg.bar} language={lang} />
+            </Panel>
+
+            <Panel title={L('Selected policy', 'Police sélectionnée')}>
+              {selectedPolicy ? (
+                <div className="space-y-4">
+                  <div>
+                    <div className="text-sm font-semibold text-slate-900">{selectedPatient?.fullName}</div>
+                    <div className="text-xs text-slate-500">{selectedPatient?.phone}</div>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm border-t border-slate-200/70 pt-4">
+                    <div><dt className="text-xs text-slate-500">{L('Insurer', 'Assureur')}</dt><dd className="text-slate-900">{selectedPolicy.provider}</dd></div>
+                    <div><dt className="text-xs text-slate-500">{L('Cover', 'Couverture')}</dt><dd className="text-slate-900">{selectedPolicy.coverageLevel}</dd></div>
+                    <div><dt className="text-xs text-slate-500">{L('Policy number', 'N° de police')}</dt><dd className="text-slate-900 tabular-nums break-all">{selectedPolicy.policyNumber}</dd></div>
+                    <div><dt className="text-xs text-slate-500">{L('Status', 'Statut')}</dt><dd>{statusBadge(selectedPolicy.status)}</dd></div>
+                  </dl>
+
+                  {apiNote && <div role={apiNote.kind === 'err' ? 'alert' : 'status'} className={`text-sm ${apiNote.kind === 'err' ? 'text-red-700' : 'text-emerald-700'}`}>{apiNote.text}</div>}
+                  {paApi && (
+                    <FormField label={it('Override reason (paper certificate)')}>
+                      {(f) => <input {...f} type="text" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} className={ctl} />}
+                    </FormField>
+                  )}
+                  <div className="flex flex-col gap-2">
+                    <Button busy={isVerifying} onClick={() => handleVerify(false)}>{L('Verify cover', 'Vérifier la couverture')}</Button>
+                    <Button tone="plain" disabled={isVerifying} onClick={() => handleVerify(true)}>{L('Accept paper certificate', 'Accepter le certificat papier')}</Button>
+                  </div>
+
+                  <div className="border-t border-slate-200/70 pt-4 space-y-3">
+                    <FormField label={L('Bill estimate (XAF)', 'Estimation de la facture (XAF)')}>
+                      {(f) => (
+                        <input {...f} type="number" min={1000} step={500} value={estimateAmountXaf}
+                          onChange={(e) => setEstimateAmountXaf(Number(e.target.value))} className={`${ctl} text-right tabular-nums`} />
+                      )}
+                    </FormField>
+                    <dl className="text-sm space-y-2">
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-slate-600">{L('Insurer pays', 'Part assureur')} ({coPayBreakdown.pct}%)</dt>
+                        <dd className="tabular-nums text-slate-900">{coPayBreakdown.insurerShare.toLocaleString()} XAF</dd>
+                      </div>
+                      <div className="flex justify-between gap-3 border-t border-slate-200/70 pt-2 font-semibold text-slate-900">
+                        <dt>{L('Patient pays', 'Part patient')}</dt>
+                        <dd className="tabular-nums">{coPayBreakdown.patientCoPay.toLocaleString()} XAF</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+              ) : (
+                <EmptyState title={L('No policy selected.', 'Aucune police sélectionnée.')} body={L('Select a policy in the list to verify it.', 'Sélectionnez une police dans la liste pour la vérifier.')} />
+              )}
+            </Panel>
+          </div>
+
+          <Panel title={L('Verification history', 'Historique des vérifications')}>
+            {logs.length === 0 ? (
+              <EmptyState title={L('No verification recorded yet.', 'Aucune vérification enregistrée.')} />
+            ) : (
+              <Table label={L('Verification history', 'Historique des vérifications')}>
+                <thead>
                   <tr>
-                    <th className="px-5 py-3">Patient</th>
-                    <th className="px-5 py-3">Insurer / Mutuelle</th>
-                    <th className="px-5 py-3">Coverage Tier</th>
-                    <th className="px-5 py-3">Policy Number</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Action</th>
+                    <th scope="col">{L('Date', 'Date')}</th>
+                    <th scope="col">{L('Result', 'Résultat')}</th>
+                    <th scope="col">{L('Details', 'Détails')}</th>
+                    <th scope="col">{L('Checked by', 'Contrôlé par')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/70">
-                  {filteredPolicies.map((p) => {
-                    const isSelected = selectedPolicy?.id === p.id;
-                    return (
-                      <tr
-                        key={p.id}
-                        className={`transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-teal-50/70'
-                            : 'hover:bg-slate-50'
-                        }`}
-                        onClick={() => setSelectedPolicy(p)}
-                      >
-                        <td className="px-5 py-3.5">
-                          <div className="text-xs font-bold text-slate-900">
-                            {patients[p.patientId]?.fullName || 'Registered Patient'}
-                          </div>
-                          <div className="text-xs font-mono text-slate-500">
-                            {patients[p.patientId]?.clinicNumber}
-                          </div>
-                        </td>
-                        <td className="px-5 py-3.5 text-xs font-semibold text-slate-700">
-                          {p.provider}
-                        </td>
-                        <td className="px-5 py-3.5 text-xs font-bold text-teal-700">
-                          {p.coverageLevel}
-                        </td>
-                        <td className="px-5 py-3.5 text-xs font-mono text-slate-600">
-                          {p.policyNumber}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          {p.status === 'active' ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-600 text-xs font-semibold">
-                              <CheckCircle className="h-3.5 w-3.5" /> Active
-                            </span>
-                          ) : p.status === 'expired' ? (
-                            <span className="inline-flex items-center gap-1 text-rose-600 text-xs font-semibold">
-                              <XCircle className="h-3.5 w-3.5" /> Expired
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-amber-600 text-xs font-semibold capitalize">
-                              <AlertTriangle className="h-3.5 w-3.5" /> {p.status.replace('_', ' ')}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-3.5 text-right">
-                          <button
-                            className="text-teal-700 hover:underline text-xs font-semibold cursor-pointer"
-                            onClick={() => setSelectedPolicy(p)}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {filteredPolicies.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="px-6 py-10 text-center text-xs text-slate-500">
-                        No insurance policies found matching your search.
+                <tbody>
+                  {logPg.pageItems.map((log) => (
+                    <tr key={log.id} className="h-12">
+                      <td className="whitespace-nowrap tabular-nums text-slate-700">{new Date(log.timestamp).toLocaleString()}</td>
+                      <td>
+                        <span className="inline-flex flex-wrap gap-1">
+                          {log.status === 'verified'
+                            ? <Badge tone="ok">{L('Confirmed', 'Confirmée')}</Badge>
+                            : <Badge tone="danger">{L('Not confirmed', 'Non confirmée')}</Badge>}
+                          {log.isOfflineOverride && <Badge tone="warn">{L('Paper certificate', 'Certificat papier')}</Badge>}
+                        </span>
                       </td>
+                      <td className="text-slate-900">{log.message}</td>
+                      <td className="text-slate-700">{log.verifiedBy}</td>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/50">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <History className="h-4 w-4 text-slate-500" />
-                Verification Audit Log ({logs.length})
-              </h2>
-            </div>
-            <div className="max-h-80 overflow-y-auto divide-y divide-slate-200/70">
-              {logs.length > 0 ? (
-                logs.map((log) => (
-                  <div key={log.id} className="px-6 py-3.5 flex items-start justify-between gap-4">
-                    <div className="flex gap-3">
-                      <div
-                        className={`mt-0.5 p-2 rounded-lg shrink-0 ${
-                          log.status === 'verified'
-                            ? 'bg-emerald-50 text-emerald-600'
-                            : 'bg-rose-50 text-rose-600'
-                        }`}
-                      >
-                        {log.status === 'verified' ? (
-                          <CheckCircle className="h-4 w-4" />
-                        ) : (
-                          <XCircle className="h-4 w-4" />
-                        )}
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-slate-900">
-                          {log.message}
-                        </div>
-                        <div className="text-xs text-slate-500 mt-0.5">
-                          <span>Verified by {log.verifiedBy}</span>
-                          <span> · </span>
-                          <span className="font-mono">{new Date(log.timestamp).toLocaleString()}</span>
-                          {log.isOfflineOverride && (
-                            <>
-                              <span> · </span>
-                              <span className="text-amber-600 font-semibold">
-                                Offline Certificate Override
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="px-6 py-10 text-center text-xs text-slate-500">
-                  No verification events logged yet.
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Action & Co-Pay Estimator Panel */}
-        <div className="space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
-            <h3 className="text-sm font-bold text-slate-900">
-              Policy Verification Console
-            </h3>
-
-            {selectedPolicy ? (
-              <div className="space-y-5">
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-3">
-                  <div>
-                    <div className="text-xs text-slate-400 uppercase font-bold tracking-wider">
-                      Beneficiary
-                    </div>
-                    <div className="text-sm font-bold text-slate-900 mt-0.5">
-                      {patients[selectedPolicy.patientId]?.fullName}
-                    </div>
-                    <div className="text-xs font-mono text-slate-500">
-                      {patients[selectedPolicy.patientId]?.phone}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/70">
-                    <div>
-                      <div className="text-xs text-slate-400 uppercase font-semibold">
-                        Provider
-                      </div>
-                      <div className="text-xs font-bold text-slate-900 mt-0.5">
-                        {selectedPolicy.provider}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-slate-400 uppercase font-semibold">
-                        Coverage Tier
-                      </div>
-                      <div className="text-xs font-bold text-teal-700 mt-0.5">
-                        {selectedPolicy.coverageLevel}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {apiNote && <div role={apiNote.kind === 'err' ? 'alert' : 'status'} className={`text-xs ${apiNote.kind === 'err' ? 'text-rose-700' : 'text-emerald-700'}`}>{apiNote.text}</div>}
-                  {paApi && (
-                    <label className="block text-xs font-semibold text-slate-500">{it('Override reason (paper certificate)')}
-                      <input type="text" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50" />
-                    </label>
-                  )}
-                  <button
-                    disabled={isVerifying}
-                    onClick={() => handleVerify(false)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold disabled:opacity-50 transition-colors cursor-pointer"
-                  >
-                    {isVerifying ? (
-                      <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    ) : (
-                      <ShieldCheck className="h-4 w-4" />
-                    )}
-                    <span>Verify Eligibility Now</span>
-                  </button>
-
-                  <button
-                    disabled={isVerifying}
-                    onClick={() => handleVerify(true)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-white border border-amber-400 text-amber-800 hover:bg-amber-50 rounded-xl text-xs font-bold disabled:opacity-50 transition-colors cursor-pointer"
-                  >
-                    <ShieldAlert className="h-4 w-4" />
-                    <span>Manual Offline Voucher Override</span>
-                  </button>
-                </div>
-
-                {/* Interactive Co-Pay Calculator */}
-                <div className="pt-4 border-t border-slate-200 space-y-3">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                    <Calculator className="h-4 w-4 text-teal-600" />
-                    <span>Point-of-Care Co-Pay Estimator</span>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-400 uppercase mb-1">
-                      Estimated Hospital Bill (XAF)
-                    </label>
-                    <input
-                      type="number"
-                      min={1000}
-                      step={500}
-                      value={estimateAmountXaf}
-                      onChange={(e) => setEstimateAmountXaf(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs font-bold text-slate-900 focus:outline-none"
-                    />
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
-                    <div className="flex justify-between text-slate-600">
-                      <span>Insurer Share ({coPayBreakdown.pct}%):</span>
-                      <span className="font-mono font-bold text-blue-600">
-                        {coPayBreakdown.insurerShare.toLocaleString()} XAF
-                      </span>
-                    </div>
-                    <div className="flex justify-between font-bold text-slate-900 pt-1 border-t border-slate-200">
-                      <span>Patient Co-Pay (MoMo/Cash):</span>
-                      <span className="font-mono text-teal-700">
-                        {coPayBreakdown.patientCoPay.toLocaleString()} XAF
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-10 text-center space-y-3">
-                <ShieldCheck className="h-8 w-8 text-slate-400" />
-                <div>
-                  <div className="text-xs font-bold text-slate-700">
-                    No Policy Selected
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Select a patient policy from the table to verify coverage.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* REGISTER NEW INSURANCE POLICY MODAL */}
-      {showEnrollModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-6 shadow-sm relative">
-            <button
-              onClick={() => setShowEnrollModal(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h3 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-teal-600" />
-              Register Patient Insurance Policy
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Link a patient to CNPS, a community mutuelle, or a corporate insurer for automated billing co-pay deductions.
-            </p>
-
-            <form onSubmit={handleEnrollPolicy} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">
-                  Patient Beneficiary
-                </label>
-                <select
-                  value={enrollPatientId}
-                  onChange={(e) => setEnrollPatientId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none"
-                >
-                  {patientList.map((pat) => (
-                    <option key={pat.id} value={pat.id}>
-                      {pat.fullName} ({pat.clinicNumber})
-                    </option>
                   ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">
-                  Insurer / Mutuelle Provider
-                </label>
-                <select
-                  value={enrollProvider}
-                  onChange={(e) => setEnrollProvider(e.target.value as InsuranceProvider)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none"
-                >
-                  <option value="CNPS">CNPS (National Social Insurance)</option>
-                  <option value="AXA Mansard">AXA Mansard Health</option>
-                  <option value="NSIA">NSIA Assurances Santé</option>
-                  <option value="Orange Assurance">Orange Assurance Santé</option>
-                  <option value="MTN Save">MTN Save Mutual Health</option>
-                  <option value="Allianz">Allianz Cameroon Health</option>
-                  <option value="Chanas">Chanas Assurances</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">
-                  Policy / Matricule Number
-                </label>
-                <input
-                  type="text"
-                  value={enrollPolicyNumber}
-                  onChange={(e) => setEnrollPolicyNumber(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">
-                  Coverage Tier Percentage
-                </label>
-                <select
-                  value={enrollCoverageLevel}
-                  onChange={(e) => setEnrollCoverageLevel(e.target.value as 'Standard' | 'Premium' | 'VIP')}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:outline-none"
-                >
-                  <option value="Standard">Standard Tier (70% Coverage)</option>
-                  <option value="Premium">Premium Tier (80% Coverage)</option>
-                  <option value="VIP">VIP Corporate Tier (90% Coverage)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">
-                  Expiration Date
-                </label>
-                <input
-                  type="date"
-                  value={enrollExpiryDate}
-                  onChange={(e) => setEnrollExpiryDate(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowEnrollModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-500 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
-                >
-                  Enroll & Activate Policy
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+                </tbody>
+              </Table>
+            )}
+            <Pagination {...logPg.bar} language={lang} />
+          </Panel>
+        </>
       )}
 
-      {/* =================================================================== */}
-      {/* WAVE 1 ENHANCEMENT (MODULE 50 & 52): LETTERS OF GUARANTEE & CONVENTIONS */}
-      {/* =================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
-        {/* Letters of Guarantee (Prise en Charge — Form 2.33) */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FileCheck className="h-4 w-4 text-teal-600" />
-                Letters of Guarantee / Bons de Prise en Charge ({lettersOfGuarantee.length})
-              </h2>
-              <p className="text-xs text-slate-500">
-                Module 52 &amp; Form 2.33 — Guaranteed financial ceilings, consumed balances &amp; expiry dates
-              </p>
-            </div>
-            <button
-              onClick={() => { setPecError(null); setShowPecModal(true); }}
-              className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Issue Prise en Charge</span>
-            </button>
-          </div>
-          <div className="divide-y divide-slate-200/70">
-            {lettersOfGuarantee.map((pec) => {
-              const remainingXaf = Math.max(0, pec.ceilingAmountXaf - pec.consumedAmountXaf);
-              const usedPct = Math.min(
-                100,
-                Math.round((pec.consumedAmountXaf / Math.max(1, pec.ceilingAmountXaf)) * 100)
-              );
-              return (
-                <div key={pec.id} className="p-4 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-teal-700">
-                        {pec.pecNumber}
-                      </span>
-                      <span className="text-xs font-bold text-slate-900">
-                        {pec.patientName}
-                      </span>
-                      <span className="px-2 py-0.5 rounded text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {pec.coveragePct}% Covered
-                      </span>
-                    </div>
-                    <span className="text-xs font-mono text-slate-500">
-                      Expires: {pec.expiresAt}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-600">
-                    <strong>Payer:</strong> {pec.payerName} · <strong>Diagnosis:</strong>{' '}
-                    {pec.diagnosisCode}
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-slate-500">
-                        Consumed: {pec.consumedAmountXaf.toLocaleString()} XAF ({usedPct}%)
-                      </span>
-                      <span className="font-bold text-slate-900">
-                        Remaining Ceiling: {remainingXaf.toLocaleString()} /{' '}
-                        {pec.ceilingAmountXaf.toLocaleString()} XAF
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        className="h-full bg-teal-600"
-                        style={{ width: `${usedPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+      {view === 'letters' && (
+        <Panel>
+          <Toolbar>
+            <SearchInput value={letterSearch} onChange={setLetterSearch} label={L('Search letters of guarantee', 'Rechercher une prise en charge')}
+              placeholder={L('Search number, patient or payer', 'Rechercher un numéro, un patient ou un payeur')} />
+          </Toolbar>
+          {filteredLetters.length === 0 ? (
+            <EmptyState
+              title={lettersOfGuarantee.length === 0 ? L('No letter of guarantee issued yet.', 'Aucune prise en charge émise.') : L('No letter matches this search.', 'Aucune prise en charge ne correspond à cette recherche.')}
+              action={lettersOfGuarantee.length === 0 ? undefined
+                : <Button size="sm" tone="plain" onClick={() => setLetterSearch('')}>{L('Clear search', 'Effacer la recherche')}</Button>}
+            />
+          ) : (
+            <Table label={L('Letters of guarantee', 'Prises en charge')}>
+              <thead>
+                <tr>
+                  <th scope="col">{L('Number', 'Numéro')}</th>
+                  <th scope="col">{L('Patient', 'Patient')}</th>
+                  <th scope="col">{L('Payer', 'Payeur')}</th>
+                  <th scope="col">{L('Indication', 'Indication')}</th>
+                  <th scope="col" className="text-right">{L('Cover', 'Couverture')}</th>
+                  <th scope="col" className="text-right">{L('Ceiling', 'Plafond')}</th>
+                  <th scope="col" className="text-right">{L('Used', 'Consommé')}</th>
+                  <th scope="col" className="text-right">{L('Remaining', 'Restant')}</th>
+                  <th scope="col">{L('Expires', 'Expire le')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {letterPg.pageItems.map((pec) => {
+                  const remainingXaf = Math.max(0, pec.ceilingAmountXaf - pec.consumedAmountXaf);
+                  const usedPct = Math.min(
+                    100,
+                    Math.round((pec.consumedAmountXaf / Math.max(1, pec.ceilingAmountXaf)) * 100)
+                  );
+                  return (
+                    <tr key={pec.id} className="h-12">
+                      <td className="whitespace-nowrap font-medium text-slate-900 tabular-nums">{pec.pecNumber}</td>
+                      <td className="text-slate-900">{pec.patientName}</td>
+                      <td className="text-slate-700">{pec.payerName}</td>
+                      <td className="text-slate-700">{pec.diagnosisCode}</td>
+                      <td className="text-right tabular-nums">{pec.coveragePct}%</td>
+                      <td className="text-right tabular-nums whitespace-nowrap">{pec.ceilingAmountXaf.toLocaleString()} XAF</td>
+                      <td className="text-right tabular-nums whitespace-nowrap">
+                        {pec.consumedAmountXaf.toLocaleString()} XAF <span className="text-xs text-slate-500">({usedPct}%)</span>
+                      </td>
+                      <td className="text-right tabular-nums whitespace-nowrap font-semibold text-slate-900">{remainingXaf.toLocaleString()} XAF</td>
+                      <td className="whitespace-nowrap tabular-nums text-slate-700">{pec.expiresAt}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          )}
+          <Pagination {...letterPg.bar} language={lang} />
+        </Panel>
+      )}
 
-        {/* Payer Conventions (Module 50 & 52 — Form 2.33) */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <div className="px-5 py-4 border-b border-slate-200">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-teal-600" />
-              Negotiated Payer Conventions ({conventions.length})
-            </h2>
-            <p className="text-xs text-slate-500">
-              CNPS, Mutuelles de Santé, Corporate Insurers &amp; CSU Universal Health Coverage
-            </p>
-          </div>
-          <div className="divide-y divide-slate-200/70">
-            {conventions.map((conv) => (
-              <div key={conv.id} className="p-4 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-teal-700">
-                    {conv.conventionCode}
-                  </span>
-                  <span className="px-2 py-0.5 rounded text-xs font-mono bg-slate-100 text-slate-700">
-                    {conv.claimSubmissionChannel} · {conv.paymentTermsDays}d terms
-                  </span>
-                </div>
-                <div className="font-bold text-slate-900">{conv.payerName}</div>
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>
-                    Default Co-Pay: <strong>{conv.defaultCoPayPct}%</strong> (Tariff Disc:{' '}
-                    {conv.negotiatedDiscountPct}%)
-                  </span>
-                  <span>
-                    Max: {(conv.annualCeilingPerBeneficiaryXaf / 1000).toLocaleString()}k XAF/yr
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      {view === 'conventions' && (
+        <Panel>
+          <Toolbar>
+            <SearchInput value={conventionSearch} onChange={setConventionSearch} label={L('Search payer agreements', 'Rechercher une convention')}
+              placeholder={L('Search payer or code', 'Rechercher un payeur ou un code')} />
+          </Toolbar>
+          {filteredConventions.length === 0 ? (
+            <EmptyState
+              title={conventions.length === 0 ? L('No payer agreement on file.', 'Aucune convention enregistrée.') : L('No agreement matches this search.', 'Aucune convention ne correspond à cette recherche.')}
+              action={conventions.length === 0 ? undefined : <Button size="sm" tone="plain" onClick={() => setConventionSearch('')}>{L('Clear search', 'Effacer la recherche')}</Button>}
+            />
+          ) : (
+            <Table label={L('Payer agreements', 'Conventions')}>
+              <thead>
+                <tr>
+                  <th scope="col">{L('Code', 'Code')}</th>
+                  <th scope="col">{L('Payer', 'Payeur')}</th>
+                  <th scope="col">{L('Claims sent by', 'Envoi des demandes')}</th>
+                  <th scope="col" className="text-right">{L('Payment terms', 'Délai de paiement')}</th>
+                  <th scope="col" className="text-right">{L('Patient share', 'Part patient')}</th>
+                  <th scope="col" className="text-right">{L('Discount', 'Remise')}</th>
+                  <th scope="col" className="text-right">{L('Yearly ceiling per patient', 'Plafond annuel par patient')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {conventionPg.pageItems.map((conv) => (
+                  <tr key={conv.id} className="h-12">
+                    <td className="whitespace-nowrap tabular-nums text-slate-700">{conv.conventionCode}</td>
+                    <td className="font-medium text-slate-900">{conv.payerName}</td>
+                    <td className="text-slate-700">{conv.claimSubmissionChannel ?? '–'}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{conv.paymentTermsDays != null ? `${conv.paymentTermsDays} ${L('days', 'jours')}` : '–'}</td>
+                    <td className="text-right tabular-nums">{conv.defaultCoPayPct}%</td>
+                    <td className="text-right tabular-nums">{conv.negotiatedDiscountPct}%</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">
+                      {typeof conv.annualCeilingPerBeneficiaryXaf === 'number' ? `${conv.annualCeilingPerBeneficiaryXaf.toLocaleString()} XAF` : '–'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+          <Pagination {...conventionPg.bar} language={lang} />
+        </Panel>
+      )}
 
-      {/* Modal: Issue Letter of Guarantee (Prise en Charge) */}
-      {showPecModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">
-                Issue Letter of Guarantee (Prise en Charge — 2.33)
-              </h3>
-              <button
-                onClick={() => setShowPecModal(false)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleIssuePec} className="space-y-3 text-xs">
-              {pecError && (
-                <div role="alert" className="p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-900 font-bold">{pecError}</div>
-              )}
-              <div>
-                <label className="block font-bold mb-1">Beneficiary Patient</label>
-                <select
-                  value={pecPatientId}
-                  onChange={(e) => setPecPatientId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
-                >
+      {showEnrollModal && (
+        <Dialog title={L('Register policy', 'Enregistrer une police')} onClose={() => setShowEnrollModal(false)} closeLabel={closeLabel}>
+          <form onSubmit={handleEnrollPolicy} className="space-y-4">
+            <FormField label={L('Patient', 'Patient')}>
+              {(f) => (
+                <select {...f} value={enrollPatientId} onChange={(e) => setEnrollPatientId(e.target.value)} className={ctl}>
                   {patientList.map((pat) => (
                     <option key={pat.id} value={pat.id}>
                       {pat.fullName} ({pat.clinicNumber})
                     </option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label className="block font-bold mb-1">Payer Convention</label>
-                <select
-                  value={pecConventionId}
-                  onChange={(e) => setPecConventionId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
-                >
+              )}
+            </FormField>
+            <FormField label={L('Insurer', 'Assureur')}>
+              {(f) => (
+                <select {...f} value={enrollProvider} onChange={(e) => setEnrollProvider(e.target.value as InsuranceProvider)} className={ctl}>
+                  <option value="CNPS">CNPS</option>
+                  <option value="AXA Mansard">AXA Mansard</option>
+                  <option value="NSIA">NSIA Assurances</option>
+                  <option value="Orange Assurance">Orange Assurance</option>
+                  <option value="MTN Save">MTN Save</option>
+                  <option value="Allianz">Allianz</option>
+                  <option value="Chanas">Chanas Assurances</option>
+                </select>
+              )}
+            </FormField>
+            <FormField label={L('Policy number', 'N° de police')}>
+              {(f) => <input {...f} type="text" value={enrollPolicyNumber} onChange={(e) => setEnrollPolicyNumber(e.target.value)} required className={ctl} />}
+            </FormField>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField label={L('Cover', 'Couverture')}>
+                {(f) => (
+                  <select {...f} value={enrollCoverageLevel} onChange={(e) => setEnrollCoverageLevel(e.target.value as 'Standard' | 'Premium' | 'VIP')} className={ctl}>
+                    <option value="Standard">Standard (70%)</option>
+                    <option value="Premium">Premium (80%)</option>
+                    <option value="VIP">VIP (90%)</option>
+                  </select>
+                )}
+              </FormField>
+              <FormField label={L('Expiry date', 'Date d’expiration')}>
+                {(f) => <input {...f} type="date" value={enrollExpiryDate} onChange={(e) => setEnrollExpiryDate(e.target.value)} required className={ctl} />}
+              </FormField>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setShowEnrollModal(false)}>{L('Cancel', 'Annuler')}</Button>
+              <Button type="submit">{L('Save policy', 'Enregistrer la police')}</Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+
+      {showPecModal && (
+        <Dialog title={L('New letter of guarantee', 'Nouvelle prise en charge')} onClose={() => setShowPecModal(false)} closeLabel={closeLabel}>
+          <form onSubmit={handleIssuePec} className="space-y-4">
+            {pecError && (
+              <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-900">{pecError}</div>
+            )}
+            <FormField label={L('Patient', 'Patient')}>
+              {(f) => (
+                <select {...f} value={pecPatientId} onChange={(e) => setPecPatientId(e.target.value)} className={ctl}>
+                  {patientList.map((pat) => (
+                    <option key={pat.id} value={pat.id}>
+                      {pat.fullName} ({pat.clinicNumber})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+            <FormField label={L('Payer agreement', 'Convention')}>
+              {(f) => (
+                <select {...f} value={pecConventionId} onChange={(e) => setPecConventionId(e.target.value)} className={ctl}>
                   {conventions.map((conv) => (
                     <option key={conv.id} value={conv.id}>
                       {conv.payerName} ({conv.defaultCoPayPct}%)
                     </option>
                   ))}
                 </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold mb-1">Ceiling Amount (XAF)</label>
-                  <input
-                    type="number"
-                    required
-                    value={pecCeilingXaf}
-                    aria-label="Ceiling amount"
-                    onChange={(e) => setPecCeilingXaf(Number(e.target.value) || 0)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold mb-1">Coverage (%)</label>
-                  <input
-                    type="number"
-                    min={10}
-                    max={100}
-                    required
-                    value={pecCoveragePct}
-                    onChange={(e) => setPecCoveragePct(Number(e.target.value) || 80)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block font-bold mb-1">Authorized Clinical Indication</label>
-                <input
-                  type="text"
-                  required
-                  value={pecDiagnosis}
-                  onChange={(e) => setPecDiagnosis(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPecModal(false)}
-                  className="px-3 py-2 rounded-xl border border-slate-200"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold cursor-pointer"
-                >
-                  Authorize Prise en Charge
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+              )}
+            </FormField>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField label={L('Ceiling amount (XAF)', 'Plafond (XAF)')}>
+                {(f) => (
+                  <input {...f} type="number" required value={pecCeilingXaf}
+                    onChange={(e) => setPecCeilingXaf(Number(e.target.value) || 0)} className={`${ctl} text-right tabular-nums`} />
+                )}
+              </FormField>
+              <FormField label={L('Cover (%)', 'Couverture (%)')}>
+                {(f) => (
+                  <input {...f} type="number" min={10} max={100} required value={pecCoveragePct}
+                    onChange={(e) => setPecCoveragePct(Number(e.target.value) || 80)} className={`${ctl} text-right tabular-nums`} />
+                )}
+              </FormField>
+            </div>
+            <FormField label={L('Clinical indication', 'Indication clinique')}>
+              {(f) => <input {...f} type="text" required value={pecDiagnosis} onChange={(e) => setPecDiagnosis(e.target.value)} className={ctl} />}
+            </FormField>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button tone="plain" onClick={() => setShowPecModal(false)}>{L('Cancel', 'Annuler')}</Button>
+              <Button type="submit">{L('Issue letter', 'Émettre')}</Button>
+            </div>
+          </form>
+        </Dialog>
       )}
-    </div>
+    </Page>
   );
 };

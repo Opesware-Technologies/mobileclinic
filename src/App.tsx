@@ -205,6 +205,7 @@ export default function App() {
         {role === 'patient' ? (
           <PatientPortal
             key={`patient-${dataVersion}-${language}`}
+            ownRecordOnly
             language={language}
             onDataMutated={handleDataMutated}
           />
