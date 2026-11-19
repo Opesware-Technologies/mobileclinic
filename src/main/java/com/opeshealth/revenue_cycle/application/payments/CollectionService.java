@@ -83,6 +83,18 @@ public class CollectionService {
         });
     }
 
+    /** Patient portal: status of one of the caller's OWN collections (the collection must be for that invoice, the invoice the linked patient's), else 404. */
+    public Collection getForPatient(TenantContext ctx, String patientId, String invoiceId, String id, com.opeshealth.revenue_cycle.application.PortalLinks links) {
+        if (ctx.roles().stream().noneMatch(PORTAL_ROLES::contains)) throw new RevenueException(Kind.FORBIDDEN, "role not permitted");
+        return tx.execute(ctx, () -> {
+            links.requireLinked(ctx, patientId);
+            Invoice inv = repo.findInvoice(ctx.tenantId(), invoiceId, false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "collection not found"));
+            Collection c = find(ctx.tenantId(), id).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "collection not found"));
+            if (!inv.patientId().equals(patientId) || !c.invoiceId().equals(invoiceId)) throw new RevenueException(Kind.NOT_FOUND, "collection not found");
+            return c;
+        });
+    }
+
     private Collection start(TenantContext ctx, String invoiceId, long amount, String providerName, String payerMsisdn, String key, Runnable firstInTx,
                              boolean portal, java.util.function.Consumer<Invoice> invoiceGuard) {
         if (key == null || key.isBlank()) throw new RevenueException(Kind.INVALID, "Idempotency-Key header is required");

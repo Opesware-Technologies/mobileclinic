@@ -2021,6 +2021,9 @@
  "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}": [
   "patient"
  ],
+ "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types": [
+  "patient"
+ ],
  "GET /api/v1/outpatient-clinical/preconsults": [
   "saas_admin",
   "admin",
@@ -2948,6 +2951,9 @@
   "patient"
  ],
  "GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}": [
+  "patient"
+ ],
+ "GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}": [
   "patient"
  ],
  "GET /api/v1/revenue-cycle/portal/patients/{patientId}/payments": [

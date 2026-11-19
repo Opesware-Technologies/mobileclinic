@@ -1257,6 +1257,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listMyPortalVisitTypes
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The clinic's ACTIVE visit types (tenant-wide catalogue) a patient may request.
+         */
+        get: operations["listMyPortalVisitTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}": {
         parameters: {
             query?: never;
@@ -1449,6 +1469,26 @@ export interface paths {
          * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One issued invoice with its lines and payments (drafts are 404).
          */
         get: operations["getMyPortalInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalMobileMoneyPayment
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Status of one of the patient's own mobile-money collections (pending until the provider confirms). Needs flags api.revenue_cycle and api.provider_adapters.
+         */
+        get: operations["getMyPortalMobileMoneyPayment"];
         put?: never;
         post?: never;
         delete?: never;
@@ -25508,12 +25548,22 @@ export interface components {
         };
         PortalAppointmentRequest: {
             facilityId: string;
+            /** @description A code from listMyPortalVisitTypes */
             visitTypeCode: string;
             /** Format: date-time */
             startsAt: string;
             /** Format: date-time */
             endsAt: string;
+            /** @description Optional reason for the visit; stored as the appointment's statusReason */
+            reason?: string | null;
         };
+        PortalVisitType: {
+            code: string;
+            nameEn: string;
+            nameFr: string;
+            defaultMinutes?: number | null;
+        };
+        PortalVisitTypeList: components["schemas"]["PortalVisitType"][];
         PortalAppointmentCancel: {
             reason: string;
         };
@@ -42022,6 +42072,31 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listMyPortalVisitTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalVisitTypeList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getMyPortalAppointment: {
         parameters: {
             query?: never;
@@ -42308,6 +42383,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalInvoiceDetail"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalMobileMoneyPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                invoiceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMobileMoneyCollection"];
                 };
             };
             403: components["responses"]["Problem"];

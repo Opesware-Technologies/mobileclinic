@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.*;
  * The role is checked before any header or body is used; another patient's id answers 404 exactly like an unknown one.
  */
 @RestController
-@RequestMapping("/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments")
+@RequestMapping("/api/v1/outpatient-clinical/portal/patients/{patientId}")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class PortalAppointmentsController {
-    public record PortalRequestBody(String facilityId, String visitTypeCode, String startsAt, String endsAt) {}
+    public record PortalRequestBody(String facilityId, String visitTypeCode, String startsAt, String endsAt, String reason) {}
     public record CancelBody(String reason) {}
     public record RescheduleBody(String startsAt, String endsAt, String reason) {}
 
@@ -30,28 +30,31 @@ public class PortalAppointmentsController {
 
     private TenantContext portalGate() { TenantContext ctx = gate(flags); service.authorizePortal(ctx); return ctx; }
 
-    @GetMapping
+    @GetMapping("/appointments")
     public SchedulingRepository.Page<Appointment> list(@PathVariable String patientId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         return service.portalList(portalGate(), patientId, cursor, limit);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/visit-types")
+    public java.util.List<SchedulingService.PortalVisitType> visitTypes(@PathVariable String patientId) { return service.portalVisitTypes(portalGate(), patientId); }
+
+    @GetMapping("/appointments/{id}")
     public Appointment get(@PathVariable String patientId, @PathVariable String id) { return service.portalGet(portalGate(), patientId, id); }
 
-    @PostMapping @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping("/appointments") @ResponseStatus(HttpStatus.CREATED)
     public Appointment request(@PathVariable String patientId, @RequestBody(required = false) PortalRequestBody b, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         TenantContext ctx = portalGate();
-        var in = b == null ? null : new SchedulingService.PortalRequestInput(b.facilityId(), b.visitTypeCode(), instant(b.startsAt(), "startsAt"), instant(b.endsAt(), "endsAt"));
+        var in = b == null ? null : new SchedulingService.PortalRequestInput(b.facilityId(), b.visitTypeCode(), instant(b.startsAt(), "startsAt"), instant(b.endsAt(), "endsAt"), b.reason());
         return service.portalRequest(ctx, patientId, in, key);
     }
 
-    @PostMapping("/{id}/cancel")
+    @PostMapping("/appointments/{id}/cancel")
     public Appointment cancel(@PathVariable String patientId, @PathVariable String id, @RequestBody(required = false) CancelBody b, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
         TenantContext ctx = portalGate();
         return service.portalCancel(ctx, patientId, id, b == null ? null : b.reason(), version(ifMatch));
     }
 
-    @PostMapping("/{id}/reschedule")
+    @PostMapping("/appointments/{id}/reschedule")
     public Appointment reschedule(@PathVariable String patientId, @PathVariable String id, @RequestBody(required = false) RescheduleBody b, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
         TenantContext ctx = portalGate();
         if (b == null) throw new com.opeshealth.platform.application.forms.FormRegister.Failure(com.opeshealth.platform.application.forms.FormRegister.Failure.Kind.INVALID, "body is required");

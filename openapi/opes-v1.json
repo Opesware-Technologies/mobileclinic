@@ -4511,6 +4511,48 @@
         "summary": "requestMyPortalAppointment"
       }
     },
+    "/api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types": {
+      "get": {
+        "tags": [
+          "outpatient_clinical"
+        ],
+        "operationId": "listMyPortalVisitTypes",
+        "x-opes-product": "clinical-records",
+        "description": "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The clinic's ACTIVE visit types (tenant-wide catalogue) a patient may request.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalVisitTypeList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listMyPortalVisitTypes"
+      }
+    },
     "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}": {
       "get": {
         "tags": [
@@ -5072,6 +5114,64 @@
           }
         },
         "summary": "getMyPortalInvoice"
+      }
+    },
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getMyPortalMobileMoneyPayment",
+        "x-opes-product": "billing-payments",
+        "description": "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Status of one of the patient's own mobile-money collections (pending until the provider confirms). Needs flags api.revenue_cycle and api.provider_adapters.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalMobileMoneyCollection"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyPortalMobileMoneyPayment"
       }
     },
     "/api/v1/revenue-cycle/portal/patients/{patientId}/payments": {
@@ -88363,7 +88463,8 @@
             "type": "string"
           },
           "visitTypeCode": {
-            "type": "string"
+            "type": "string",
+            "description": "A code from listMyPortalVisitTypes"
           },
           "startsAt": {
             "type": "string",
@@ -88372,7 +88473,46 @@
           "endsAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Optional reason for the visit; stored as the appointment's statusReason"
           }
+        }
+      },
+      "PortalVisitType": {
+        "type": "object",
+        "required": [
+          "code",
+          "nameEn",
+          "nameFr"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameFr": {
+            "type": "string"
+          },
+          "defaultMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "PortalVisitTypeList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PortalVisitType"
         }
       },
       "PortalAppointmentCancel": {

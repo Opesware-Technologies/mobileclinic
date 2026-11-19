@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 97 operations.
+Product slug: `billing-payments`. 98 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -70,6 +70,7 @@ Product slug: `billing-payments`. 97 operations.
 | GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices` | listMyPortalInvoices |
 | GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}` | getMyPortalInvoice |
 | POST | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments` | payMyPortalInvoiceByMobileMoney |
+| GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}` | getMyPortalMobileMoneyPayment |
 | GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/payments` | listMyPortalPayments |
 | GET | `/api/v1/revenue-cycle/pricing/export` | exportPriceList |
 | POST | `/api/v1/revenue-cycle/pricing/import` | importPriceList |
@@ -1649,6 +1650,26 @@ Request body: `PortalMobileMoneyRequest`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 503 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}`
+
+Operation: `getMyPortalMobileMoneyPayment`  
+Tag: revenue_cycle
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Status of one of the patient's own mobile-money collections (pending until the provider confirms). Needs flags api.revenue_cycle and api.provider_adapters.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `invoiceId` | path | yes | string |
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalMobileMoneyCollection |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/revenue-cycle/portal/patients/{patientId}/payments`

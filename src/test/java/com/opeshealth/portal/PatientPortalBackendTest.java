@@ -297,11 +297,14 @@ class PatientPortalBackendTest {
     void writesAreIdempotentVersionedAuditedAndOwnOnly() throws Exception {
         // request an appointment (idempotent on the key)
         Instant s = Instant.now().plus(5, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
-        var in = new SchedulingService.PortalRequestInput("f1", "gen", s, s.plus(30, ChronoUnit.MINUTES));
+        var in = new SchedulingService.PortalRequestInput("f1", "gen", s, s.plus(30, ChronoUnit.MINUTES), "Synthetic cough");
         var a = scheduling.portalRequest(me(), mine.id(), in, "k-appt");
         assertThat(scheduling.portalRequest(me(), mine.id(), in, "k-appt").id()).isEqualTo(a.id());
         assertThat(a.status().db()).isEqualTo("requested");
         assertThat(a.channel().db()).isEqualTo("portal");
+        assertThat(a.statusReason()).isEqualTo("Synthetic cough");
+        assertThat(scheduling.portalVisitTypes(me(), mine.id())).extracting(SchedulingService.PortalVisitType::code).containsExactly("gen");
+        notFound(() -> scheduling.portalVisitTypes(me(), other.id()));
         // cancel needs a reason and the right version
         assertThatThrownBy(() -> scheduling.portalCancel(me(), mine.id(), a.id(), " ", 1L)).isInstanceOf(Failure.class);
         assertThatThrownBy(() -> scheduling.portalCancel(me(), mine.id(), a.id(), "travel", 9L)).isInstanceOfSatisfying(Failure.class, e -> assertThat(e.kind()).isEqualTo(Failure.Kind.VERSION_CONFLICT));
@@ -311,7 +314,7 @@ class PatientPortalBackendTest {
         assertThat(next.status().db()).isEqualTo("requested");
         assertThat(scheduling.portalGet(me(), mine.id(), "appt-M").status().db()).isEqualTo("rescheduled");
         // a facility where the patient is neither registered nor seen: 422; seen there (checked-in visit) = allowed
-        var elsewhere = new SchedulingService.PortalRequestInput("f9", "gen", s.plus(2, ChronoUnit.DAYS), s.plus(2, ChronoUnit.DAYS).plus(30, ChronoUnit.MINUTES));
+        var elsewhere = new SchedulingService.PortalRequestInput("f9", "gen", s.plus(2, ChronoUnit.DAYS), s.plus(2, ChronoUnit.DAYS).plus(30, ChronoUnit.MINUTES), null);
         assertThatThrownBy(() -> scheduling.portalRequest(me(), mine.id(), elsewhere, "k-f9")).isInstanceOfSatisfying(Failure.class, e -> assertThat(e.kind()).isEqualTo(Failure.Kind.UNPROCESSABLE));
         TenantContextHolder.set(me());
         mvc.perform(post("/api/v1/outpatient-clinical/portal/patients/" + mine.id() + "/appointments").header("Idempotency-Key", "k-f9h").contentType(MediaType.APPLICATION_JSON)

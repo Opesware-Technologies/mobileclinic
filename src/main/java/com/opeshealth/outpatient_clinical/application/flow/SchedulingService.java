@@ -52,7 +52,7 @@ public class SchedulingService {
 
     // ---- patient portal (role patient; scoped by the patient_access portal link, D421) ----
     public static final java.util.Set<String> PORTAL_ROLES = java.util.Set.of("patient");
-    public record PortalRequestInput(String facilityId, String visitTypeCode, Instant startsAt, Instant endsAt) {}
+    public record PortalRequestInput(String facilityId, String visitTypeCode, Instant startsAt, Instant endsAt, String reason) {}
 
     public void authorizePortal(TenantContext ctx) { requireRole(ctx, PORTAL_ROLES); }
 
@@ -66,6 +66,14 @@ public class SchedulingService {
         });
     }
 
+    /** The active visit types the patient can request (the clinic-authored catalogue is tenant-wide). */
+    public record PortalVisitType(String code, String nameEn, String nameFr, Integer defaultMinutes) {}
+
+    public List<PortalVisitType> portalVisitTypes(TenantContext ctx, String patientId) {
+        requireRole(ctx, PORTAL_ROLES);
+        return tx.execute(ctx, () -> { portal.requireLinked(ctx, patientId); return repo.visitTypes(ctx.tenantId()).stream().filter(VisitType::active).map(v -> new PortalVisitType(v.code(), v.nameEn(), v.nameFr(), v.defaultMinutes())).toList(); });
+    }
+
     public Appointment portalGet(TenantContext ctx, String patientId, String id) {
         requireRole(ctx, PORTAL_ROLES);
         return tx.execute(ctx, () -> loadOwn(ctx, patientId, id));
@@ -77,7 +85,7 @@ public class SchedulingService {
         requireKey(key);
         if (in == null) throw invalid("body is required");
         if (in.startsAt() == null || in.endsAt() == null || !in.endsAt().isAfter(in.startsAt())) throw invalid("startsAt and endsAt are required and endsAt must be after startsAt");
-        String fac = required(in.facilityId(), 64, "facilityId"), vt = required(in.visitTypeCode(), 40, "visitTypeCode");
+        String fac = required(in.facilityId(), 64, "facilityId"), vt = required(in.visitTypeCode(), 40, "visitTypeCode"), why = optional(in.reason(), 300, "reason");
         Instant s = micros(in.startsAt()), e = micros(in.endsAt());
         return tx.execute(ctx, () -> {
             String registered = portal.requireLinkedFacility(ctx, patientId);
@@ -85,12 +93,12 @@ public class SchedulingService {
             // a portal request only goes to a facility where the patient is registered or has already been seen (checked-in visit or encounter)
             if (!fac.equals(registered) && !repo.patientSeenAt(ctx.tenantId(), patientId, fac))
                 throw new Failure(Kind.UNPROCESSABLE, "FACILITY_NOT_ALLOWED: visits can be requested only at a facility where the patient is registered or has been seen");
-            String hash = IdempotencyKeys.sha256("portal-appt|" + patientId + "|" + fac + "|" + vt + "|" + s + "|" + e);
+            String hash = IdempotencyKeys.sha256("portal-appt|" + patientId + "|" + fac + "|" + vt + "|" + s + "|" + e + "|" + why);
             var prior = replay(idempotency, ctx, key, hash, id -> loadOwn(ctx, patientId, id));
             if (prior.isPresent()) return prior.get();
             activeVisitType(ctx, vt);
             Instant now = now();
-            Appointment a = new Appointment(UUID.randomUUID().toString(), fac, patientId, vt, null, null, s, e, Status.REQUESTED, Channel.PORTAL, null, null, null, ctx.actorId(), now, now, 1);
+            Appointment a = new Appointment(UUID.randomUUID().toString(), fac, patientId, vt, null, null, s, e, Status.REQUESTED, Channel.PORTAL, null, null, why, ctx.actorId(), now, now, 1);
             insertChecked(ctx, a);
             if (idempotency != null) idempotency.remember(ctx.tenantId(), key, hash, a.id());
             return a;

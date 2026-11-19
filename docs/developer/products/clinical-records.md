@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 377 operations.
+Product slug: `clinical-records`. 378 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -199,6 +199,7 @@ Product slug: `clinical-records`. 377 operations.
 | GET | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}` | getMyPortalAppointment |
 | POST | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel` | cancelMyPortalAppointment |
 | POST | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule` | rescheduleMyPortalAppointment |
+| GET | `/api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types` | listMyPortalVisitTypes |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
 | GET | `/api/v1/outpatient-clinical/record-access-log` | listRecordAccessLog |
@@ -4744,6 +4745,7 @@ Request body: `PortalAppointmentRequest`
 |---|---|---|
 | `endsAt` | string (date-time) | yes |
 | `facilityId` | string | yes |
+| `reason` | string or null | no |
 | `startsAt` | string (date-time) | yes |
 | `visitTypeCode` | string | yes |
 
@@ -4835,6 +4837,24 @@ Request body: `PortalAppointmentReschedule`
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types`
+
+Operation: `listMyPortalVisitTypes`  
+Tag: outpatient_clinical
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. The clinic's ACTIVE visit types (tenant-wide catalogue) a patient may request.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalVisitTypeList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/preconsults`

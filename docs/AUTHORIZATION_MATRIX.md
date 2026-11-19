@@ -234,7 +234,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/diagnostics/pathology-records/{id}` | lab-imaging-results | api.anatomic_pathology | clinician | scope lab-imaging-results:write |  |
 | `POST /api/v1/diagnostics/pathology-records/{id}/advance` | lab-imaging-results | api.anatomic_pathology | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/portal/patients/{patientId}/imaging-results` | lab-imaging-results | api.diagnostics | patient | scope lab-imaging-results:read |  |
+| `POST /api/v1/diagnostics/portal/patients/{patientId}/imaging-results/{id}/seen` | lab-imaging-results | api.diagnostics | patient | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/portal/patients/{patientId}/lab-results` | lab-imaging-results | api.diagnostics | patient | scope lab-imaging-results:read |  |
+| `POST /api/v1/diagnostics/portal/patients/{patientId}/lab-results/{id}/seen` | lab-imaging-results | api.diagnostics | patient | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/procedure-records` | lab-imaging-results | api.procedure_diagnostics | admin, clinician | scope lab-imaging-results:read |  |
 | `POST /api/v1/diagnostics/procedure-records` | lab-imaging-results | api.procedure_diagnostics | clinician | scope lab-imaging-results:write |  |
 | `GET /api/v1/diagnostics/procedure-records/summary` | lab-imaging-results | api.procedure_diagnostics | admin, clinician | scope lab-imaging-results:read |  |
@@ -838,6 +840,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}` | clinical-records | api.outpatient_clinical | patient | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/cancel` | clinical-records | api.outpatient_clinical | patient | scope clinical-records:write |  |
 | `POST /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}/reschedule` | clinical-records | api.outpatient_clinical | patient | scope clinical-records:write |  |
+| `GET /api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types` | clinical-records | api.outpatient_clinical | patient | scope clinical-records:read |  |
 | `GET /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `POST /api/v1/outpatient-clinical/preconsults` | clinical-records | api.outpatient_clinical | clinician | scope clinical-records:write |  |
 | `GET /api/v1/outpatient-clinical/record-access-log` | clinical-records | api.outpatient_clinical | admin | scope clinical-records:read |  |
@@ -1250,7 +1253,9 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/revenue-cycle/payments/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/payments/{id}/reconciliation` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices` | billing-payments | api.revenue_cycle | patient | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}` | billing-payments | api.revenue_cycle | patient | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments` | billing-payments | api.revenue_cycle | patient | scope billing-payments:write |  |
+| `GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments/{id}` | billing-payments | api.revenue_cycle | patient | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/portal/patients/{patientId}/payments` | billing-payments | api.revenue_cycle | patient | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/pricing/export` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/pricing/import` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
@@ -1601,17 +1606,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 473 of 1583
-- research_officer: 31 of 1583
-- admin: 1395 of 1583
-- clinician: 1049 of 1583
-- patient: 27 of 1583
-- fhir_partner: 13 of 1583
-- platform_admin: 65 of 1583
-- triage_nurse: 105 of 1583
-- pharmacist: 54 of 1583
-- cashier: 40 of 1583
-- lab_technician: 41 of 1583
-- radiographer: 31 of 1583
-- hr_payroll: 44 of 1583
-- accountant: 43 of 1583
+- saas_admin: 473 of 1588
+- research_officer: 31 of 1588
+- admin: 1395 of 1588
+- clinician: 1049 of 1588
+- patient: 32 of 1588
+- fhir_partner: 13 of 1588
+- platform_admin: 65 of 1588
+- triage_nurse: 105 of 1588
+- pharmacist: 54 of 1588
+- cashier: 40 of 1588
+- lab_technician: 41 of 1588
+- radiographer: 31 of 1588
+- hr_payroll: 44 of 1588
+- accountant: 43 of 1588

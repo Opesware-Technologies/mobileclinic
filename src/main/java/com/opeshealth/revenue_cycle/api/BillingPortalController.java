@@ -55,6 +55,15 @@ public class BillingPortalController extends RevenueApi {
         return PaymentCollectionsController.view(svc.requestForPatient(ctx, patientId, invoiceId, b.amount(), b.provider(), b.payerPhone(), key, service.links()));
     }
 
+    @GetMapping("/invoices/{invoiceId}/mobile-money-payments/{id}")
+    public PaymentCollectionsController.CollectionView mobileMoneyStatus(@PathVariable String patientId, @PathVariable String invoiceId, @PathVariable String id) {
+        TenantContext ctx = portalGate();
+        if (!flags.isEnabled(ctx, PaymentCollectionsController.FLAG)) throw new com.opeshealth.revenue_cycle.application.RevenueException(com.opeshealth.revenue_cycle.application.RevenueException.Kind.NOT_FOUND, "module API not enabled for this tenant");
+        var svc = collections.getIfAvailable();
+        if (svc == null) throw new com.opeshealth.revenue_cycle.application.RevenueException(com.opeshealth.revenue_cycle.application.RevenueException.Kind.NOT_FOUND, "mobile money is not configured");
+        return PaymentCollectionsController.view(svc.getForPatient(ctx, patientId, invoiceId, id, service.links()));
+    }
+
     @org.springframework.web.bind.annotation.ExceptionHandler(com.opeshealth.revenue_cycle.application.payments.CollectionService.CollectionUnavailable.class)
     org.springframework.http.ProblemDetail unavailable(com.opeshealth.revenue_cycle.application.payments.CollectionService.CollectionUnavailable e) {
         var p = org.springframework.http.ProblemDetail.forStatusAndDetail(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "payment provider unavailable; the collection remains pending");

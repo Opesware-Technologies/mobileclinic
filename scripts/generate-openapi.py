@@ -698,13 +698,17 @@ def patient_portal_backend(paths, schemas):
         paths.setdefault(path, {})[method] = o
 
     # outpatient_clinical: appointments
-    schemas["PortalAppointmentRequest"] = obj(["facilityId", "visitTypeCode", "startsAt", "endsAt"], {"facilityId": s_("string"), "visitTypeCode": s_("string"), "startsAt": dt(), "endsAt": dt()})
+    schemas["PortalAppointmentRequest"] = obj(["facilityId", "visitTypeCode", "startsAt", "endsAt"], {"facilityId": s_("string"), "visitTypeCode": s_("string", description="A code from listMyPortalVisitTypes"), "startsAt": dt(), "endsAt": dt(),
+        "reason": nul("string", maxLength=300, description="Optional reason for the visit; stored as the appointment's statusReason")})
+    schemas["PortalVisitType"] = obj(["code", "nameEn", "nameFr"], {"code": s_("string"), "nameEn": s_("string"), "nameFr": s_("string"), "defaultMinutes": nul("integer")})
+    schemas["PortalVisitTypeList"] = {"type": "array", "items": ref("PortalVisitType")}
     schemas["PortalAppointmentCancel"] = obj(["reason"], {"reason": s_("string", minLength=1, maxLength=300)})
     schemas["PortalAppointmentReschedule"] = obj(["startsAt", "endsAt"], {"startsAt": dt(), "endsAt": dt(), "reason": nul("string", maxLength=300)})
     page("PortalAppointmentPage", "Appointment")
     b, t, pr_ = "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments", "outpatient_clinical", "clinical-records"
     op("get", b, "listMyPortalAppointments", t, pr_, pr + "Keyset page, newest start first. Flag api.outpatient_clinical.", [pp] + cl, "PortalAppointmentPage")
     op("post", b, "requestMyPortalAppointment", t, pr_, pr + "Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.", [pp, ikey], "Appointment", code="201", body="PortalAppointmentRequest", errs=("400", "403", "404", "409", "422"))
+    op("get", "/api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types", "listMyPortalVisitTypes", t, pr_, pr + "The clinic's ACTIVE visit types (tenant-wide catalogue) a patient may request.", [pp], "PortalVisitTypeList", errs=("403", "404"))
     op("get", b + "/{id}", "getMyPortalAppointment", t, pr_, pr + "One of the patient's own appointments.", [pp, idp], "Appointment")
     op("post", b + "/{id}/cancel", "cancelMyPortalAppointment", t, pr_, pr + "Cancels a requested or confirmed visit; reason required; audited.", [pp, idp, ifm], "Appointment", body="PortalAppointmentCancel", errs=("400", "403", "404", "409", "412"))
     op("post", b + "/{id}/reschedule", "rescheduleMyPortalAppointment", t, pr_, pr + "The old visit becomes rescheduled and a NEW requested visit is returned; audited.", [pp, idp, ifm], "Appointment", body="PortalAppointmentReschedule", errs=("400", "403", "404", "409", "412"))
@@ -750,6 +754,8 @@ def patient_portal_backend(paths, schemas):
     b, t, pr_ = "/api/v1/revenue-cycle/portal/patients/{patientId}", "revenue_cycle", "billing-payments"
     op("get", b + "/invoices", "listMyPortalInvoices", t, pr_, pr + "Issued invoices (drafts hidden). Flag api.revenue_cycle.", [pp] + cl, "PortalInvoicePage")
     op("get", b + "/invoices/{invoiceId}", "getMyPortalInvoice", t, pr_, pr + "One issued invoice with its lines and payments (drafts are 404).", [pp, {"name": "invoiceId", "in": "path", "required": True, "schema": s_("string")}], "PortalInvoiceDetail", errs=("403", "404"))
+    op("get", b + "/invoices/{invoiceId}/mobile-money-payments/{id}", "getMyPortalMobileMoneyPayment", t, pr_, pr + "Status of one of the patient's own mobile-money collections (pending until the provider confirms). Needs flags api.revenue_cycle and api.provider_adapters.",
+       [pp, {"name": "invoiceId", "in": "path", "required": True, "schema": s_("string")}, idp], "PortalMobileMoneyCollection", errs=("403", "404"))
     op("get", b + "/payments", "listMyPortalPayments", t, pr_, pr + "Payments recorded against the patient's invoices. Flag api.revenue_cycle.", [pp] + cl, "PortalPaymentPage")
     op("post", b + "/invoices/{invoiceId}/mobile-money-payments", "payMyPortalInvoiceByMobileMoney", t, pr_, pr + "Starts a mobile-money collection through the payment-provider port; 202 pending until the provider confirms. Needs flags api.revenue_cycle and api.provider_adapters. Idempotent on the key.",
        [pp, {"name": "invoiceId", "in": "path", "required": True, "schema": s_("string")}, ikey], "PortalMobileMoneyCollection", code="202", body="PortalMobileMoneyRequest", errs=("400", "403", "404", "409", "503"))
