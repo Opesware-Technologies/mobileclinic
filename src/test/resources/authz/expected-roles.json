@@ -2500,6 +2500,20 @@
   "hr_payroll",
   "accountant"
  ],
+ "GET /api/v1/platform/my-facilities": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/platform/my-notifications": [
   "accountant",
   "admin",
@@ -2513,6 +2527,24 @@
   "research_officer",
   "saas_admin",
   "triage_nurse"
+ ],
+ "GET /api/v1/platform/my-policy-acceptance": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "GET /api/v1/platform/my-privacy-requests": [
+  "patient"
  ],
  "GET /api/v1/platform/my-subscription": [
   "admin"
@@ -5491,6 +5523,24 @@
   "research_officer",
   "saas_admin",
   "triage_nurse"
+ ],
+ "POST /api/v1/platform/my-policy-acceptance": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse",
+  "patient"
+ ],
+ "POST /api/v1/platform/my-privacy-requests": [
+  "patient"
  ],
  "POST /api/v1/platform/roles/assignments/grant": [
   "admin"

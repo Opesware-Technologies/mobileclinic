@@ -4191,6 +4191,32 @@ def typed_mobile_practitioner(paths, schemas, tags):
     paths["/api/v1/platform/my-notifications/{id}/read"] = {"post": {**pl, "operationId": "markMyNotificationRead", "description": fl + sr + "Idempotent; If-Match optional (412 on mismatch).",
         "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}],
         "responses": {**jok("200", "Read", ref("StaffNotification")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    # mobile app shell (D-20 / S-22): versioned policy acceptance, patient privacy-rights requests, facility names for the switcher
+    schemas["PolicyAcceptance"] = {"type": "object", "required": ["audience", "currentVersion", "accepted"], "properties": {"audience": s_("string", enum=["staff", "patient"]),
+        "currentVersion": s_("string"), "policyUrl": nul("string"), "acceptedVersion": nul("string"), "acceptedAt": nul("string", format="date-time"),
+        "accepted": s_("boolean", description="true when the caller accepted the CURRENT version; false re-prompts the app")}}
+    schemas["PolicyAcceptanceRequest"] = {"type": "object", "required": ["version"], "properties": {"version": s_("string", pattern="^[A-Za-z0-9._-]{1,40}$"), "appVersion": nul("string", maxLength=40)}}
+    ar = "Every staff login role and patient; only the caller's OWN acceptance (actor from the token). "
+    paths["/api/v1/platform/my-policy-acceptance"] = {
+        "get": {**pl, "operationId": "getMyPolicyAcceptance", "description": fl + ar + "The current privacy-notice/terms version of the caller's audience (configuration) and whether it was accepted.",
+                "responses": {**jok("200", "Policy", ref("PolicyAcceptance")), "403": pr, "404": pr, "default": pr}},
+        "post": {**pl, "operationId": "acceptMyPolicy", "description": fl + ar + "Accepts the CURRENT version (409 for any other). Naturally idempotent: 201 the first time, 200 on a repeat. Audited.",
+                 "requestBody": jbody("PolicyAcceptanceRequest"), "responses": {**jok("201", "Accepted", ref("PolicyAcceptance")), **jok("200", "Already accepted", ref("PolicyAcceptance")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    schemas["PrivacyRequest"] = {"type": "object", "required": ["id", "type", "status", "createdAt", "updatedAt", "version"], "properties": {"id": s_("string", format="uuid"),
+        "type": s_("string", enum=["export", "deletion"]), "status": s_("string", enum=["received", "in_progress", "completed", "rejected"]), "note": nul("string"),
+        "createdAt": s_("string", format="date-time"), "updatedAt": s_("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["PrivacyRequestInput"] = {"type": "object", "required": ["type"], "properties": {"type": s_("string", enum=["export", "deletion"]), "note": nul("string", maxLength=500)}}
+    schemas["PrivacyRequestList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PrivacyRequest"))}}
+    qr = "patient only; the caller's OWN requests. "
+    paths["/api/v1/platform/my-privacy-requests"] = {
+        "get": {**pl, "operationId": "listMyPrivacyRequests", "description": fl + qr + "Newest first (max 50).", "responses": {**jok("200", "Requests", ref("PrivacyRequestList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**pl, "operationId": "createMyPrivacyRequest", "description": fl + qr + "Records a data-export or account-deletion request for an administrator to process (nothing is exported or deleted by this call). "
+                 "One open request per type: a repeat answers the open one (200). Idempotency-Key required. Audited; outbox event (ids only).",
+                 "parameters": [idp], "requestBody": jbody("PrivacyRequestInput"), "responses": {**jok("201", "Recorded", ref("PrivacyRequest")), **jok("200", "Already open", ref("PrivacyRequest")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    schemas["MyFacility"] = {"type": "object", "required": ["facilityId", "name"], "properties": {"facilityId": s_("string"), "name": s_("string")}}
+    schemas["MyFacilityList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("MyFacility"))}}
+    paths["/api/v1/platform/my-facilities"] = {"get": {**pl, "operationId": "listMyFacilities", "description": fl + sr + "The caller's allowed facilities with display names (every facility of the tenant for '*'), for the app's facility switcher.",
+        "responses": {**jok("200", "Facilities", ref("MyFacilityList")), "403": pr, "404": pr, "default": pr}}}
 
 def typed_m29_ckd(paths, schemas):
     """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
