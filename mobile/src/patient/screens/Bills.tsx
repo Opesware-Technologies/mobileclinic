@@ -22,7 +22,7 @@ export function BillsScreen() {
   const due = totalDue(items);
   return (
     <Screen title={t('bills')} onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
-      {q.data ? <Stat label={t('amountDue')} value={money(due, lang)} icon="wallet-outline" tone={due > 0 ? 'warning' : 'success'} chip={due > 0 ? undefined : t('allPaid')} /> : null}
+      {q.data ? <Stat label={t('amountDue')} value={money(due, lang)} icon="wallet-outline" tone={due > 0 ? 'warning' : 'success'} chip={due > 0 ? t('balance') : undefined} okText={t('allPaid')} /> : null}
       <SplitView
         list={<ListState q={q} empty={t('noBills')} emptyIcon="receipt-outline" what={t('bills')}>{(list) => (
           <Section>{list.map((i, n) => (

@@ -70,10 +70,10 @@ export function HomeScreen() {
 
       <Grid>
         <Stat icon="flask-outline" label={t('newResults')} value={newResults === undefined ? '—' : String(newResults)} tone={newResults ? 'info' : 'neutral'}
-          chip={newResults ? t('newBadge') : undefined} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />
+          chip={newResults ? t('newBadge') : undefined} okText={t('released')} onPress={() => router.push({ pathname: '/(patient)/(tabs)/records', params: { tab: 'results' } })} />
         <Stat icon="wallet-outline" label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} tone={due ? 'warning' : 'success'}
-          chip={due === 0 ? t('allPaid') : undefined} onPress={() => router.push('/(patient)/(tabs)/bills')} />
-        <Stat icon="mail-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} tone="info"
+          chip={due ? t('balance') : undefined} okText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} />
+        <Stat icon="mail-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
           onPress={() => router.push('/(patient)/inbox')} />
       </Grid>
 
