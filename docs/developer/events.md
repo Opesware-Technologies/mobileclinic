@@ -501,6 +501,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_access.precaution.ended` | patient | 1 |
 | `patient_access.precaution.started` | patient | 1 |
 | `patient_access.wristband.issued` | patient | 1 |
+| `patient_access.wristband.revoked` | patient | 1 |
 
 ## patient_engagement
 

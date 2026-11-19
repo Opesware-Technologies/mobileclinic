@@ -4401,6 +4401,182 @@
         "summary": "getMyPortalPatient"
       }
     },
+    "/api/v1/patient-access/portal-policy": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "getPortalPolicy",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only. The tenant's portal policy (age of majority for guardian links).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalPolicy"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getPortalPolicy"
+      },
+      "put": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "setPortalPolicy",
+        "x-opes-product": "patient-health-id",
+        "description": "Admin only (checked before the body). Audited. New guardian links use the new age.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "setPortalPolicy"
+      }
+    },
+    "/api/v1/patient-access/portal/patients/{id}/links": {
+      "get": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "listLinksOnMyRecord",
+        "x-opes-product": "patient-health-id",
+        "description": "Role patient only; the caller must hold a self link and be an adult. Who else can see the record (no account ids).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalLinkSummaryList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listLinksOnMyRecord"
+      }
+    },
+    "/api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke": {
+      "post": {
+        "tags": [
+          "patient_access"
+        ],
+        "operationId": "revokeLinkOnMyRecord",
+        "x-opes-product": "patient-health-id",
+        "description": "Role patient only; an adult patient revokes a guardian/caregiver link on their own record. Audited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalLinkSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "revokeLinkOnMyRecord"
+      }
+    },
     "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments": {
       "get": {
         "tags": [
@@ -89751,6 +89927,148 @@
             "type": "string",
             "minLength": 1,
             "description": "The subject (sub) of the patient's token"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "self",
+              "guardian",
+              "caregiver"
+            ],
+            "description": "Default self. A guardian link on a minor ends at the tenant's age of majority; a caregiver link needs validUntil."
+          },
+          "scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "demographics",
+                "contact",
+                "appointments",
+                "results",
+                "documents",
+                "medications",
+                "billing",
+                "messages"
+              ]
+            },
+            "description": "Portal areas the link may see; null = all (self links are never scoped)"
+          },
+          "validUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PortalLinkSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "relationship",
+          "status",
+          "linkedAt",
+          "self"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "self",
+              "guardian",
+              "caregiver"
+            ]
+          },
+          "scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired",
+              "revoked"
+            ]
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "self": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PortalLinkSummaryList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalLinkSummary"
+            }
+          }
+        }
+      },
+      "PortalPolicy": {
+        "type": "object",
+        "required": [
+          "ageOfMajority",
+          "configured"
+        ],
+        "properties": {
+          "ageOfMajority": {
+            "type": "integer",
+            "minimum": 14,
+            "maximum": 25,
+            "description": "Default 21 when not configured (verification required per jurisdiction)"
+          },
+          "configured": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PortalPolicyRequest": {
+        "type": "object",
+        "required": [
+          "ageOfMajority"
+        ],
+        "properties": {
+          "ageOfMajority": {
+            "type": "integer",
+            "minimum": 14,
+            "maximum": 25
           }
         }
       },
@@ -89795,6 +90113,30 @@
             ]
           },
           "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "self",
+              "guardian",
+              "caregiver"
+            ]
+          },
+          "scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "validUntil": {
             "type": [
               "string",
               "null"

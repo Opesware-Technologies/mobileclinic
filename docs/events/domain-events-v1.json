@@ -89,6 +89,11 @@
         "schemaVersion": 1
       },
       {
+        "eventType": "patient_access.wristband.revoked",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
         "eventType": "patient_access.precaution.started",
         "aggregateType": "patient",
         "schemaVersion": 1
