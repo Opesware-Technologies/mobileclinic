@@ -1,15 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 import type { Patient } from '../api/types';
-import { useI18n } from '../i18n';
+import { useI18n, type StringKey } from '../i18n';
 import { T } from './components';
 import { colors, MIN_TOUCH, radius, space } from './theme';
 
-type BannerPatient = Pick<Patient, 'fullName' | 'age' | 'gender' | 'clinicNumber' | 'knownAllergies'> & { isolation?: string | null; allergiesRecorded?: boolean };
+type BannerPatient = Pick<Patient, 'fullName' | 'age' | 'gender' | 'clinicNumber' | 'knownAllergies'> & { precautions?: string[]; allergiesRecorded?: boolean };
 
 /** Server banner (GET /patient-access/patients/{id}/banner) -> banner props. */
-export function bannerFrom(b: { fullName: string; ageYears: number; sex: string; mrn: string; allergies: string[]; allergiesRecorded: boolean; isolation: string | null }): BannerPatient {
-  return { fullName: b.fullName, age: b.ageYears, gender: b.sex as Patient['gender'], clinicNumber: b.mrn, knownAllergies: b.allergies, isolation: b.isolation, allergiesRecorded: b.allergiesRecorded };
+export function bannerFrom(b: { fullName: string; ageYears: number; sex: string; mrn: string; allergies: string[]; allergiesRecorded: boolean; precautions?: string[] }): BannerPatient {
+  return { fullName: b.fullName, age: b.ageYears, gender: b.sex as Patient['gender'], clinicNumber: b.mrn, knownAllergies: b.allergies, precautions: b.precautions ?? [], allergiesRecorded: b.allergiesRecorded };
 }
 
 /**
@@ -19,15 +19,16 @@ export function bannerFrom(b: { fullName: string; ageYears: number; sex: string;
 export function PatientBanner<V extends string>({ p, tabs, tab, onTab }: { p: BannerPatient; tabs?: { value: V; label: string }[]; tab?: V; onTab?: (v: V) => void }) {
   const { t } = useI18n();
   const allergies = p.knownAllergies ?? [];
+  const precs = (p.precautions ?? []).map((x) => t(`prec_${x}` as StringKey) ?? x);
   const noAllergyText = p.allergiesRecorded === false ? t('allergiesNotRecorded') : t('noKnownAllergies');
   const initials = p.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join('');
   return (
     <View style={{ backgroundColor: colors.navy, borderRadius: radius.l, paddingTop: space.l, paddingHorizontal: space.l, overflow: 'hidden', paddingBottom: tabs ? 0 : space.l }}>
       <View accessible accessibilityRole="summary"
-        accessibilityLabel={`${p.fullName}, ${p.age}, ${p.gender}, ${t('clinicNumber')} ${p.clinicNumber}. ${allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : noAllergyText}${p.isolation ? `. ${t('isolation')}: ${p.isolation}` : ''}`}>
+        accessibilityLabel={`${p.fullName}, ${p.age}, ${p.gender}, ${t('clinicNumber')} ${p.clinicNumber}. ${allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : noAllergyText}${precs.length ? `. ${precs.join(', ')}` : ''}`}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-            <T variant="heading" style={{ color: colors.white }}>{initials}</T>
+          <View style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' }}>
+            <T variant="heading" allowFontScaling={false} style={{ color: colors.white }}>{initials}</T>
           </View>
           <View style={{ flex: 1 }}>
             <T variant="title" numberOfLines={1} style={{ color: colors.white }}>{p.fullName}</T>
@@ -41,12 +42,12 @@ export function PatientBanner<V extends string>({ p, tabs, tab, onTab }: { p: Ba
               {allergies.length ? `${t('allergyLabel')}: ${allergies.join(', ')}` : noAllergyText}
             </T>
           </View>
-          {p.isolation ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.warningBg, borderRadius: 999, paddingHorizontal: space.s, paddingVertical: 4 }}>
+          {precs.map((label) => (
+            <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: space.s, paddingVertical: 4 }}>
               <Ionicons name="shield-half-outline" size={16} color={colors.warning} />
-              <T variant="small" style={{ color: colors.warning, fontWeight: '700' }}>{t('isolation')}: {p.isolation}</T>
+              <T variant="small" style={{ color: colors.warning, fontWeight: '700' }}>{label}</T>
             </View>
-          ) : null}
+          ))}
         </View>
       </View>
       {tabs && onTab ? (

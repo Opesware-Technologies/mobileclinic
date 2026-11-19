@@ -105,3 +105,41 @@ describe('push device registration', () => {
     expect(ep.removePushDevice).toHaveBeenCalledWith('dev-9');
   });
 });
+
+describe('precautions and notification keys', () => {
+  it('starts a precaution with an Idempotency-Key and ends it with If-Match', async () => {
+    const { calls, ep } = recorder({}, 201);
+    await ep.startPrecaution('p1', 'airborne', null, 'k1');
+    await ep.endPrecaution('p1', 'pr 1', 3);
+    await ep.precautions('p1');
+    expect(calls[0]).toMatchObject({ method: 'POST', url: 'https://h/api/v1/patient-access/patients/p1/precautions' });
+    expect(calls[0]!.headers['Idempotency-Key']).toBe('k1');
+    expect(JSON.parse(calls[0]!.body!)).toEqual({ type: 'airborne', note: null });
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'https://h/api/v1/patient-access/patients/p1/precautions/pr%201/end' });
+    expect(calls[1]!.headers['If-Match']).toBe('3');
+    expect(calls[2]).toMatchObject({ method: 'GET', url: 'https://h/api/v1/patient-access/patients/p1/precautions' });
+    expect(canOpen(['triage_nurse'], 'precautionWrite')).toBe(true);
+    expect(canOpen(['admin'], 'precautionWrite')).toBe(false);
+  });
+
+  it('localises every server message key (EN/FR) and routes by record type', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { messageTitle, routeFor } = require('../src/ui/notifications') as typeof import('../src/ui/notifications');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { translate } = require('../src/i18n') as typeof import('../src/i18n');
+    const keys = ['result.critical_available', 'result.available', 'imaging.result_available', 'task.assigned', 'referral.received', 'payroll.submitted', 'medication.dose_overdue'];
+    for (const lang of ['en', 'fr'] as const) {
+      for (const k of keys) {
+        const title = messageTitle(k, (x) => translate(lang, x));
+        expect(title).not.toContain('.');
+        expect(title).not.toContain('_');
+      }
+    }
+    expect(routeFor({ refType: 'lab_order', refId: 'l1', messageKey: 'result.available' })).toBe('/(staff)/lab');
+    expect(routeFor({ refType: 'radiology_study', refId: 's', messageKey: 'imaging.result_available' })).toBe('/(staff)/worklist/imaging');
+    expect(routeFor({ refType: 'clinician_inbox_task', refId: 'i', messageKey: 'task.assigned' })).toBe('/(staff)/(tabs)/inbox');
+    expect(routeFor({ refType: 'emar_administration', refId: 'm', messageKey: 'medication.dose_overdue' })).toBe('/(staff)/emar');
+    expect(routeFor({ refType: 'referral', refId: 'r', messageKey: 'referral.received' })).toBeNull();
+    expect(routeFor({ refType: 'payslip', refId: 'p', messageKey: 'payroll.submitted' })).toBeNull();
+  });
+});

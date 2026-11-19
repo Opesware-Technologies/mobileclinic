@@ -13,10 +13,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../i18n';
 import { toProblemInfo } from '../api/problem';
-import { BUTTON_HEIGHT, colors, MAX_FONT_SCALE, MIN_TOUCH, radius, shadow, space, tabular, type, WIDE_BREAKPOINT } from './theme';
+import { BUTTON_HEIGHT, colors, COMPACT_BREAKPOINT, MAX_FONT_SCALE, MIN_TOUCH, radius, shadow, space, tabular, type, WIDE_BREAKPOINT } from './theme';
 import { BRAND_FOOTER } from '../config';
 
 export const useWide = () => useWindowDimensions().width >= WIDE_BREAKPOINT;
+/** < 360 compact · 360–767 phone · >= 768 tablet. */
+export function useBreakpoint(): 'compact' | 'phone' | 'tablet' {
+  const w = useWindowDimensions().width;
+  return w >= WIDE_BREAKPOINT ? 'tablet' : w < COMPACT_BREAKPOINT ? 'compact' : 'phone';
+}
 type IconName = keyof typeof Ionicons.glyphMap;
 
 type Variant = keyof typeof type;
@@ -39,10 +44,12 @@ export function Screen({ children, onRefresh, refreshing, footer, title, subtitl
   stickyHeader?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const wide = useWide();
+  const bp = useBreakpoint();
+  const wide = bp === 'tablet';
+  const pad = bp === 'compact' ? space.m : wide ? space.xl : space.l;
   return (
     <View style={styles.screen}>
-      {stickyHeader ? <View style={[wide && styles.innerWide, { width: '100%', alignSelf: 'center', paddingHorizontal: wide ? space.xl : space.l, paddingTop: space.m }]}>{stickyHeader}</View> : null}
+      {stickyHeader ? <View style={[wide && styles.innerWide, { width: '100%', alignSelf: 'center', paddingHorizontal: pad, paddingTop: space.m }]}>{stickyHeader}</View> : null}
       <ScrollView
         style={styles.screen}
         contentInsetAdjustmentBehavior="automatic"
@@ -51,7 +58,7 @@ export function Screen({ children, onRefresh, refreshing, footer, title, subtitl
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.navy} /> : undefined}
       >
         {hero}
-        <View style={[styles.inner, wide && styles.innerWide, hero ? { marginTop: -56 } : null]}>
+        <View style={[styles.inner, wide && styles.innerWide, { paddingHorizontal: pad }, hero ? { marginTop: -56 } : null]}>
           {title ? (
             <View style={{ marginTop: space.l, marginBottom: space.xs }}>
               <T variant="largeTitle" accessibilityRole="header">{title}</T>
@@ -73,7 +80,7 @@ export function ActionBar({ children }: { children: ReactNode }) {
   return (
     <View style={[styles.actionBar, { paddingBottom: Math.max(insets.bottom, space.m) }]}>
       <GlassBackground />
-      <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', gap: space.m }}>{children}</View>
+      <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{children}</View>
     </View>
   );
 }
@@ -121,7 +128,8 @@ export function Button({ title, onPress, kind = 'primary', disabled, busy, hapti
 }) {
   const k = kind === 'ghost' ? 'tertiary' : kind;
   const off = !!disabled && (k === 'primary' || k === 'danger');
-  const bg = off ? (k === 'danger' ? 'rgba(180,35,24,0.4)' : 'rgba(16,52,95,0.4)') : k === 'primary' ? colors.navy : k === 'danger' ? colors.danger : k === 'secondary' ? colors.navyTint : 'transparent';
+  const filled = k === 'primary' || k === 'danger';
+  const bg = off ? (k === 'danger' ? 'rgba(180,35,24,0.4)' : 'rgba(16,52,95,0.4)') : k === 'primary' ? colors.navy : k === 'danger' ? colors.danger : k === 'secondary' ? colors.white : 'transparent';
   const fg = k === 'primary' || k === 'danger' ? colors.white : colors.navy;
   return (
     <Pressable
@@ -133,14 +141,15 @@ export function Button({ title, onPress, kind = 'primary', disabled, busy, hapti
       hitSlop={compact ? 4 : undefined}
       onPress={() => { if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined); onPress(); }}
       style={({ pressed }) => [
-        styles.button, { minHeight: compact ? 36 : BUTTON_HEIGHT, backgroundColor: bg, opacity: disabled && !off ? 0.4 : pressed ? 0.85 : 1 },
+        styles.button, { minHeight: compact ? 36 : BUTTON_HEIGHT, paddingVertical: space.xs, backgroundColor: bg, opacity: disabled && !off ? 0.4 : pressed ? 0.85 : 1 },
         compact && { flexGrow: 0, paddingHorizontal: space.l, borderRadius: 10 },
+        k === 'secondary' && { borderWidth: 1, borderColor: '#D0D5DD' },
         k === 'tertiary' && { paddingHorizontal: space.s }, style,
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: busy ? 0 : 1 }}>
-        {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
-        <T variant={compact ? 'label' : 'heading'} style={{ color: fg }} numberOfLines={1}>{title}</T>
+        {icon && !filled ? <Ionicons name={icon} size={20} color={fg} /> : null}
+        <T variant={compact ? 'label' : 'heading'} style={{ color: fg, textAlign: 'center', flexShrink: 1 }}>{title}</T>
       </View>
       {busy ? <ActivityIndicator color={fg} style={StyleSheet.absoluteFill} /> : null}
     </Pressable>
@@ -179,13 +188,20 @@ export function Field({ label, error, hint, unit, style, forceError, onBlur, ...
 }
 
 /** Circle with initials (or an icon) used as the leading element of list rows and the patient banner. */
-export function Avatar({ name, icon, size = 40, tone = 'navy' }: { name?: string; icon?: IconName; size?: number; tone?: 'navy' | 'teal' }) {
+/** Leading element of rows: a plain stroke icon (no fill behind it) or initials in a hairline circle. */
+export function Avatar({ name, icon, size = 40 }: { name?: string; icon?: IconName; size?: number; tone?: 'navy' | 'teal' }) {
   const initials = (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('');
+  if (icon) {
+    return (
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no">
+        <Ionicons name={icon} size={Math.round(size * 0.6)} color={colors.navy} />
+      </View>
+    );
+  }
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: tone === 'teal' ? colors.tealTint : colors.navyTint }}
+    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D0D5DD', backgroundColor: colors.white }}
       accessibilityElementsHidden importantForAccessibility="no">
-      {icon ? <Ionicons name={icon} size={size * 0.5} color={tone === 'teal' ? colors.tealText : colors.navy} />
-        : <T variant="label" style={{ color: colors.navy, fontSize: size * 0.38 }}>{initials || '?'}</T>}
+      <T variant="label" allowFontScaling={false} style={{ color: colors.navy, fontSize: Math.round(size * 0.36) }}>{initials || '?'}</T>
     </View>
   );
 }
@@ -235,7 +251,7 @@ const TONE: Record<Tone, { bg: string; fg: string; icon: IconName }> = {
 export function Badge({ text, tone = 'neutral' }: { text: string; tone?: Tone }) {
   const s = TONE[tone];
   return (
-    <View style={[styles.badge, { backgroundColor: s.bg }]} accessible accessibilityLabel={text}>
+    <View style={[styles.badge, { backgroundColor: colors.white, borderColor: tone === 'neutral' ? '#D0D5DD' : s.fg }]} accessible accessibilityLabel={text}>
       {tone !== 'neutral' ? <Ionicons name={s.icon} size={14} color={s.fg} /> : null}
       <T variant="small" style={{ color: s.fg, fontWeight: '600' }}>{text}</T>
     </View>
@@ -251,7 +267,7 @@ export function Segmented<V extends string>({ value, options, onChange, label }:
         return (
           <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
             onPress={() => { Haptics.selectionAsync().catch(() => undefined); onChange(o.value); }} style={[styles.segmentItem, on && styles.segmentOn]}>
-            <T variant="label" numberOfLines={1} style={{ color: on ? colors.navy : colors.textMuted }}>{o.label}</T>
+            <T variant="label" style={{ color: on ? colors.navy : colors.textMuted, textAlign: 'center' }}>{o.label}</T>
           </Pressable>
         );
       })}
@@ -356,7 +372,7 @@ export function QueryView<D>({ q, children }: { q: { data: D | undefined; error:
 export function OfflineNote() {
   const { t } = useI18n();
   return (
-    <View style={styles.note}>
+    <View style={[styles.note, { backgroundColor: colors.white, borderColor: colors.warning }]}>
       <Ionicons name="cloud-offline-outline" size={16} color={colors.warning} />
       <T variant="small" style={{ color: colors.warning, flex: 1 }}>{t('offlineCached')}</T>
     </View>
@@ -367,7 +383,7 @@ export function OfflineNote() {
 export function Toast({ text, tone = 'success' }: { text: string; tone?: Tone }) {
   const s = TONE[tone];
   return (
-    <View style={[styles.toast, { backgroundColor: s.bg }]} accessibilityLiveRegion="polite" accessibilityRole="alert">
+    <View style={[styles.toast, { backgroundColor: colors.white, borderColor: s.fg }]} accessibilityLiveRegion="polite" accessibilityRole="alert">
       <Ionicons name={s.icon} size={20} color={s.fg} />
       <T variant="body" style={{ color: s.fg, flex: 1 }}>{text}</T>
     </View>
@@ -378,9 +394,10 @@ export function Toast({ text, tone = 'success' }: { text: string; tone?: Tone })
 export function Stat({ label, value, tone = 'neutral', onPress, icon, chip, okText }: { label: string; value: string; tone?: Tone; onPress?: () => void; icon?: IconName; chip?: string; okText?: string }) {
   const { t } = useI18n();
   const statusOk = okText ?? t('onTrack');
+  const bp = useBreakpoint();
   return (
     <Pressable accessibilityRole={onPress ? 'button' : 'summary'} accessibilityLabel={`${label}: ${value}${chip ? `, ${chip}` : ''}`} onPress={onPress} disabled={!onPress}
-      style={({ pressed }) => [styles.card, styles.stat, pressed && { opacity: 0.85 }]}>
+      style={({ pressed }) => [styles.card, styles.stat, bp === 'tablet' && { flexBasis: '22%' }, bp === 'compact' && { flexBasis: '100%' }, pressed && { opacity: 0.85 }]}>
       <T variant="small" muted style={styles.overline} numberOfLines={2}>{label.toUpperCase()}</T>
       <T variant="largeTitle" num style={{ marginTop: space.xs, color: colors.navy }}>{value}</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs, minHeight: 20 }}>
@@ -415,14 +432,14 @@ export const styles = StyleSheet.create({
   overline: { fontSize: 13, letterSpacing: 0.8, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, borderBottomColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth },
   kv: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingVertical: space.s, borderBottomColor: colors.hairline, borderBottomWidth: StyleSheet.hairlineWidth },
-  badge: { borderRadius: 999, paddingHorizontal: space.s, paddingVertical: 3, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  badge: { borderRadius: 999, borderWidth: 1, paddingHorizontal: space.s, paddingVertical: 2, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4 },
   segment: { flexDirection: 'row', borderRadius: radius.m, padding: 3, backgroundColor: '#EEF1F4' },
-  segmentItem: { flex: 1, minHeight: MIN_TOUCH - 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s, borderRadius: radius.s + 2 },
-  segmentOn: { backgroundColor: colors.white, ...shadow.card },
-  note: { flexDirection: 'row', alignItems: 'center', gap: space.s, backgroundColor: colors.warningBg, borderRadius: radius.m, padding: space.m },
-  toast: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderRadius: radius.m, padding: space.l },
+  segmentItem: { flex: 1, flexBasis: 0, minHeight: MIN_TOUCH - 4, paddingVertical: space.xs, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s, borderRadius: radius.s + 2 },
+  segmentOn: { backgroundColor: colors.white, borderWidth: 1, borderColor: '#D0D5DD' },
+  note: { flexDirection: 'row', alignItems: 'center', gap: space.s, borderWidth: 1, borderRadius: radius.m, padding: space.m },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderRadius: radius.m, borderWidth: 1, borderLeftWidth: 4, padding: space.l },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.m },
-  stat: { flexGrow: 1, flexBasis: 160, minHeight: 128 },
+  stat: { flexGrow: 1, flexBasis: '40%', minHeight: 128 },
   skel: { backgroundColor: '#EEF1F4', borderRadius: 6 },
   actionBar: {
     position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: space.m, paddingHorizontal: space.l,
@@ -438,8 +455,8 @@ export function Hero({ title, subtitle, right }: { title: string; subtitle?: str
   useEffect(() => { const h = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(h); }, []);
   return (
     <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + space.xl, paddingBottom: 56 + space.xl }}>
-      <View style={[{ paddingHorizontal: space.l, width: '100%', alignSelf: 'center' }, wide && styles.innerWide]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={[{ paddingHorizontal: wide ? space.xl : space.l, width: '100%', alignSelf: 'center' }, wide && styles.innerWide]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.s }}>
           <T variant="small" style={[styles.overline, { color: 'rgba(255,255,255,0.8)' }]} num accessibilityLabel={now.toLocaleString()}>
             {now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()} · {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </T>
@@ -455,7 +472,7 @@ export function Hero({ title, subtitle, right }: { title: string; subtitle?: str
 /** White pill on the hero: connection / sync state. */
 export function HeroPill({ text, icon }: { text: string; icon: IconName }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.s, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)' }}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.s, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)' }}
       accessible accessibilityLabel={text}>
       <Ionicons name={icon} size={14} color={colors.white} />
       <T variant="small" style={{ color: colors.white, fontWeight: '600' }}>{text}</T>

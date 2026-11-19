@@ -22,7 +22,7 @@ export function SyncBanner() {
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push('/sync')} accessibilityLabel={`${t('sync')}: ${text}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44, paddingHorizontal: space.m, borderRadius: radius.m,
-        backgroundColor: danger ? colors.dangerBg : colors.warningBg }}>
+        backgroundColor: colors.white, borderWidth: 1, borderColor: danger ? colors.danger : colors.warning }}>
       <Ionicons name={danger ? 'alert-circle' : online ? 'cloud-upload-outline' : 'cloud-offline-outline'} size={18} color={danger ? colors.danger : colors.warning} />
       <T variant="label" style={{ color: danger ? colors.danger : colors.warning, flex: 1 }}>{text}</T>
       <Ionicons name="chevron-forward" size={16} color={danger ? colors.danger : colors.warning} />

@@ -9,6 +9,7 @@ import { Avatar, Badge, Empty, KeyValue, NotAvailable, QueryView, ProblemView, R
 import { ApiProblem } from '../api/problem';
 import { bannerFrom, PatientBanner } from './PatientBanner';
 import { Wristband } from './Wristband';
+import { Precautions } from './Precautions';
 import { space } from './theme';
 
 type Tab = 'summary' | 'vitals' | 'notes' | 'orders' | 'results' | 'meds' | 'billing';
@@ -49,6 +50,7 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
           <KeyValue k="NHID" v={bn.data.nationalHealthId} num last />
         </Section>
       ) : null}
+      {tab === 'summary' && bn.data ? <Precautions patientId={id} /> : null}
       {tab === 'summary' && canOpen(roles, 'wristbandIssue') && bp ? <Wristband patientId={id} /> : null}
       {tab === 'summary' && p.data ? (
         <>

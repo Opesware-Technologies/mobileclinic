@@ -25,15 +25,16 @@ export function useTabOptions() {
   return {
     ...tabOptions,
     tabBarPosition: (wide ? 'left' : 'bottom') as 'left' | 'bottom',
-    tabBarVariant: (wide ? 'material' : 'uikit') as 'material' | 'uikit',
+    tabBarVariant: 'uikit' as const,
     tabBarLabelPosition: (wide ? 'below-icon' : undefined) as 'below-icon' | undefined,
-    tabBarStyle: wide ? { borderRightColor: colors.hairline, borderRightWidth: 1, backgroundColor: colors.white, width: 96 } : tabOptions.tabBarStyle,
+    tabBarStyle: wide ? { borderRightColor: colors.hairline, borderRightWidth: 1, backgroundColor: colors.white } : tabOptions.tabBarStyle,
+    tabBarActiveBackgroundColor: 'transparent',
   };
 }
 
 export const tabOptions = {
   headerShown: false,
-  tabBarActiveTintColor: colors.navy,
+  tabBarActiveTintColor: colors.teal,
   tabBarInactiveTintColor: colors.textMuted,
   tabBarBackground: () => <GlassBackground />,
   tabBarStyle: { borderTopColor: colors.hairline, backgroundColor: 'transparent', minHeight: 56 },

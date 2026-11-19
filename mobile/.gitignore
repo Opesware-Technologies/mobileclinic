@@ -11,3 +11,4 @@ android/
 *.mobileprovision
 .env*.local
 coverage/
+dist-audit/

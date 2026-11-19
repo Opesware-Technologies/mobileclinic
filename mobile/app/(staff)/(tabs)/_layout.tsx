@@ -19,7 +19,7 @@ export default function StaffTabs() {
       <Tabs.Screen name="index" options={{ title: t('home'), tabBarIcon: icon('home-outline') }} />
       <Tabs.Screen name="patients" options={{ title: t('patients'), tabBarIcon: icon('people-outline'), ...hide('patients') }} />
       <Tabs.Screen name="tasks" options={{ title: t('tasks'), tabBarIcon: icon('checkbox-outline'), ...hide('tasks') }} />
-      <Tabs.Screen name="inbox" options={{ title: t('inbox'), tabBarIcon: icon('mail-outline'), tabBarBadge: badge, tabBarBadgeStyle: { backgroundColor: '#B42318', fontSize: 12 }, ...hide('inbox') }} />
+      <Tabs.Screen name="inbox" options={{ title: t('inbox'), tabBarIcon: icon('mail-outline'), tabBarBadge: badge, tabBarBadgeStyle: { backgroundColor: '#B42318', fontSize: 13 }, ...hide('inbox') }} />
       <Tabs.Screen name="more" options={{ title: t('me'), tabBarIcon: icon('person-circle-outline') }} />
     </Tabs>
   );

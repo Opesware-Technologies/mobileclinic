@@ -42,6 +42,8 @@ export const paths = {
   banner: (id: string) => `/api/v1/patient-access/patients/${e(id)}/banner`,
   patientLookup: '/api/v1/patient-access/patient-lookup',
   wristbands: (patientId: string) => `/api/v1/patient-access/patients/${e(patientId)}/wristbands`,
+  precautions: (patientId: string) => `/api/v1/patient-access/patients/${e(patientId)}/precautions`,
+  precautionEnd: (patientId: string, id: string) => `/api/v1/patient-access/patients/${e(patientId)}/precautions/${e(id)}/end`,
   wristband: (code: string) => `/api/v1/patient-access/wristbands/${e(code)}`,
   resultAcks: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/acknowledgements`,
   pushDevice: (deviceId: string) => `/api/v1/platform/push-devices/${e(deviceId)}`,
@@ -55,8 +57,13 @@ export interface DashboardTile { key: string; role: string; count: number | null
 export interface PractitionerDashboard { generatedAt: string; facilityId: string | null; roles: string[]; emarWindowMinutes: number | null; tiles: DashboardTile[] }
 export interface Banner {
   patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string; nationalHealthId: string | null;
-  allergies: string[]; allergiesRecorded: boolean; isolation: string | null; version: number;
+  allergies: string[]; allergiesRecorded: boolean;
+  /** 'active' when at least one precaution is running, 'none_recorded' otherwise (never a guess). */
+  isolation: 'active' | 'none_recorded' | string | null;
+  precautions?: PrecautionType[]; version: number;
 }
+export type PrecautionType = 'contact' | 'droplet' | 'airborne' | 'protective';
+export interface Precaution { id: string; patientId: string; facilityId: string; type: PrecautionType; note: string | null; startedAt: string; startedBy: string; endedAt: string | null; endedBy: string | null; active: boolean; version: number }
 export interface LookupRow { patientId: string; facilityId: string; fullName: string; ageYears: number; sex: string; mrn: string }
 export interface Wristband { code: string; patientId: string; facilityId: string; issuedBy: string; issuedAt: string; active: boolean; revokedAt: string | null }
 export interface WristbandLookup { wristband: Wristband; banner: Banner }
@@ -105,6 +112,10 @@ export function endpoints(c: ApiClient) {
     banner: (id: string) => c.get<Banner>(paths.banner(id)),
     lookupPatients: (q: string, cursor?: string) => c.get<{ items: LookupRow[]; nextCursor: string | null }>(paths.patientLookup, { q, cursor, limit: 25 }),
     issueWristband: (patientId: string, key: string) => c.request<Wristband>('POST', paths.wristbands(patientId), { idempotencyKey: key }),
+    precautions: (patientId: string) => c.get<{ items: Precaution[] }>(paths.precautions(patientId)),
+    startPrecaution: (patientId: string, type: PrecautionType, note: string | null, key: string) =>
+      c.request<Precaution>('POST', paths.precautions(patientId), { body: { type, note }, idempotencyKey: key }),
+    endPrecaution: (patientId: string, id: string, version: number) => c.post<Precaution>(paths.precautionEnd(patientId, id), undefined, { ifMatch: version }),
     scanWristband: (code: string) => c.get<WristbandLookup>(paths.wristband(code)),
     resultAcks: (labOrderId: string) => c.get<{ items: ResultAck[] }>(paths.resultAcks(labOrderId)),
     acknowledgeResult: (labOrderId: string, orderVersion: number, key: string, note?: string) =>

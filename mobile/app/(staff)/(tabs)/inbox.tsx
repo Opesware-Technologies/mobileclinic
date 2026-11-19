@@ -4,19 +4,12 @@ import { useApp } from '../../../src/AppProvider';
 import type { StaffNotification } from '../../../src/api/endpoints';
 import { canOpen } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
+import { messageTitle, routeFor } from '../../../src/ui/notifications';
 import { Avatar, Badge, Empty, ProblemView, QueryView, Row, Screen, Section } from '../../../src/ui/components';
 import { RequireScreen } from '../../../src/ui/nav';
 
-/** Where a staff notification leads (generic refType from the server; the app fetches the details itself). */
-function routeFor(n: StaffNotification): string | null {
-  if (n.refType === 'lab_order') return '/(staff)/lab';
-  if (n.refType === 'patient' && n.refId) return `/(staff)/patient/${n.refId}`;
-  if (n.refType === 'emar_task') return '/(staff)/emar';
-  if (n.refType === 'worklist_item') return '/(staff)/(tabs)/tasks';
-  return null;
-}
-const ICON: Record<string, 'flask-outline' | 'medkit-outline' | 'alert-circle-outline' | 'notifications-outline'> = {
-  result: 'flask-outline', medication: 'medkit-outline', alert: 'alert-circle-outline',
+const ICON: Record<string, 'flask-outline' | 'medkit-outline' | 'clipboard-outline' | 'people-outline' | 'notifications-outline'> = {
+  result: 'flask-outline', medication: 'medkit-outline', task: 'clipboard-outline', queue: 'people-outline', system: 'notifications-outline',
 };
 
 /** Inbox: the caller's notification feed (GET /platform/my-notifications, unread first) and, for clinicians, inbox tasks to sign. */
@@ -44,10 +37,10 @@ export default function Inbox() {
             {read.error ? <ProblemView error={read.error} /> : null}
             <QueryView q={feed}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} icon="notifications-outline" /> : <>{d.items.map((n, i) => (
               <Row key={n.id} last={i === d.items.length - 1} leading={<Avatar icon={ICON[n.category] ?? 'notifications-outline'} tone={n.readAt ? 'navy' : 'teal'} />}
-                title={n.messageKey.replace(/[._]/g, ' ').replace(/^\w/, (c) => c.toUpperCase())}
+                title={messageTitle(n.messageKey, t)}
                 subtitle={`${n.category} · ${new Date(n.createdAt).toLocaleString()}`}
                 right={n.readAt ? undefined : <Badge text={t('unread')} tone="info" />}
-                accessibilityLabel={`${n.readAt ? '' : `${t('unread')}, `}${n.messageKey}`}
+                accessibilityLabel={`${n.readAt ? '' : `${t('unread')}, `}${messageTitle(n.messageKey, t)}`}
                 onPress={() => open(n)} />
             ))}</>}</QueryView>
           </Section>

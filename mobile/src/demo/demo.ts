@@ -57,20 +57,26 @@ const TILES: Record<string, [string, number | null, string?, string?][]> = {
 const banner = (id: string) => {
   const p = patients.find((x) => x.id === id) ?? patients[0]!;
   return { patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber, nationalHealthId: null,
-    allergies: p.knownAllergies, allergiesRecorded: p.id !== 'p3', isolation: p.id === 'p2' ? 'Contact precautions (demo)' : null, version: p.version };
+    allergies: p.knownAllergies, allergiesRecorded: p.id !== 'p3', isolation: p.id === 'p2' ? 'active' : 'none_recorded', precautions: p.id === 'p2' ? ['contact'] : [], version: p.version };
 };
 const routes: [RegExp, () => unknown][] = [
   [/practitioner-dashboard$/, () => ({ generatedAt: iso(0), facilityId: null, roles: [demoRole()], emarWindowMinutes: 60,
     tiles: (TILES[demoRole()] ?? []).map(([key, count, status, note]) => ({ key, role: demoRole(), count, status: status ?? 'ok', note: note ?? null })) })],
   [/patients\/(p\d)\/banner$/, () => banner(lastPath.split('/').slice(-2)[0]!)],
+  [/patients\/p2\/precautions$/, () => ({ items: [
+    { id: 'pr1', patientId: 'p2', facilityId: 'FAC-DEMO-1', type: 'contact', note: 'Synthetic example', startedAt: iso(600), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 },
+    { id: 'pr0', patientId: 'p2', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(9000), startedBy: 'demo', endedAt: iso(6000), endedBy: 'demo', active: false, version: 2 },
+  ] })],
+  [/patients\/p\d\/precautions$/, () => ({ items: [] })],
   [/patient-lookup$/, () => ({ items: patients.map((p) => ({ patientId: p.id, facilityId: 'FAC-DEMO-1', fullName: p.fullName, ageYears: p.age, sex: p.gender, mrn: p.clinicNumber })), nextCursor: null })],
   [/wristbands\/[^/]+$/, () => ({ wristband: { code: 'WB-DEMO-1', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(500), active: true, revokedAt: null }, banner: banner('p1') })],
   [/lab-results\/[^/]+\/acknowledgements$/, () => ({ items: [] })],
   [/my-notifications/, () => ({ items: [
-    { id: 'n1', facilityId: 'FAC-DEMO-1', category: 'result', messageKey: 'lab.result.critical', refType: 'lab_order', refId: 'l2', createdAt: iso(12), readAt: null, version: 1 },
-    { id: 'n2', facilityId: 'FAC-DEMO-1', category: 'medication', messageKey: 'emar.dose.overdue', refType: 'emar_task', refId: 'm2', createdAt: iso(40), readAt: null, version: 1 },
-    { id: 'n3', facilityId: 'FAC-DEMO-1', category: 'alert', messageKey: 'queue.target.exceeded', refType: null, refId: null, createdAt: iso(300), readAt: iso(200), version: 2 },
-  ], nextCursor: null, unread: 2 })],
+    { id: 'n1', facilityId: 'FAC-DEMO-1', category: 'result', messageKey: 'result.critical_available', refType: 'lab_order', refId: 'l2', createdAt: iso(12), readAt: null, version: 1 },
+    { id: 'n2', facilityId: 'FAC-DEMO-1', category: 'medication', messageKey: 'medication.dose_overdue', refType: 'emar_administration', refId: 'm2', createdAt: iso(40), readAt: null, version: 1 },
+    { id: 'n4', facilityId: 'FAC-DEMO-1', category: 'task', messageKey: 'referral.received', refType: 'referral', refId: 'r1', createdAt: iso(90), readAt: null, version: 1 },
+    { id: 'n3', facilityId: 'FAC-DEMO-1', category: 'task', messageKey: 'task.assigned', refType: 'clinician_inbox_task', refId: 'i1', createdAt: iso(300), readAt: iso(200), version: 2 },
+  ], nextCursor: null, unread: 3 })],
   [/identity\/me$/, () => ({ tenantId: 'demo-tenant', actorId: 'demo-user', roles: [demoRole()], facilityIds: ['FAC-DEMO-1'], mfaVerified: true, permissions: [] })],
   [/patient-access\/patients\/p\d$/, () => patients[0]],
   [/patient-access\/patients/, () => ({ items: patients, nextCursor: null })],
@@ -117,6 +123,7 @@ export const demoFetch: typeof fetch = async (input, init) => {
   if (init?.method === 'DELETE') return new Response(null, { status: 204 });
   if (init?.method && init.method !== 'GET') {
     const body = /\/wristbands$/.test(path) ? { code: 'WB-DEMO-2', patientId: 'p1', facilityId: 'FAC-DEMO-1', issuedBy: 'demo', issuedAt: iso(0), active: true, revokedAt: null }
+      : /\/precautions$/.test(path) ? { id: 'pr2', patientId: 'p1', facilityId: 'FAC-DEMO-1', type: 'droplet', note: null, startedAt: iso(0), startedBy: 'demo', endedAt: null, endedBy: null, active: true, version: 1 }
       : /acknowledgements$/.test(path) ? { id: 'ack1', labOrderId: 'l2', orderVersion: 3, facilityId: 'FAC-DEMO-1', patientId: 'p1', acknowledgedBy: 'demo-user', acknowledgedAt: iso(0), note: null }
       : { id: 'demo', status: 'ok' };
     return new Response(JSON.stringify(body), { status: 201, headers: { 'Content-Type': 'application/json' } });

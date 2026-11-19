@@ -43,20 +43,16 @@ export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 };
 export const radius = { s: 8, m: 12, l: 16 };
 export const MIN_TOUCH = 44;
 export const BUTTON_HEIGHT = 50;
-export const MAX_FONT_SCALE = 2; // Dynamic Type up to accessibility sizes, capped so layouts never break
+export const MAX_FONT_SCALE = 1.4; // Dynamic Type honoured up to 1.4x; layouts are verified at that size
+export const COMPACT_BREAKPOINT = 360;
 export const WIDE_BREAKPOINT = 768;
 export const XWIDE_BREAKPOINT = 1100;
 
-/** Two soft neutral elevation levels (no coloured glow). */
+/** ONE subtle neutral shadow level for cards. No glow: black only, small radius, Android elevation <= 2. */
 export const shadow = {
   card: Platform.select({
-    ios: { shadowColor: '#101828', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } },
+    ios: { shadowColor: '#000000', shadowOpacity: 0.05, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
     android: { elevation: 1 },
-    default: { boxShadow: '0 1px 3px rgba(16,24,40,0.08)' } as object,
-  }),
-  raised: Platform.select({
-    ios: { shadowColor: '#101828', shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 4 } },
-    android: { elevation: 4 },
-    default: { boxShadow: '0 4px 16px rgba(16,24,40,0.10)' } as object,
+    default: { boxShadow: '0 1px 2px rgba(0,0,0,0.05)' } as object,
   }),
 };

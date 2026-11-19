@@ -59,7 +59,7 @@ export default function Patients() {
       <Screen title={t('patients')}>
         {wide ? (
           <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' }}>
-            <View style={{ flex: 2, minWidth: 280 }}>{list}</View>
+            <View style={{ flex: 2 }}>{list}</View>
             <View style={{ flex: 3 }}>{selected ? <PatientDetail id={selected} /> : <Card><Empty text={t('searchPatients')} /></Card>}</View>
           </View>
         ) : list}

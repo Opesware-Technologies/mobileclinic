@@ -76,6 +76,13 @@ export const en = {
   issueWristband: 'Issue wristband', wristbandIssued: 'Wristband issued. Code', acknowledge: 'Acknowledge result', acknowledged: 'Acknowledged',
   unread: 'unread', markRead: 'Mark as read', allergiesNotRecorded: 'Allergies not recorded', staffFeed: 'Notifications', clinicalTasks: 'Clinical tasks to sign',
   ackNote: 'Note (optional)',
+  prec_contact: 'Contact precautions', prec_droplet: 'Droplet precautions', prec_airborne: 'Airborne precautions', prec_protective: 'Protective isolation',
+  precautions: 'Precautions', startPrecaution: 'Start precaution', endPrecaution: 'End', precautionHistory: 'History', noPrecautions: 'No precautions recorded.',
+  confirmStartPrecaution: 'Start this precaution? It shows on the patient banner for every colleague until someone ends it.',
+  confirmEndPrecaution: 'End this precaution? The banner chip is removed for everyone.', started: 'Started', ended: 'Ended',
+  msg_result_critical_available: 'New critical result', msg_result_available: 'New result available', msg_imaging_result_available: 'Imaging result available',
+  msg_task_assigned: 'Task assigned to you', msg_referral_received: 'Referral received', msg_payroll_submitted: 'Payroll submitted for approval',
+  msg_medication_dose_overdue: 'Medication dose overdue',
   emptyTitle: 'Nothing here yet', onTrack: 'On track', identity: 'Identity', contact: 'Contact', next: 'Next', back: 'Back', isolation: 'Isolation', allergyLabel: 'Allergies', noKnownAllergies: 'No known allergies', summary: 'Summary', orders: 'Orders', meds: 'Meds', billing: 'Billing', overdue: 'Overdue', due: 'Due', signedInAs: 'Signed in as', normalRange: 'Plausible range',
 };
 export type StringKey = keyof typeof en;
@@ -158,5 +165,12 @@ export const fr: Record<StringKey, string> = {
   issueWristband: 'Émettre un bracelet', wristbandIssued: 'Bracelet émis. Code', acknowledge: 'Accuser réception du résultat', acknowledged: 'Accusé',
   unread: 'non lues', markRead: 'Marquer comme lu', allergiesNotRecorded: 'Allergies non renseignées', staffFeed: 'Notifications', clinicalTasks: 'Tâches cliniques à signer',
   ackNote: 'Note (facultative)',
+  prec_contact: 'Précautions contact', prec_droplet: 'Précautions gouttelettes', prec_airborne: 'Précautions air', prec_protective: 'Isolement protecteur',
+  precautions: 'Précautions', startPrecaution: 'Démarrer une précaution', endPrecaution: 'Terminer', precautionHistory: 'Historique', noPrecautions: 'Aucune précaution enregistrée.',
+  confirmStartPrecaution: 'Démarrer cette précaution ? Elle s’affiche sur le bandeau du patient pour tous les collègues jusqu’à ce qu’elle soit terminée.',
+  confirmEndPrecaution: 'Terminer cette précaution ? Le badge est retiré du bandeau pour tous.', started: 'Débutée', ended: 'Terminée',
+  msg_result_critical_available: 'Nouveau résultat critique', msg_result_available: 'Nouveau résultat disponible', msg_imaging_result_available: 'Résultat d’imagerie disponible',
+  msg_task_assigned: 'Tâche qui vous est assignée', msg_referral_received: 'Référence reçue', msg_payroll_submitted: 'Paie soumise pour approbation',
+  msg_medication_dose_overdue: 'Dose de médicament en retard',
   emptyTitle: 'Rien pour le moment', onTrack: 'Dans les temps', identity: 'Identité', contact: 'Coordonnées', next: 'Suivant', back: 'Retour', isolation: 'Isolement', allergyLabel: 'Allergies', noKnownAllergies: 'Aucune allergie connue', summary: 'Résumé', orders: 'Prescriptions', meds: 'Médicaments', billing: 'Facturation', overdue: 'En retard', due: 'À donner', signedInAs: 'Connecté en tant que', normalRange: 'Plage plausible',
 };
