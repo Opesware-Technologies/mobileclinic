@@ -43,6 +43,18 @@ class KeycloakRealmImportTest {
             assertThat(c.at("/attributes/pkce.code.challenge.method").asText()).isEqualTo("S256");
             c.get("redirectUris").forEach(u -> assertThat(u.asText()).startsWith("https://").doesNotContain("*")); // exact redirect URI, no wildcard
         }
+        boolean mobile = false;
+        for (JsonNode c : realm().get("clients")) {
+            if (!"medicabria-mobile".equals(c.get("clientId").asText())) continue;
+            mobile = true;
+            assertThat(c.get("publicClient").asBoolean()).isTrue(); // native app: no client secret (RFC 8252)
+            assertThat(c.get("directAccessGrantsEnabled").asBoolean()).isFalse();
+            assertThat(c.get("implicitFlowEnabled").asBoolean()).isFalse();
+            assertThat(c.at("/attributes/pkce.code.challenge.method").asText()).isEqualTo("S256");
+            assertThat(c.get("defaultClientScopes").toString()).contains("opes-tenant"); // audience opes-api + tenant claims
+            c.get("redirectUris").forEach(u -> assertThat(u.asText()).isIn("medicabria://auth", "com.opeshealth.medicabria:/oauthredirect"));
+        }
+        assertThat(mobile).as("medicabria-mobile client").isTrue();
     }
 
     @Test
