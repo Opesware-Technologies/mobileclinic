@@ -19,6 +19,25 @@ abstract class WorkforceApi {
         return ctx;
     }
 
+    /** Role first, then the flag gate: callers check this BEFORE reading the raw body, so a wrong role gets 403 whatever it sends (malformed JSON included). */
+    TenantContext gate(java.util.Set<String> roles) {
+        TenantContext ctx = gate();
+        if (ctx.roles().stream().noneMatch(roles::contains)) throw new WorkforceException(Kind.FORBIDDEN, "role not permitted");
+        return ctx;
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).build();
+
+    /** Parses a raw request body read AFTER the role gate. */
+    static <T> T read(String raw, Class<T> type) {
+        if (raw == null || raw.isBlank()) throw new WorkforceException(Kind.INVALID, "a JSON body is required");
+        try {
+            T v = JSON.readValue(raw, type);
+            if (v == null) throw new WorkforceException(Kind.INVALID, "a JSON body is required");
+            return v;
+        } catch (WorkforceException e) { throw e; } catch (RuntimeException e) { throw new WorkforceException(Kind.INVALID, "malformed request body"); }
+    }
+
     static int bounded(int limit) { return Math.max(1, Math.min(limit, 200)); }
 
     static String requireKey(String key) {

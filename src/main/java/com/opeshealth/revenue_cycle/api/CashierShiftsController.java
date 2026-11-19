@@ -31,14 +31,17 @@ public class CashierShiftsController extends RevenueApi {
     /** Opens the calling cashier's shift; payments they record while it is open are attributed to it. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ShiftView open(@RequestBody ShiftRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
-        var ctx = gate();
+    public ShiftView open(@RequestBody(required = false) String raw, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate(CashService.WRITE_ROLES);
         requireKey(key);
+        ShiftRequest in = read(raw, ShiftRequest.class);
         return RevenueDtos.view(service.openShift(ctx, new CashService.ShiftInput(in.facilityId(), in.cashierName(), in.deskName(), in.openingFloatXaf(), in.notes()), key));
     }
 
     @PostMapping("/{id}/close")
-    public ShiftView close(@PathVariable String id, @RequestBody CloseShiftRequest in) {
-        return RevenueDtos.view(service.closeShift(gate(), id, in.countedPhysicalCashXaf(), in.supervisorSignOff(), in.notes()));
+    public ShiftView close(@PathVariable String id, @RequestBody(required = false) String raw) {
+        var ctx = gate(CashService.WRITE_ROLES);
+        CloseShiftRequest in = read(raw, CloseShiftRequest.class);
+        return RevenueDtos.view(service.closeShift(ctx, id, in.countedPhysicalCashXaf(), in.supervisorSignOff(), in.notes()));
     }
 }
