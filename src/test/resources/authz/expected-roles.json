@@ -2212,6 +2212,13 @@
   "pharmacist",
   "triage_nurse"
  ],
+ "GET /api/v1/patient-access/patients/{id}/precautions": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-access/portal-links": [
   "admin"
  ],
@@ -5215,6 +5222,14 @@
  "POST /api/v1/patient-access/patients/{id}/archive": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/patient-access/patients/{id}/precautions": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/patients/{id}/precautions/{precautionId}/end": [
+  "clinician",
+  "triage_nurse"
  ],
  "POST /api/v1/patient-access/patients/{id}/wristbands": [
   "admin",

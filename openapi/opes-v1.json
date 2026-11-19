@@ -83132,6 +83132,179 @@
         "summary": "listLabResultAcknowledgements"
       }
     },
+    "/api/v1/patient-access/patients/{id}/precautions": {
+      "get": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "listPatientPrecautions",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Active and ended, newest first (max 100).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Precautions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientPrecautionList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "listPatientPrecautions"
+      },
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "startPatientPrecaution",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). Transmission-based (contact, droplet, airborne) or protective precaution; one active per type (409). Idempotency-Key required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKeyRequired"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientPrecautionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientPrecaution"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "startPatientPrecaution"
+      }
+    },
+    "/api/v1/patient-access/patients/{id}/precautions/{precautionId}/end": {
+      "post": {
+        "tags": [
+          "mobile_practitioner"
+        ],
+        "x-opes-product": "patient-health-id",
+        "operationId": "endPatientPrecaution",
+        "description": "Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). If-Match = precaution version (412); 409 when already ended.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "precautionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientPrecaution"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "endPatientPrecaution"
+      }
+    },
     "/api/v1/patient-access/patients/{id}/banner": {
       "get": {
         "tags": [
@@ -138248,6 +138421,7 @@
           "allergies",
           "allergiesRecorded",
           "isolation",
+          "precautions",
           "version"
         ],
         "properties": {
@@ -138297,13 +138471,132 @@
           "isolation": {
             "type": "string",
             "enum": [
-              "not_recorded"
+              "none_recorded",
+              "active"
             ],
-            "description": "No isolation register exists yet; never guessed"
+            "description": "active when at least one precaution is active; none_recorded is NOT 'no isolation needed'"
+          },
+          "precautions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "airborne",
+                "contact",
+                "droplet",
+                "protective"
+              ]
+            }
           },
           "version": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PatientPrecautionRequest": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "droplet",
+              "airborne",
+              "protective"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      },
+      "PatientPrecaution": {
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "type",
+          "startedAt",
+          "startedBy",
+          "active",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "droplet",
+              "airborne",
+              "protective"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedBy": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PatientPrecautionList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientPrecaution"
+            }
           }
         }
       },

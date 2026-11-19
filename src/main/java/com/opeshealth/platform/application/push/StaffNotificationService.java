@@ -28,6 +28,8 @@ public class StaffNotificationService {
 
     public interface Repository {
         void insert(String tenantId, Entry e);
+        /** Inserts unless (recipient, dedupeKey) already exists; true when inserted. */
+        boolean insertDeduped(String tenantId, Entry e, String dedupeKey);
         Optional<Entry> find(String tenantId, String actor, String id);
         boolean markRead(String tenantId, String actor, String id, Instant at, long expectedVersion);
         Page page(String tenantId, String actor, boolean unreadOnly, String cursor, int limit);
@@ -72,12 +74,21 @@ public class StaffNotificationService {
         if (!CATEGORIES.contains(category)) throw new Failure(Kind.INVALID, "unknown category");
         if (messageKey == null || !messageKey.matches("^[a-z][a-z0-9_.]{0,79}$")) throw new Failure(Kind.INVALID, "messageKey must be a generic key");
         Entry e = new Entry(UUID.randomUUID().toString(), recipient, facilityId, category, messageKey, refType, refId, now(), null, 1);
-        List<String> tokens = tx.execute(ctx, () -> {
-            repo.insert(ctx.tenantId(), e);
-            return devices.list(ctx.tenantId(), recipient).stream().map(PushDeviceRepository.Device::pushToken).toList();
-        });
-        if (!tokens.isEmpty()) sender.send(ctx.tenantId(), tokens, messageKey);
+        tx.execute(ctx, () -> { repo.insert(ctx.tenantId(), e); return null; });
+        push(ctx, List.of(recipient), messageKey);
         return e;
+    }
+
+    /** Pushes a generic key to every device of the recipients; tokens the provider reports as unregistered are removed. Never throws. */
+    public void push(TenantContext ctx, List<String> recipients, String messageKey) {
+        try {
+            List<String> tokens = tx.execute(ctx, () -> recipients.stream().distinct().flatMap(r -> devices.list(ctx.tenantId(), r).stream()).map(PushDeviceRepository.Device::pushToken).toList());
+            if (tokens.isEmpty()) return;
+            var outcome = sender.send(ctx.tenantId(), tokens, messageKey);
+            if (!outcome.invalidTokens().isEmpty()) tx.execute(ctx, () -> { outcome.invalidTokens().forEach(t -> devices.deleteByToken(ctx.tenantId(), t)); return null; });
+        } catch (RuntimeException ex) {
+            // delivery is best effort: the feed entry is already stored
+        }
     }
 
     private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }

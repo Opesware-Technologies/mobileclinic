@@ -60,7 +60,7 @@ class PatientAccessContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(19);   // + mobile practitioner 4 (banner, wristband issue/lookup, patient-lookup); 6 patient + 2 numbering + 1 migration + 5 insurance operations + age-bracket-stats
+        assertThat(declared).hasSize(22);   // + mobile practitioner 7 (precautions list/start/end, (banner, wristband issue/lookup, patient-lookup); 6 patient + 2 numbering + 1 migration + 5 insurance operations + age-bracket-stats
     }
 
     @Test

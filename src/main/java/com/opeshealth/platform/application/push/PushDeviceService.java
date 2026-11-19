@@ -90,14 +90,6 @@ public class PushDeviceService {
         });
     }
 
-    /** Internal (no endpoint): send a generic, PHI-free message key to every device of {@code actorId} in the caller's tenant. */
-    public PushNotificationSender.Result notifyActor(TenantContext ctx, String actorId, String messageKey) {
-        if (messageKey == null || !messageKey.matches("^[a-z][a-z0-9_.]{0,79}$")) throw new Failure(Kind.INVALID, "messageKey must be a generic key");
-        List<String> tokens = tx.execute(ctx, () -> repo.list(ctx.tenantId(), actorId).stream().map(Device::pushToken).toList());
-        if (tokens.isEmpty()) return PushNotificationSender.Result.NOT_CONFIGURED;
-        return sender.send(ctx.tenantId(), tokens, messageKey);
-    }
-
     /** Masks a token for display: the app only needs to recognise its own registration. */
     public static String mask(String token) {
         int open = token.indexOf('[');

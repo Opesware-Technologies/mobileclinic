@@ -33,6 +33,13 @@ public class JdbcStaffNotificationRepository implements Repository {
     }
 
     @Override
+    public boolean insertDeduped(String t, Entry e, String dedupeKey) {
+        return jdbc.update("insert into platform.staff_notification (tenant_id, " + COLS + ", dedupe_key) values (?,?,?,?,?,?,?,?,?,?,?,?) "
+                + "on conflict (tenant_id, recipient_actor, dedupe_key) where dedupe_key is not null do nothing", t, e.id(), e.recipientActor(), e.facilityId(), e.category(),
+                e.messageKey(), e.refType(), e.refId(), Timestamp.from(e.createdAt()), null, e.version(), dedupeKey) == 1;
+    }
+
+    @Override
     public Optional<Entry> find(String t, String actor, String id) {
         return jdbc.query("select " + COLS + " from platform.staff_notification where tenant_id = ? and recipient_actor = ? and id = ?", JdbcStaffNotificationRepository::map, t, actor, id)
                 .stream().findFirst();

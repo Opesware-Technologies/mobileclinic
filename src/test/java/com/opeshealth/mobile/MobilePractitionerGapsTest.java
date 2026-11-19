@@ -27,6 +27,7 @@ import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.platform.application.TenantContextHolder;
 import com.opeshealth.platform.application.forms.FormRegister.Failure;
 import com.opeshealth.platform.application.forms.FormRegister.Failure.Kind;
+import com.opeshealth.platform.application.push.PushDeviceRepository;
 import com.opeshealth.platform.application.push.PushDeviceService;
 import com.opeshealth.platform.application.push.PushNotificationSender;
 import com.opeshealth.platform.application.push.StaffNotificationService;
@@ -97,9 +98,10 @@ class MobilePractitionerGapsTest {
         patients = new PatientService(tx, repo, new OutboxPatientEvents(app), ClinicNumberFormat.legacy(CLOCK), CLOCK);
         var idem = new JdbcIdempotencyKeys(app);
         AuditRecorder audit = (ctx, f, action, id, details) -> AUDIT.add(action + "|" + id + "|" + ctx.actorId());
-        banner = new PatientBannerService(tx, repo, new JdbcWristbandRepository(app), new OutboxPatientEvents(app), idem, audit, CLOCK);
+        banner = new PatientBannerService(tx, repo, new JdbcWristbandRepository(app), new OutboxPatientEvents(app), idem, audit, CLOCK)
+                .withPrecautions(new com.opeshealth.patient_access.infrastructure.mobile.JdbcPrecautionRepository(app));
         practitioner = new PractitionerService(tx, new JdbcPractitionerReadModel(app), new OutboxOutpatientEvents(app), idem, audit, CLOCK);
-        PushNotificationSender sender = (t, tokens, key) -> { SENT.add(t + "|" + tokens.size() + "|" + key); return PushNotificationSender.Result.NOT_CONFIGURED; };
+        PushNotificationSender sender = (t, tokens, key) -> { SENT.add(t + "|" + tokens.size() + "|" + key); return new PushNotificationSender.Outcome(PushNotificationSender.Result.SENT, tokens.stream().filter(x -> x.contains("Gone")).toList()); };
         push = new PushDeviceService(tx, new JdbcPushDeviceRepository(app), PushConfig.outbox(app), audit, sender, CLOCK);
         feed = new StaffNotificationService(tx, new JdbcStaffNotificationRepository(app), new JdbcPushDeviceRepository(app), sender, CLOCK);
         mvc = MockMvcBuilders.standaloneSetup(new MobilePatientController(banner, flags), new PractitionerController(practitioner, flags), new PushDevicesController(push, flags),
@@ -138,7 +140,22 @@ class MobilePractitionerGapsTest {
         var b = banner.banner(nurse, p.id());
         assertThat(b.allergies()).containsExactly("Synthetic allergen");
         assertThat(b.allergiesRecorded()).isTrue();
-        assertThat(b.isolation()).isEqualTo("not_recorded");
+        assertThat(b.isolation()).isEqualTo("none_recorded");
+        // precautions: nurse/clinician start and end (audited); the banner shows the active ones
+        assertThat(fail(() -> banner.startPrecaution(ctx("ten_mp1", "pharmacist", "f1"), p.id(), "contact", null, "mp-pr-0"))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> banner.startPrecaution(nurse, p.id(), "quarantine", null, "mp-pr-0"))).isEqualTo(Kind.INVALID);
+        var pc = banner.startPrecaution(nurse, p.id(), "droplet", "Synthetic note", "mp-pr-1");
+        assertThat(banner.startPrecaution(nurse, p.id(), "droplet", "Synthetic note", "mp-pr-1").id()).isEqualTo(pc.id());
+        assertThat(fail(() -> banner.startPrecaution(ctx("ten_mp1", "clinician", "f1"), p.id(), "droplet", null, "mp-pr-2"))).isEqualTo(Kind.STATE_CONFLICT);
+        assertThat(banner.banner(nurse, p.id()).precautions()).containsExactly("droplet");
+        assertThat(banner.banner(nurse, p.id()).isolation()).isEqualTo("active");
+        assertThat(fail(() -> banner.endPrecaution(nurse, p.id(), pc.id(), "9"))).isEqualTo(Kind.VERSION_CONFLICT);
+        assertThat(banner.endPrecaution(nurse, p.id(), pc.id(), "1").active()).isFalse();
+        assertThat(fail(() -> banner.endPrecaution(nurse, p.id(), pc.id(), "2"))).isEqualTo(Kind.STATE_CONFLICT);
+        assertThat(banner.banner(nurse, p.id()).precautions()).isEmpty();
+        assertThat(banner.precautions(ctx("ten_mp1", "lab_technician", "f1"), p.id())).hasSize(1);
+        assertThat(fail(() -> banner.precautions(ctx("ten_mp2", "admin", "*"), p.id()))).isEqualTo(Kind.NOT_FOUND);
+        assertThat(tx.execute(ctx("ten_mp2", "admin", "*"), () -> app.queryForObject("select count(*) from patient_access.patient_precaution", Long.class))).isZero();
         assertThat(b.mrn()).isEqualTo(p.clinicNumber());
         assertThat(fail(() -> banner.banner(ctx("ten_mp1", "cashier", "f1"), p.id()))).isEqualTo(Kind.FORBIDDEN);
         assertThat(fail(() -> banner.banner(ctx("ten_mp1", "triage_nurse", "f2"), p.id()))).isEqualTo(Kind.FACILITY_FORBIDDEN);
@@ -250,6 +267,72 @@ class MobilePractitionerGapsTest {
         push.remove(nurse, "dev-1");
         assertThat(fail(() -> push.remove(nurse, "dev-1"))).isEqualTo(Kind.NOT_FOUND);
         assertThat(tx.execute(ctx("ten_mp2", "admin", "*"), () -> app.queryForObject("select count(*) from platform.staff_notification", Long.class))).isZero();
+    }
+
+    private static void staffMember(String tenant, String subject, String role, String facility) {
+        owner.update("insert into platform.roles (tenant_id, role_key, name, badge, description, sort_order, created_at) values (?,?,?,?,?,1,now()) on conflict do nothing", tenant, role, role, role, role);
+        owner.update("insert into platform.user_memberships (tenant_id, subject_id, facility_ids, created_at, created_by, updated_at, updated_by) values (?,?,?::text[],now(),'t',now(),'t') on conflict do nothing",
+                tenant, subject, "{" + facility + "}");
+        owner.update("insert into platform.role_assignment_events (event_id, tenant_id, subject_id, role_key, action, actor_id, occurred_at) values (gen_random_uuid(),?,?,?,'grant','t',now())", tenant, subject, role);
+    }
+
+    @Test
+    void producerNotifiesOrdererNursesAssigneeAndApproversOncePerEvent() {
+        String t = "ten_mp2";
+        var sys = new TenantContext(t, Set.of("*"), "system", Set.of("system"), false);
+        var p = patient(t, "f5", List.of());
+        staffMember(t, "mp-nurse-f5", "triage_nurse", "f5");
+        staffMember(t, "mp-nurse-f6", "triage_nurse", "f6");
+        staffMember(t, "mp-acct", "accountant", "*");
+        staffMember(t, "mp-maker", "admin", "*");
+        labOrder(t, "mp-p-crit", "f5", p.id(), "completed", true, "routine");
+        labOrder(t, "mp-p-norm", "f5", p.id(), "completed", false, "routine");
+        owner.update("update diagnostics.lab_order set requested_by_actor = 'mp-doc' where tenant_id = ? and id in ('mp-p-crit','mp-p-norm')", t);
+        owner.update("insert into platform.outbox_events (event_id, tenant_id, facility_id, aggregate_type, aggregate_id, event_type, payload) values "
+                + "(gen_random_uuid(), ?, 'f5', 'lab_order', 'mp-p-crit', 'diagnostics.lab_result.recorded', '{}'::jsonb),"
+                + "(gen_random_uuid(), ?, 'f5', 'lab_order', 'mp-p-norm', 'diagnostics.lab_result.recorded', '{}'::jsonb),"
+                + "(gen_random_uuid(), ?, null, 'payslip', 'mp-slip', 'workforce.payslip.submitted', '{\"payslipId\":\"mp-slip\",\"actor\":\"mp-maker\"}'::jsonb)", t, t, t);
+        var sources = new com.opeshealth.platform.infrastructure.push.JdbcNotificationSources(app);
+        var producer = new com.opeshealth.platform.application.push.StaffNotificationProducer(tx, sources, sources, new JdbcStaffNotificationRepository(app), feed, CLOCK, 600);
+        assertThat(fail(() -> producer.run(ctx(t, "admin", "*"), 100))).isEqualTo(Kind.FORBIDDEN);
+        int n = producer.run(sys, 100);
+        assertThat(n).isEqualTo(3);   // doctor: critical + normal; acct: payroll (maker excluded); the patient is not admitted so no nurse
+        assertThat(producer.run(sys, 100)).isZero();   // lookback re-read is deduplicated
+        var doc = new TenantContext(t, Set.of("f5"), "mp-doc", Set.of("clinician"), false);
+        assertThat(feed.mine(doc, false, null, 50).items()).extracting(StaffNotificationService.Entry::messageKey).containsExactlyInAnyOrder("result.critical_available", "result.available");
+        assertThat(feed.mine(new TenantContext(t, Set.of("*"), "mp-acct", Set.of("accountant"), false), false, null, 50).items()).extracting(StaffNotificationService.Entry::messageKey).containsExactly("payroll.submitted");
+        assertThat(feed.mine(new TenantContext(t, Set.of("*"), "mp-maker", Set.of("admin"), false), false, null, 50).items()).isEmpty();
+        // a later release event of the same order is a new fact: one more entry for the orderer (the patient is not admitted, so no nurse)
+        owner.update("insert into platform.outbox_events (event_id, tenant_id, facility_id, aggregate_type, aggregate_id, event_type, payload) values (gen_random_uuid(), ?, 'f5', 'lab_order', 'mp-p-crit', 'diagnostics.lab_result.released', '{}'::jsonb)", t);
+        assertThat(producer.run(sys, 100)).isEqualTo(1);
+        // push: a device the provider reports as gone is removed
+        var nurse5 = new TenantContext(t, Set.of("f5"), "mp-doc", Set.of("clinician"), false);
+        push.register(nurse5, "dev-gone", new PushDeviceService.Registration("ios", "ExpoPushToken[Gone_abcdefghijk]", null), null);
+        feed.push(nurse5, List.of("mp-doc"), "result.available");
+        assertThat(push.mine(nurse5)).extracting(PushDeviceRepository.Device::deviceId).doesNotContain("dev-gone");
+        // an event type no source listens to produces nothing; eMAR overdue produces nothing without the clinic window
+        owner.update("insert into platform.outbox_events (event_id, tenant_id, facility_id, aggregate_type, aggregate_id, event_type, payload) values (gen_random_uuid(), ?, 'f5', 'x', 'x', 'diagnostics.lab_result.critical', '{}'::jsonb)", t);
+        assertThat(producer.run(sys, 100)).isZero();
+    }
+
+    @Test
+    void expoAdapterChunksRetriesAndReportsUnregisteredTokens() {
+        List<String> bodies = new CopyOnWriteArrayList<>();
+        int[] calls = {0};
+        List<Long> sleeps = new CopyOnWriteArrayList<>();
+        var expo = new com.opeshealth.platform.infrastructure.push.ExpoPushNotificationSender(json -> {
+            bodies.add(json);
+            if (calls[0]++ == 0) return new com.opeshealth.platform.infrastructure.push.ExpoPushNotificationSender.Response(503, "");
+            return new com.opeshealth.platform.infrastructure.push.ExpoPushNotificationSender.Response(200,
+                    "{\"data\":[{\"status\":\"ok\",\"id\":\"a\"},{\"status\":\"error\",\"message\":\"x\",\"details\":{\"error\":\"DeviceNotRegistered\"}}]}");
+        }, 3, 100, sleeps::add);
+        var out = expo.send("ten_x", List.of("ExpoPushToken[aaaaaaaaaaaa]", "ExpoPushToken[bbbbbbbbbbbb]"), "result.critical_available");
+        assertThat(out.result()).isEqualTo(PushNotificationSender.Result.SENT);
+        assertThat(out.invalidTokens()).containsExactly("ExpoPushToken[bbbbbbbbbbbb]");
+        assertThat(sleeps).containsExactly(100L);
+        assertThat(bodies.get(1)).contains("You have a new critical result").contains("\"key\":\"result.critical_available\"").doesNotContain("Synthetic");
+        var down = new com.opeshealth.platform.infrastructure.push.ExpoPushNotificationSender(json -> { throw new java.io.IOException("down"); }, 3, 10, sleeps::add);
+        assertThat(down.send("ten_x", List.of("ExpoPushToken[aaaaaaaaaaaa]"), "task.assigned").result()).isEqualTo(PushNotificationSender.Result.FAILED);
     }
 
     @Test

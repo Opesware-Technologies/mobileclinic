@@ -45,4 +45,9 @@ public class JdbcPushDeviceRepository implements PushDeviceRepository {
     public List<Device> list(String t, String actor) {
         return jdbc.query("select " + COLS + " from platform.push_device where tenant_id = ? and actor_id = ? order by updated_at desc, device_id limit 50", JdbcPushDeviceRepository::map, t, actor);
     }
+
+    @Override
+    public int deleteByToken(String t, String token) {
+        return jdbc.update("delete from platform.push_device where tenant_id = ? and push_token = ?", t, token);
+    }
 }

@@ -4,7 +4,12 @@ import com.opeshealth.platform.application.AuditRecorder;
 import com.opeshealth.platform.application.TenantScopedTransactions;
 import com.opeshealth.platform.application.push.PushDeviceService;
 import com.opeshealth.platform.application.push.PushNotificationSender;
+import com.opeshealth.platform.application.TenantFeatureFlags;
+import com.opeshealth.platform.application.push.StaffNotificationJob;
+import com.opeshealth.platform.application.push.StaffNotificationProducer;
+import com.opeshealth.platform.application.push.StaffNotificationService;
 import java.time.Clock;
+import org.springframework.beans.factory.annotation.Value;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -16,8 +21,25 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Configuration
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class PushConfig {
+    /** Expo adapter only when opes.push.expo.enabled=true; the optional access token comes from configuration (environment), never from code. */
     @Bean @ConditionalOnMissingBean(PushNotificationSender.class)
-    PushNotificationSender pushNotificationSender() { return (tenantId, tokens, messageKey) -> PushNotificationSender.Result.NOT_CONFIGURED; }
+    PushNotificationSender pushNotificationSender(@Value("${opes.push.expo.enabled:false}") boolean enabled, @Value("${opes.push.expo.access-token:}") String accessToken,
+                                                  @Value("${opes.push.expo.max-attempts:3}") int attempts, @Value("${opes.push.expo.backoff-millis:500}") long backoff) {
+        if (!enabled) return (tenantId, tokens, messageKey) -> PushNotificationSender.Outcome.of(PushNotificationSender.Result.NOT_CONFIGURED);
+        return new ExpoPushNotificationSender(ExpoPushNotificationSender.http(accessToken), attempts, backoff, Thread::sleep);
+    }
+
+    @Bean
+    StaffNotificationProducer staffNotificationProducer(TenantScopedTransactions tx, JdbcTemplate jdbc, StaffNotificationService feed, Clock clock,
+                                                        @Value("${opes.notifications.outbox-lookback-seconds:600}") long lookback) {
+        JdbcNotificationSources sources = new JdbcNotificationSources(jdbc);
+        return new StaffNotificationProducer(tx, sources, sources, new JdbcStaffNotificationRepository(jdbc), feed, clock, lookback);
+    }
+
+    @Bean @ConditionalOnProperty(name = "opes.jobs.enabled", havingValue = "true")
+    StaffNotificationJob staffNotificationJob(StaffNotificationProducer producer, TenantFeatureFlags flags, @Value("${opes.jobs.batch-size:100}") int batch) {
+        return new StaffNotificationJob(producer, flags, batch);
+    }
 
     @Bean
     PushDeviceService pushDeviceService(TenantScopedTransactions tx, JdbcTemplate jdbc, AuditRecorder audit, PushNotificationSender sender, Clock clock) {
@@ -25,8 +47,8 @@ public class PushConfig {
     }
 
     @Bean
-    com.opeshealth.platform.application.push.StaffNotificationService staffNotificationService(TenantScopedTransactions tx, JdbcTemplate jdbc, PushNotificationSender sender, Clock clock) {
-        return new com.opeshealth.platform.application.push.StaffNotificationService(tx, new JdbcStaffNotificationRepository(jdbc), new JdbcPushDeviceRepository(jdbc), sender, clock);
+    StaffNotificationService staffNotificationService(TenantScopedTransactions tx, JdbcTemplate jdbc, PushNotificationSender sender, Clock clock) {
+        return new StaffNotificationService(tx, new JdbcStaffNotificationRepository(jdbc), new JdbcPushDeviceRepository(jdbc), sender, clock);
     }
 
     /** Outbox adapter over platform.outbox_events (caller's transaction); ids only. */

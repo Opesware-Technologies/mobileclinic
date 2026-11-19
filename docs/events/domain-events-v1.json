@@ -87,6 +87,16 @@
         "eventType": "patient_access.wristband.issued",
         "aggregateType": "patient",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.precaution.started",
+        "aggregateType": "patient",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "patient_access.precaution.ended",
+        "aggregateType": "patient",
+        "schemaVersion": 1
       }
     ],
     "outpatient_clinical": [

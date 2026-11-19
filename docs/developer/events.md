@@ -498,6 +498,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_access.patient.updated` | patient | 1 |
 | `patient_access.portal_link.created` | portal_link | 1 |
 | `patient_access.portal_link.revoked` | portal_link | 1 |
+| `patient_access.precaution.ended` | patient | 1 |
+| `patient_access.precaution.started` | patient | 1 |
 | `patient_access.wristband.issued` | patient | 1 |
 
 ## patient_engagement

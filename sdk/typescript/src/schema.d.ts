@@ -24087,6 +24087,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-access/patients/{id}/precautions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPatientPrecautions
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Active and ended, newest first (max 100).
+         */
+        get: operations["listPatientPrecautions"];
+        put?: never;
+        /**
+         * startPatientPrecaution
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). Transmission-based (contact, droplet, airborne) or protective precaution; one active per type (409). Idempotency-Key required.
+         */
+        post: operations["startPatientPrecaution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient-access/patients/{id}/precautions/{precautionId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * endPatientPrecaution
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). If-Match = precaution version (412); 409 when already ended.
+         */
+        post: operations["endPatientPrecaution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient-access/patients/{id}/banner": {
         parameters: {
             query?: never;
@@ -39041,12 +39085,38 @@ export interface components {
             /** @description false means none recorded, NOT 'no known allergies' */
             allergiesRecorded: boolean;
             /**
-             * @description No isolation register exists yet; never guessed
+             * @description active when at least one precaution is active; none_recorded is NOT 'no isolation needed'
              * @enum {string}
              */
-            isolation: "not_recorded";
+            isolation: "none_recorded" | "active";
+            precautions: ("airborne" | "contact" | "droplet" | "protective")[];
             /** Format: int64 */
             version: number;
+        };
+        PatientPrecautionRequest: {
+            /** @enum {string} */
+            type: "contact" | "droplet" | "airborne" | "protective";
+            note?: string | null;
+        };
+        PatientPrecaution: {
+            id: string;
+            patientId: string;
+            facilityId?: string | null;
+            /** @enum {string} */
+            type: "contact" | "droplet" | "airborne" | "protective";
+            note?: string | null;
+            /** Format: date-time */
+            startedAt: string;
+            startedBy: string;
+            /** Format: date-time */
+            endedAt?: string | null;
+            endedBy?: string | null;
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        PatientPrecautionList: {
+            items: components["schemas"]["PatientPrecaution"][];
         };
         PatientWristband: {
             code: string;
@@ -84268,6 +84338,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultAcknowledgement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPatientPrecautions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Precautions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPrecautionList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startPatientPrecaution: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientPrecautionRequest"];
+            };
+        };
+        responses: {
+            /** @description Started */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPrecaution"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    endPatientPrecaution: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+                precautionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPrecaution"];
                 };
             };
             400: components["responses"]["Problem"];

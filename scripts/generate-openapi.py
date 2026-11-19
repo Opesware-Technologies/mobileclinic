@@ -3932,16 +3932,35 @@ def typed_mobile_practitioner(paths, schemas, tags):
                  "responses": {**jok("201", "Acknowledged", ref("ResultAcknowledgement")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}},
         "get": {**oc, "operationId": "listLabResultAcknowledgements", "description": fl + "admin|clinician. Newest first (max 200).", "parameters": [lid],
                 "responses": {**jok("200", "Acknowledgements", ref("ResultAcknowledgementList")), "403": pr, "404": pr, "default": pr}}}
-    schemas["PatientBanner"] = {"type": "object", "required": ["patientId", "fullName", "ageYears", "sex", "mrn", "allergies", "allergiesRecorded", "isolation", "version"], "properties": {
+    schemas["PatientBanner"] = {"type": "object", "required": ["patientId", "fullName", "ageYears", "sex", "mrn", "allergies", "allergiesRecorded", "isolation", "precautions", "version"], "properties": {
         "patientId": s_("string"), "facilityId": nul("string"), "fullName": s_("string"), "ageYears": s_("integer"), "sex": s_("string", enum=["male", "female", "other"]),
         "mrn": s_("string", description="The clinic number"), "nationalHealthId": nul("string"), "allergies": arr(s_("string")),
         "allergiesRecorded": s_("boolean", description="false means none recorded, NOT 'no known allergies'"),
-        "isolation": s_("string", enum=["not_recorded"], description="No isolation register exists yet; never guessed"), "version": s_("integer", format="int64")}}
+        "isolation": s_("string", enum=["none_recorded", "active"], description="active when at least one precaution is active; none_recorded is NOT 'no isolation needed'"),
+        "precautions": arr(s_("string", enum=["airborne", "contact", "droplet", "protective"])), "version": s_("integer", format="int64")}}
+    rr = "admin|clinician|triage_nurse|pharmacist|lab_technician. "
+    ptypes = ["contact", "droplet", "airborne", "protective"]
+    schemas["PatientPrecautionRequest"] = {"type": "object", "required": ["type"], "properties": {"type": s_("string", enum=ptypes), "note": nul("string", maxLength=500)}}
+    schemas["PatientPrecaution"] = {"type": "object", "required": ["id", "patientId", "type", "startedAt", "startedBy", "active", "version"], "properties": {"id": s_("string"), "patientId": s_("string"),
+        "facilityId": nul("string"), "type": s_("string", enum=ptypes), "note": nul("string"), "startedAt": s_("string", format="date-time"), "startedBy": s_("string"),
+        "endedAt": nul("string", format="date-time"), "endedBy": nul("string"), "active": s_("boolean"), "version": s_("integer", format="int64")}}
+    schemas["PatientPrecautionList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("PatientPrecaution"))}}
+    pcb = "/api/v1/patient-access/patients/{id}/precautions"
+    pwr = "clinician|triage_nurse (audited). "
+    paths[pcb] = {
+        "get": {**pa, "operationId": "listPatientPrecautions", "description": fl + rr + "Active and ended, newest first (max 100).", "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}],
+                "responses": {**jok("200", "Precautions", ref("PatientPrecautionList")), "403": pr, "404": pr, "default": pr}},
+        "post": {**pa, "operationId": "startPatientPrecaution", "description": fl + pwr + "Transmission-based (contact, droplet, airborne) or protective precaution; one active per type (409). Idempotency-Key required.",
+                 "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, idp], "requestBody": jbody("PatientPrecautionRequest"),
+                 "responses": {**jok("201", "Started", ref("PatientPrecaution")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths[pcb + "/{precautionId}/end"] = {"post": {**pa, "operationId": "endPatientPrecaution", "description": fl + pwr + "If-Match = precaution version (412); 409 when already ended.",
+        "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "precautionId", "in": "path", "required": True, "schema": s_("string", maxLength=120)},
+                       {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}],
+        "responses": {**jok("200", "Ended", ref("PatientPrecaution")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "default": pr}}}
     schemas["PatientWristband"] = {"type": "object", "required": ["code", "patientId", "issuedBy", "issuedAt", "active"], "properties": {"code": s_("string", pattern="^WB-[A-Z2-7]{26}$"),
         "patientId": s_("string"), "facilityId": nul("string"), "issuedBy": s_("string"), "issuedAt": s_("string", format="date-time"), "active": s_("boolean"), "revokedAt": nul("string", format="date-time")}}
     schemas["PatientWristbandLookup"] = {"type": "object", "required": ["wristband", "banner"], "properties": {"wristband": ref("PatientWristband"), "banner": ref("PatientBanner")}}
     pid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
-    rr = "admin|clinician|triage_nurse|pharmacist|lab_technician. "
     paths["/api/v1/patient-access/patients/{id}/banner"] = {"get": {**pa, "operationId": "getPatientBanner", "description": fl + rr + "Name, age, sex, MRN, allergies and isolation status in one call. Facility-scoped.",
         "parameters": [pid], "responses": {**jok("200", "Banner", ref("PatientBanner")), "403": pr, "404": pr, "default": pr}}}
     paths["/api/v1/patient-access/patients/{id}/wristbands"] = {"post": {**pa, "operationId": "issuePatientWristband", "description": fl + "admin|clinician|triage_nurse. Issues a new random QR code "
@@ -7793,7 +7812,7 @@ def build():
     events["modules"]["platform"] = [{"eventType": "platform.sync.review_queued", "aggregateType": "sync_review", "schemaVersion": 1}]
     events["modules"]["platform"] += [{"eventType": e, "aggregateType": "push_device", "schemaVersion": 1} for e in ("platform.push_device.registered", "platform.push_device.removed")]
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.result_acknowledgement.recorded", "aggregateType": "result_acknowledgement", "schemaVersion": 1})
-    events["modules"].setdefault("patient_access", []).append({"eventType": "patient_access.wristband.issued", "aggregateType": "patient", "schemaVersion": 1})
+    events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended"))
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
         for e in evs:

@@ -27,10 +27,15 @@ public class PatientBannerService {
     public static final Set<String> ISSUE_ROLES = Set.of("admin", "clinician", "triage_nurse");
     /** Minimum-necessary patient lookup for the floor and desk roles that do not hold the full patient read (D760 desk roles included). */
     public static final Set<String> LOOKUP_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician", "radiographer");
-    public static final String ISOLATION_NOT_RECORDED = "not_recorded";
+    /** Precautions are set and ended by the clinical floor roles (placeholders, D37). */
+    public static final Set<String> PRECAUTION_WRITE_ROLES = Set.of("clinician", "triage_nurse");
+    /** Standard transmission-based categories plus protective isolation. */
+    public static final Set<String> PRECAUTION_TYPES = Set.of("contact", "droplet", "airborne", "protective");
 
     public record Banner(String patientId, String facilityId, String fullName, int ageYears, String sex, String mrn, String nationalHealthId, List<String> allergies,
-                         boolean allergiesRecorded, String isolation, long version) {}
+                         boolean allergiesRecorded, String isolation, List<String> precautions, long version) {}
+    public record PrecautionView(String id, String patientId, String facilityId, String type, String note, Instant startedAt, String startedBy, Instant endedAt, String endedBy,
+                                 boolean active, long version) {}
     public record WristbandView(String code, String patientId, String facilityId, String issuedBy, Instant issuedAt, boolean active, Instant revokedAt) {}
     public record LookupRow(String patientId, String facilityId, String fullName, int ageYears, String sex, String mrn) {}
     public record LookupPage(List<LookupRow> items, String nextCursor) {}
@@ -42,6 +47,7 @@ public class PatientBannerService {
     private final TenantScopedTransactions tx;
     private final PatientRepository patients;
     private final WristbandRepository wristbands;
+    private PrecautionRepository precautions;
     private final PatientService.Events events;
     private final IdempotencyKeys idempotency;
     private final AuditRecorder audit;
@@ -53,13 +59,16 @@ public class PatientBannerService {
         this.audit = audit == null ? AuditRecorder.NONE : audit; this.clock = clock;
     }
 
+    /** Wires the precaution record (banner isolation status). Returns this service. */
+    public PatientBannerService withPrecautions(PrecautionRepository repo) { this.precautions = repo; return this; }
+
     public void authorizeRead(TenantContext ctx) { requireRole(ctx, READ_ROLES); }
     public void authorizeLookup(TenantContext ctx) { requireRole(ctx, LOOKUP_ROLES); }
     public void authorizeIssue(TenantContext ctx) { requireRole(ctx, ISSUE_ROLES); }
 
     public Banner banner(TenantContext ctx, String patientId) {
         requireRole(ctx, READ_ROLES);
-        return tx.execute(ctx, () -> banner(load(ctx, patientId)));
+        return tx.execute(ctx, () -> bannerOf(ctx, load(ctx, patientId)));
     }
 
     /** Search by name / clinic number / phone text (the patient list's own matching), at least 2 characters; identity fields only, facility-scoped, unarchived. */
@@ -88,7 +97,7 @@ public class PatientBannerService {
             var w = wristbands.find(ctx.tenantId(), code).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "wristband not found"));
             if (!ctx.canAccessFacility(w.facilityId())) throw new Failure(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             if (!w.active()) throw new Failure(Kind.STATE_CONFLICT, "wristband revoked: a newer wristband was issued for this patient");
-            return new Lookup(view(w), banner(load(ctx, w.patientId())));
+            return new Lookup(view(w), bannerOf(ctx, load(ctx, w.patientId())));
         });
     }
 
@@ -125,10 +134,75 @@ public class PatientBannerService {
         return p;
     }
 
-    static Banner banner(Patient p) {
+    private Banner bannerOf(TenantContext ctx, Patient p) {
         List<String> allergies = p.knownAllergies() == null ? List.of() : List.copyOf(p.knownAllergies());
+        List<String> active = precautions == null ? List.of()
+                : precautions.forPatient(ctx.tenantId(), p.id(), true).stream().map(PrecautionRepository.Precaution::type).distinct().sorted().toList();
         return new Banner(p.id(), p.facilityId(), p.fullName(), p.ageYears(), p.gender().db(), p.clinicNumber(), p.nationalHealthId(), allergies, !allergies.isEmpty(),
-                ISOLATION_NOT_RECORDED, p.version());
+                active.isEmpty() ? "none_recorded" : "active", active, p.version());
+    }
+
+    // ---- precautions -----------------------------------------------------------------------------------------------------------
+    public void authorizePrecautionWrite(TenantContext ctx) { requireRole(ctx, PRECAUTION_WRITE_ROLES); }
+
+    public List<PrecautionView> precautions(TenantContext ctx, String patientId) {
+        requireRole(ctx, READ_ROLES);
+        return tx.execute(ctx, () -> precautionRepo().forPatient(ctx.tenantId(), load(ctx, patientId).id(), false).stream().map(PatientBannerService::view).toList());
+    }
+
+    public PrecautionView startPrecaution(TenantContext ctx, String patientId, String type, String note, String idempotencyKey) {
+        requireRole(ctx, PRECAUTION_WRITE_ROLES);
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new Failure(Kind.INVALID, "Idempotency-Key header is required");
+        if (type == null || !PRECAUTION_TYPES.contains(type)) throw new Failure(Kind.INVALID, "type must be one of contact, droplet, airborne, protective");
+        String n = note == null || note.isBlank() ? null : note;
+        if (n != null && n.length() > 500) throw new Failure(Kind.INVALID, "note too long (max 500)");
+        String hash = IdempotencyKeys.sha256("precaution|" + patientId + "|" + type + "|" + n);
+        return tx.execute(ctx, () -> {
+            var prior = idempotency.find(ctx.tenantId(), idempotencyKey);
+            if (prior.isPresent()) {
+                if (!prior.get().requestHash().equals(hash)) throw new Failure(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
+                var x = precautionRepo().find(ctx.tenantId(), prior.get().resultId()).orElseThrow(() -> new Failure(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key used by another resource"));
+                if (!ctx.canAccessFacility(x.facilityId())) throw new Failure(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                return view(x);
+            }
+            Patient p = load(ctx, patientId);
+            if (precautionRepo().activeExists(ctx.tenantId(), p.id(), type)) throw new Failure(Kind.STATE_CONFLICT, "this precaution is already active for the patient");
+            var x = new PrecautionRepository.Precaution(java.util.UUID.randomUUID().toString(), p.id(), p.facilityId(), type, n, Instant.now(clock).truncatedTo(ChronoUnit.MICROS),
+                    ctx.actorId(), null, null, 1);
+            precautionRepo().insert(ctx.tenantId(), x);
+            events.publish(ctx, p.facilityId(), p.id(), "patient_access.precaution.started", "{\"patientId\":\"" + p.id() + "\",\"precautionId\":\"" + x.id() + "\",\"type\":\"" + type + "\"}");
+            audit.record(ctx, p.facilityId(), "UPDATE_PATIENT", p.id(), "Patient precaution started (" + type + ")");
+            idempotency.remember(ctx.tenantId(), idempotencyKey, hash, x.id());
+            return view(x);
+        });
+    }
+
+    public PrecautionView endPrecaution(TenantContext ctx, String patientId, String precautionId, String ifMatch) {
+        requireRole(ctx, PRECAUTION_WRITE_ROLES);
+        if (ifMatch == null || ifMatch.isBlank()) throw new Failure(Kind.INVALID, "If-Match header (precaution version) is required");
+        long v;
+        try { v = Long.parseLong(ifMatch.replace("W/", "").replace("\"", "").trim()); } catch (NumberFormatException e) { throw new Failure(Kind.INVALID, "invalid If-Match"); }
+        return tx.execute(ctx, () -> {
+            Patient p = load(ctx, patientId);
+            var x = precautionRepo().find(ctx.tenantId(), precautionId == null ? "" : precautionId).filter(y -> y.patientId().equals(p.id()))
+                    .orElseThrow(() -> new Failure(Kind.NOT_FOUND, "precaution not found"));
+            if (!x.active()) throw new Failure(Kind.STATE_CONFLICT, "precaution already ended");
+            if (x.version() != v) throw new Failure(Kind.VERSION_CONFLICT, "If-Match does not match the current version " + x.version());
+            Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+            if (!precautionRepo().end(ctx.tenantId(), x.id(), ctx.actorId(), now, v)) throw new Failure(Kind.VERSION_CONFLICT, "precaution changed concurrently");
+            events.publish(ctx, p.facilityId(), p.id(), "patient_access.precaution.ended", "{\"patientId\":\"" + p.id() + "\",\"precautionId\":\"" + x.id() + "\",\"type\":\"" + x.type() + "\"}");
+            audit.record(ctx, p.facilityId(), "UPDATE_PATIENT", p.id(), "Patient precaution ended (" + x.type() + ")");
+            return view(new PrecautionRepository.Precaution(x.id(), x.patientId(), x.facilityId(), x.type(), x.note(), x.startedAt(), x.startedBy(), now, ctx.actorId(), v + 1));
+        });
+    }
+
+    private PrecautionRepository precautionRepo() {
+        if (precautions == null) throw new Failure(Kind.NOT_FOUND, "patient precautions are not configured");
+        return precautions;
+    }
+
+    static PrecautionView view(PrecautionRepository.Precaution x) {
+        return new PrecautionView(x.id(), x.patientId(), x.facilityId(), x.type(), x.note(), x.startedAt(), x.startedBy(), x.endedAt(), x.endedBy(), x.active(), x.version());
     }
 
     static WristbandView view(WristbandRepository.Wristband w) {

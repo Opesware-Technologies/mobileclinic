@@ -1,6 +1,6 @@
 # Patient and Health ID
 
-Product slug: `patient-health-id`. 32 operations.
+Product slug: `patient-health-id`. 35 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -29,6 +29,9 @@ Product slug: `patient-health-id`. 32 operations.
 | POST | `/api/v1/patient-access/patients/{id}/archive` | archivePatient |
 | GET | `/api/v1/patient-access/patients/{id}/banner` | getPatientBanner |
 | PUT | `/api/v1/patient-access/patients/{id}/clinic-number` | changePatientClinicNumber |
+| GET | `/api/v1/patient-access/patients/{id}/precautions` | listPatientPrecautions |
+| POST | `/api/v1/patient-access/patients/{id}/precautions` | startPatientPrecaution |
+| POST | `/api/v1/patient-access/patients/{id}/precautions/{precautionId}/end` | endPatientPrecaution |
 | POST | `/api/v1/patient-access/patients/{id}/wristbands` | issuePatientWristband |
 | GET | `/api/v1/patient-access/portal-links` | listPortalLinks |
 | POST | `/api/v1/patient-access/portal-links` | linkPortalAccount |
@@ -582,6 +585,75 @@ Request body: `ClinicNumberRequest`
 |---|---|---|
 | 200 | Updated | Patient |
 | 403 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/patient-access/patients/{id}/precautions`
+
+Operation: `listPatientPrecautions`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. admin|clinician|triage_nurse|pharmacist|lab_technician. Active and ended, newest first (max 100).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Precautions | PatientPrecautionList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/patients/{id}/precautions`
+
+Operation: `startPatientPrecaution`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). Transmission-based (contact, droplet, airborne) or protective precaution; one active per type (409). Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `PatientPrecautionRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `note` | string or null | no |
+| `type` | string (contact, droplet, airborne, protective) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Started | PatientPrecaution |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/patient-access/patients/{id}/precautions/{precautionId}/end`
+
+Operation: `endPatientPrecaution`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (audited). If-Match = precaution version (412); 409 when already ended.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `precautionId` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Ended | PatientPrecaution |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 

@@ -13,4 +13,6 @@ public interface PushDeviceRepository {
     boolean update(String tenantId, Device d, long expectedVersion);
     boolean delete(String tenantId, String actorId, String deviceId);
     List<Device> list(String tenantId, String actorId);
+    /** Removes every registration holding this token in the tenant (provider said DeviceNotRegistered). */
+    int deleteByToken(String tenantId, String pushToken);
 }
