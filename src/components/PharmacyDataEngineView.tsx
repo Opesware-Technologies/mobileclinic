@@ -59,12 +59,10 @@ import { useModuleApi } from '../api/moduleSource';
 import { createResearchOpsApi } from '../api/researchOpsApi';
 import { problemMessage } from '../api/moduleSource';
 import { auth } from '../lib/firebase.ts';
-import { useModuleApi } from '../api/dataSourceCommon';
 import {
   createResearchExportsApi, createExportJobsApi, createNerScrubApi, facilityIdsFor, javaExportFormat,
   type CategoryExportJob, type ScrubbingLogRequest, type DeidPipelineRequest,
 } from '../api/researchExportsApi';
-import { createResearchOpsApi } from '../api/researchOpsApi';
 import {
   IngestedPharmacyRecord,
   DeidentifiedPharmacyRecord,
