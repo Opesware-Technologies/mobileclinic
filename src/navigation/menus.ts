@@ -20,7 +20,7 @@ export const SECTION_LABELS: Record<SectionKey, { en: string; fr: string }> = {
   people: { en: 'People', fr: 'Personnel' },
   clinical: { en: 'Clinical administration', fr: 'Administration clinique' },
   records: { en: 'Records and reports', fr: 'Dossiers et rapports' },
-  platform: { en: 'Platform and integration', fr: 'Plateforme et intégration' },
+  platform: { en: 'Settings and setup', fr: 'Paramètres et mise en service' },
   other: { en: 'Other screens', fr: 'Autres écrans' },
 };
 
@@ -36,23 +36,28 @@ export const LANDING_TAB: Record<AppRole, string> = {
   accountant: 'dash-accountant',
   hr_payroll: 'dash-hr',
   admin: 'dash-admin',
-  saas_admin: 'dash-admin',
-  platform_admin: 'dash-admin',
+  // The platform operator's own console, not the hospital dashboard (a clinic admin and the platform admin are different jobs).
+  saas_admin: 'platform-admin',
+  platform_admin: 'platform-admin',
   research_officer: 'deid-exports',
   fhir_partner: 'gateway',
   patient: 'patient-portal',
 };
 
+/**
+ * What each role sees in the sidebar: the handful of screens it uses day to day, most-used first.
+ * A menu is NOT the permission list (that is `roles` in tabs.ts / canSeeTab): screens left out here stay reachable by URL and
+ * search for a role that may open them. Simulators, launch tooling and duplicate entry points are deliberately not listed.
+ */
 export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   clinician: [
-    { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology', 'facility'] },
-    { section: 'care', tabs: ['directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'acute-java-hub', 'clinics', 'mobile', 'standards'] },
-    { section: 'pharmacy', tabs: ['pharmacy'] },
-    { section: 'records', tabs: ['templates', 'reports', 'alerts', 'comm', 'deid-exports', 'scheduling', 'approvals', 'rule-policies'] },
+    { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology'] },
+    { section: 'care', tabs: ['directory', 'triage', 'followups', 'scheduling-desk', 'ipd', 'telehealth'] },
+    { section: 'records', tabs: ['templates', 'reports', 'approvals'] },
   ],
   triage_nurse: [
     { section: 'today', tabs: ['dash-nurse', 'desk-triage', 'triage', 'intake', 'ipd'] },
-    { section: 'care', tabs: ['scheduling-desk', 'desk-admission', 'facility', 'mobile', 'standards'] },
+    { section: 'care', tabs: ['scheduling-desk', 'desk-admission'] },
   ],
   pharmacist: [
     { section: 'today', tabs: ['dash-pharmacist', 'desk-pharmacy', 'pharmacy', 'ordering-desk'] },
@@ -61,18 +66,18 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['dash-lab', 'desk-lab', 'lab'] },
   ],
   radiographer: [
-    { section: 'today', tabs: ['radiology', 'dash-lab', 'desk-imaging', 'lab'] },
+    { section: 'today', tabs: ['radiology', 'desk-imaging', 'dash-lab'] },
   ],
   cashier: [
     { section: 'today', tabs: ['dash-cashier', 'desk-cashier', 'billing'] },
-    { section: 'finance', tabs: ['insurance', 'money-controls'] },
+    { section: 'finance', tabs: ['insurance'] },
   ],
   accountant: [
     { section: 'today', tabs: ['dash-accountant', 'billing', 'pricing-ledger', 'insurance'] },
     { section: 'finance', tabs: ['money-controls', 'payroll-approval'] },
   ],
   hr_payroll: [
-    { section: 'today', tabs: ['dash-hr', 'hr-management', 'payroll', 'payroll-approval', 'salaries-setup'] },
+    { section: 'today', tabs: ['dash-hr', 'hr-management', 'payroll-approval', 'salaries-setup'] },
   ],
   research_officer: [
     { section: 'today', tabs: ['deid-exports', 'pharmacy-data-engine'] },
@@ -84,19 +89,18 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['patient-portal'] },
   ],
   admin: [
-    { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports', 'alerts'] },
-    { section: 'clinical', tabs: ['directory', 'ipd', 'lab', 'pharmacy', 'scheduling', 'scheduling-desk', 'templates', 'platform-multipliers', 'rule-policies'] },
-    { section: 'finance', tabs: ['billing', 'insurance', 'money-controls', 'prices-setup', 'catalogue', 'pricing-ledger', 'desk-cashier'] },
-    { section: 'people', tabs: ['hr-management', 'payroll', 'payroll-approval', 'salaries-setup', 'user-memberships', 'rbac'] },
-    { section: 'platform', tabs: ['admin-hub', 'facility-settings', 'go-live', 'audsaas', 'api-access', 'gateway', 'data-import', 'sync', 'sync-review', 'deid-exports', 'pharmacy-data-engine', 'system'] },
+    { section: 'today', tabs: ['dash-admin', 'facility', 'approvals', 'reports'] },
+    { section: 'clinical', tabs: ['directory', 'ipd', 'lab', 'pharmacy', 'scheduling'] },
+    { section: 'finance', tabs: ['billing', 'insurance', 'prices-setup', 'desk-cashier'] },
+    { section: 'people', tabs: ['hr-management', 'payroll-approval', 'user-memberships'] },
+    { section: 'platform', tabs: ['facility-settings', 'data-import', 'api-access', 'go-live'] },
   ],
   saas_admin: [
-    { section: 'today', tabs: ['dash-admin', 'platform-admin', 'tenant-onboarding', 'platform-pricing', 'approvals'] },
-    { section: 'platform', tabs: ['gateway', 'pharmacy-data-engine', 'deid-exports', 'audsaas', 'rule-policies', 'platform-multipliers', 'system'] },
-    { section: 'clinical', tabs: ['facility', 'admin-hub', 'billing'] },
+    { section: 'today', tabs: ['platform-admin', 'tenant-onboarding', 'platform-pricing', 'approvals'] },
+    { section: 'platform', tabs: ['gateway', 'rule-policies'] },
   ],
   platform_admin: [
-    { section: 'today', tabs: ['dash-admin', 'platform-admin', 'tenant-onboarding', 'platform-pricing', 'go-live'] },
+    { section: 'today', tabs: ['platform-admin', 'tenant-onboarding', 'platform-pricing', 'go-live'] },
     { section: 'platform', tabs: ['rule-policies'] },
   ],
 };
