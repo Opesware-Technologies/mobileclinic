@@ -8,6 +8,13 @@
  "DELETE /api/v1/platform/control-plane/tenants/{id}/api-flags/{module}": [
   "platform_admin"
  ],
+ "DELETE /api/v1/platform/push-devices/{deviceId}": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
  "GET /api/v1/adr-reporting/adr-reports": [
   "admin",
   "clinician",
@@ -1980,6 +1987,10 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": [
+  "admin",
+  "clinician"
+ ],
  "GET /api/v1/outpatient-clinical/patient-queue/board": [
   "admin",
   "clinician",
@@ -2023,6 +2034,13 @@
  ],
  "GET /api/v1/outpatient-clinical/portal/patients/{patientId}/visit-types": [
   "patient"
+ ],
+ "GET /api/v1/outpatient-clinical/practitioner-dashboard": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
  ],
  "GET /api/v1/outpatient-clinical/preconsults": [
   "saas_admin",
@@ -2185,6 +2203,14 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-access/patient-lookup": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "radiographer",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-access/patients": [
   "saas_admin",
   "admin",
@@ -2200,6 +2226,20 @@
   "admin",
   "clinician"
  ],
+ "GET /api/v1/patient-access/patients/{id}/banner": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
+ "GET /api/v1/patient-access/patients/{id}/precautions": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
+ ],
  "GET /api/v1/patient-access/portal-links": [
   "admin"
  ],
@@ -2211,6 +2251,13 @@
  ],
  "GET /api/v1/patient-access/portal/patients/{id}/contact": [
   "patient"
+ ],
+ "GET /api/v1/patient-access/wristbands/{code}": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
  ],
  "GET /api/v1/patient-engagement/contact-opt-outs": [
   "admin",
@@ -2453,8 +2500,29 @@
   "hr_payroll",
   "accountant"
  ],
+ "GET /api/v1/platform/my-notifications": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse"
+ ],
  "GET /api/v1/platform/my-subscription": [
   "admin"
+ ],
+ "GET /api/v1/platform/push-devices": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
  ],
  "GET /api/v1/platform/roles": [
   "admin"
@@ -5061,6 +5129,9 @@
  "POST /api/v1/outpatient-clinical/follow-ups/{id}/status": [
   "clinician"
  ],
+ "POST /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements": [
+  "clinician"
+ ],
  "POST /api/v1/outpatient-clinical/migrations": [
   "admin"
  ],
@@ -5233,6 +5304,19 @@
   "admin",
   "clinician"
  ],
+ "POST /api/v1/patient-access/patients/{id}/precautions": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/patients/{id}/precautions/{precautionId}/end": [
+  "clinician",
+  "triage_nurse"
+ ],
+ "POST /api/v1/patient-access/patients/{id}/wristbands": [
+  "admin",
+  "clinician",
+  "triage_nurse"
+ ],
  "POST /api/v1/patient-access/portal-links": [
   "admin"
  ],
@@ -5393,6 +5477,20 @@
   "radiographer",
   "hr_payroll",
   "accountant"
+ ],
+ "POST /api/v1/platform/my-notifications/{id}/read": [
+  "accountant",
+  "admin",
+  "cashier",
+  "clinician",
+  "hr_payroll",
+  "lab_technician",
+  "pharmacist",
+  "platform_admin",
+  "radiographer",
+  "research_officer",
+  "saas_admin",
+  "triage_nurse"
  ],
  "POST /api/v1/platform/roles/assignments/grant": [
   "admin"
@@ -6494,6 +6592,13 @@
  ],
  "PUT /api/v1/platform/control-plane/tenants/{id}/subscription": [
   "platform_admin"
+ ],
+ "PUT /api/v1/platform/push-devices/{deviceId}": [
+  "admin",
+  "clinician",
+  "lab_technician",
+  "pharmacist",
+  "triage_nurse"
  ],
  "PUT /api/v1/platform/roles/{roleKey}/permissions/{code}": [
   "admin"

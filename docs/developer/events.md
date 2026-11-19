@@ -468,6 +468,7 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `outpatient_clinical.remote_consult.requested` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult.status_changed` | remote_consult | 1 |
 | `outpatient_clinical.remote_consult_migration.completed` | migration_run | 1 |
+| `outpatient_clinical.result_acknowledgement.recorded` | result_acknowledgement | 1 |
 
 ## partner_ecosystem
 
@@ -497,6 +498,9 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 | `patient_access.patient.updated` | patient | 1 |
 | `patient_access.portal_link.created` | portal_link | 1 |
 | `patient_access.portal_link.revoked` | portal_link | 1 |
+| `patient_access.precaution.ended` | patient | 1 |
+| `patient_access.precaution.started` | patient | 1 |
+| `patient_access.wristband.issued` | patient | 1 |
 
 ## patient_engagement
 
@@ -535,6 +539,8 @@ Envelope fields: `eventId`, `tenantId`, `facilityId`, `eventType`, `schemaVersio
 
 | Event type | Aggregate | Schema version |
 |---|---|---|
+| `platform.push_device.registered` | push_device | 1 |
+| `platform.push_device.removed` | push_device | 1 |
 | `platform.sync.review_queued` | sync_review | 1 |
 
 ## procedure_diagnostics
