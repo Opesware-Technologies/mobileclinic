@@ -28,6 +28,7 @@ import java.util.function.BiConsumer;
  * radiology ordered/completed -> IMAGING queue item;          study completed -> item done + imaging charge
  * admission admitted/discharged -> closes the admission request, opens/closes the inpatient stay (bed-days)
  * charge posted / payment     -> CASHIER queue item opened / closed when the invoice is paid
+ * encounter saved (revenue ON) -> ONE consultation charge per encounter (source key consult:&lt;encounter&gt;; tariff/catalogue ref "consultation")
  * </pre>
  */
 public class WorkflowConsumer {
@@ -64,6 +65,7 @@ public class WorkflowConsumer {
     public Result drain(TenantContext ctx, int limit, boolean chargesEnabled) {
         if (!ctx.hasRole(SYSTEM_ROLE)) throw new OperationsException(OperationsException.Kind.FORBIDDEN, "the workflow consumer runs as the system identity");
         int events = 0;
+        seedConsultChargeOffset(ctx);
         int[] charged = {0};
         events += drainType(ctx, T_REGISTERED, limit, this::onRegistered);
         events += drainType(ctx, T_PRECONSULT, limit, this::onPreconsult);
@@ -78,12 +80,35 @@ public class WorkflowConsumer {
         if (chargesEnabled) {
             events += drainType(ctx, T_LAB_RESULT, limit, (c, e) -> { onLabResult(c, e); charged[0]++; });
             events += drainType(ctx, T_RAD_DONE, limit, (c, e) -> { onRadDone(c, e); charged[0]++; });
+            // Separate consumer key: the worklist side of the encounter event (above) is consumed even with revenue OFF; the charge side waits for revenue ON.
+            events += drainType(ctx, T_ENCOUNTER, CONSULT_CHARGE_CONSUMER, limit, (c, e) -> { if (onConsultationCharge(c, e)) charged[0]++; });
         }
         return new Result(events, charged[0]);
     }
 
+    /** Consumer key of the consultation-charge side of the encounter event (its own offset and processed rows). */
+    public static final String CONSULT_CHARGE_CONSUMER = "wf:charge:" + T_ENCOUNTER;
+    /** Catalogue / tariff reference the consultation charge is priced from (clinic-configured; unpriced when absent, never defaulted). */
+    public static final String CONSULTATION_REF = "consultation";
+
+    /**
+     * The consultation charge was added after tenants were already live: so that switching it on never bills historical encounters, a tenant whose worklist side already consumed
+     * encounter events starts the charge side at that same offset (once; it runs before the worklist drain). A tenant with no history starts at the beginning, like every other consumer.
+     */
+    private void seedConsultChargeOffset(TenantContext ctx) {
+        tx.execute(ctx, () -> {
+            if (repo.offset(ctx.tenantId(), CONSULT_CHARGE_CONSUMER).isPresent()) return null;
+            repo.offset(ctx.tenantId(), "wf:" + T_ENCOUNTER).ifPresent(o -> repo.saveOffset(ctx.tenantId(), CONSULT_CHARGE_CONSUMER, o.at(), o.eventId()));
+            return null;
+        });
+    }
+
     private int drainType(TenantContext ctx, String type, int limit, BiConsumer<TenantContext, FeedEvent> handler) {
-        var offset = tx.execute(ctx, () -> repo.offset(ctx.tenantId(), "wf:" + type));
+        return drainType(ctx, type, "wf:" + type, limit, handler);
+    }
+
+    private int drainType(TenantContext ctx, String type, String consumerKey, int limit, BiConsumer<TenantContext, FeedEvent> handler) {
+        var offset = tx.execute(ctx, () -> repo.offset(ctx.tenantId(), consumerKey));
         Instant at = offset.map(o -> o.at().minusSeconds(lookbackSeconds)).orElse(null);
         String id = offset.isPresent() ? "" : null;
         Instant maxAt = offset.map(WorkflowRepository.Offset::at).orElse(null);
@@ -96,7 +121,7 @@ public class WorkflowConsumer {
             for (FeedEvent e : page) {
                 scanned++;
                 boolean did = tx.execute(ctx, () -> {
-                    if (!repo.markProcessed(ctx.tenantId(), "wf:" + type, e.eventId())) return false;
+                    if (!repo.markProcessed(ctx.tenantId(), consumerKey, e.eventId())) return false;
                     handler.accept(ctx, e);
                     return true;
                 });
@@ -108,7 +133,7 @@ public class WorkflowConsumer {
         }
         if (maxAt != null && (offset.isEmpty() || !offset.get().at().equals(maxAt) || !offset.get().eventId().equals(maxId))) {
             Instant fa = maxAt; String fi = maxId;
-            tx.execute(ctx, () -> { repo.saveOffset(ctx.tenantId(), "wf:" + type, fa, fi); return null; });
+            tx.execute(ctx, () -> { repo.saveOffset(ctx.tenantId(), consumerKey, fa, fi); return null; });
         }
         return applied;
     }
@@ -150,6 +175,15 @@ public class WorkflowConsumer {
             d.put("encounterId", enc);
             item(ctx, e, Queue.PHARMACY, "rx:" + enc + ":" + i, patientId, "encounter", enc, "Dispense " + qty + " x " + name, Priority.ROUTINE, qty, d);
         }
+    }
+
+    /** Server-side consultation charge (replaces the client-built invoice of the consultation screen in API mode). Idempotent per encounter. */
+    private boolean onConsultationCharge(TenantContext ctx, FeedEvent e) {
+        String patientId = e.str("patientId");
+        if (patientId == null) return false;
+        String enc = e.str("encounterId") == null ? e.aggregateId() : e.str("encounterId");
+        charges.post(ctx, new ChargePort.Charge(patientId, ChargePort.Kind.SERVICE, List.of(CONSULTATION_REF), "Consultation", 1, "consult:" + enc));
+        return true;
     }
 
     private void onLabOrdered(TenantContext ctx, FeedEvent e) {
