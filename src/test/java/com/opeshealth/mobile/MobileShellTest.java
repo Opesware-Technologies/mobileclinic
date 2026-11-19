@@ -148,7 +148,7 @@ class MobileShellTest {
         assertThat(s.requests(ctx("ten_ms2", "patient", "f1"))).isEmpty();
         assertThat(AUDIT).anyMatch(x -> x.startsWith("EXPORT_DATA|privacy-request:" + r1.request().id()));
         assertThat(AUDIT).anyMatch(x -> x.startsWith("UPDATE_PATIENT|privacy-request:" + del.request().id()));
-        assertThat(outbox("platform.privacy_request.received")).isEqualTo(2);
+        assertThat(owner.queryForObject("select count(*) from platform.outbox_events where event_type = ? and aggregate_id in (?, ?)", Long.class, "platform.privacy_request.received", r1.request().id(), del.request().id())).isEqualTo(2);
         assertThat(tx.execute(ctx("ten_ms2", "admin", "*"), () -> app.queryForObject("select count(*) from platform.privacy_request", Long.class))).isZero();
     }
 
