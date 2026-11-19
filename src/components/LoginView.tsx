@@ -199,7 +199,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
 
   return (
     <div className="min-h-screen app-bg text-slate-900 flex flex-col">
-      <header className="glass-bar border-b">
+      <header className="app-header">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div aria-hidden="true" className="w-9 h-9 shrink-0 rounded-lg bg-teal-700 text-white flex items-center justify-center text-lg font-semibold">+</div>

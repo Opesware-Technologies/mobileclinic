@@ -184,7 +184,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      <aside data-console={consoleMode || undefined} className="app-nav no-print hidden lg:flex flex-col w-64 border-r h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto shrink-0">
+      <aside data-console={consoleMode || undefined} className="app-nav no-print hidden lg:flex flex-col w-64 border-r h-full overflow-y-auto shrink-0">
         <p className="app-nav-label shrink-0 px-6 pt-5 truncate" title={workspaceLabel}>{workspaceLabel}</p>
         {renderNavContent()}
       </aside>

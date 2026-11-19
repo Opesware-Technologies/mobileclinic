@@ -340,3 +340,22 @@ button[aria-busy="true"] { cursor: progress; }
 .app-nav::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.2); }
 .app-nav[data-console] [data-testid="nav-section"]:first-of-type > h3 { display: none; }
 .app-nav { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.22) transparent; }
+
+/*
+ * Header: a solid white bar framed by a thin brand line above and below. The lower line is the same blue as the navigation rail,
+ * so the rail meets it and the two read as one frame. Total height stays 4rem (the rail is positioned from it).
+ */
+.app-header {
+  box-sizing: border-box;
+  height: 4rem;
+  background-color: #ffffff;
+  border-top: 3px solid #0f2340;
+  border-bottom: 3px solid #0f2340;
+}
+.app-header > div { height: 100%; }
+
+/* App shell: the window never scrolls; only the content area does, so the header and the navigation rail stay put and joined. */
+@media print {
+  .app-shell { height: auto !important; overflow: visible !important; }
+  .app-shell .app-main, .app-shell > div { overflow: visible !important; }
+}

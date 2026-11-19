@@ -174,7 +174,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen app-bg text-slate-900 flex flex-col pb-16 lg:pb-0">
+    <div className="app-shell h-dvh overflow-hidden app-bg text-slate-900 flex flex-col pb-16 lg:pb-0">
       {/* Real-Time Omnipresent Emergency Broadcast System Banner & Response Overlay */}
       <EmergencyBroadcastBanner />
 
@@ -198,7 +198,7 @@ export default function App() {
         onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
       />
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Left Sidebar Menu (Desktop Pinned + Mobile/Tablet Drawer) */}
         <Sidebar
           currentTab={currentTab}
@@ -534,14 +534,6 @@ export default function App() {
         />
       )}
 
-      {/* Quiet Footer */}
-      <footer className="no-print mt-auto py-6 border-t border-slate-200 dark:border-slate-800 text-sm text-slate-500">
-        <div className="px-4 lg:px-6">
-          <span>
-            © 2026 {BRAND_NAME} · Opes Health Systems
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }

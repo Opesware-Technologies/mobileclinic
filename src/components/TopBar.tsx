@@ -198,7 +198,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <header className="no-print sticky top-0 z-40 glass-bar border-b">
+      <header className="app-header no-print sticky top-0 z-40">
         <div className="px-3 sm:px-4 lg:px-6 flex items-center gap-3 h-16">
           {/* Brand */}
           <div className="flex items-center gap-2.5 shrink-0">
