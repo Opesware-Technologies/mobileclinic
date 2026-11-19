@@ -217,6 +217,7 @@ export function createApp() {
   const app = express();
   app.use(express.json({ limit: '5mb' }));
 
+  // @deprecated Node route (GET /api/health); Java replacement: Spring Boot /actuator/health (and GET /api/health on ResearchCtmsDomainController). Not needed by the SPA. See docs/MIGRATION_STATUS.md.
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
       status: 'ok',
@@ -231,6 +232,7 @@ export function createApp() {
    * POST /api/auth/step-up
    * Issues a short-lived HMAC-SHA256 Step-Up MFA token required for raw Identified PHI access.
    */
+  // @deprecated Node route (POST /api/auth/step-up); Java replacement: NO /api/v1 replacement by design (owner decision): accepts any 4-8 digit code; real step-up must come from the IdP (Keycloak acr/amr) and Java never serves identified PHI exports. See docs/MIGRATION_STATUS.md.
   app.post(
     '/api/auth/step-up',
     requireAuth,
@@ -267,6 +269,7 @@ export function createApp() {
    * Server-side Zero-PHI Isolation stream for Tab 1. Unprivileged callers only ever receive
    * Safe Harbor de-identified records; Identified stream requires both CLINICAL_PHI_EXPORT & Step-Up MFA.
    */
+  // @deprecated Node route (GET /api/exports/preview-stream); Java replacement: GET /api/v1/research-ctms/pharmacy-exports/preview (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.get('/api/exports/preview-stream', requireAuth, async (req: AuthRequest, res: Response) => {
     await hydrateServerStateFromFirestore();
     const mode = req.query.mode === 'identified' ? 'identified' : 'deidentified';
@@ -310,6 +313,7 @@ export function createApp() {
    * Server-side de-identification, HMAC-SHA256 study salt pseudonymization, custom rule unification,
    * automated k-anonymity suppression (k >= 5), schema validation, and Firestore audit logging.
    */
+  // @deprecated Node route (POST /api/exports/generate); Java replacement: POST /api/v1/research-ctms/export-jobs (api.export_jobs) or POST /api/v1/research-ctms/deid-exports (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.post('/api/exports/generate', requireAuth, async (req: AuthRequest, res: Response) => {
     try {
       await hydrateServerStateFromFirestore();
@@ -451,6 +455,7 @@ export function createApp() {
    * POST /api/exports/jobs & GET /api/exports/jobs/:jobId & GET /api/exports/jobs/:jobId/download
    * Background asynchronous export job worker for large multi-hospital cohorts.
    */
+  // @deprecated Node route (POST /api/exports/jobs); Java replacement: POST /api/v1/research-ctms/export-jobs (api.export_jobs). See docs/MIGRATION_STATUS.md.
   app.post('/api/exports/jobs', requireAuth, async (req: AuthRequest, res: Response) => {
     await hydrateServerStateFromFirestore();
     const {
@@ -578,6 +583,7 @@ export function createApp() {
     res.status(202).json(publicJob);
   });
 
+  // @deprecated Node route (GET /api/exports/jobs/:jobId); Java replacement: GET /api/v1/research-ctms/export-jobs/{id} (api.export_jobs). See docs/MIGRATION_STATUS.md.
   app.get('/api/exports/jobs/:jobId', requireAuth, (req: AuthRequest, res: Response) => {
     const job = exportJobsStore.get(req.params.jobId);
     if (!job) {
@@ -592,6 +598,7 @@ export function createApp() {
     res.json(publicJob);
   });
 
+  // @deprecated Node route (GET /api/exports/jobs/:jobId/download); Java replacement: POST /api/v1/research-ctms/export-jobs/{id}/download-links + GET .../download (api.export_jobs, signed link). See docs/MIGRATION_STATUS.md.
   app.get('/api/exports/jobs/:jobId/download', (req: Request, res: Response) => {
     const job = exportJobsStore.get(req.params.jobId);
     const token = String(req.query.token || '');
@@ -611,6 +618,7 @@ export function createApp() {
   /**
    * POST /api/exports/privacy-audit
    */
+  // @deprecated Node route (POST /api/exports/privacy-audit); Java replacement: POST /api/v1/research-ctms/pharmacy-exports/privacy-audit (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.post('/api/exports/privacy-audit', requireAuth, (req: AuthRequest, res: Response) => {
     const {
       exportCategory = 'clinical_medicine_research',
@@ -639,6 +647,7 @@ export function createApp() {
    * POST /api/exports/fhir-bundle
    * Generates an anonymized HL7 FHIR R4 Bundle (Patient + MedicationDispense + Condition).
    */
+  // @deprecated Node route (POST /api/exports/fhir-bundle); Java replacement: partial: POST /api/v1/research-ctms/deid-exports / export-jobs (json/csv only); no research FHIR R4 bundle producer in Java yet, the SPA keeps its offline FHIR builder. See docs/MIGRATION_STATUS.md.
   app.post('/api/exports/fhir-bundle', requireAuth, async (req: AuthRequest, res: Response) => {
     await hydrateServerStateFromFirestore();
     const {
@@ -687,11 +696,13 @@ export function createApp() {
    * GET /api/pipelines & POST /api/pipelines
    * Hydrate & persist custom de-identification pipelines in Firestore.
    */
+  // @deprecated Node route (GET /api/pipelines); Java replacement: GET/POST /api/v1/research-ctms/pipelines (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.get('/api/pipelines', requireAuth, async (_req: AuthRequest, res: Response) => {
     await hydrateServerStateFromFirestore();
     res.json({ pipelines: offlineDb.getDeidentificationPipelines() });
   });
 
+  // @deprecated Node route (POST /api/pipelines); Java replacement: GET/POST /api/v1/research-ctms/pipelines (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.post('/api/pipelines', requireAuth, async (req: AuthRequest, res: Response) => {
     const pipeline = req.body as DeidentificationPipelineConfig;
     if (!pipeline?.id || !pipeline?.name) {
@@ -715,6 +726,7 @@ export function createApp() {
   /**
    * GET /api/licensing-agreements
    */
+  // @deprecated Node route (GET /api/licensing-agreements); Java replacement: GET /api/v1/research-ctms/licensing-agreements (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.get('/api/licensing-agreements', requireAuth, async (_req: AuthRequest, res: Response) => {
     await hydrateServerStateFromFirestore();
     res.json({ agreements: offlineDb.getFacilityLicensingAgreements() });
@@ -723,6 +735,7 @@ export function createApp() {
   /**
    * POST /api/admin/rotate-study-salt
    */
+  // @deprecated Node route (POST /api/admin/rotate-study-salt); Java replacement: POST /api/v1/research-ctms/study-salts/{protocolId}/rotation (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.post(
     '/api/admin/rotate-study-salt',
     requireAuth,
@@ -741,6 +754,7 @@ export function createApp() {
    * POST /api/exports/scrub-notes-ner
    * Hybrid clinical free-text redaction: fast RegEx pass + server-side Gemini entity-extraction pass.
    */
+  // @deprecated Node route (POST /api/exports/scrub-notes-ner); Java replacement: POST /api/v1/analytics-ai/ner-scrub-requests (api.analytics_ai). See docs/MIGRATION_STATUS.md.
   app.post('/api/exports/scrub-notes-ner', requireAuth, async (req: AuthRequest, res: Response) => {
     const { rawText = '', patientNameHint = '' } = (req.body || {}) as {
       rawText?: string;
@@ -866,6 +880,7 @@ export function createApp() {
    * Authenticated HL7 FHIR R4 Bundle ingestion endpoint with idempotent resource deduplication
    * and Dead-Letter Queue persistence on failure.
    */
+  // @deprecated Node route (POST /api/fhir/ingest); Java replacement: POST /api/v1/research-ctms/fhir/ingest (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.post('/api/fhir/ingest', requireFhirWebhookAuth, async (req: AuthRequest, res: Response) => {
     await hydrateServerStateFromFirestore();
     const { bundle, facilityOverride } = (req.body?.resourceType === 'Bundle'
@@ -926,6 +941,7 @@ export function createApp() {
     });
   });
 
+  // @deprecated Node route (GET /api/fhir/dead-letters); Java replacement: GET /api/v1/research-ctms/fhir/dead-letters (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.get(
     '/api/fhir/dead-letters',
     requireAuth,
@@ -935,6 +951,7 @@ export function createApp() {
     }
   );
 
+  // @deprecated Node route (POST /api/fhir/dead-letters/:id/replay); Java replacement: POST /api/v1/research-ctms/fhir/dead-letters/{id}/replay (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.post(
     '/api/fhir/dead-letters/:id/replay',
     requireAuth,
@@ -956,6 +973,7 @@ export function createApp() {
   /**
    * GET /api/scrubbing-logs & POST /api/scrubbing-logs
    */
+  // @deprecated Node route (GET /api/scrubbing-logs); Java replacement: GET/POST /api/v1/research-ctms/scrubbing-logs (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.get('/api/scrubbing-logs', requireAuth, async (_req: AuthRequest, res: Response) => {
     try {
       const snap = await adminDb
@@ -973,6 +991,7 @@ export function createApp() {
     res.json({ logs: offlineDb.getScrubbingLogs() });
   });
 
+  // @deprecated Node route (POST /api/scrubbing-logs); Java replacement: GET/POST /api/v1/research-ctms/scrubbing-logs (api.research_ctms). See docs/MIGRATION_STATUS.md.
   app.post('/api/scrubbing-logs', requireAuth, async (req: AuthRequest, res: Response) => {
     const entry = req.body as ScrubbingAuditLogEntry;
     if (!entry?.logId || !entry?.selectedCategory) {
