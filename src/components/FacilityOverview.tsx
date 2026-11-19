@@ -182,16 +182,6 @@ export const FacilityOverview: React.FC<FacilityOverviewProps> = ({
             <p className="text-xs text-slate-500">Price schedules with auto-ledger journal write</p>
           </button>
 
-          <button
-            onClick={() => onSelectTab?.('mobile')}
-            className="p-3 rounded-lg border border-teal-200 bg-teal-50/60 text-left transition-colors cursor-pointer group"
-          >
-            <div className="flex items-center gap-2 text-teal-800 mb-1">
-              <Smartphone className="w-4 h-4" />
-              <span className="text-xs font-bold group-hover:underline">Mobile Outreach App</span>
-            </div>
-            <p className="text-xs text-teal-700/80">Smartphone touch mode for vans & tablets</p>
-          </button>
         </div>
       </div>
 

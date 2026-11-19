@@ -212,7 +212,7 @@ export const AdminDashboard: React.FC<DashboardProps> = (p) => {
         { key: 'beds', title: 'Bed occupancy', spec: bedSpec, tab: 'ipd' },
         { key: 'encounters', title: 'Encounters today', spec: encounters, tab: 'reports' },
         { key: 'alerts', title: 'Public health alerts', spec: alerts, tab: 'alerts' },
-        { key: 'flags', title: 'Server modules switched on', spec: flags, tab: 'system' },
+        { key: 'flags', title: 'Server modules switched on', spec: flags, tab: 'go-live' },
       ], p)}
     </DashboardShell>
   );
