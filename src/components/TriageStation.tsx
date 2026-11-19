@@ -32,6 +32,7 @@ import { toProblemInfo } from '../api/apiCommon';
 import { PatientQRCodeModal } from './PatientQRCodeModal.tsx';
 import { QRScannerModal } from './QRScannerModal.tsx';
 import { isDemoSeedEnabled } from '../db/demoMode.ts';
+import { useUnsavedChanges, isDraftDirty, useSubmitGuard, savingLabel, useFieldErrors, requiredMsg, vitalProblem, vitalInputAttrs, VITAL_PLAUSIBILITY, type VitalKey } from '../hooks';
 
 interface TriageStationProps {
   language: Language;
@@ -55,7 +56,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
   const [qrPatientForModal, setQrPatientForModal] = useState<Patient | null>(null);
 
   const handlePatientScanned = (patientId: string) => {
-    setSelectedPatientId(patientId);
+    if (!selectPatient(patientId)) return;
     setShowScannerModal(false);
     const p = offlineDb.getPatients().find((item) => item.id === patientId);
     if (p) {
@@ -100,6 +101,24 @@ export const TriageStation: React.FC<TriageStationProps> = ({
   const patients = pickerSource.patients ?? offlineDb.getPatients();
   const triageSource = useTriageQueueSource();
   const [apiWriteError, setApiWriteError] = useState<string | null>(null);
+  const fr = language === 'fr';
+  const vitalsRaw: Record<VitalKey, string> = { systolicBp, diastolicBp, heartRate, temperatureC, spO2Percent, respiratoryRate, bloodGlucoseMgDl, weightKg };
+  const triageDirty = isDraftDirty({ reasonForVisit, selectedSymptoms, symptomNotes, priorMedDetails, tookPriorMeds, ...vitalsRaw });
+  const regDirty = isDraftDirty({ newPatientName, newPatientPhone, newPatientVillage, newPatientAllergies, newPatientChronic });
+  const triageGuard = useUnsavedChanges(triageDirty, { language });
+  const regGuard = useUnsavedChanges(showNewPatientModal && regDirty, { language });
+  const submitGuard = useSubmitGuard();
+  const fe = useFieldErrors();
+  const regFe = useFieldErrors();
+  /** Switching patient drops the triage draft: ask first. */
+  function selectPatient(id: string): boolean {
+    if (id !== selectedPatientId && !triageGuard.confirmDiscard()) return false;
+    if (id !== selectedPatientId) fe.clearAll();
+    setSelectedPatientId(id);
+    return true;
+  }
+  const closeNewPatientModal = () => { if (regGuard.confirmDiscard()) { regFe.clearAll(); setShowNewPatientModal(false); } };
+  const vitalLabel = (label: string, key: VitalKey) => `${label} (${VITAL_PLAUSIBILITY[key].unit})`;
   // Flag OFF (or API read failed): the offline queue, exactly as before.
   const preconsultQueue = triageSource.queue ?? offlineDb.getPreconsultQueue();
 
@@ -147,7 +166,12 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
   const handleRegisterPatient = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPatientName.trim() || !newPatientVillage.trim()) return;
+    const age = Number(newPatientAge);
+    if (!regFe.validate({
+      newPatientName: newPatientName.trim() ? null : requiredMsg(language),
+      newPatientAge: Number.isInteger(age) && age >= 0 && age <= 120 ? null : (fr ? 'Âge entre 0 et 120 ans.' : 'Age must be 0 to 120 years.'),
+      newPatientVillage: newPatientVillage.trim() ? null : requiredMsg(language),
+    })) return;
     // API mode: never create a patient in the offline store (registration happens in the Patient Directory on the server).
     if (pickerSource.mode === 'api') { setFeedbackMsg(language === 'fr' ? 'Enregistrez les nouveaux patients dans le Répertoire des patients (enregistrement serveur) ; l\'enregistrement sans rendez-vous ici est uniquement hors ligne.' : 'Register new patients in the Patient Directory (server registration); walk-in registration here is offline only.'); return; }
 
@@ -184,7 +208,10 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
   const handleSubmitTriage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPatientId) return;
+    if (submitGuard.busy) return;
+    const vitalErrors = Object.fromEntries((Object.keys(vitalsRaw) as VitalKey[]).map((k) => [k, vitalProblem(k, vitalsRaw[k], language)]));
+    if (!fe.validate({ reasonForVisit: reasonForVisit.trim() ? null : requiredMsg(language), ...vitalErrors })) return;
+    if (!selectedPatientId) { setApiWriteError(fr ? 'Sélectionnez d’abord un patient.' : 'Select a patient first.'); return; }
     setApiWriteError(null);
 
     const vitals: VitalSigns = {
@@ -201,7 +228,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
     if (triageSource.mode === 'api') {
       // API mode: the server computes acuity and score; a failure is shown, the form is kept and nothing is written offline.
       try {
-        const out = await triageSource.recordTriage({
+        const out = await submitGuard.run(selectedPatientId, () => triageSource.recordTriage({
           patientId: selectedPatientId,
           reasonForVisit: reasonForVisit.trim() || 'General health consultation',
           symptoms: selectedSymptoms.length > 0 ? selectedSymptoms : ['Unspecified discomfort'],
@@ -212,7 +239,8 @@ export const TriageStation: React.FC<TriageStationProps> = ({
           priorMedicationDetails: tookPriorMeds ? priorMedDetails.trim() : undefined,
           painScore,
           vitals,
-        });
+        }));
+        if (!out) return;
         setFeedbackMsg(`${t.triageCompleted} (${out.score.label}, score ${out.score.score})`);
         onDataMutated();
         setReasonForVisit(''); setSelectedSymptoms([]); setSymptomNotes(''); setDurationValue(2);
@@ -342,7 +370,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
               {selectedPatient && (
                 <button
                   type="button"
-                  onClick={() => setSelectedPatientId('')}
+                  onClick={() => selectPatient('')}
                   className="text-xs text-teal-600 hover:underline"
                 >
                   Change Patient
@@ -412,7 +440,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                       >
                         <button
                           type="button"
-                          onClick={() => setSelectedPatientId(p.id)}
+                          onClick={() => selectPatient(p.id)}
                           className="text-left flex-1"
                         >
                           <div className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -440,7 +468,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => setSelectedPatientId(p.id)}
+                            onClick={() => selectPatient(p.id)}
                             className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline"
                           >
                             Select →
@@ -491,7 +519,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
           {/* Step 2: Pre-Consultation Questionnaire */}
           {selectedPatient && (
-            <form onSubmit={handleSubmitTriage} className="space-y-6">
+            <form noValidate onSubmit={handleSubmitTriage} className="space-y-6">
               <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                   <h2 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -521,11 +549,15 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   <input
                     type="text"
                     required
+                    aria-required="true"
+                    aria-label={t.qReasonForVisit}
+                    {...fe.fieldProps('reasonForVisit')}
                     value={reasonForVisit}
-                    onChange={(e) => setReasonForVisit(e.target.value)}
+                    onChange={(e) => { setReasonForVisit(e.target.value); fe.clearField('reasonForVisit'); }}
                     placeholder={t.qReasonPlaceholder}
                     className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
+                  <fe.ErrorFor name="reasonForVisit" />
                 </div>
 
                 {/* Question 2: Symptoms */}
@@ -720,108 +752,130 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      {t.systolic}
+                      {vitalLabel(t.systolic, 'systolicBp')}
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('systolicBp')}
+                      aria-label={vitalLabel(t.systolic, 'systolicBp')}
+                      {...fe.fieldProps('systolicBp')}
                       placeholder="120"
                       value={systolicBp}
-                      onChange={(e) => setSystolicBp(e.target.value)}
+                      onChange={(e) => { setSystolicBp(e.target.value); fe.clearField('systolicBp'); }}
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
                     />
+                    {fe.errors.systolicBp ? <fe.ErrorFor name="systolicBp" /> : vitalProblem('systolicBp', systolicBp, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('systolicBp', systolicBp, language)}</p>}
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      {t.diastolic}
+                      {vitalLabel(t.diastolic, 'diastolicBp')}
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('diastolicBp')}
+                      aria-label={vitalLabel(t.diastolic, 'diastolicBp')}
+                      {...fe.fieldProps('diastolicBp')}
                       placeholder="80"
                       value={diastolicBp}
-                      onChange={(e) => setDiastolicBp(e.target.value)}
+                      onChange={(e) => { setDiastolicBp(e.target.value); fe.clearField('diastolicBp'); }}
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
                     />
+                    {fe.errors.diastolicBp ? <fe.ErrorFor name="diastolicBp" /> : vitalProblem('diastolicBp', diastolicBp, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('diastolicBp', diastolicBp, language)}</p>}
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      {t.heartRate}
+                      {vitalLabel(t.heartRate, 'heartRate')}
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('heartRate')}
+                      aria-label={vitalLabel(t.heartRate, 'heartRate')}
+                      {...fe.fieldProps('heartRate')}
                       placeholder="72"
                       value={heartRate}
-                      onChange={(e) => setHeartRate(e.target.value)}
+                      onChange={(e) => { setHeartRate(e.target.value); fe.clearField('heartRate'); }}
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
                     />
+                    {fe.errors.heartRate ? <fe.ErrorFor name="heartRate" /> : vitalProblem('heartRate', heartRate, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('heartRate', heartRate, language)}</p>}
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      {t.temperature}
+                      {vitalLabel(t.temperature, 'temperatureC')}
                     </label>
                     <input
-                      type="number"
-                      step="0.1"
+                      {...vitalInputAttrs('temperatureC')}
+                      aria-label={vitalLabel(t.temperature, 'temperatureC')}
+                      {...fe.fieldProps('temperatureC')}
                       placeholder="36.8"
                       value={temperatureC}
-                      onChange={(e) => setTemperatureC(e.target.value)}
+                      onChange={(e) => { setTemperatureC(e.target.value); fe.clearField('temperatureC'); }}
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
                     />
+                    {fe.errors.temperatureC ? <fe.ErrorFor name="temperatureC" /> : vitalProblem('temperatureC', temperatureC, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('temperatureC', temperatureC, language)}</p>}
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      {t.spo2}
+                      {vitalLabel(t.spo2, 'spO2Percent')}
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('spO2Percent')}
+                      aria-label={vitalLabel(t.spo2, 'spO2Percent')}
+                      {...fe.fieldProps('spO2Percent')}
                       placeholder="98"
                       value={spO2Percent}
-                      onChange={(e) => setSpO2Percent(e.target.value)}
+                      onChange={(e) => { setSpO2Percent(e.target.value); fe.clearField('spO2Percent'); }}
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
                     />
+                    {fe.errors.spO2Percent ? <fe.ErrorFor name="spO2Percent" /> : vitalProblem('spO2Percent', spO2Percent, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('spO2Percent', spO2Percent, language)}</p>}
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      {t.bloodGlucose}
+                      {vitalLabel(t.bloodGlucose, 'bloodGlucoseMgDl')}
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('bloodGlucoseMgDl')}
+                      aria-label={vitalLabel(t.bloodGlucose, 'bloodGlucoseMgDl')}
+                      {...fe.fieldProps('bloodGlucoseMgDl')}
                       placeholder="100"
                       value={bloodGlucoseMgDl}
-                      onChange={(e) => setBloodGlucoseMgDl(e.target.value)}
+                      onChange={(e) => { setBloodGlucoseMgDl(e.target.value); fe.clearField('bloodGlucoseMgDl'); }}
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
                     />
+                    {fe.errors.bloodGlucoseMgDl ? <fe.ErrorFor name="bloodGlucoseMgDl" /> : vitalProblem('bloodGlucoseMgDl', bloodGlucoseMgDl, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('bloodGlucoseMgDl', bloodGlucoseMgDl, language)}</p>}
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      {t.respiratoryRate}
+                      {vitalLabel(t.respiratoryRate, 'respiratoryRate')}
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('respiratoryRate')}
+                      aria-label={vitalLabel(t.respiratoryRate, 'respiratoryRate')}
+                      {...fe.fieldProps('respiratoryRate')}
                       placeholder="18"
                       value={respiratoryRate}
-                      onChange={(e) => setRespiratoryRate(e.target.value)}
+                      onChange={(e) => { setRespiratoryRate(e.target.value); fe.clearField('respiratoryRate'); }}
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
                     />
+                    {fe.errors.respiratoryRate ? <fe.ErrorFor name="respiratoryRate" /> : vitalProblem('respiratoryRate', respiratoryRate, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('respiratoryRate', respiratoryRate, language)}</p>}
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      {t.weight}
+                      {vitalLabel(t.weight, 'weightKg')}
                     </label>
                     <input
-                      type="number"
-                      step="0.5"
+                      {...vitalInputAttrs('weightKg')}
+                      aria-label={vitalLabel(t.weight, 'weightKg')}
+                      {...fe.fieldProps('weightKg')}
                       placeholder="65"
                       value={weightKg}
-                      onChange={(e) => setWeightKg(e.target.value)}
+                      onChange={(e) => { setWeightKg(e.target.value); fe.clearField('weightKg'); }}
                       className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white font-mono tabular-nums"
                     />
+                    {fe.errors.weightKg ? <fe.ErrorFor name="weightKg" /> : vitalProblem('weightKg', weightKg, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('weightKg', weightKg, language)}</p>}
                   </div>
                 </div>
 
@@ -930,10 +984,12 @@ export const TriageStation: React.FC<TriageStationProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 mt-4 cursor-pointer"
+                  disabled={submitGuard.busy}
+                  aria-busy={submitGuard.busy}
+                  className="w-full py-3 px-4 rounded-xl bg-teal-600 disabled:opacity-60 hover:bg-teal-700 text-white font-semibold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 mt-4 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>{t.submitTriage}</span>
+                  <span>{submitGuard.busy ? savingLabel(language) : t.submitTriage}</span>
                 </button>
               </div>
             </form>
@@ -1101,14 +1157,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                 </h3>
               </div>
               <button
-                onClick={() => setShowNewPatientModal(false)}
+                onClick={closeNewPatientModal}
                 className="text-slate-400 hover:text-slate-600 text-sm font-bold"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleRegisterPatient} className="py-4 space-y-3.5 text-xs">
+            <form noValidate onSubmit={handleRegisterPatient} className="py-4 space-y-3.5 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Full Name *
@@ -1116,11 +1172,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                 <input
                   type="text"
                   required
+                  aria-label="Full Name"
+                  {...regFe.fieldProps('newPatientName')}
                   value={newPatientName}
-                  onChange={(e) => setNewPatientName(e.target.value)}
+                  onChange={(e) => { setNewPatientName(e.target.value); regFe.clearField('newPatientName'); }}
                   placeholder="e.g. Fatima Zahra Diallo"
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
                 />
+                  <regFe.ErrorFor name="newPatientName" />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1133,10 +1192,13 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                     required
                     min="0"
                     max="120"
-                    value={newPatientAge}
+                    aria-label="Age (Years)"
+                    {...regFe.fieldProps('newPatientAge')}
+                    value={Number.isNaN(newPatientAge) ? '' : newPatientAge}
                     onChange={(e) => setNewPatientAge(parseInt(e.target.value, 10))}
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm font-mono"
                   />
+                  <regFe.ErrorFor name="newPatientAge" />
                 </div>
 
                 <div>
@@ -1163,11 +1225,14 @@ export const TriageStation: React.FC<TriageStationProps> = ({
                   <input
                     type="text"
                     required
-                    value={newPatientVillage}
-                    onChange={(e) => setNewPatientVillage(e.target.value)}
+                    aria-label="Village / Community"
+                  {...regFe.fieldProps('newPatientVillage')}
+                  value={newPatientVillage}
+                    onChange={(e) => { setNewPatientVillage(e.target.value); regFe.clearField('newPatientVillage'); }}
                     placeholder="e.g. Maya Valley Sector 4"
                     className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white text-sm"
                   />
+                  <regFe.ErrorFor name="newPatientVillage" />
                 </div>
 
                 <div>
@@ -1213,7 +1278,7 @@ export const TriageStation: React.FC<TriageStationProps> = ({
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowNewPatientModal(false)}
+                  onClick={closeNewPatientModal}
                   className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
                 >
                   Cancel

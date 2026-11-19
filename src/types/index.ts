@@ -5,7 +5,22 @@
  */
 
 export type Language = 'en' | 'fr' | 'es' | 'pidgin' | 'fulfulde';
-export type AppRole = 'clinician' | 'admin' | 'patient' | 'saas_admin';
+/** UI roles: the server realm roles (see src/test/resources/authz/expected-roles.json) plus 'accountant' (UI-only, see src/navigation/roles.ts). */
+export type AppRole =
+  | 'clinician'
+  | 'admin'
+  | 'patient'
+  | 'saas_admin'
+  | 'platform_admin'
+  | 'triage_nurse'
+  | 'pharmacist'
+  | 'cashier'
+  | 'lab_technician'
+  | 'radiographer'
+  | 'hr_payroll'
+  | 'research_officer'
+  | 'fhir_partner'
+  | 'accountant';
 
 export type AgeBracket = 'all' | 'pediatric' | 'adult' | 'geriatric';
 
@@ -18,6 +33,8 @@ export interface UserAccount {
   email: string;
   fullName: string;
   role: AppRole;
+  /** Every UI role the account holds (role is the primary one). */
+  roles?: AppRole[];
   clinicianRole?: 'doctor' | 'nurse';
   minSanteId?: string; // MINSANTE professional registration ID
   facilityName: string; // e.g. Hôpital de District de Deido / Mobile Clinic Unit

@@ -324,30 +324,30 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
       <div className="glass-white p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
               <ShieldCheck className="w-3.5 h-3.5" /> MINSANTE Accredited Operations Hub
             </span>
             <span className="text-xs text-slate-500 font-mono">
               Code: {facilityProfile.minSanteCode}
             </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
             Admin & Facility Operations Command Center
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-slate-600">
             {facilityProfile.facilityName} &bull; {facilityProfile.healthDistrict} District (
             {facilityProfile.region} Region) &bull; Edge Engine Online
           </p>
         </div>
 
         {/* Global Tab Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-lg border border-slate-200">
           <button
             onClick={() => setActiveTab('settings')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
               activeTab === 'settings'
-                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Building2 className="w-3.5 h-3.5" /> Facility Settings
@@ -356,8 +356,8 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             onClick={() => setActiveTab('onboarding')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
               activeTab === 'onboarding'
-                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Sliders className="w-3.5 h-3.5" /> Onboarding Wizard
@@ -366,8 +366,8 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             onClick={() => setActiveTab('hr')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
               activeTab === 'hr'
-                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Users className="w-3.5 h-3.5" /> HR & Staff ({staffList.length})
@@ -376,8 +376,8 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             onClick={() => setActiveTab('payroll')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
               activeTab === 'payroll'
-                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5" /> CNPS Payroll & DIPE (#71)
@@ -386,8 +386,8 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             onClick={() => setActiveTab('pricing')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
               activeTab === 'pricing'
-                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <BadgeDollarSign className="w-3.5 h-3.5" /> Tariffs & Accounting
@@ -396,8 +396,8 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             onClick={() => setActiveTab('rbac')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all flex items-center gap-1.5 ${
               activeTab === 'rbac'
-                ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-400 shadow-xs border border-slate-200 dark:border-slate-700 font-semibold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-800 shadow-xs border border-slate-200 font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Lock className="w-3.5 h-3.5" /> RBAC Matrix
@@ -409,7 +409,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
       {activeTab === 'settings' && (
         <form onSubmit={handleSaveFacilityProfile} className="space-y-6">
           {saveSuccessMsg && (
-            <div className="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-sm flex items-center gap-2">
+            <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-sm flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{saveSuccessMsg}</span>
             </div>
@@ -418,20 +418,20 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Column 1 & 2: Main Facility Information */}
             <div className="lg:col-span-2 space-y-6">
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex items-center justify-between">
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+                <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
+                  <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-teal-700" />
                     Facility Legal Identity & MINSANTE Accreditation
                   </h2>
-                  <span className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-600 dark:text-slate-400 font-mono">
+                  <span className="text-xs bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-mono">
                     ID: {facilityProfile.id}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Operating Clinic Name
                     </label>
                     <input
@@ -445,7 +445,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Legal Registered Entity Name
                     </label>
                     <input
@@ -459,7 +459,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       MINSANTE National Health Code
                     </label>
                     <input
@@ -473,7 +473,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Facility Category / Level
                     </label>
                     <select
@@ -499,7 +499,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Health District Delegation
                     </label>
                     <input
@@ -512,7 +512,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Administrative Region
                     </label>
                     <input
@@ -525,7 +525,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Physical Street Address & Catchment Area
                     </label>
                     <input
@@ -541,15 +541,15 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               </div>
 
               {/* Operational & Clinical Parameters */}
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-                  <Clock className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2 border-b border-slate-200 pb-3">
+                  <Clock className="w-4 h-4 text-teal-700" />
                   Clinical Capacity & Emergency Contacts
                 </h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Operating Hours
                     </label>
                     <input
@@ -562,7 +562,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Emergency Hotline (24/7)
                     </label>
                     <input
@@ -575,7 +575,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Total Inpatient Beds
                     </label>
                     <input
@@ -591,7 +591,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Medical Director
                     </label>
                     <input
@@ -604,7 +604,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Director Phone
                     </label>
                     <input
@@ -617,7 +617,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Active Ambulances
                     </label>
                     <input
@@ -668,9 +668,9 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Save Changes</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+                <h3 className="text-sm font-semibold text-slate-900">Save Changes</h3>
+                <p className="text-xs text-slate-600">
                   Updates are saved immediately to local SQLite edge storage and queued for central
                   MINSANTE server synchronization.
                 </p>
@@ -688,12 +688,12 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
 
       {/* TAB 2: FACILITY ONBOARDING FLOW & WIZARD */}
       {activeTab === 'onboarding' && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs p-6 space-y-6">
-          <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+        <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-6">
+          <div className="border-b border-slate-200 pb-4">
+            <h2 className="text-lg font-bold text-slate-900">
               Health Facility Onboarding Wizard
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               5-step guided enrollment workflow for new sub-divisional hospitals, health centres, or mobile clinic outreach vans.
             </p>
           </div>
@@ -715,10 +715,10 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   key={idx}
                   className={`p-2.5 rounded-lg border text-xs font-medium transition-all ${
                     isDone
-                      ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-300'
+                      ? 'bg-teal-50 border-teal-300 text-teal-800'
                       : isCurrent
-                      ? 'bg-white dark:bg-slate-800 border-teal-700 text-teal-800 dark:text-teal-300 font-semibold'
-                      : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 text-slate-400'
+                      ? 'bg-white border-teal-700 text-teal-800 font-semibold'
+                      : 'bg-slate-50 border-slate-200 text-slate-400'
                   }`}
                 >
                   {isDone ? <Check className="w-3.5 h-3.5 mx-auto mb-1 text-teal-700" /> : null}
@@ -730,13 +730,13 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
 
           {onboardingCompleted ? (
             <div className="p-8 text-center space-y-4 max-w-lg mx-auto">
-              <div className="w-14 h-14 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-300 dark:border-emerald-800">
+              <div className="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto border border-emerald-300">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-bold text-slate-900">
                 Facility Successfully Onboarded!
               </h3>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-sm text-slate-600">
                 {onboardingForm.facilityName} is now fully provisioned on the Medicabria
                 edge network. MINSANTE DHIS2 unit code registered.
               </p>
@@ -756,12 +756,12 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               {/* Step 1 */}
               {onboardingStep === 1 && (
                 <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     Step 1: Facility Registration & Official Accreditation
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Facility Name *
                       </label>
                       <input
@@ -775,7 +775,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         MINSANTE Hospital Code *
                       </label>
                       <input
@@ -789,7 +789,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Administrative Region
                       </label>
                       <select
@@ -812,7 +812,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Health District
                       </label>
                       <input
@@ -832,7 +832,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               {/* Step 2 */}
               {onboardingStep === 2 && (
                 <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     Step 2: Clinical Departments & Wards
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -870,8 +870,8 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                           }}
                           className={`p-3 text-left text-xs rounded-lg border flex items-center justify-between ${
                             isSelected
-                              ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-600 text-teal-800 dark:text-teal-300 font-semibold'
-                              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                              ? 'bg-teal-50 border-teal-600 text-teal-800 font-semibold'
+                              : 'bg-white border-slate-200 text-slate-700'
                           }`}
                         >
                           <span>{dept}</span>
@@ -886,14 +886,14 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               {/* Step 3 */}
               {onboardingStep === 3 && (
                 <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     Step 3: Initial Tariffs & Accounting Integration
                   </h3>
-                  <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-2">
+                    <p className="font-semibold text-slate-800">
                       No prices are pre-configured: the clinic sets its own in Prices and setup.
                     </p>
-                    <ul className="list-disc pl-5 space-y-1 text-slate-600 dark:text-slate-400">
+                    <ul className="list-disc pl-5 space-y-1 text-slate-600">
                       <li>CNPS Universal Co-Pay standard: 80% coverage on registered insured patients</li>
                     </ul>
                     <p className="text-slate-500 italic">
@@ -906,12 +906,12 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               {/* Step 4 */}
               {onboardingStep === 4 && (
                 <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     Step 4: Medical Director & Administrative Access
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Medical Director Full Name *
                       </label>
                       <input
@@ -925,7 +925,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Director Contact Phone *
                       </label>
                       <input
@@ -939,7 +939,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         24/7 Emergency Line
                       </label>
                       <input
@@ -953,7 +953,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Inpatient Bed Capacity
                       </label>
                       <input
@@ -975,10 +975,10 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               {/* Step 5 */}
               {onboardingStep === 5 && (
                 <div className="space-y-4 max-w-2xl">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     Step 5: Edge Encryption & Network Activation
                   </h3>
-                  <div className="p-4 bg-teal-50 dark:bg-teal-950/40 rounded-lg border border-teal-200 dark:border-teal-800 text-xs space-y-2 text-teal-900 dark:text-teal-200">
+                  <div className="p-4 bg-teal-50 rounded-lg border border-teal-200 text-xs space-y-2 text-teal-900">
                     <p className="font-semibold flex items-center gap-1.5">
                       <ShieldCheck className="w-4 h-4 text-teal-700" />
                       Offline First SQLite Database Provisioning Ready
@@ -991,12 +991,12 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               )}
 
               {/* Nav buttons */}
-              <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between pt-4 border-t border-slate-200">
                 <button
                   type="button"
                   disabled={onboardingStep === 1}
                   onClick={() => setOnboardingStep((s) => s - 1)}
-                  className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40"
+                  className="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -1031,9 +1031,9 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               Could not load staff from the server: {staffReadError}. Showing the offline copy.
             </div>
           )}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Users className="w-4 h-4 text-teal-700" />
                 Staff Directory & Employee Lifecycle Manager
               </h2>
@@ -1071,7 +1071,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
 
           {/* Filter Bar */}
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
               <span>Lifecycle Status:</span>
               <select
                 value={staffFilter}
@@ -1086,7 +1086,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                 <option value="offboarded">Offboarded</option>
               </select>
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
               <span>Department:</span>
               <select
                 value={staffDepartmentFilter}
@@ -1105,10 +1105,10 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
           </div>
 
           {/* Staff Table */}
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                   <tr>
                     <th className="py-3 px-4">Employee</th>
                     <th className="py-3 px-4">Role & Dept</th>
@@ -1120,31 +1120,31 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {filteredStaff.map((emp) => (
-                    <tr key={emp.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                    <tr key={emp.id} className="hover:bg-slate-50/60">
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900 dark:text-white">
+                        <div className="font-semibold text-slate-900">
                           {emp.fullName}
                         </div>
-                        <div className="text-[11px] text-slate-500 font-mono">
+                        <div className="text-xs text-slate-500 font-mono">
                           {emp.employeeNumber} &bull; {emp.phone}
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-medium text-slate-800 dark:text-slate-200">{emp.role}</div>
-                        <div className="text-[11px] text-slate-500">{emp.department}</div>
+                        <div className="font-medium text-slate-800">{emp.role}</div>
+                        <div className="text-xs text-slate-500">{emp.department}</div>
                       </td>
                       <td className="py-3 px-4">
-                        <span className="inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                        <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium text-xs">
                           {emp.contractType}
                         </span>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-mono text-slate-700 dark:text-slate-300 font-medium">
+                        <div className="font-mono text-slate-700 font-medium">
                           {emp.onmcLicenseNumber}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-xs text-slate-400">
                           Exp: {emp.licenseExpiryDate}
                         </div>
                       </td>
@@ -1154,7 +1154,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                             <span
                               className={`font-semibold tabular-nums ${
                                 emp.lastAppraisalScore >= 80
-                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  ? 'text-emerald-700'
                                   : emp.lastAppraisalScore >= 65
                                   ? 'text-amber-600'
                                   : 'text-rose-600'
@@ -1172,15 +1172,15 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${
                             emp.status === 'active'
-                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : emp.status === 'onboarding'
-                              ? 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
+                              ? 'bg-teal-50 text-teal-700 border border-teal-200'
                               : emp.status === 'leave'
-                              ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
                               : emp.status === 'appraisal'
-                              ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
                               : 'bg-slate-100 text-slate-500'
                           }`}
                         >
@@ -1193,7 +1193,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                             setEditingStaff(emp);
                             setIsStaffModalOpen(true);
                           }}
-                          className="px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-400 hover:underline"
+                          className="px-2.5 py-1 text-xs font-semibold text-teal-800 hover:underline"
                         >
                           Edit Profile
                         </button>
@@ -1210,10 +1210,10 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
       {/* TAB 4: PRICING TARIFFS & GENERAL LEDGER ACCOUNTING */}
       {activeTab === 'pricing' && (
         <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <BadgeDollarSign className="w-4 h-4 text-teal-700" />
                   Dynamic Tariff Pricing & Financial Ledger Integration
                 </h2>
@@ -1221,7 +1221,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   Every price revision automatically records double-entry journal vouchers to hospital general ledger accounts.
                 </p>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-800">
+              <span className="text-xs px-2.5 py-1 rounded bg-teal-50 text-teal-800 font-semibold border border-teal-200">
                 OHADA / MINSANTE Standard
               </span>
             </div>
@@ -1229,7 +1229,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             {/* Tariffs Table */}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                   <tr>
                     <th className="py-3 px-4">MINSANTE Code</th>
                     <th className="py-3 px-4">Clinical Service Item</th>
@@ -1241,32 +1241,32 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {tariffs.map((tariff) => (
-                    <tr key={tariff.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                      <td className="py-3 px-4 font-mono font-medium text-slate-700 dark:text-slate-300">
+                    <tr key={tariff.id} className="hover:bg-slate-50/60">
+                      <td className="py-3 px-4 font-mono font-medium text-slate-700">
                         {tariff.minsanteTariffCode}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+                      <td className="py-3 px-4 font-semibold text-slate-900">
                         {tariff.name}
                       </td>
-                      <td className="py-3 px-4 capitalize text-slate-600 dark:text-slate-400">
+                      <td className="py-3 px-4 capitalize text-slate-600">
                         {tariff.category}
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900 tabular-nums">
                         {tariff.standardPriceXaf.toLocaleString()} XAF
                       </td>
-                      <td className="py-3 px-4 font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      <td className="py-3 px-4 font-mono text-emerald-700 tabular-nums">
                         {tariff.cnpsCoPayPercentage}%
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-400 tabular-nums">
+                      <td className="py-3 px-4 font-mono text-slate-600 tabular-nums">
                         {tariff.subsidizedPriceXaf.toLocaleString()} XAF
                       </td>
                       <td className="py-3 px-4">
-                        <span className="font-mono text-[11px] text-teal-800 dark:text-teal-300 font-semibold">
+                        <span className="font-mono text-xs text-teal-800 font-semibold">
                           {tariff.ledgerAccountCode}
                         </span>
-                        <div className="text-[10px] text-slate-500">{tariff.ledgerAccountName}</div>
+                        <div className="text-xs text-slate-500">{tariff.ledgerAccountName}</div>
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button
@@ -1274,7 +1274,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                             setEditingTariff(tariff);
                             setNewTariffPrice(tariff.standardPriceXaf);
                           }}
-                          className="px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-400 hover:underline"
+                          className="px-2.5 py-1 text-xs font-semibold text-teal-800 hover:underline"
                         >
                           Revise Price
                         </button>
@@ -1287,9 +1287,9 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
           </div>
 
           {/* Real-time General Ledger Journal View */}
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <FileSpreadsheet className="w-4 h-4 text-teal-700" />
                 Live General Ledger Journal (Double-Entry Accounting)
               </h3>
@@ -1300,7 +1300,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                   <tr>
                     <th className="py-2.5 px-3">Voucher #</th>
                     <th className="py-2.5 px-3">Date</th>
@@ -1311,25 +1311,25 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     <th className="py-2.5 px-3">Recorded By</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-[11px]">
+                <tbody className="divide-y divide-slate-100 font-mono text-xs">
                   {journal.slice(0, 8).map((jrn) => (
-                    <tr key={jrn.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                      <td className="py-2 px-3 font-semibold text-teal-800 dark:text-teal-400">
+                    <tr key={jrn.id} className="hover:bg-slate-50/60">
+                      <td className="py-2 px-3 font-semibold text-teal-800">
                         {jrn.voucherNumber}
                       </td>
-                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400">
+                      <td className="py-2 px-3 text-slate-600">
                         {jrn.entryDate.split('T')[0]}
                       </td>
-                      <td className="py-2 px-3 font-sans text-slate-800 dark:text-slate-200 max-w-xs truncate">
+                      <td className="py-2 px-3 font-sans text-slate-800 max-w-xs truncate">
                         {jrn.description}
                       </td>
-                      <td className="py-2 px-3 text-slate-700 dark:text-slate-300">
+                      <td className="py-2 px-3 text-slate-700">
                         {jrn.accountDebitCode} ({jrn.accountDebitName})
                       </td>
-                      <td className="py-2 px-3 text-slate-700 dark:text-slate-300">
+                      <td className="py-2 px-3 text-slate-700">
                         {jrn.accountCreditCode} ({jrn.accountCreditName})
                       </td>
-                      <td className="py-2 px-3 text-right font-bold text-slate-900 dark:text-white tabular-nums">
+                      <td className="py-2 px-3 text-right font-bold text-slate-900 tabular-nums">
                         {jrn.amountXaf.toLocaleString()}
                       </td>
                       <td className="py-2 px-3 font-sans text-slate-500">
@@ -1346,9 +1346,9 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
 
       {/* TAB 5: RBAC (ROLE-BASED ACCESS CONTROL MATRIX) */}
       {activeTab === 'rbac' && (
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+          <div className="border-b border-slate-200 pb-3">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Lock className="w-4 h-4 text-teal-700" />
               Role-Based Access Control (RBAC Matrix)
             </h2>
@@ -1366,29 +1366,29 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
           )}
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800">
-              <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <table className="w-full text-left text-xs border border-slate-200">
+              <thead className="bg-slate-50 text-slate-700">
                 <tr>
-                  <th className="py-3 px-4 border-r border-slate-200 dark:border-slate-800 font-bold">
+                  <th className="py-3 px-4 border-r border-slate-200 font-bold">
                     Permission Scope
                   </th>
                   {rbacMatrix.map((role) => (
                     <th
                       key={role.roleKey}
-                      className="py-3 px-3 text-center border-r border-slate-200 dark:border-slate-800"
+                      className="py-3 px-3 text-center border-r border-slate-200"
                     >
-                      <div className="font-bold text-slate-900 dark:text-white">{role.name}</div>
-                      <div className="text-[10px] text-slate-500 font-normal">{role.description}</div>
+                      <div className="font-bold text-slate-900">{role.name}</div>
+                      <div className="text-xs text-slate-500 font-normal">{role.description}</div>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-200">
                 {rbacMatrix[0]?.permissions.map((perm) => (
-                  <tr key={perm.code} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-                    <td className="py-2.5 px-4 border-r border-slate-200 dark:border-slate-800 font-medium text-slate-800 dark:text-slate-200">
+                  <tr key={perm.code} className="hover:bg-slate-50/50">
+                    <td className="py-2.5 px-4 border-r border-slate-200 font-medium text-slate-800">
                       <div>{perm.label}</div>
-                      <div className="text-[10px] font-mono text-slate-400">{perm.code}</div>
+                      <div className="text-xs font-mono text-slate-400">{perm.code}</div>
                     </td>
                     {rbacMatrix.map((role) => {
                       const rolePerm = role.permissions.find((p) => p.code === perm.code);
@@ -1396,7 +1396,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                       return (
                         <td
                           key={role.roleKey}
-                          className="py-2 px-3 text-center border-r border-slate-200 dark:border-slate-800"
+                          className="py-2 px-3 text-center border-r border-slate-200"
                         >
                           <button
                             type="button"
@@ -1405,7 +1405,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                             className={`w-7 h-7 rounded-md inline-flex items-center justify-center transition-all ${
                               isAllowed
                                 ? 'bg-teal-700 text-white shadow-xs'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600 hover:text-slate-500'
+                                : 'bg-slate-100 text-slate-300 hover:text-slate-500'
                             }`}
                             title={`Toggle ${perm.label} for ${role.name}`}
                           >
@@ -1420,14 +1420,14 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             </table>
           </div>
           {roleApi && (
-            <div className="border-t border-slate-200 dark:border-slate-800 pt-3">
-              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 mb-2">Permission change history (server, append-only)</h3>
+            <div className="border-t border-slate-200 pt-3">
+              <h3 className="text-xs font-bold text-slate-800 mb-2">Permission change history (server, append-only)</h3>
               {rbacHistory.length === 0 ? (
                 <p className="text-xs text-slate-500">No permission changes recorded.</p>
               ) : (
                 <ul className="text-xs space-y-1" data-testid="rbac-history">
                   {rbacHistory.map((ev) => (
-                    <li key={ev.eventId} className="font-mono text-slate-600 dark:text-slate-300">
+                    <li key={ev.eventId} className="font-mono text-slate-600">
                       {ev.occurredAt} · {ev.roleKey} · {ev.permissionCode} → {ev.allowed ? 'allowed' : 'denied'} · {ev.actorId}{ev.reason ? ` · ${ev.reason}` : ''}
                     </li>
                   ))}
@@ -1441,15 +1441,15 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
       {/* Price Revision Modal */}
       {editingTariff && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-700 p-6 max-w-md w-full shadow-lg space-y-4">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          <div className="bg-white rounded-xl border border-slate-300 p-6 max-w-md w-full shadow-sm space-y-4">
+            <h3 className="text-base font-bold text-slate-900">
               Revise Official Tariff Price
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-slate-600">
               {editingTariff.name} ({editingTariff.minsanteTariffCode})
             </p>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 New Standard Price (XAF)
               </label>
               <input
@@ -1459,10 +1459,10 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                 className="w-full px-3 py-2 text-sm rounded-lg font-mono font-bold tabular-nums"
               />
             </div>
-            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg text-xs space-y-1 text-slate-600 dark:text-slate-400">
+            <div className="p-3 bg-slate-50 rounded-lg text-xs space-y-1 text-slate-600">
               <p>
                 <strong>Accounting Impact:</strong> Price difference will immediately be logged to General Ledger Account{' '}
-                <span className="font-mono text-teal-800 dark:text-teal-300 font-semibold">
+                <span className="font-mono text-teal-800 font-semibold">
                   {editingTariff.ledgerAccountCode}
                 </span>{' '}
                 ({editingTariff.ledgerAccountName}).
@@ -1472,7 +1472,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingTariff(null)}
-                className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700"
+                className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300"
               >
                 Cancel
               </button>
@@ -1493,12 +1493,12 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveStaff}
-            className="bg-white dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-700 p-6 max-w-xl w-full shadow-lg space-y-4 max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-xl border border-slate-300 p-6 max-w-xl w-full shadow-sm space-y-4 max-h-[90vh] overflow-y-auto"
           >
             {staffWriteError && (
               <div role="alert" className="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{staffWriteError}</div>
             )}
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-base font-bold text-slate-900">
               {editingStaff.id ? 'Edit Employee Profile' : 'Onboard New Staff Member'}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -1650,11 +1650,11 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                 />
               </div>
             </div>
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setIsStaffModalOpen(false)}
-                className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700"
+                className="px-3 py-2 text-xs font-medium rounded-lg border border-slate-300"
               >
                 Cancel
               </button>
@@ -1680,17 +1680,17 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
           <div className="glass-white p-5 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-[10px] font-bold uppercase">
+                <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold uppercase">
                   Module 71 · Form 2.35 · Report 3.4
                 </span>
                 <span className="text-xs font-mono text-slate-500">
                   CNPS PVID Cap: 750,000 XAF/month
                 </span>
               </div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+              <h2 className="text-lg font-bold text-slate-900 mt-1">
                 Cameroon Statutory Payroll, CNPS Social Security & DIPE Declarations
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500">
                 Employee PVID (4.2%) · Employer CNPS (7.0% Family + 4.2% PVID + 1.75% AT/MP) · IRPP, CAC (10%), CFC (1%), RAV & TDL
               </p>
             </div>
@@ -1710,24 +1710,24 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
           {/* DIPE Statutory Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="glass-white p-4 rounded-xl">
-              <div className="text-[11px] font-bold uppercase text-slate-500">
+              <div className="text-xs font-bold uppercase text-slate-500">
                 Total Gross Payroll (Salaire Brut)
               </div>
-              <div className="text-xl font-bold font-mono text-slate-900 dark:text-white mt-1">
+              <div className="text-xl font-bold font-mono text-slate-900 mt-1">
                 {payrollSlips
                   .reduce((s, p) => s + p.grossSalaryXaf, 0)
                   .toLocaleString()}{' '}
                 XAF
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">
+              <div className="text-xs text-slate-500 mt-1">
                 {payrollSlips.length} issued bulletins de paie
               </div>
             </div>
             <div className="glass-white p-4 rounded-xl">
-              <div className="text-[11px] font-bold uppercase text-slate-500">
+              <div className="text-xs font-bold uppercase text-slate-500">
                 CNPS Combined (Employee + Employer)
               </div>
-              <div className="text-xl font-bold font-mono text-teal-700 dark:text-teal-400 mt-1">
+              <div className="text-xl font-bold font-mono text-teal-700 mt-1">
                 {payrollSlips
                   .reduce(
                     (s, p) =>
@@ -1737,15 +1737,15 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   .toLocaleString()}{' '}
                 XAF
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">
+              <div className="text-xs text-slate-500 mt-1">
                 4.2% Employee PVID + 12.95% Employer CNPS
               </div>
             </div>
             <div className="glass-white p-4 rounded-xl">
-              <div className="text-[11px] font-bold uppercase text-slate-500">
+              <div className="text-xs font-bold uppercase text-slate-500">
                 DGI Taxes (IRPP + CAC + CFC + RAV + TDL)
               </div>
-              <div className="text-xl font-bold font-mono text-amber-700 dark:text-amber-400 mt-1">
+              <div className="text-xl font-bold font-mono text-amber-700 mt-1">
                 {payrollSlips
                   .reduce(
                     (s, p) =>
@@ -1760,21 +1760,21 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   .toLocaleString()}{' '}
                 XAF
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">
+              <div className="text-xs text-slate-500 mt-1">
                 Monthly DIPE Electronic Declaration Ready
               </div>
             </div>
             <div className="glass-white p-4 rounded-xl">
-              <div className="text-[11px] font-bold uppercase text-slate-500">
+              <div className="text-xs font-bold uppercase text-slate-500">
                 Net Payable to Staff (Net à Payer)
               </div>
-              <div className="text-xl font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1">
+              <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
                 {payrollSlips
                   .reduce((s, p) => s + p.netPayableXaf, 0)
                   .toLocaleString()}{' '}
                 XAF
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">
+              <div className="text-xs text-slate-500 mt-1">
                 Disbursed via Bank Wire & Mobile Money
               </div>
             </div>
@@ -1783,16 +1783,16 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
           {isGeneratePayslipOpen && (
             <form
               onSubmit={handleGeneratePayslip}
-              className="glass-white p-5 rounded-xl border-teal-300 dark:border-teal-800 space-y-4 text-xs"
+              className="glass-white p-5 rounded-xl border-teal-300 space-y-4 text-xs"
             >
-              <div className="font-bold text-sm text-slate-900 dark:text-white">
+              <div className="font-bold text-sm text-slate-900">
                 Compute & Issue Official Cameroon Payslip (Auto-Calculates CNPS & IRPP/CAC/CFC/RAV/TDL)
               </div>
               {payrollError && (
                 <div role="alert" className="p-2.5 rounded-lg bg-red-50 border border-red-300 text-red-900 font-bold">{payrollError}</div>
               )}
               {payrollApi && (
-                <div className="text-[11px] text-slate-500">API mode: deductions are computed by the server and the CNPS matricule is taken from the staff record.</div>
+                <div className="text-xs text-slate-500">API mode: deductions are computed by the server and the CNPS matricule is taken from the staff record.</div>
               )}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
@@ -1927,8 +1927,8 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
 
           {/* Payroll Slips Register Table */}
           <div className="glass-white rounded-xl overflow-hidden">
-            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <div className="text-sm font-bold text-slate-900 dark:text-white">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="text-sm font-bold text-slate-900">
                 Monthly DIPE & Payslip Register (Bulletins de Paie)
               </div>
               <span className="text-xs font-mono text-slate-500">
@@ -1938,7 +1938,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500">
+                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
                     <th className="py-3 px-4">Employee & CNPS</th>
                     <th className="py-3 px-3">Period</th>
                     <th className="py-3 px-3 text-right">Gross (Brut)</th>
@@ -1949,7 +1949,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     <th className="py-3 px-4 text-right">Bulletin</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-200">
                   {payrollSlips.map((slip) => {
                     const taxes =
                       slip.irppTaxXaf +
@@ -1960,13 +1960,13 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                     return (
                       <tr
                         key={slip.id}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                        className="hover:bg-slate-50/80"
                       >
                         <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900 dark:text-white">
+                          <div className="font-bold text-slate-900">
                             {slip.employeeName}
                           </div>
-                          <div className="text-[11px] text-slate-500 font-mono">
+                          <div className="text-xs text-slate-500 font-mono">
                             {slip.cnpsMatricule} · {slip.role}
                           </div>
                         </td>
@@ -1974,22 +1974,22 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                         <td className="py-3 px-3 text-right font-mono font-semibold">
                           {slip.grossSalaryXaf.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-rose-600 dark:text-rose-400">
+                        <td className="py-3 px-3 text-right font-mono text-rose-600">
                           -{slip.cnpsPvidEmployeeXaf.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-amber-700 dark:text-amber-400">
+                        <td className="py-3 px-3 text-right font-mono text-amber-700">
                           -{taxes.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-slate-600 dark:text-slate-400">
+                        <td className="py-3 px-3 text-right font-mono text-slate-600">
                           {slip.totalEmployerCnpsXaf.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                        <td className="py-3 px-3 text-right font-mono font-bold text-emerald-700">
                           {slip.netPayableXaf.toLocaleString()} XAF
                         </td>
                         <td className="py-3 px-4 text-right">
                           <button
                             onClick={() => setSelectedPayslipForPrint(slip)}
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 text-teal-800 dark:text-teal-300 font-semibold border border-slate-200 dark:border-slate-700 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-teal-800 font-semibold border border-slate-200 cursor-pointer"
                           >
                             Bulletin de Paie
                           </button>
@@ -2005,40 +2005,40 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
           {/* Printable Official Payslip Modal (Form 2.35 — Bulletin de Paie) */}
           {selectedPayslipForPrint && (
             <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-w-2xl w-full p-6 space-y-4 shadow-xl text-xs">
-                <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full p-6 space-y-4 shadow-sm text-xs">
+                <div className="flex items-start justify-between border-b border-slate-200 pb-3">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                    <div className="text-xs font-bold uppercase tracking-wider text-teal-700">
                       République du Cameroun · Form 2.35 · Official Bulletin de Paie
                     </div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                    <h3 className="text-base font-bold text-slate-900 mt-0.5">
                       {facilityProfile.facilityName} — Bulletin de Paie ({selectedPayslipForPrint.periodMonth})
                     </h3>
-                    <p className="text-[11px] text-slate-500 font-mono">
+                    <p className="text-xs text-slate-500 font-mono">
                       Slip #: {selectedPayslipForPrint.payslipNumber} · CNPS Matricule: {selectedPayslipForPrint.cnpsMatricule}
                     </p>
                   </div>
                   <button
                     onClick={() => setSelectedPayslipForPrint(null)}
-                    className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900"
+                    className="px-2.5 py-1 rounded border border-slate-200 text-slate-500 hover:text-slate-900"
                   >
                     Close
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
                   <div>
                     <span className="text-slate-500 block">Salarié / Employee:</span>
-                    <strong className="text-slate-900 dark:text-white text-sm">
+                    <strong className="text-slate-900 text-sm">
                       {selectedPayslipForPrint.employeeName}
                     </strong>
-                    <span className="block text-[11px] text-slate-500">
+                    <span className="block text-xs text-slate-500">
                       {selectedPayslipForPrint.role} · {selectedPayslipForPrint.department}
                     </span>
                   </div>
                   <div className="text-right font-mono">
                     <span className="text-slate-500 block">Slip ID: {selectedPayslipForPrint.id}</span>
-                    <span className="text-emerald-700 dark:text-emerald-400 font-bold uppercase">
+                    <span className="text-emerald-700 font-bold uppercase">
                       Status: {selectedPayslipForPrint.status}
                     </span>
                   </div>
@@ -2046,14 +2046,14 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
 
                 <table className="w-full border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 uppercase text-[10px]">
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-xs">
                       <th className="py-2 text-left">Rubrique / Line Item</th>
                       <th className="py-2 text-right">Gains (Earnings XAF)</th>
                       <th className="py-2 text-right">Retenues Salarié (XAF)</th>
                       <th className="py-2 text-right">Charges Patronales (XAF)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono">
+                  <tbody className="divide-y divide-slate-200 font-mono">
                     <tr>
                       <td className="py-2 font-sans">Salaire de Base (Base Salary)</td>
                       <td className="py-2 text-right">{selectedPayslipForPrint.baseSalaryXaf.toLocaleString()}</td>
@@ -2078,7 +2078,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                       <td className="py-2 text-right">—</td>
                       <td className="py-2 text-right">—</td>
                     </tr>
-                    <tr className="bg-slate-50 dark:bg-slate-800/40 font-bold">
+                    <tr className="bg-slate-50 font-bold">
                       <td className="py-2 font-sans">TOTAL BRUT (Gross Salary)</td>
                       <td className="py-2 text-right">{selectedPayslipForPrint.grossSalaryXaf.toLocaleString()}</td>
                       <td className="py-2 text-right">—</td>
@@ -2117,11 +2117,11 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                   </tbody>
                 </table>
 
-                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 flex items-center justify-between">
-                  <span className="font-bold text-emerald-900 dark:text-emerald-200 uppercase">
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 flex items-center justify-between">
+                  <span className="font-bold text-emerald-900 uppercase">
                     NET À PAYER (Net Salary Disbursed)
                   </span>
-                  <span className="text-lg font-bold font-mono text-emerald-800 dark:text-emerald-300">
+                  <span className="text-lg font-bold font-mono text-emerald-800">
                     {selectedPayslipForPrint.netPayableXaf.toLocaleString()} FCFA (XAF)
                   </span>
                 </div>

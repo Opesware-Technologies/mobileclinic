@@ -86,38 +86,38 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
           {criticalItems.map((item) => (
             <div 
               key={item.id}
-              className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 rounded-2xl p-4 flex items-start gap-4 shadow-xs"
+              className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-4 shadow-xs"
             >
-              <div className="p-2 bg-rose-100 dark:bg-rose-900/40 rounded-xl text-rose-600 dark:text-rose-400">
+              <div className="p-2 bg-rose-100 rounded-xl text-rose-600">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div className="flex-1 min-w-0">
-                <h4 className="text-sm font-bold text-rose-900 dark:text-rose-100 truncate">
+                <h4 className="text-sm font-bold text-rose-900 truncate">
                   {item.name}
                 </h4>
                 <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-xl font-mono font-bold text-rose-700 dark:text-rose-400 tabular-nums">
+                  <span className="text-xl font-mono font-bold text-rose-700 tabular-nums">
                     {item.stockQuantity}
                   </span>
-                  <span className="text-xs text-rose-600 dark:text-rose-300 font-medium">
+                  <span className="text-xs text-rose-600 font-medium">
                     / Threshold: {item.minThreshold} {item.unit}
                   </span>
                 </div>
-                <div className="mt-2 w-full bg-rose-200 dark:bg-rose-900/40 rounded-full h-1.5">
+                <div className="mt-2 w-full bg-rose-200 rounded-full h-1.5">
                   <div 
                     className="bg-rose-600 h-1.5 rounded-full" 
                     style={{ width: `${Math.min(100, (item.stockQuantity / item.minThreshold) * 100)}%` }}
                   />
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-1">
+                  <p className="text-xs font-bold text-rose-600 uppercase tracking-wider flex items-center gap-1">
                     <Zap className="w-3 h-3 fill-current" />
                     Low Stock
                   </p>
                   <button
                     type="button"
                     onClick={() => handleQuickRestock(item)}
-                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold uppercase tracking-wider transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer"
                   >
                     + Restock CENAME Lot
                   </button>
@@ -131,14 +131,14 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Stock vs Threshold Bar Chart */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Activity className="w-4 h-4 text-teal-600" />
                 Stock Levels vs. Reorder Thresholds
               </h3>
-              <p className="text-[11px] text-slate-500 mt-1">Top 10 priority items by relative scarcity</p>
+              <p className="text-xs text-slate-500 mt-1">Top 10 priority items by relative scarcity</p>
             </div>
           </div>
           <div className="h-72 w-full">
@@ -164,7 +164,7 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
                     if (active && payload && payload.length) {
                       const data = payload[0].payload;
                       return (
-                        <div className="bg-slate-900 text-white p-3 rounded-xl shadow-xl border border-slate-700 text-xs">
+                        <div className="bg-slate-900 text-white p-3 rounded-xl shadow-sm border border-slate-700 text-xs">
                           <p className="font-bold mb-1">{data.fullName}</p>
                           <div className="space-y-1 font-mono">
                             <p className="flex justify-between gap-4 text-emerald-400">
@@ -195,14 +195,14 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
         </div>
 
         {/* Category Breakdown */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Package className="w-4 h-4 text-teal-600" />
                 Category Distribution
               </h3>
-              <p className="text-[11px] text-slate-500 mt-1">Total units by formulary class</p>
+              <p className="text-xs text-slate-500 mt-1">Total units by formulary class</p>
             </div>
           </div>
           <div className="h-56 w-full">
@@ -225,7 +225,7 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {
                       return (
-                        <div className="bg-white dark:bg-slate-800 p-2 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 text-[11px]">
+                        <div className="bg-white p-2 rounded-lg shadow-sm border border-slate-200 text-xs">
                           <span className="font-bold">{payload[0].name}:</span> {payload[0].value} units
                         </div>
                       );
@@ -240,7 +240,7 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
             {pieChartData.slice(0, 6).map((entry, index) => (
               <div key={entry.name} className="flex items-center gap-1.5">
                 <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-400 truncate">
+                <span className="text-xs font-medium text-slate-600 truncate">
                   {entry.name}
                 </span>
               </div>
@@ -251,39 +251,39 @@ export const SmartInventoryDashboard: React.FC<SmartInventoryDashboardProps> = (
 
       {/* Quick Summary Row */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden group">
+        <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-sm relative overflow-hidden group">
           <div className="relative z-10">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Health Index</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Health Index</span>
             <div className="mt-2 text-3xl font-mono font-bold">
               {Math.round(((inventory.length - criticalItems.length) / inventory.length) * 100)}%
             </div>
-            <p className="mt-1 text-[11px] text-slate-400">Items above safety threshold</p>
+            <p className="mt-1 text-xs text-slate-400">Items above safety threshold</p>
           </div>
           <Activity className="absolute -right-4 -bottom-4 w-24 h-24 text-white opacity-[0.03] group-hover:opacity-[0.07] transition-opacity rotate-12" />
         </div>
 
-        <div className="bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/20 rounded-2xl p-5">
-          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Stock Stability</span>
-          <div className="mt-2 text-3xl font-mono font-bold text-emerald-900 dark:text-emerald-100">
+        <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-5">
+          <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest">Stock Stability</span>
+          <div className="mt-2 text-3xl font-mono font-bold text-emerald-900">
             High
           </div>
-          <p className="mt-1 text-[11px] text-emerald-600/70 dark:text-emerald-400/70">85% of batches {'>'} 6mo expiry</p>
+          <p className="mt-1 text-xs text-emerald-600/70">85% of batches {'>'} 6mo expiry</p>
         </div>
 
-        <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20 rounded-2xl p-5">
-          <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest">Replenishment</span>
-          <div className="mt-2 text-3xl font-mono font-bold text-blue-900 dark:text-blue-100">
+        <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5">
+          <span className="text-xs font-bold text-blue-600 uppercase tracking-widest">Replenishment</span>
+          <div className="mt-2 text-3xl font-mono font-bold text-blue-900">
             {inventory.filter(i => i.stockQuantity > i.minThreshold * 5).length}
           </div>
-          <p className="mt-1 text-[11px] text-blue-600/70 dark:text-blue-400/70">Fully saturated stock types</p>
+          <p className="mt-1 text-xs text-blue-600/70">Fully saturated stock types</p>
         </div>
 
-        <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/20 rounded-2xl p-5">
-          <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-widest">Pending Sync</span>
-          <div className="mt-2 text-3xl font-mono font-bold text-amber-900 dark:text-amber-100">
+        <div className="bg-amber-50 border border-amber-100 rounded-2xl p-5">
+          <span className="text-xs font-bold text-amber-600 uppercase tracking-widest">Pending Sync</span>
+          <div className="mt-2 text-3xl font-mono font-bold text-amber-900">
             {offlineDb.getSyncQueue().filter((q: SyncQueueItem) => q.entity === 'inventory_items').length}
           </div>
-          <p className="mt-1 text-[11px] text-amber-600/70 dark:text-amber-400/70">Deductions to be replicated</p>
+          <p className="mt-1 text-xs text-amber-600/70">Deductions to be replicated</p>
         </div>
       </div>
     </div>

@@ -416,32 +416,32 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Header */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
               <Layers className="w-3.5 h-3.5" /> Wave 1 Core Platform Multipliers
             </span>
             <span className="text-xs font-mono text-slate-500">
               Modules #90 · #91 · #92 &amp; Section 2.37 Governance
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
             Form Builder, Terminology Service &amp; Omnichannel Notification Engine
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-xs sm:text-sm text-slate-500">
             Additive, schema-versioned clinical forms, ICD-10/11 &amp; LOINC/CENAME code mapping, and 34 verified bilingual (FR/EN) communication templates
           </p>
         </div>
 
         {/* Section Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
           <button
             onClick={() => setActiveTab('forms')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'forms'
-                ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 border border-slate-200 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 border border-slate-200'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -451,8 +451,8 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
             onClick={() => setActiveTab('terminology')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'terminology'
-                ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 border border-slate-200 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 border border-slate-200'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
@@ -462,8 +462,8 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
             onClick={() => setActiveTab('notifications')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'notifications'
-                ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 border border-slate-200 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 border border-slate-200'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <BellRing className="w-3.5 h-3.5" />
@@ -473,8 +473,8 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
             onClick={() => setActiveTab('governance')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'governance'
-                ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 border border-slate-200 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 border border-slate-200'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -492,7 +492,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
         <div role="alert" className="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold">{writeError}</div>
       )}
       {toastMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{toastMsg}</span>
         </div>
@@ -505,19 +505,19 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Column: Form Catalog */}
-            <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-              <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+              <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                     <GitBranch className="w-4 h-4 text-teal-600" />
                     Versioned Clinical Form Schemas
                   </h2>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Editing a form increments its schema version; saved records stay locked
                   </p>
                 </div>
               </div>
-              <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+              <div className="divide-y divide-slate-200/70">
                 {versionedForms.map((form) => {
                   const isSelected = selectedForm?.id === form.id;
                   return (
@@ -526,25 +526,25 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                       onClick={() => setSelectedFormId(form.id)}
                       className={`p-4 cursor-pointer transition-colors ${
                         isSelected
-                          ? 'bg-teal-50/70 dark:bg-teal-950/30'
-                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                          ? 'bg-teal-50/70'
+                          : 'hover:bg-slate-50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono font-bold text-teal-700 dark:text-teal-400">
+                        <span className="text-xs font-mono font-bold text-teal-700">
                           {form.formCode}
                         </span>
-                        <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                        <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-slate-100 text-slate-800 border border-slate-200">
                           Schema {form.versionLabel}
                         </span>
                       </div>
-                      <h3 className="text-xs font-bold text-slate-900 dark:text-white mt-1">
+                      <h3 className="text-xs font-bold text-slate-900 mt-1">
                         {form.titleEn}
                       </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500">
                         FR: {form.titleFr}
                       </p>
-                      <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
+                      <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
                         <span>Module #{form.moduleNumber} · {form.fields.length} fields</span>
                         <span>Updated by {form.updatedBy}</span>
                       </div>
@@ -557,25 +557,25 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
             {/* Right Column: Interactive Form Runner & Schema Version Publisher */}
             <div className="lg:col-span-7 space-y-6">
               {selectedForm && (
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-xs">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-bold text-teal-700 dark:text-teal-400">
+                        <span className="text-xs font-mono font-bold text-teal-700">
                           {selectedForm.formCode}
                         </span>
-                        <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           Active {selectedForm.versionLabel}
                         </span>
                       </div>
-                      <h2 className="text-base font-bold text-slate-900 dark:text-white mt-1">
+                      <h2 className="text-base font-bold text-slate-900 mt-1">
                         {selectedForm.titleEn}
                       </h2>
                       <p className="text-xs text-slate-500">{selectedForm.titleFr}</p>
                     </div>
                     <button
                       onClick={() => setShowVersionEditorModal(true)}
-                      className="px-3.5 py-2 rounded-xl border border-teal-600 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-2 rounded-xl border border-teal-600 text-teal-700 hover:bg-teal-50 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add Field &amp; Bump to v{selectedForm.version + 1}.0</span>
@@ -584,13 +584,13 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
 
                   <form onSubmit={handleFillSubmitForm} className="space-y-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         Select Patient for Record Capture
                       </label>
                       <select
                         value={fillPatientId}
                         onChange={(e) => setFillPatientId(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
                       >
                         {patients.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -610,20 +610,20 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                       return (
                         <div
                           key={fld.id}
-                          className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-1.5"
+                          className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <label className="text-xs font-bold text-slate-900 dark:text-white">
+                            <label className="text-xs font-bold text-slate-900">
                               {fld.labelEn}{' '}
                               {fld.required && <span className="text-rose-600">*</span>}
                             </label>
                             {fld.terminologyBinding && (
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-teal-700 dark:text-teal-400">
+                              <span className="text-xs font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-teal-700">
                                 {fld.terminologyBinding}
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-500">{fld.labelFr}</p>
+                          <p className="text-xs text-slate-500">{fld.labelFr}</p>
 
                           {fld.type === 'select' ? (
                             <select
@@ -632,7 +632,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                               onChange={(e) =>
                                 setFormValues({ ...formValues, [fld.key]: e.target.value })
                               }
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                              className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs"
                             >
                               <option value="">-- Select / Choisir --</option>
                               {(fld.options || []).map((opt) => (
@@ -642,7 +642,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                               ))}
                             </select>
                           ) : fld.type === 'checkbox' ? (
-                            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 mt-1 cursor-pointer">
+                            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 mt-1 cursor-pointer">
                               <input
                                 type="checkbox"
                                 required={fld.required}
@@ -662,7 +662,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                               onChange={(e) =>
                                 setFormValues({ ...formValues, [fld.key]: e.target.value })
                               }
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                              className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs"
                               placeholder="Enter clinical notes..."
                             />
                           ) : (
@@ -673,7 +673,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                               onChange={(e) =>
                                 setFormValues({ ...formValues, [fld.key]: e.target.value })
                               }
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                              className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs"
                               placeholder={`Enter ${fld.labelEn}...`}
                             />
                           )}
@@ -682,7 +682,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                     })}
 
                     <div className="flex items-center justify-between pt-2">
-                      <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                      <span className="text-xs text-slate-500 flex items-center gap-1">
                         <Lock className="w-3.5 h-3.5 text-teal-600" />
                         Submission locks permanently to schema {selectedForm.versionLabel}
                       </span>
@@ -698,35 +698,35 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
               )}
 
               {/* Saved Version-Locked Submissions Archive */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-                <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     Immutable Version-Locked Form Submissions ({formSubmissions.length})
                   </h3>
-                  <span className="text-[11px] font-mono text-teal-700 dark:text-teal-400">
+                  <span className="text-xs font-mono text-teal-700">
                     Build-Safety Rule: Versioned Forms
                   </span>
                 </div>
-                <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+                <div className="divide-y divide-slate-200/70">
                   {formSubmissions.map((sub) => (
                     <div key={sub.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white">
+                          <span className="text-xs font-bold text-slate-900">
                             {sub.patientName}
                           </span>
-                          <span className="text-[11px] font-mono text-slate-500">
+                          <span className="text-xs font-mono text-slate-500">
                             {sub.formCode}
                           </span>
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">
                             Locked on {sub.lockedVersionLabel}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                        <p className="text-xs text-slate-600 mt-0.5">
                           {sub.formTitle} · Signed by {sub.submittedBy}
                         </p>
                       </div>
-                      <div className="text-right font-mono text-[11px] text-slate-500">
+                      <div className="text-right font-mono text-xs text-slate-500">
                         <div>{sub.verificationHash}</div>
                         <div>{new Date(sub.submittedAt).toLocaleString()}</div>
                       </div>
@@ -738,10 +738,10 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
           </div>
 
           {/* Workflow / Rules Engine */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-teal-600" />
                   Module 91 — Configurable Workflow &amp; Clinical Alert Rules Engine (No-Code)
                 </h2>
@@ -752,7 +752,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 text-[11px] uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
+                <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-b border-slate-200">
                   <tr>
                     <th className="px-5 py-3">Rule Code &amp; Bilingual Name</th>
                     <th className="px-5 py-3">Trigger Event</th>
@@ -761,35 +761,35 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                     <th className="px-5 py-3 text-right">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 text-xs">
+                <tbody className="divide-y divide-slate-200/70 text-xs">
                   {workflowRules.map((rule) => (
                     <tr key={rule.id}>
                       <td className="px-5 py-3.5">
-                        <div className="font-mono text-[11px] font-bold text-teal-700 dark:text-teal-400">
+                        <div className="font-mono text-xs font-bold text-teal-700">
                           {rule.ruleCode} (Mod #{rule.moduleNumber})
                         </div>
-                        <div className="font-bold text-slate-900 dark:text-white">{rule.nameEn}</div>
-                        <div className="text-[11px] text-slate-500">{rule.nameFr}</div>
+                        <div className="font-bold text-slate-900">{rule.nameEn}</div>
+                        <div className="text-xs text-slate-500">{rule.nameFr}</div>
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                      <td className="px-5 py-3.5 font-mono text-xs text-slate-700">
                         {rule.triggerEvent}
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-[11px] text-amber-800 dark:text-amber-300">
+                      <td className="px-5 py-3.5 font-mono text-xs text-amber-800">
                         {rule.conditionExpression}
                       </td>
                       <td className="px-5 py-3.5">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 block">
+                        <span className="font-semibold text-slate-800 block">
                           {rule.actionType}
                         </span>
-                        <span className="text-[11px] text-slate-500">{rule.actionTarget}</span>
+                        <span className="text-xs text-slate-500">{rule.actionTarget}</span>
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <button
                           onClick={() => handleToggleRule(rule.id)}
                           className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
                             rule.isEnabled
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-slate-100 text-slate-500 border border-slate-200'
                           }`}
                         >
                           {rule.isEnabled ? 'Active' : 'Disabled'}
@@ -808,10 +808,10 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
       {/* TAB 2: MODULE 90 — CENTRALIZED TERMINOLOGY SERVICE                  */}
       {/* =================================================================== */}
       {activeTab === 'terminology' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs space-y-4">
-          <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs space-y-4">
+          <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-teal-600" />
                 Module 90 — Centralized Terminology &amp; Cross-Mapping Service
               </h2>
@@ -827,13 +827,13 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   value={termSearch}
                   onChange={(e) => setTermSearch(e.target.value)}
                   placeholder="Search ICD-10, LOINC, CENAME..."
-                  className="pl-9 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                  className="pl-9 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
                 />
               </div>
               <select
                 value={termDomainFilter}
                 onChange={(e) => setTermDomainFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
               >
                 <option value="all">All Domains</option>
                 <option value="diagnosis">Diagnoses (ICD-10 / ICD-11)</option>
@@ -852,7 +852,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 text-[11px] uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-b border-slate-200">
                 <tr>
                   <th className="px-5 py-3">Primary Code</th>
                   <th className="px-5 py-3">English &amp; French Concept Display</th>
@@ -860,36 +860,36 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   <th className="px-5 py-3">MINSANTE Programme</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 text-xs">
+              <tbody className="divide-y divide-slate-200/70 text-xs">
                 {filteredTerminology.map((concept) => (
                   <tr key={concept.id}>
                     <td className="px-5 py-3.5">
-                      <span className="px-2 py-0.5 rounded font-mono font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800">
+                      <span className="px-2 py-0.5 rounded font-mono font-bold text-teal-800 bg-teal-50 border border-teal-200">
                         {concept.primarySystem}: {concept.primaryCode}
                       </span>
-                      <div className="text-[10px] uppercase text-slate-400 mt-1 font-semibold">
+                      <div className="text-xs uppercase text-slate-400 mt-1 font-semibold">
                         {concept.domain}
                       </div>
                     </td>
                     <td className="px-5 py-3.5">
-                      <div className="font-bold text-slate-900 dark:text-white">
+                      <div className="font-bold text-slate-900">
                         EN: {concept.displayEn}
                       </div>
-                      <div className="text-slate-600 dark:text-slate-400 mt-0.5">
+                      <div className="text-slate-600 mt-0.5">
                         FR: {concept.displayFr}
                       </div>
                     </td>
                     <td className="px-5 py-3.5 space-y-1">
                       {concept.mappings.map((m, i) => (
-                        <div key={i} className="flex items-center gap-1.5 font-mono text-[11px]">
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold">
+                        <div key={i} className="flex items-center gap-1.5 font-mono text-xs">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-bold">
                             {m.system}: {m.code}
                           </span>
                           <span className="text-slate-500 truncate max-w-xs">{m.display}</span>
                         </div>
                       ))}
                     </td>
-                    <td className="px-5 py-3.5 text-slate-600 dark:text-slate-400">
+                    <td className="px-5 py-3.5 text-slate-600">
                       {concept.minsanteCategory}
                     </td>
                   </tr>
@@ -906,9 +906,9 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
       {activeTab === 'notifications' && (
         <div className="space-y-6">
           {/* Patient & Channel Selector Bar */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
             <div className="space-y-1">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Globe className="w-4 h-4 text-teal-600" />
                 Part 4 — All {notificationTemplates.length} Bilingual FR/EN Communication Templates Verified
               </h2>
@@ -920,7 +920,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
               <select
                 value={dispatchPatientId}
                 onChange={(e) => setDispatchPatientId(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"
               >
                 {patients.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -931,7 +931,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
               <select
                 value={dispatchChannel}
                 onChange={(e) => setDispatchChannel(e.target.value as NotificationChannel)}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"
               >
                 <option value="sms">Channel: SMPP SMS</option>
                 <option value="whatsapp">Channel: WhatsApp Business</option>
@@ -942,7 +942,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
               <select
                 value={notifCategory}
                 onChange={(e) => setNotifCategory(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
               >
                 <option value="all">All 8 Categories ({notificationTemplates.length})</option>
                 {categories.map((cat) => (
@@ -958,42 +958,42 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
             {filteredTemplates.map((tpl) => (
               <div
                 key={tpl.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-xs"
+                className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-xs"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono font-bold text-teal-700 dark:text-teal-400">
+                    <span className="text-xs font-mono font-bold text-teal-700">
                       {tpl.templateCode} · {tpl.category}
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                       <Check className="w-3 h-3" /> FR + EN Verified
                     </span>
                   </div>
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-xs font-bold text-slate-900">
                     {tpl.nameEn} / <span className="text-slate-500">{tpl.nameFr}</span>
                   </h3>
                   <div className="grid grid-cols-1 gap-2 pt-1">
-                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 text-[11px]">
-                      <span className="font-bold text-slate-700 dark:text-slate-300 block">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                      <span className="font-bold text-slate-700 block">
                         [EN] {tpl.subjectEn}
                       </span>
-                      <span className="text-slate-600 dark:text-slate-400">{tpl.bodyEn}</span>
+                      <span className="text-slate-600">{tpl.bodyEn}</span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-teal-50/40 dark:bg-teal-950/20 border border-teal-200/60 dark:border-teal-900/50 text-[11px]">
-                      <span className="font-bold text-teal-900 dark:text-teal-300 block">
+                    <div className="p-2.5 rounded-xl bg-teal-50/40 border border-teal-200/60 text-xs">
+                      <span className="font-bold text-teal-900 block">
                         [FR] {tpl.subjectFr}
                       </span>
-                      <span className="text-slate-700 dark:text-slate-300">{tpl.bodyFr}</span>
+                      <span className="text-slate-700">{tpl.bodyFr}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                   <div className="flex flex-wrap gap-1">
                     {tpl.channels.map((ch) => (
                       <span
                         key={ch}
-                        className="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                        className="px-1.5 py-0.5 rounded text-xs font-mono uppercase bg-slate-100 text-slate-600"
                       >
                         {ch}
                       </span>
@@ -1001,7 +1001,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   </div>
                   <button
                     onClick={() => handleDispatchTemplate(tpl.id)}
-                    className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Send className="w-3 h-3" />
                     <span>
@@ -1019,10 +1019,10 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
       {/* TAB 4: SECTION 2.37 — CHANGE REQUESTS & BUILD-SAFETY GOVERNANCE     */}
       {/* =================================================================== */}
       {activeTab === 'governance' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-teal-600" />
                 Section 2.37 — System Change Requests, Feature Flags &amp; Rollback Plans
               </h2>
@@ -1043,29 +1043,29 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
             {changeRequests.map((cr) => (
               <div
                 key={cr.id}
-                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-2"
+                className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-teal-700 dark:text-teal-400">
+                    <span className="font-mono text-xs font-bold text-teal-700">
                       {cr.crNumber}
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <span className="px-2 py-0.5 rounded text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                       Additive-Only Verified
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <span className="px-2 py-0.5 rounded text-xs font-mono bg-white border border-slate-200">
                       Flag: {cr.featureFlagKey}
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-500">
+                  <span className="text-xs font-mono text-slate-500">
                     Snapshot: {cr.backupSnapshotId}
                   </span>
                 </div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">{cr.title}</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <h3 className="text-sm font-bold text-slate-900">{cr.title}</h3>
+                <p className="text-xs text-slate-600">
                   <strong>Rollback Plan:</strong> {cr.rollbackPlan}
                 </p>
-                <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-500 pt-1">
+                <div className="flex flex-wrap items-center justify-between text-xs text-slate-500 pt-1">
                   <span>
                     Modules: {cr.modulesAffected.map((m) => `#${m}`).join(', ')} · Pilot:{' '}
                     {cr.pilotTenantId}
@@ -1083,9 +1083,9 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
       {/* Modal: Publish New Form Version */}
       {showVersionEditorModal && selectedForm && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-slate-900">
                 Add Field &amp; Release {selectedForm.formCode} v{selectedForm.version + 1}.0
               </h3>
               <button
@@ -1104,7 +1104,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   value={newFieldLabelEn}
                   onChange={(e) => setNewFieldLabelEn(e.target.value)}
                   placeholder="e.g. Tympanic Temperature (°C)"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
                 />
               </div>
               <div>
@@ -1115,7 +1115,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   value={newFieldLabelFr}
                   onChange={(e) => setNewFieldLabelFr(e.target.value)}
                   placeholder="e.g. Température Tympanique (°C)"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
                 />
               </div>
               <div>
@@ -1124,7 +1124,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   type="text"
                   value={newFieldBinding}
                   onChange={(e) => setNewFieldBinding(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 font-mono"
                 />
               </div>
               <div>
@@ -1134,14 +1134,14 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   required
                   value={versionChangelog}
                   onChange={(e) => setVersionChangelog(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowVersionEditorModal(false)}
-                  className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"
+                  className="px-3 py-2 rounded-lg border border-slate-200"
                 >
                   Cancel
                 </button>
@@ -1160,9 +1160,9 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
       {/* Modal: Add Terminology Concept */}
       {showAddConceptModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-slate-900">
                 Add Terminology Concept &amp; Cross-Walk Mapping
               </h3>
               <button
@@ -1179,7 +1179,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   <select
                     value={newConceptSystem}
                     onChange={(e) => setNewConceptSystem(e.target.value as TerminologySystem)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
                   >
                     <option value="ICD-10">ICD-10</option>
                     <option value="LOINC">LOINC</option>
@@ -1194,7 +1194,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                     required
                     value={newConceptCode}
                     onChange={(e) => setNewConceptCode(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 font-mono"
                   />
                 </div>
               </div>
@@ -1205,7 +1205,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   required
                   value={newConceptEn}
                   onChange={(e) => setNewConceptEn(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
                 />
               </div>
               <div>
@@ -1215,7 +1215,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   required
                   value={newConceptFr}
                   onChange={(e) => setNewConceptFr(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1224,7 +1224,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   <select
                     value={newMappedSystem}
                     onChange={(e) => setNewMappedSystem(e.target.value as TerminologySystem)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
                   >
                     <option value="ICD-11">ICD-11</option>
                     <option value="SNOMED-CT">SNOMED-CT</option>
@@ -1238,7 +1238,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                     required
                     value={newMappedCode}
                     onChange={(e) => setNewMappedCode(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 font-mono"
                   />
                 </div>
               </div>
@@ -1246,7 +1246,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddConceptModal(false)}
-                  className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"
+                  className="px-3 py-2 rounded-lg border border-slate-200"
                 >
                   Cancel
                 </button>
@@ -1265,9 +1265,9 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
       {/* Modal: New Change Request */}
       {showNewCrModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-slate-900">
                 Log Additive System Change Request (Section 2.37)
               </h3>
               <button
@@ -1286,7 +1286,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   value={crTitle}
                   onChange={(e) => setCrTitle(e.target.value)}
                   placeholder="e.g. EnableNEWS2 auto-escalation rule on District Hospital pilot"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1296,7 +1296,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                     type="text"
                     value={crModules}
                     onChange={(e) => setCrModules(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 font-mono"
                   />
                 </div>
                 <div>
@@ -1305,7 +1305,7 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                     type="text"
                     value={crFeatureFlag}
                     onChange={(e) => setCrFeatureFlag(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 font-mono"
                   />
                 </div>
               </div>
@@ -1316,14 +1316,14 @@ export const PlatformMultipliersHub: React.FC<PlatformMultipliersHubProps> = ({
                   required
                   value={crRollbackPlan}
                   onChange={(e) => setCrRollbackPlan(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowNewCrModal(false)}
-                  className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700"
+                  className="px-3 py-2 rounded-lg border border-slate-200"
                 >
                   Cancel
                 </button>

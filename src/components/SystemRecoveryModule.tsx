@@ -162,14 +162,14 @@ export const SystemRecoveryModule: React.FC = () => {
     <div className="space-y-6">
       {/* Inline Confirmation Banner (replaces window.confirm for iframe compatibility) */}
       {pendingConfirm && (
-        <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <div className="text-xs font-black text-amber-900 dark:text-amber-200 uppercase">
+            <div className="text-xs font-black text-amber-900 uppercase">
               {pendingConfirm.type === 'restore'
                 ? `Confirm Snapshot Restoration: ${pendingConfirm.label}`
                 : 'Confirm Automated Edge-Cloud SQLite Reconstruction'}
             </div>
-            <p className="text-xs text-amber-800 dark:text-amber-300">
+            <p className="text-xs text-amber-800">
               {pendingConfirm.type === 'restore'
                 ? 'This will roll back local tables to the selected point-in-time snapshot.'
                 : 'This will synchronize and rebuild local SQLite tables against the edge cloud replica.'}
@@ -179,7 +179,7 @@ export const SystemRecoveryModule: React.FC = () => {
             <button
               type="button"
               onClick={() => setPendingConfirm(null)}
-              className="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 text-xs font-bold text-amber-900 dark:text-amber-200 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-amber-300 text-xs font-bold text-amber-900 cursor-pointer"
             >
               Cancel
             </button>
@@ -225,9 +225,9 @@ export const SystemRecoveryModule: React.FC = () => {
           </div>
 
           {/* Cryptographic Schema & Foreign Key Integrity Verifier */}
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-teal-600" />
                 SQLite Integrity Audit
               </h4>
@@ -241,34 +241,34 @@ export const SystemRecoveryModule: React.FC = () => {
                   });
                   setTimeout(() => setRecoveryStatus(null), 3000);
                 }}
-                className="text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+                className="text-xs font-bold text-teal-700 hover:underline cursor-pointer"
               >
                 Re-Verify
               </button>
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                <span className="font-semibold text-slate-600 dark:text-slate-300">
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="font-semibold text-slate-600">
                   PRAGMA integrity_check
                 </span>
-                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="font-mono font-bold text-emerald-600">
                   OK ({integrityReport?.tablesChecked || 16} Tables)
                 </span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                <span className="font-semibold text-slate-600 dark:text-slate-300">
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="font-semibold text-slate-600">
                   Active Relational Rows
                 </span>
-                <span className="font-mono font-bold text-slate-900 dark:text-white">
+                <span className="font-mono font-bold text-slate-900">
                   {integrityReport?.totalRows || 96} Records
                 </span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                <span className="font-semibold text-slate-600 dark:text-slate-300">
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <span className="font-semibold text-slate-600">
                   State Hash
                 </span>
-                <span className="font-mono text-[11px] font-bold text-teal-700 dark:text-teal-400">
+                <span className="font-mono text-xs font-bold text-teal-700">
                   {integrityReport?.checksum}
                 </span>
               </div>
@@ -282,10 +282,10 @@ export const SystemRecoveryModule: React.FC = () => {
             <div
               className={`p-4 rounded-xl border flex items-center gap-3 ${
                 recoveryStatus.type === 'success'
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-800 dark:text-emerald-300'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                   : recoveryStatus.type === 'error'
-                  ? 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/30 dark:border-rose-800 dark:text-rose-300'
-                  : 'bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-950/30 dark:border-blue-800 dark:text-blue-300'
+                  ? 'bg-rose-50 border-rose-200 text-rose-800'
+                  : 'bg-blue-50 border-blue-200 text-blue-800'
               }`}
             >
               {recoveryStatus.type === 'success' ? (
@@ -299,11 +299,11 @@ export const SystemRecoveryModule: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <History className="w-4 h-4 text-teal-600" />
-                <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
                   Point-in-Time Local Database Snapshots ({snapshots.length})
                 </h3>
               </div>
@@ -313,7 +313,7 @@ export const SystemRecoveryModule: React.FC = () => {
                   value={snapshotLabel}
                   onChange={(e) => setSnapshotLabel(e.target.value)}
                   placeholder="Snapshot checkpoint label..."
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none w-48"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 focus:outline-none w-48"
                 />
                 <button
                   type="submit"
@@ -324,22 +324,22 @@ export const SystemRecoveryModule: React.FC = () => {
               </form>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-slate-100">
               {snapshots.length > 0 ? (
                 snapshots.map((snap) => (
                   <div
                     key={snap.id}
-                    className="p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                    className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors"
                   >
                     <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-teal-600">
+                      <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-teal-600">
                         <HardDrive className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        <div className="text-xs font-bold text-slate-900">
                           {snap.label}
                         </div>
-                        <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500 font-mono">
+                        <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500 font-mono">
                           <Clock className="w-3 h-3 text-slate-400" />
                           <span>{new Date(snap.timestamp).toLocaleString()}</span>
                           <span>·</span>
@@ -356,7 +356,7 @@ export const SystemRecoveryModule: React.FC = () => {
                           label: snap.label,
                         })
                       }
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-teal-700 hover:text-white hover:border-teal-700 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-teal-700 hover:text-white hover:border-teal-700 transition-colors cursor-pointer"
                     >
                       Restore Point
                     </button>
@@ -373,13 +373,13 @@ export const SystemRecoveryModule: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex items-start gap-3">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3">
             <Zap className="w-4 h-4 text-teal-600 mt-0.5 shrink-0" />
             <div className="space-y-1">
-              <p className="text-xs font-bold text-slate-900 dark:text-white">
+              <p className="text-xs font-bold text-slate-900">
                 ISO-27001 Disaster Recovery & WAL Retention Policy
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Medicabria retains rolling point-in-time snapshots in isolated storage alongside Write-Ahead Logging (WAL) deltas, enabling instant recovery during rural power interruptions.
               </p>
             </div>

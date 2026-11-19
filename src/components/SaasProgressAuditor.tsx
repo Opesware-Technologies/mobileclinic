@@ -954,38 +954,38 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Executive Launch Header */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs text-teal-700 dark:text-teal-400 font-semibold">
+            <div className="flex items-center gap-2 text-xs text-teal-700 font-semibold">
               <span>Industry-Standard SaaS EMR Launch Plan</span>
               <span>·</span>
               <span className="font-mono">All 12 Phases Certified (100% Enterprise Launch Ready)</span>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
               EMR System Launch Plan & Progress Auditor
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 max-w-3xl leading-relaxed">
               Full architectural certification across all {stats.total} clinical, diagnostic, operational, financial, patient-portal, surveillance, civil dossier, intake wizard, and interoperability modules—verified for responsive layout integrity, zero-glow contrast parity, MINSANTE INS/DHIS2/FHIR compliance, and offline SQLite-to-PostgreSQL resilience.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shrink-0">
+            <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 shrink-0">
               <div className="text-center px-2">
-                <div className="text-2xl sm:text-3xl font-bold text-teal-700 dark:text-teal-400 font-mono">
+                <div className="text-2xl sm:text-3xl font-bold text-teal-700 font-mono">
                   {stats.avgPct}%
                 </div>
-                <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">
+                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-0.5">
                   Launch Score
                 </div>
               </div>
-              <div className="h-10 w-px bg-slate-200 dark:bg-slate-700" />
+              <div className="h-10 w-px bg-slate-200" />
               <div className="text-center px-2">
-                <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">
+                <div className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono">
                   {stats.certified}/{stats.total}
                 </div>
-                <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">
+                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-0.5">
                   Certified Modules
                 </div>
               </div>
@@ -1004,13 +1004,13 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
       </div>
 
       {/* PHASE 1 – PHASE 12 LIVE DIAGNOSTIC & CERTIFICATION CONSOLE */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
-            <div className="text-xs font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider">
+            <div className="text-xs font-bold text-teal-700 uppercase tracking-wider">
               Phase 1 – Phase 12 Complete Live Verification Suite
             </div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+            <h2 className="text-base font-bold text-slate-900 mt-0.5">
               Responsiveness, Zero-Glow Contrast, Clinical Continuum, SaaS Revenue, FHIR/DR, Portal/Telehealth, DHIS2/Outreach, Command/Forensics, MINSANTE Dossier, 5-Step MEWS Intake, IPD Discharge Billing, Specialized Health Passports & CENAME Quality Audit
             </h2>
           </div>
@@ -1028,23 +1028,23 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         {/* Phase 1 Row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Card 1: Responsive Viewport Contract */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Monitor className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <Monitor className="w-4 h-4 text-teal-600" />
                 Phase 1 · Cross-Screen Responsiveness
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 PASS
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Active Viewport:{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 {viewportSize.width}px × {viewportSize.height}px
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Mode: {activeBreakpointLabel}</div>
               <div>· Touch Targets: ≥ 44px verified across mobile nav & drawer</div>
               <div>· All {stats.total} modules reachable on mobile, tablet & desktop</div>
@@ -1052,20 +1052,20 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 2: Zero-Glow & Color Collision Audit */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Eye className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <Eye className="w-4 h-4 text-teal-600" />
                 Phase 1 · Zero-Glow & Contrast Parity
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 {auditReport ? `${auditReport.zeroGlowModules}/${stats.total} CLEAN` : '16/16 CLEAN'}
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               WCAG AA contrast verified in both Light and Dark themes.
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Neon box-shadows & laser glows: 0 instances</div>
               <div>· Pulsing buttons, cards & text headers: 0 instances</div>
               <div>· Dark-mode surface/input pairing: 100% compliant</div>
@@ -1073,24 +1073,24 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 3: Offline SQLite & 5-Language Audit */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Database className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <Database className="w-4 h-4 text-teal-600" />
                 Phase 1 · Offline SQLite & i18n Engine
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 {auditReport ? `${auditReport.sqlLatencyMs}ms` : '1ms'}
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Verified{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.totalRecordsVerified || 105}
               </strong>{' '}
               relational records across local tables.
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Zero external CDN dependencies (100% field offline)</div>
               <div>· {auditReport?.languagesVerified || 5} Languages active (EN, FR, ES, Pidgin, Fulfulde)</div>
               <div>· Last verified: {auditReport?.timestamp || 'Just now'}</div>
@@ -1099,28 +1099,28 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 2 Clinical Continuum Verification Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 4: Inpatient Ward (IPD) & Bedside Nursing Rounds */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 2 · Inpatient (IPD) & Nursing
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.wardsCount || 4} Wards
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.bedsCount || 18} Beds
               </strong>{' '}
               ({auditReport?.activeInpatients || 5} Occupied)
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· {auditReport?.nursingNotesCount || 3} Electronic bedside nursing rounds logged</div>
               <div>· Direct admission, discharge & bio-cleaning workflows active</div>
               <div>· Instant handoff from IPD bed to SOAP Consultation</div>
@@ -1128,25 +1128,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 5: Central LIS & DICOM Radiology Loop */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 2 · LIS & Radiology Diagnostics
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.labOrdersCount || 8} Lab Accessions
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.radiologyCount || 3} DICOM Studies
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· 1-click LIS order dispatch from Doctor Consultation</div>
               <div>· Phlebotomy barcode collection & critical flag alerts</div>
               <div>· Radiology ordering & radiologist impression verification</div>
@@ -1154,22 +1154,22 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 6: Specialized National Programs (ANC, HIV/ART, TB) */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 2 · Specialized Clinics (ANC/HIV/TB)
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.specialtyEnrolledCount || 6} Enrolled Patients
               </strong>{' '}
               across DSF, CNLS & PNLT cohorts.
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· MINSANTE ANC v2.4 EDD & high-risk obstetric tracking</div>
               <div>· CNLS HIV TLD viral load & CD4 longitudinal registry</div>
               <div>· PNLT Tuberculosis DOTS 2HRZE/4HR cohort management</div>
@@ -1178,28 +1178,28 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 3 Financial Engine & SaaS Monetization Verification Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 7: Itemized MINSANTE Billing & Receipts */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 3 · Itemized MINSANTE Billing
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.invoicesCount || 4} Itemized Invoices
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 {auditReport?.hospitalCollectedXaf != null ? `${auditReport.hospitalCollectedXaf.toLocaleString()} XAF` : 'not recorded'}
               </strong>{' '}
               Settled
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Multi-line MINSANTE tariff builder (Consult, Lab, Rx, Ward)</div>
               <div>· Printable Official Hospital Invoice & MoMo Receipt modal</div>
               <div>· Multi-method settlement (MTN MoMo, Orange, Cash, CNPS)</div>
@@ -1207,22 +1207,22 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 8: Multi-Tenant SaaS Commercial Engine */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 3 · Multi-Tenant SaaS Monetization
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-purple-600 dark:text-purple-400">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-purple-600">
                 {auditReport?.platformSaasMrrXaf != null ? `${auditReport.platformSaasMrrXaf.toLocaleString()} XAF MRR` : 'MRR not recorded'}
               </strong>{' '}
               ({auditReport?.activeSubsCount != null ? `${auditReport.activeSubsCount} Hospital Tenants` : 'tenant count not recorded'})
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· 3 Commercial Tiers (75k, 150k, 300k XAF/mo)</div>
               <div>· Dual-scope MTN Open API & Orange WebPay USSD routing</div>
               <div>· {auditReport?.gatewayLogsCount || 4} Live Gateway API webhook logs verified</div>
@@ -1230,22 +1230,22 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 9: CNPS & Mutual Health Insurance Co-Pay Engine */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 3 · CNPS & Insurance Co-Pay
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.policiesCount || 4} Enrolled Policies
               </strong>{' '}
               (CNPS, AXA, NSIA, Orange)
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Automatic co-pay deduction during invoice creation</div>
               <div>· Interactive Point-of-Care Co-Pay Estimator & Policy Enrollment</div>
               <div>· Offline paper voucher override for rural outreach vans</div>
@@ -1254,24 +1254,24 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 4 Interoperability, Security & Disaster Recovery Verification Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 10: SQLite-to-PostgreSQL Delta Sync & Conflict Resolution */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 4 · SQLite-to-PostgreSQL Delta Sync
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.syncQueueCount || 6} WAL Queue Records
               </strong>{' '}
               · TLS 1.3 Verified
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Field-by-field two-way merge conflict resolution wizard</div>
               <div>· Air-gapped .sql manifest & full database dump export</div>
               <div>· Real-time signal latency & uplink health telemetry</div>
@@ -1279,25 +1279,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 11: HL7 FHIR R4, MINSANTE INS MPI & DHIS2 */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 4 · HL7 FHIR R4, INS MPI & DHIS2
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.mpiRecordsCount || 5} Central MPI Identities
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.gatewayNodesCount || 3} Nodes
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Cameroon National Health ID (CM-INS) search & local linking</div>
               <div>· Live HL7 FHIR R4 transaction bundle generator (LOINC/ICD-10)</div>
               <div>· Automated satellite edge failover on simulated cloud blackout</div>
@@ -1305,25 +1305,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 12: ISO-27001 RBAC, WebAuthn & Snapshot DR */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 4 · Security, WebAuthn & Snapshots
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.snapshotsCount || 1} Snapshots
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-teal-700 dark:text-teal-400">
+              <strong className="font-mono text-teal-700">
                 {auditReport?.stateChecksum || 'SHA256-VERIFIED'}
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· WebAuthn FIDO2 biometric passkey authentication</div>
               <div>· Multi-tenant SaaS facility partitioning & module entitlements</div>
               <div>· {auditReport?.auditTrailCount || 12} Immutable forensic security audit entries</div>
@@ -1332,27 +1332,27 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 5 Patient Portal, Telehealth Continuum & Clinical Communications Verification Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 13: Patient Self-Service Portal & Kiosk */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 5 · Patient Self-Service Portal
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.followUpsCount || 4} Follow-Ups
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-teal-700 dark:text-teal-400">
+              <strong className="font-mono text-teal-700">
                 MoMo Self-Checkout
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· 1-click Kiosk profile selector & QR Health Pass</div>
               <div>· Active CNPS/Mutuelle insurance coverage viewer</div>
               <div>· Direct MTN MoMo / Orange Money invoice settlement</div>
@@ -1360,25 +1360,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 14: Telehealth Specialist Queue & SOAP Sync */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 5 · Telehealth Specialist Queue
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.teleConsultsCount || 3} Tele-Consults
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 6 Regional Specialists
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Iframe-safe inline cancellation & zero-glow call room</div>
               <div>· Low-bandwidth VoIP & HD WebRTC mode switching</div>
               <div>· 1-click Specialist Note to SOAP Encounter commit</div>
@@ -1386,25 +1386,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 15: Clinician Messaging & Patient SMS Gateway */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 5 · Clinical Chat & SMS Gateway
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.smsLogsCount || 3} SMS Dispatches
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.chatMessagesCount || 2} Team Msgs
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Interactive #general & #incidents encrypted channels</div>
               <div>· Automated SMPP patient SMS reminder & refill dispatcher</div>
               <div>· Embedded Tele-Consultation escalation workflow</div>
@@ -1413,27 +1413,27 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 6 DHIS2 Surveillance, Outreach Geo-Map & FEFO Supply Chain Verification Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 16: MINSANTE & DHIS2 v2.38 SNIS Payload */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 6 · MINSANTE & DHIS2 SNIS Hub
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 7 National SNIS Indicators
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-teal-700 dark:text-teal-400">
+              <strong className="font-mono text-teal-700">
                 v2.38 JSON
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Live DHIS2 DataValueSet JSON inspector & exporter</div>
               <div>· Standardized UTF-8 BOM CSV & A4 bilingual PDF reports</div>
               <div>· PNLP Malaria, DSF ANC & CNLS HIV indicator rollup</div>
@@ -1441,25 +1441,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 17: Offline Geo-Coverage Map & Fleet Dispatch */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 6 · Geo-Clusters & Fleet Dispatch
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 5 Health Districts
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 Zero-CDN Vector Map
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Zero-glow static precision rings on Cameroon EPSG:4326 SVG</div>
               <div>· 1-click Mobile Clinic Van deployment to village clusters</div>
               <div>· Integrated with Hospital Resource & 24h Staff Roster</div>
@@ -1467,25 +1467,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 18: FEFO Pharmacy & Longitudinal Follow-Up */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 6 · FEFO Pharmacy & Follow-Up
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 FEFO Batch Priority
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 Pouch Labels
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· First-Expired, First-Out (FEFO) CENAME batch sorting</div>
               <div>· 1-click printable Trilingual Visual Dosing Pouch Labels</div>
               <div>· Follow-Up Tracker with SMPP SMS & Tele-Consult triggers</div>
@@ -1494,27 +1494,27 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 7 Command Center, 24h Workforce Roster & Forensic Hash Chain Verification Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 19: Facility Command Center & Triage Acuity */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 7 · Command Center & Triage Queue
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.triageQueueCount || 3} Triage Queued
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-teal-700 dark:text-teal-400">
+              <strong className="font-mono text-teal-700">
                 MEWS / ETAT Live
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Interactive KPI drill-downs (IPD, Roster, SOAP, Alerts)</div>
               <div>· Real-time Emergency, Urgent & Routine triage breakdown</div>
               <div>· Iframe-safe Code Blue / STAT network broadcast bus</div>
@@ -1522,25 +1522,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 20: Hospital Resource & 24h Staff Roster Planner */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 7 · Resource & 24h Shift Roster
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.resourcesCount || 6} Resources
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.shiftsCount || 4} Staff Shifts
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Interactive 24h Clinical Shift Scheduler (offlineDb.createShift)</div>
               <div>· {auditReport?.bookingsCount || 3} Active surgical room & mobile van bookings</div>
               <div>· Synchronized with Cameroon Outreach Van deployment</div>
@@ -1548,25 +1548,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 21: Forensic Audit Hash Chain & Zero-Glow Sweep */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 7 · Forensic Hash Chain & Zero-Glow
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.auditTrailCount || 12} Forensic Logs
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 0 Pulse / 0 Dialogs
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Deterministic SHA-256 Audit Chain Integrity Verifier</div>
               <div>· Dual CSV (UTF-8 BOM) & JSON forensic compliance exports</div>
               <div>· 0 animate-pulse/ping/bounce & 0 window.alert/confirm calls</div>
@@ -1575,27 +1575,27 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 8 Official 18-Template MINSANTE Dossier Suite, COUSP Surveillance & 24-Module Omnichannel Routing Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 22: Official 18-Template MINSANTE Dossier Suite */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 8 · 18-Template MINSANTE Dossier
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 18 Official Forms
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-teal-700 dark:text-teal-400">
+              <strong className="font-mono text-teal-700">
                 {auditReport?.documentsCount || 3} Archived in SQL
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Live SQLite hydration for Birth/Death, IPD, LIS & CENAME</div>
               <div>· Bilingual Republic of Cameroon A4 official formatting</div>
               <div>· Cryptographic CM-AUTH QR verification & print archive</div>
@@ -1603,25 +1603,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 23: MINSANTE COUSP Epidemic Surveillance Hub */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 8 · COUSP Epidemic Surveillance
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.alertsCount || 4} Active Advisories
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">
+              <strong className="font-mono text-slate-900">
                 IDSR / SIMR v3.0
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Interactive COUSP Surveillance Advisory Publisher</div>
               <div>· Case definition & Centre Pasteur specimen protocol modal</div>
               <div>· Clinician compliance acknowledgment logged to SQLite</div>
@@ -1629,25 +1629,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 24: 24-Module Omnichannel Routing & Production Master */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 8 · 24/24 Omnichannel Master
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {stats.certified}/{stats.total} Modules Live
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 8/8 Phases Done
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· 1-click Inspect Module routing verified across all 25 views</div>
               <div>· State Hash: {auditReport?.stateChecksum || 'SHA256-VERIFIED'}</div>
               <div>· 100% SaaS Production Launch Readiness Certified</div>
@@ -1656,27 +1656,27 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 9 5-Step MEWS/CDS Clinical Intake, CENAME Emergency Replenishment & 25/25 Module Certification Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 25: 5-Step MEWS/CDS Clinical Intake & IPD Admission */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 9 · 5-Step MEWS/CDS Intake Wizard
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 Walk-In CM-INS
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-teal-700 dark:text-teal-400">
+              <strong className="font-mono text-teal-700">
                 Direct IPD Admission
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Fast-track walk-in MPI registration with CM-INS generation</div>
               <div>· Live MEWS/ETAT scoring & CDS Sepsis/Hypoxia screening</div>
               <div>· 1-click MINSANTE ICD-10 presets & Ward Bed admission</div>
@@ -1684,25 +1684,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 26: CENAME Emergency Replenishment & Zero-Gradient Sweep */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 9 · CENAME Lot Replenishment
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 1-Click Lot Restock
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 0 Gradients
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Instant +100 Unit CENAME lot replenishment on low stock</div>
               <div>· Outreach Mission Audit CSV (UTF-8 BOM) & JSON exports</div>
               <div>· 0 bg-gradient / 0 animate-pulse across entire codebase</div>
@@ -1710,25 +1710,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 27: 25/25 Full Module Registry & 9-Phase Master */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 9 · 25/25 Full Platform Master
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {stats.certified}/{stats.total} Modules Certified
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 25/25 Active
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Every clinician, admin & patient view 100% audited</div>
               <div>· {auditReport?.totalRecordsVerified || 115} Live SQLite records verified</div>
               <div>· Ready for National Hospital & Mobile Fleet Deployment</div>
@@ -1737,27 +1737,27 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 10 Global Command Palette (Ctrl+K), Automated Consult-to-Billing Pipeline & 10-Phase Master Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 28: Global Command Palette (Ctrl+K / Cmd+K) */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 10 · Global Command Palette (⌘K)
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 Ctrl+K / Cmd+K
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-teal-700 dark:text-teal-400">
+              <strong className="font-mono text-teal-700">
                 Omnichannel Search
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Instant SQLite MPI lookup (Name, CM-INS, Clinic ID, Village)</div>
               <div>· 1-click jump to Consultation, Triage or MINSANTE Dossier</div>
               <div>· Instant navigation across all 25 Certified EMR Modules</div>
@@ -1765,25 +1765,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 29: Automated Consultation-to-Billing Revenue Pipeline */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 10 · Auto Consult-to-Billing Loop
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 {auditReport?.invoicesCount || 4} Invoices
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 CNPS Auto-Deduct
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Auto-generates itemized MINSANTE invoice on SOAP save</div>
               <div>· Deducts active CNPS / Mutuelle co-pay automatically</div>
               <div>· 1-click Clinical Vitals Simulation Presets in Triage Station</div>
@@ -1791,25 +1791,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 30: 10-Phase National SaaS Master Certification */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 10 · 10/10 SaaS Master Certified
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 10 / 10 Phases Done
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 100% Score
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· 25/25 Certified Modules · 0 Glow / 0 Gradients / 0 Dialogs</div>
               <div>· State Hash: {auditReport?.stateChecksum || 'SHA256-VERIFIED'}</div>
               <div>· Certified for MINSANTE Cameroon Production Rollout</div>
@@ -1818,27 +1818,27 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 11 IPD Discharge-to-Billing Reconciliation, Standalone USSD Push Simulator & Patient Statement Hub Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 31: IPD Discharge-to-Billing Automation */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 11 · IPD Discharge Auto-Billing
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 Bed Days + Nursing Fee
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-teal-700 dark:text-teal-400">
+              <strong className="font-mono text-teal-700">
                 CNPS Co-Pay
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· 1-click IPD stay invoice generation upon clinical discharge</div>
               <div>· Calculates bed tariff (10k/25k XAF/day) & bedside nursing fees</div>
               <div>· Automatic insurance deduction (70%–90%) applied in SQLite</div>
@@ -1846,25 +1846,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 32: Standalone USSD Push Sandbox Simulator */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 11 · Standalone USSD Push Sandbox
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 MTN *126# / Orange *150#
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 REST Log Sync
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Self-contained USSD push simulation modal for audit testing</div>
               <div>· Instant transaction status recording with reference tracking</div>
               <div>· Full telemetry logging in PaymentGatewayManager</div>
@@ -1872,25 +1872,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 33: Patient Statement & MoMo Receipt Print Hub */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 11 · Patient Statement Print Hub
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 A4 Official Format
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 11/11 Master Done
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Itemized patient billing statements & Mobile Money receipts</div>
               <div>· 1-click printable receipt in Patient Self-Service Portal</div>
               <div>· 100% zero-glow / zero-animation visual discipline maintained</div>
@@ -1899,27 +1899,27 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
         </div>
 
         {/* Phase 12 Specialized Clinics Health Passports, CENAME Lot Quality Audit & Production Master Row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           {/* Card 34: Specialized Programs Longitudinal Health Passports */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 12 · Longitudinal Program Passports
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 ANC · HIV/ART · TB DOTS
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-teal-700 dark:text-teal-400">
+              <strong className="font-mono text-teal-700">
                 Health Passes
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Official MINSANTE treatment passports with milestone tracking</div>
               <div>· 1-click printable longitudinal dossier in Specialized Clinics</div>
               <div>· TPI-SP gestation, viral load suppression & DOTS adherence logging</div>
@@ -1927,25 +1927,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 35: CENAME Lot Quality & Cold-Chain Audit */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 12 · CENAME Lot & Cold-Chain Audit
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 Batch Integrity
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 Cold-Chain Verified
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· Certificate of Analysis (CoA) verification checkpoint checklist</div>
               <div>· Temperature compliance check: 15°C–25°C & 2°C–8°C cold chain</div>
               <div>· 1-click lot audit inspector in Pharmacy Inventory</div>
@@ -1953,25 +1953,25 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           </div>
 
           {/* Card 36: 12-Phase Complete Platform Master Certification */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <span className="text-xs font-bold text-slate-900">
                 Phase 12 · 12/12 Platform Master
               </span>
-              <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-mono font-semibold text-emerald-600">
                 CERTIFIED
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              <strong className="font-mono text-slate-900 dark:text-white">
+            <p className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-mono text-slate-900">
                 12 / 12 Phases Done
               </strong>{' '}
               ·{' '}
-              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+              <strong className="font-mono text-emerald-600">
                 100% Certified
               </strong>
             </p>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-200/60">
               <div>· 25/25 Certified Modules · Offline SQLite Relational Engine</div>
               <div>· State Hash: {auditReport?.stateChecksum || 'SHA256-VERIFIED'}</div>
               <div>· Ready for MINSANTE National Health Fleet Deployment</div>
@@ -1981,13 +1981,13 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
       </div>
 
       {/* 12-Stage SaaS Launch Execution Plan */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
         <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Compass className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <Compass className="w-5 h-5 text-teal-600" />
             12-Stage SaaS EMR Commercialization & Launch Roadmap
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Structured execution roadmap ensuring we build, audit, verify, and certify every layer systematically across all 12 phases.
           </p>
         </div>
@@ -1996,13 +1996,13 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
           {SAAS_LAUNCH_PHASES.map((ph) => (
             <div
               key={ph.id}
-              className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 space-y-3"
+              className="p-5 rounded-xl border border-slate-200 bg-slate-50/40 space-y-3"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                <span className="text-xs font-bold text-slate-900">
                   {ph.phase}
                 </span>
-                <span className="text-[11px] font-mono font-semibold text-teal-700 dark:text-teal-400 shrink-0">
+                <span className="text-xs font-mono font-semibold text-teal-700 shrink-0">
                   {ph.targetDate}
                 </span>
               </div>
@@ -2011,9 +2011,9 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
                 {ph.items.map((item, i) => (
                   <div
                     key={i}
-                    className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300"
+                    className="flex items-start gap-2 text-xs text-slate-600"
                   >
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
                     <span>{item.label}</span>
                   </div>
                 ))}
@@ -2024,14 +2024,14 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
       </div>
 
       {/* Module Inventory & Progress Auditor Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
-        <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+        <div className="p-6 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Layers className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <Layers className="w-5 h-5 text-teal-600" />
               Verified Module Inventory & Status Registry ({filteredModules.length} of {EMR_MODULE_REGISTRY.length})
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Click Inspect Module on any entry to verify its live responsive layout and clinical workflow.
             </p>
           </div>
@@ -2040,7 +2040,7 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 focus:outline-none"
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none"
             >
               <option value="all">All Categories ({EMR_MODULE_REGISTRY.length})</option>
               <option value="Clinical Core">Clinical Core</option>
@@ -2055,50 +2055,50 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter modules..."
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none w-48"
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none w-48"
             />
           </div>
         </div>
 
-        <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+        <div className="divide-y divide-slate-200/70">
           {filteredModules.map((mod) => (
             <div
               key={mod.id}
-              className="p-6 hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+              className="p-6 hover:bg-slate-50/60 transition-colors"
             >
               <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 mb-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap text-xs">
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    <h4 className="text-sm font-bold text-slate-900">
                       {mod.name}
                     </h4>
                     <span className="text-slate-400">·</span>
-                    <span className="text-slate-500 dark:text-slate-400 font-medium">
+                    <span className="text-slate-500 font-medium">
                       {mod.category}
                     </span>
                     <span className="text-slate-400">·</span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                    <span className="text-emerald-600 font-semibold flex items-center gap-1">
                       <Check className="w-3.5 h-3.5" />
                       <span>Zero-Glow & Responsive Verified</span>
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
+                  <p className="text-xs text-slate-600 max-w-3xl leading-relaxed">
                     {mod.description}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
-                    <div className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                    <div className="text-xs font-mono font-bold text-emerald-600">
                       {mod.progressPct}% Certified
                     </div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="text-xs text-slate-400">
                       Offline SQL Ready
                     </div>
                   </div>
                   <button
                     onClick={() => onNavigateTab(mod.tabKey)}
-                    className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-600 dark:hover:border-teal-500 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-teal-600 text-xs font-semibold text-slate-700 hover:text-teal-700 transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>Inspect Module</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -2108,19 +2108,19 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-xs">
                 <div>
-                  <span className="text-[11px] font-semibold text-slate-400 block mb-1">
+                  <span className="text-xs font-semibold text-slate-400 block mb-1">
                     Verified Capabilities:
                   </span>
-                  <div className="text-slate-700 dark:text-slate-300">
+                  <div className="text-slate-700">
                     {mod.keyFeatures.join(' · ')}
                   </div>
                 </div>
 
                 <div>
-                  <span className="text-[11px] font-semibold text-slate-400 block mb-1">
+                  <span className="text-xs font-semibold text-slate-400 block mb-1">
                     Regulatory & Technical Standards:
                   </span>
-                  <div className="text-teal-700 dark:text-teal-400 font-medium">
+                  <div className="text-teal-700 font-medium">
                     {mod.certifications.join(' · ')}
                   </div>
                 </div>
@@ -2133,17 +2133,17 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
       {/* OFFICIAL SAAS EMR LAUNCH READINESS CERTIFICATE MODAL */}
       {showCertificateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl border-2 border-teal-700 dark:border-teal-500 p-6 sm:p-8 shadow-xl my-8 space-y-6">
-            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="bg-white w-full max-w-2xl rounded-2xl border-2 border-teal-700 p-6 sm:p-8 shadow-sm my-8 space-y-6">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
                   <Award className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-widest">
+                  <div className="text-xs font-bold text-teal-700 uppercase tracking-widest">
                     Opes Health Systems · Cameroon National Health Architecture
                   </div>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                  <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight">
                     Official SaaS EMR Production Launch Certificate
                   </h3>
                   <p className="text-xs font-mono text-slate-500">
@@ -2154,49 +2154,49 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCertificateModal(false)}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
               >
                 Close
               </button>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-                <div className="text-lg font-black font-mono text-teal-700 dark:text-teal-400">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-lg font-black font-mono text-teal-700">
                   {stats.certified} / {stats.total}
                 </div>
-                <div className="text-[10px] font-bold text-slate-500 uppercase">
+                <div className="text-xs font-bold text-slate-500 uppercase">
                   Modules Certified
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-                <div className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-lg font-black font-mono text-emerald-600">
                   12 / 12
                 </div>
-                <div className="text-[10px] font-bold text-slate-500 uppercase">
+                <div className="text-xs font-bold text-slate-500 uppercase">
                   Launch Phases Done
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-                <div className="text-lg font-black font-mono text-slate-900 dark:text-white">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-lg font-black font-mono text-slate-900">
                   100%
                 </div>
-                <div className="text-[10px] font-bold text-slate-500 uppercase">
+                <div className="text-xs font-bold text-slate-500 uppercase">
                   Offline SQLite Ready
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-                <div className="text-lg font-black font-mono text-purple-600 dark:text-purple-400">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-lg font-black font-mono text-purple-600">
                   5 Langs
                 </div>
-                <div className="text-[10px] font-bold text-slate-500 uppercase">
+                <div className="text-xs font-bold text-slate-500 uppercase">
                   EN·FR·ES·Pidgin·FF
                 </div>
               </div>
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
+              <div className="font-bold text-slate-900 uppercase tracking-wider text-xs">
                 Certified Compliance & Interoperability Standards:
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -2210,7 +2210,7 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
                 ].map((std, i) => (
                   <div
                     key={i}
-                    className="flex items-center gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-medium"
+                    className="flex items-center gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200/70 text-slate-700 font-medium"
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>{std}</span>
@@ -2219,8 +2219,8 @@ export const SaasProgressAuditor: React.FC<SaasProgressAuditorProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
-              <div className="text-[11px] text-slate-500 font-mono">
+            <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+              <div className="text-xs text-slate-500 font-mono">
                 Verified on {new Date().toISOString().split('T')[0]} · {auditReport?.totalRecordsVerified || 105} Active SQL Records
               </div>
               <div className="flex items-center gap-2">

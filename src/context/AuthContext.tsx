@@ -16,12 +16,15 @@ import { auth, db, googleAuthProvider, testFirestoreConnection } from '../lib/fi
 import { configureApiRuntime, apiBaseUrlFromEnv } from '../api/apiRuntime';
 import { createKeycloakClient, keycloakConfigFromEnv, type KeycloakClient, type KeycloakSession } from '../api/keycloakAuth';
 import { reportAuthProblem } from '../api/authState';
+import { mapServerRoles, primaryRole } from '../navigation/roles';
 import { createIdentityBridge, identityBridgeModeFromEnv } from '../api/identityBridge';
 
 interface AuthContextType {
   currentUser: UserAccount | null;
   isAuthenticated: boolean;
   role: AppRole;
+  /** Every role the account holds (primary role first when known). */
+  roles: AppRole[];
   firebaseIdToken: string | null;
   login: (email: string, password: string, rememberMe?: boolean) => { success: boolean; user?: UserAccount; error?: string };
   loginWithGoogle: () => Promise<{ success: boolean; user?: UserAccount; error?: string }>;
@@ -192,8 +195,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const ses: KeycloakSession | null = kc.session();
       if (!ses) { setCurrentUser((u) => (u?.id.startsWith('kc:') ? null : u)); return; }
       const roles = ses.roles;
-      const role: AppRole = roles.includes('saas_admin') ? 'saas_admin' : roles.includes('admin') ? 'admin' : roles.includes('patient') ? 'patient' : 'clinician';
-      setCurrentUser({ id: `kc:${ses.subject}`, email: ses.email, fullName: ses.name || ses.email, role, facilityName: 'MobileEMR', facilityLevel: 'District Hospital', region: '', healthDistrict: '' });
+      const uiRoles = mapServerRoles(roles);
+      const role: AppRole = primaryRole(uiRoles);
+      setCurrentUser({ id: `kc:${ses.subject}`, email: ses.email, fullName: ses.name || ses.email, role, roles: uiRoles.length ? uiRoles : [role], facilityName: 'MobileEMR', facilityLevel: 'District Hospital', region: '', healthDistrict: '' });
     };
     const unsub = kc.subscribe(apply);
     void (async () => {
@@ -229,6 +233,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const updated: UserAccount = {
       ...matched,
       role: newRole,
+      roles: [newRole],
     };
     offlineDb.login(updated.email, updated.email.split('@')[0] + '123', true);
     setCurrentUser(updated);
@@ -286,6 +291,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const role: AppRole = currentUser?.role || 'clinician';
+  const roles: AppRole[] = currentUser?.roles?.length && currentUser.roles.includes(role) ? currentUser.roles : [role];
 
   return (
     <AuthContext.Provider
@@ -293,6 +299,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         currentUser,
         isAuthenticated,
         role,
+        roles,
         firebaseIdToken,
         login,
         loginWithGoogle,

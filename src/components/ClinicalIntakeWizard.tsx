@@ -373,7 +373,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                 <input
                   type="text"
                   placeholder="Search patient by name, INS, clinic number, or village..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:border-teal-600 focus:outline-none transition-colors"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:border-teal-600 focus:outline-none transition-colors"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -395,14 +395,14 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
             {isRegisteringNew && (
               <form
                 onSubmit={handleCreateWalkInPatient}
-                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-teal-300 dark:border-teal-800 space-y-3 text-xs"
+                className="p-4 rounded-xl bg-slate-50 border border-teal-300 space-y-3 text-xs"
               >
-                <div className="font-bold text-teal-800 dark:text-teal-300 uppercase tracking-wider text-[11px]">
+                <div className="font-bold text-teal-800 uppercase tracking-wider text-xs">
                   Fast-Track Walk-In Patient Registration (Auto-Generates Cameroon INS)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-slate-700 mb-1">
                       Full Legal Name *
                     </label>
                     <input
@@ -411,12 +411,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                       placeholder="e.g., Clarisse Ngo Biyong"
                       value={newFullName}
                       onChange={(e) => setNewFullName(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-semibold text-slate-700 mb-1">
                         Age (Yrs)
                       </label>
                       <input
@@ -425,17 +425,17 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                         max="120"
                         value={newAge}
                         onChange={(e) => setNewAge(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
+                        className="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-semibold text-slate-700 mb-1">
                         Gender
                       </label>
                       <select
                         value={newGender}
                         onChange={(e) => setNewGender(e.target.value as any)}
-                        className="w-full px-2 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                        className="w-full px-2 py-2 rounded-lg border border-slate-200 bg-white text-slate-900"
                       >
                         <option value="female">Female</option>
                         <option value="male">Male</option>
@@ -447,35 +447,35 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-slate-700 mb-1">
                       Telephone (Cameroon)
                     </label>
                     <input
                       type="text"
                       value={newPhone}
                       onChange={(e) => setNewPhone(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-slate-700 mb-1">
                       Quarter / Village
                     </label>
                     <input
                       type="text"
                       value={newVillage}
                       onChange={(e) => setNewVillage(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-slate-700 mb-1">
                       Preferred Language (SMS/Voice)
                     </label>
                     <select
                       value={newPreferredLanguage}
                       onChange={(e) => setNewPreferredLanguage(e.target.value as any)}
-                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold"
+                      className="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 font-semibold"
                     >
                       <option value="fr">Français (FR)</option>
                       <option value="en">English (EN)</option>
@@ -485,7 +485,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-slate-700 mb-1">
                       Known Allergies
                     </label>
                     <input
@@ -493,7 +493,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                       placeholder="Penicillin, Sulfa, or None"
                       value={newAllergies}
                       onChange={(e) => setNewAllergies(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900"
                     />
                   </div>
                 </div>
@@ -510,19 +510,19 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
             )}
 
             {selectedPatient ? (
-              <div className="p-5 bg-teal-50/70 dark:bg-teal-950/40 border border-teal-300 dark:border-teal-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-5 bg-teal-50/70 border border-teal-300 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <div className="h-12 w-12 rounded-xl bg-teal-700 text-white flex items-center justify-center text-base font-bold shrink-0">
                     {selectedPatient.fullName[0]}
                   </div>
                   <div>
-                    <div className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <div className="text-base font-bold text-slate-900 flex items-center gap-2">
                       <span>{selectedPatient.fullName}</span>
-                      <span className="px-2 py-0.5 rounded bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 text-[10px] font-mono uppercase">
+                      <span className="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-xs font-mono uppercase">
                         Lang: {(selectedPatient.preferredLanguage || 'fr').toUpperCase()}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-400 font-mono mt-0.5">
+                    <div className="text-xs text-slate-600 font-mono mt-0.5">
                       {selectedPatient.clinicNumber} · INS:{' '}
                       {selectedPatient.nationalHealthId || 'CM-INS-VERIFIED'} ·{' '}
                       {selectedPatient.gender} · {selectedPatient.age} yrs ·{' '}
@@ -532,7 +532,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                 </div>
                 <button
                   onClick={() => setSelectedPatient(null)}
-                  className="px-3.5 py-2 text-xs font-semibold text-teal-700 dark:text-teal-300 bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 hover:bg-teal-100/50 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+                  className="px-3.5 py-2 text-xs font-semibold text-teal-700 bg-white border border-teal-200 hover:bg-teal-100/50 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
                 >
                   Change Patient
                 </button>
@@ -543,21 +543,21 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                   <div
                     key={p.id}
                     onClick={() => setSelectedPatient(p)}
-                    className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-teal-600 dark:hover:border-teal-500 cursor-pointer transition-colors flex items-center justify-between group"
+                    className="p-4 bg-white border border-slate-200 rounded-xl hover:border-teal-600 cursor-pointer transition-colors flex items-center justify-between group"
                   >
                     <div>
-                      <div className="text-sm font-bold text-slate-900 dark:text-white">
+                      <div className="text-sm font-bold text-slate-900">
                         {p.fullName}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                      <div className="text-xs text-slate-500 font-mono mt-0.5">
                         {p.clinicNumber} · {p.age}y {p.gender} · {p.village}
                       </div>
                     </div>
-                    <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors" />
+                    <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600 transition-colors" />
                   </div>
                 ))}
                 {filteredPatients.length === 0 && (
-                  <div className="text-center py-10 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="text-center py-10 text-xs text-slate-500">
                     No matching patients found in local SQLite directory. Click Register Walk-In Patient above.
                   </div>
                 )}
@@ -572,14 +572,14 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div className="space-y-4">
                 <label className="block">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-700">
                     Blood Pressure (Systolic / Diastolic mmHg)
                   </span>
                   <div className="flex items-center gap-2 mt-1.5">
                     <input
                       type="number"
                       placeholder="Systolic"
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
                       value={vitals.systolicBp || ''}
                       onChange={(e) =>
                         setVitals({ ...vitals, systolicBp: Number(e.target.value) })
@@ -589,7 +589,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                     <input
                       type="number"
                       placeholder="Diastolic"
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
                       value={vitals.diastolicBp || ''}
                       onChange={(e) =>
                         setVitals({
@@ -602,12 +602,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-700">
                     Heart Rate (bpm)
                   </span>
                   <input
                     type="number"
-                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
                     value={vitals.heartRate || ''}
                     onChange={(e) =>
                       setVitals({ ...vitals, heartRate: Number(e.target.value) })
@@ -617,13 +617,13 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
 
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block">
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <span className="text-xs font-semibold text-slate-700">
                       Weight (kg)
                     </span>
                     <input
                       type="number"
                       step="0.5"
-                      className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                      className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
                       value={vitals.weightKg || ''}
                       onChange={(e) =>
                         setVitals({ ...vitals, weightKg: Number(e.target.value) })
@@ -631,12 +631,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <span className="text-xs font-semibold text-slate-700">
                       Glucose (mg/dL)
                     </span>
                     <input
                       type="number"
-                      className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                      className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
                       value={vitals.bloodGlucoseMgDl || ''}
                       onChange={(e) =>
                         setVitals({
@@ -651,13 +651,13 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
 
               <div className="space-y-4">
                 <label className="block">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-700">
                     Temperature (°C)
                   </span>
                   <input
                     type="number"
                     step="0.1"
-                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
                     value={vitals.temperatureC || ''}
                     onChange={(e) =>
                       setVitals({
@@ -669,12 +669,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-700">
                     Oxygen Saturation SpO2 (%)
                   </span>
                   <input
                     type="number"
-                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
                     value={vitals.spO2Percent || ''}
                     onChange={(e) =>
                       setVitals({ ...vitals, spO2Percent: Number(e.target.value) })
@@ -683,12 +683,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-xs font-semibold text-slate-700">
                     Respiratory Rate (breaths/min)
                   </span>
                   <input
                     type="number"
-                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                    className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 outline-none focus:border-teal-600"
                     value={vitals.respiratoryRate || ''}
                     onChange={(e) =>
                       setVitals({
@@ -712,11 +712,11 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                   MEWS / ETAT Automated Score: {triageScore.score}/10 ·{' '}
                   {triageScore.label}
                 </span>
-                <span className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-white/80 dark:bg-slate-900/80 text-slate-800 dark:text-slate-200">
+                <span className="text-xs font-mono font-bold uppercase px-2 py-0.5 rounded bg-white/80 text-slate-800">
                   Acuity: {triageScore.acuity}
                 </span>
               </div>
-              <p className="text-xs text-slate-700 dark:text-slate-300">
+              <p className="text-xs text-slate-700">
                 {triageScore.rationale}
               </p>
               {cdsAlerts.length > 0 && (
@@ -724,7 +724,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                   {cdsAlerts.map((alert) => (
                     <div
                       key={alert.id}
-                      className="flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300 font-semibold"
+                      className="flex items-start gap-2 text-xs text-rose-700 font-semibold"
                     >
                       <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                       <div>
@@ -742,12 +742,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
         return (
           <div className="space-y-5">
             <label className="block">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-700">
                 Chief Complaint
               </span>
               <textarea
                 rows={2}
-                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:border-teal-600"
                 placeholder="Primary reason for clinical presentation..."
                 value={assessment.chiefComplaint}
                 onChange={(e) =>
@@ -761,11 +761,11 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-semibold text-slate-700">
                   Triage Acuity Level (Auto-Synced from MEWS)
                 </span>
                 <select
-                  className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                  className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 outline-none focus:border-teal-600"
                   value={assessment.acuity}
                   onChange={(e) =>
                     setAssessment({
@@ -781,7 +781,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
               </label>
 
               <label className="block">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-semibold text-slate-700">
                   Pain Score ({assessment.painScore} / 10)
                 </span>
                 <input
@@ -797,7 +797,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                     })
                   }
                 />
-                <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 font-semibold mt-1">
+                <div className="flex justify-between text-xs text-slate-500 font-semibold mt-1">
                   <span>0 (None)</span>
                   <span>5 (Moderate)</span>
                   <span>10 (Severe)</span>
@@ -806,12 +806,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
             </div>
 
             <label className="block">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-700">
                 Physical Examination Notes
               </span>
               <textarea
                 rows={4}
-                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:border-teal-600"
                 placeholder="Structured clinical exam findings..."
                 value={assessment.examinationNotes}
                 onChange={(e) =>
@@ -830,7 +830,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
           <div className="space-y-5">
             {/* Quick-Select Cameroon MINSANTE ICD-10 Presets */}
             <div className="space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-teal-600" />
                 Quick-Fill MINSANTE Standard ICD-10 Protocol:
               </span>
@@ -846,7 +846,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                         plan: preset.plan,
                       })
                     }
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-teal-600 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:border-teal-600 text-xs font-semibold text-slate-700 cursor-pointer"
                   >
                     {preset.code.split('—')[0].trim()} ·{' '}
                     {preset.code.split('—')[1]?.slice(0, 24)}...
@@ -856,12 +856,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
             </div>
 
             <label className="block">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-700">
                 Primary Diagnosis (ICD-10 / Clinical Impression)
               </span>
               <input
                 type="text"
-                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:border-teal-600"
                 placeholder="e.g., B50.9 Plasmodium falciparum malaria, unspecified"
                 value={diagnosis.primary}
                 onChange={(e) =>
@@ -871,12 +871,12 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
             </label>
 
             <label className="block">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-700">
                 Plan of Care & Clinical Orders
               </span>
               <textarea
                 rows={4}
-                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-teal-600"
+                className="w-full mt-1.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 outline-none focus:border-teal-600"
                 placeholder="Medications, laboratory investigations, or follow-up instructions..."
                 value={diagnosis.plan}
                 onChange={(e) =>
@@ -886,11 +886,11 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
             </label>
 
             {/* Fast-Track Inpatient Ward (IPD) Admission Option */}
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-teal-600" />
-                  <span className="text-xs font-bold text-slate-900 dark:text-white">
+                  <span className="text-xs font-bold text-slate-900">
                     Fast-Track Inpatient Ward (IPD) Bed Admission
                   </span>
                 </div>
@@ -903,14 +903,14 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
               </div>
               {admitToIpd && (
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
                     Select Available Hospital Ward Bed ({availableBeds.length}{' '}
                     Available):
                   </label>
                   <select
                     value={selectedBedId}
                     onChange={(e) => setSelectedBedId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-900"
                   >
                     {availableBeds.map((bed) => {
                       const ward = wards.find((w) => w.id === bed.wardId);
@@ -932,14 +932,14 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
         return (
           <div className="space-y-6">
             {savedSuccess ? (
-              <div className="p-6 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-6 bg-emerald-50 border border-emerald-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <CheckCircle className="h-6 w-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle className="h-6 w-6 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <h3 className="text-sm font-bold text-emerald-950 dark:text-emerald-200">
+                    <h3 className="text-sm font-bold text-emerald-950">
                       Clinical Intake Saved to Offline SQLite Engine
                     </h3>
-                    <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-1">
+                    <p className="text-xs text-emerald-800 mt-1">
                       {committedSummaryNote}
                     </p>
                   </div>
@@ -953,37 +953,37 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="p-5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-xl flex items-start gap-3.5">
-                <CheckCircle className="h-5 w-5 text-teal-600 dark:text-teal-400 mt-0.5 shrink-0" />
+              <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3.5">
+                <CheckCircle className="h-5 w-5 text-teal-600 mt-0.5 shrink-0" />
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-bold text-slate-900">
                     Intake Ready for Finalization
                   </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5">
                     Verify the clinical summary below and click Commit Encounter to persist to the local SQLite database.
                   </p>
                 </div>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 rounded-xl border border-slate-200 bg-white">
               <div className="space-y-3">
                 <div>
-                  <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
+                  <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
                     Patient & National Health ID
                   </div>
-                  <div className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                  <div className="text-sm font-bold text-slate-900 mt-0.5">
                     {selectedPatient?.fullName} ({selectedPatient?.clinicNumber})
                   </div>
-                  <div className="text-xs font-mono text-teal-700 dark:text-teal-400">
+                  <div className="text-xs font-mono text-teal-700">
                     INS: {selectedPatient?.nationalHealthId || 'CM-INS-VERIFIED'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
+                  <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
                     Recorded Vitals & MEWS Score
                   </div>
-                  <div className="text-xs font-mono text-slate-700 dark:text-slate-300 mt-0.5">
+                  <div className="text-xs font-mono text-slate-700 mt-0.5">
                     BP {vitals.systolicBp}/{vitals.diastolicBp} mmHg · HR{' '}
                     {vitals.heartRate} bpm · Temp {vitals.temperatureC}°C · SpO2{' '}
                     {vitals.spO2Percent}% (MEWS: {triageScore.score}/10)
@@ -993,18 +993,18 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
 
               <div className="space-y-3">
                 <div>
-                  <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
+                  <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
                     Primary Diagnosis
                   </div>
-                  <div className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                  <div className="text-sm font-bold text-slate-900 mt-0.5">
                     {diagnosis.primary || 'General clinical evaluation'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
+                  <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
                     Disposition & Triage Acuity
                   </div>
-                  <div className="text-xs font-bold uppercase text-teal-700 dark:text-teal-400 mt-0.5">
+                  <div className="text-xs font-bold uppercase text-teal-700 mt-0.5">
                     {assessment.acuity.toUpperCase()}
                     {admitToIpd ? ` · IPD ADMISSION (${selectedBedId})` : ' · OUTPATIENT'}
                   </div>
@@ -1019,19 +1019,19 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
       {apiError && <div role="alert" className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{apiError}</div>}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-6 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800">
+        <div className="px-6 py-6 bg-slate-50/70 border-b border-slate-200">
           <div className="flex items-center justify-between gap-4 mb-6">
             <div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+              <h1 className="text-xl font-bold text-slate-900">
                 5-Step Clinical Intake & Fast-Track Admission Wizard
               </h1>
-              <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+              <p className="text-slate-500 text-xs mt-0.5">
                 Walk-in MPI registration, MEWS/ETAT vital signs, CDS sepsis screening, ICD-10 diagnosis & IPD bed assignment
               </p>
             </div>
-            <div className="h-10 w-10 bg-teal-700 dark:bg-teal-600 rounded-xl flex items-center justify-center text-white shrink-0">
+            <div className="h-10 w-10 bg-teal-700 rounded-xl flex items-center justify-center text-white shrink-0">
               <Clipboard className="h-5 w-5" />
             </div>
           </div>
@@ -1055,10 +1055,10 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                   }}
                   className={`flex flex-col sm:flex-row items-center justify-center gap-1.5 py-2 px-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-teal-700 dark:bg-teal-600 border-teal-700 dark:border-teal-600 text-white'
+                      ? 'bg-teal-700 border-teal-700 text-white'
                       : isPast
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-white border-slate-200 text-slate-500'
                   }`}
                 >
                   {isPast ? (
@@ -1066,7 +1066,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
                   ) : (
                     <Icon className="h-4 w-4 shrink-0" />
                   )}
-                  <span className="text-[11px] truncate">{step.label}</span>
+                  <span className="text-xs truncate">{step.label}</span>
                 </button>
               );
             })}
@@ -1077,11 +1077,11 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
         <div className="p-6 min-h-[340px]">{renderStep()}</div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-slate-50/70 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex items-center justify-between">
           <button
             disabled={currentStep === 'patient'}
             onClick={handleBack}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-0 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-200/70 disabled:opacity-0 transition-colors cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
@@ -1118,7 +1118,7 @@ export const ClinicalIntakeWizard: React.FC<ClinicalIntakeWizardProps> = ({
         </div>
       </div>
 
-      <div className="mt-5 flex items-center justify-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <div className="mt-5 flex items-center justify-center gap-3 text-xs text-slate-500">
         <span className="flex items-center gap-1.5">
           <AlertCircle className="h-3.5 w-3.5 text-teal-600" />
           Regulatory Compliance Mode

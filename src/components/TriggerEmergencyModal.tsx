@@ -157,30 +157,30 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col space-y-6">
+      <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-sm border border-slate-200 flex flex-col space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900">
+            <div className="p-2.5 rounded-2xl bg-rose-100 text-rose-600 border border-rose-200">
               <Radio className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-tight font-display">
+                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight font-display">
                   Emergency Broadcast Transmitter
                 </h3>
-                <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-rose-600 text-white">
+                <span className="px-2 py-0.5 rounded-lg text-xs font-black uppercase tracking-wider bg-rose-600 text-white">
                   Local Network Bus
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Instantly activates high-priority audio-visual alarms across all connected clinician stations.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -188,7 +188,7 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
 
         {/* Code Selector Grid */}
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+          <label className="text-xs font-black text-slate-400 uppercase tracking-widest block">
             1. Select Emergency Code Protocol
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -212,7 +212,7 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
                   </div>
                   <div>
                     <span className="block text-xs font-black uppercase tracking-tight">{cd.label}</span>
-                    <span className={`block text-[10px] mt-0.5 line-clamp-1 ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
+                    <span className={`block text-xs mt-0.5 line-clamp-1 ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
                       {cd.subtitle}
                     </span>
                   </div>
@@ -227,11 +227,11 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
           {/* Location with Quick Chips */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="font-black text-slate-700 dark:text-slate-300 uppercase tracking-widest text-[10px] flex items-center gap-1.5">
+              <label className="font-black text-slate-700 uppercase tracking-widest text-xs flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-teal-600" />
                 2. Hospital Location / Zone / Bed *
               </label>
-              <span className="text-[10px] text-slate-400">Where responders must report</span>
+              <span className="text-xs text-slate-400">Where responders must report</span>
             </div>
             <input
               type="text"
@@ -239,7 +239,7 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="e.g. ICU Bay 2, Emergency Room 1, Ward B Bed 4"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs focus:outline-none focus:ring-2 focus:ring-rose-500 shadow-2xs"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-bold text-xs focus:outline-none focus:ring-2 focus:ring-rose-500 shadow-2xs"
             />
             <div className="flex flex-wrap gap-1.5 pt-1">
               {quickLocations.map((loc) => (
@@ -247,10 +247,10 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
                   key={loc}
                   type="button"
                   onClick={() => setLocation(loc)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase transition ${
+                  className={`px-2 py-1 rounded-lg text-xs font-bold uppercase transition ${
                     location === loc
-                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {loc}
@@ -262,14 +262,14 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
           {/* Patient Association (Optional) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-bold text-slate-700 dark:text-slate-300 text-[10px] uppercase tracking-wider flex items-center gap-1.5">
+              <label className="font-bold text-slate-700 text-xs uppercase tracking-wider flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5 text-slate-400" />
                 Patient Involved (Optional)
               </label>
               <select
                 value={patientId}
                 onChange={(e) => setPatientId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
               >
                 <option value="">-- No specific patient / Ward-wide --</option>
                 {patients.map((p) => (
@@ -281,7 +281,7 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-slate-700 dark:text-slate-300 text-[10px] uppercase tracking-wider flex items-center gap-1.5">
+              <label className="font-bold text-slate-700 text-xs uppercase tracking-wider flex items-center gap-1.5">
                 <Activity className="w-3.5 h-3.5 text-slate-400" />
                 Clinical Notes / Directives
               </label>
@@ -290,32 +290,32 @@ export const TriggerEmergencyModal: React.FC<TriggerEmergencyModalProps> = ({ on
                 value={customNotes}
                 onChange={(e) => setCustomNotes(e.target.value)}
                 placeholder="e.g. V-Fib on telemetry, Crash Cart needed"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
           </div>
 
           {/* Action Warning Strip */}
-          <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 mt-0.5 shrink-0" />
-            <p className="text-[11px] text-rose-800 dark:text-rose-300 leading-relaxed font-medium">
+          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
+            <p className="text-xs text-rose-800 leading-relaxed font-medium">
               Transmitting will trigger an urgent dual-tone hospital alert across <strong>all logged-in devices</strong> via local WebAuthn and network channels. Use for genuine clinical crises only.
             </p>
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-100 transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isTransmitting}
-              className={`px-6 py-2.5 rounded-xl font-black text-xs text-white uppercase tracking-wider shadow-lg flex items-center gap-2 cursor-pointer transition ${currentCodeDef?.bgClass || 'bg-rose-600'} hover:opacity-95 disabled:opacity-50`}
+              className={`px-6 py-2.5 rounded-xl font-black text-xs text-white uppercase tracking-wider shadow-sm flex items-center gap-2 cursor-pointer transition ${currentCodeDef?.bgClass || 'bg-rose-600'} hover:opacity-95 disabled:opacity-50`}
             >
               <Zap className="w-4 h-4 fill-current" />
               <span>Broadcast {currentCodeDef?.label} Now</span>

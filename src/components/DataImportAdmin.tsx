@@ -130,7 +130,7 @@ export const DataImportAdmin: React.FC<{ language?: AdminLanguage }> = ({ langua
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void f.text().then(setJson); }} />
         </label>
       </div>
-      <textarea aria-label={t('Export JSON')} value={json} onChange={(e) => setJson(e.target.value)} rows={6} className="w-full border rounded p-2 font-mono text-[11px]" />
+      <textarea aria-label={t('Export JSON')} value={json} onChange={(e) => setJson(e.target.value)} rows={6} className="w-full border rounded p-2 font-mono text-xs" />
 
       {!flagOn && <div role="alert" aria-live="assertive" className="p-3 rounded bg-amber-50 border border-amber-200 text-xs"><AlertTriangle className="inline w-3 h-3" aria-hidden="true" /> api.{target.module} is OFF for this tenant: this importer is unavailable until the module is switched on.</div>}
       {error && <div role="alert" aria-live="assertive" className="p-3 rounded bg-rose-50 border border-rose-200 text-xs text-rose-900">{error}</div>}

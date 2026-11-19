@@ -31,7 +31,7 @@ export const InteropPartnersPanel: React.FC = () => {
   };
 
   return (
-    <section aria-label="Interop partner registry" data-testid="interop-partners-panel" className="p-4 rounded-xl border bg-white dark:bg-slate-900 space-y-3 text-xs">
+    <section aria-label="Interop partner registry" data-testid="interop-partners-panel" className="p-4 rounded-xl border bg-white space-y-3 text-xs">
       <h2 className="font-bold">Interop partner registry (server)</h2>
       <p className="text-slate-500">Registry only. No message is sent to a partner from here.</p>
       {partners.loadError && <div role="alert">Could not load partners: {partners.loadError}</div>}

@@ -279,27 +279,27 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{GATEWAY_REFUSED}</div>
       )}
       {/* Top Banner explaining dual-channel MoMo Integration */}
-      <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shrink-0">
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+              <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
                 Unified Cameroon Mobile Money Gateway Manager
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                <span className="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
                   Dual-Scope Routing
                 </span>
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+              <p className="text-xs text-slate-600 mt-1 max-w-2xl leading-relaxed">
                 Connects official <strong>MTN Mobile Money Open API</strong> (Collection v1.0 & Disbursement) and <strong>Orange Money WebPay / MPOS API</strong>. Dispatches USSD push prompts directly to patients for bedside billing and to hospital administrators for SaaS platform subscription renewals.
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
-              Currency: <strong className="text-slate-900 dark:text-white">XAF (FCFA)</strong>
+            <span className="text-xs font-mono font-bold text-slate-500">
+              Currency: <strong className="text-slate-900">XAF (FCFA)</strong>
             </span>
           </div>
         </div>
@@ -318,8 +318,8 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
               onClick={() => setActiveGatewayId(gw.id)}
               className={`cursor-pointer rounded-2xl p-5 border transition-all ${
                 isSelected
-                  ? 'border-teal-600 bg-white dark:bg-slate-900 shadow-xs'
-                  : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-700'
+                  ? 'border-teal-600 bg-white shadow-xs'
+                  : 'border-slate-200 bg-white/70 hover:border-slate-300'
               }`}
             >
               <div className="flex items-start justify-between gap-3 mb-4">
@@ -335,20 +335,20 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                      <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">
                         {gw.provider}
                       </h4>
                       <span
-                        className={`text-[9px] font-black uppercase px-2 py-0.5 rounded ${
+                        className={`text-xs font-black uppercase px-2 py-0.5 rounded ${
                           gw.environment === 'production'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
                         }`}
                       >
                         {gw.environment}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-mono">
+                    <p className="text-xs text-slate-400 font-mono">
                       Merchant ID: {gw.merchantCode}
                     </p>
                   </div>
@@ -358,7 +358,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                   <button
                     onClick={() => handleToggleActive(gw.id, gw.isActive)}
                     className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      gw.isActive ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-700'
+                      gw.isActive ? 'bg-teal-600' : 'bg-slate-300'
                     }`}
                   >
                     <span
@@ -371,23 +371,23 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
               </div>
 
               {/* Endpoint display */}
-              <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 text-[11px] font-mono text-slate-600 dark:text-slate-300 mb-3 truncate">
+              <div className="bg-slate-50 rounded-xl p-3 text-xs font-mono text-slate-600 mb-3 truncate">
                 <span className="text-slate-400 select-none">API: </span>
                 {gw.apiEndpoint}
               </div>
 
               {/* Scopes and Capabilities */}
               <div className="space-y-2 mb-4">
-                <div className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                <div className="text-xs font-black text-slate-400 uppercase tracking-wider">
                   Configured Payment Scopes:
                 </div>
                 <div className="flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>
                   <button
                     onClick={() => handleToggleScope(gw.id, 'hospital_collection')}
-                    className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border transition flex items-center gap-1.5 ${
+                    className={`text-xs font-bold px-2.5 py-1 rounded-lg border transition flex items-center gap-1.5 ${
                       gw.scope.includes('hospital_collection')
-                        ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-300 text-blue-700 dark:text-blue-300'
-                        : 'bg-slate-100 dark:bg-slate-800 border-transparent text-slate-400'
+                        ? 'bg-blue-50 border-blue-300 text-blue-700'
+                        : 'bg-slate-100 border-transparent text-slate-400'
                     }`}
                   >
                     <CheckCircle2 className="w-3 h-3" />
@@ -395,10 +395,10 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                   </button>
                   <button
                     onClick={() => handleToggleScope(gw.id, 'platform_subscription')}
-                    className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border transition flex items-center gap-1.5 ${
+                    className={`text-xs font-bold px-2.5 py-1 rounded-lg border transition flex items-center gap-1.5 ${
                       gw.scope.includes('platform_subscription')
-                        ? 'bg-purple-50 dark:bg-purple-950/60 border-purple-300 text-purple-700 dark:text-purple-300'
-                        : 'bg-slate-100 dark:bg-slate-800 border-transparent text-slate-400'
+                        ? 'bg-purple-50 border-purple-300 text-purple-700'
+                        : 'bg-slate-100 border-transparent text-slate-400'
                     }`}
                   >
                     <Building className="w-3 h-3" />
@@ -408,7 +408,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
               </div>
 
               {/* Health status & Ping action */}
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <div
                     className={`w-2.5 h-2.5 rounded-full ${
@@ -419,11 +419,11 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                         : 'bg-rose-500'
                     }`}
                   />
-                  <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                  <span className="text-xs font-bold text-slate-600">
                     {gw.lastPingStatus === 'healthy' ? 'Endpoint Reachable' : 'Offline / Standby'}
                   </span>
                   {ping && (
-                    <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                    <span className="text-xs font-mono text-emerald-600 font-bold">
                       ({ping.latency}ms)
                     </span>
                   )}
@@ -433,7 +433,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                   <button
                     onClick={() => handlePing(gw.id)}
                     disabled={isPinging[gw.id]}
-                    className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition flex items-center gap-1 text-[11px] font-semibold cursor-pointer"
+                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition flex items-center gap-1 text-xs font-semibold cursor-pointer"
                     title="Ping Gateway Server"
                   >
                     <RefreshCw
@@ -450,7 +450,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                         handleOpenLocalTest(gw.provider, 'hospital_collection');
                       }
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                   >
                     <Zap className="w-3 h-3" />
                     <span>Test USSD</span>
@@ -464,10 +464,10 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
 
       {/* Gateway Configuration & API Credentials Form */}
       {activeGateway && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-6">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+              <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-teal-600" />
                 Configure {activeGateway.provider} Endpoints & Webhooks
               </h3>
@@ -483,7 +483,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
           <form onSubmit={handleSaveConfig} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                   Target API Base Endpoint URL
                 </label>
                 <div className="relative">
@@ -492,13 +492,13 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                     value={editEndpoint}
                     onChange={(e) => setEditEndpoint(e.target.value)}
                     required
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white focus:ring-1 focus:ring-teal-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:ring-1 focus:ring-teal-500 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                   Merchant ID / Receiver Code
                 </label>
                 <input
@@ -506,12 +506,12 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                   value={editMerchantCode}
                   onChange={(e) => setEditMerchantCode(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white focus:ring-1 focus:ring-teal-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:ring-1 focus:ring-teal-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                   IPN / Instant Payment Notification Webhook URL
                 </label>
                 <input
@@ -519,18 +519,18 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                   value={editWebhook}
                   onChange={(e) => setEditWebhook(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white focus:ring-1 focus:ring-teal-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900 focus:ring-1 focus:ring-teal-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                   Environment Gateway Mode
                 </label>
                 <select
                   value={editEnv}
                   onChange={(e) => setEditEnv(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white focus:ring-1 focus:ring-teal-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:ring-1 focus:ring-teal-500 focus:outline-none"
                 >
                   <option value="production">Production (Real XAF Live Settlements)</option>
                   <option value="sandbox">Sandbox (Simulated Carrier Network)</option>
@@ -540,13 +540,13 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
 
             {/* Keys Masked & Security Info */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-              <div className="bg-slate-50 dark:bg-slate-800/40 rounded-xl p-3 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                  <div className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                     <Key className="w-3 h-3 text-amber-500" />
                     Subscription / Primary Key
                   </div>
-                  <div className="font-mono text-xs text-slate-700 dark:text-slate-300 mt-1">
+                  <div className="font-mono text-xs text-slate-700 mt-1">
                     {showKey[activeGateway.id + '_pri'] ? 'ocp-apim-sub-9988219481234a1' : activeGateway.primaryKeyMasked}
                   </div>
                 </div>
@@ -559,14 +559,14 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                         [activeGateway.id + '_pri']: !prev[activeGateway.id + '_pri'],
                       }))
                     }
-                    className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                    className="p-1.5 text-slate-400 hover:text-slate-600"
                   >
                     {showKey[activeGateway.id + '_pri'] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleCopy(activeGateway.primaryKeyMasked, 'primary')}
-                    className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                    className="p-1.5 text-slate-400 hover:text-slate-600"
                     title="Copy Key"
                   >
                     {copiedKey === 'primary' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -574,13 +574,13 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                 </div>
               </div>
 
-              <div className="bg-slate-50 dark:bg-slate-800/40 rounded-xl p-3 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                  <div className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
                     <Lock className="w-3 h-3 text-teal-500" />
                     API Secret / Secondary Key
                   </div>
-                  <div className="font-mono text-xs text-slate-700 dark:text-slate-300 mt-1">
+                  <div className="font-mono text-xs text-slate-700 mt-1">
                     {showKey[activeGateway.id + '_sec'] ? 'sec-key-xaf-9102837482999f0' : activeGateway.secondaryKeyMasked}
                   </div>
                 </div>
@@ -593,14 +593,14 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                         [activeGateway.id + '_sec']: !prev[activeGateway.id + '_sec'],
                       }))
                     }
-                    className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                    className="p-1.5 text-slate-400 hover:text-slate-600"
                   >
                     {showKey[activeGateway.id + '_sec'] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleCopy(activeGateway.secondaryKeyMasked, 'secondary')}
-                    className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+                    className="p-1.5 text-slate-400 hover:text-slate-600"
                     title="Copy Key"
                   >
                     {copiedKey === 'secondary' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -610,7 +610,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
             </div>
 
             {saveFeedback && (
-              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{saveFeedback}</span>
               </div>
@@ -630,10 +630,10 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
       )}
 
       {/* Gateway API Transaction Logs */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+            <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
               <Terminal className="w-4 h-4 text-slate-500" />
               Live Gateway API Diagnostic Logs & Webhook Invocations
             </h3>
@@ -648,65 +648,65 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
+            <thead className="bg-slate-50 border-b border-slate-100">
               <tr>
-                <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                   Timestamp
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                   Gateway
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                   Scope
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                   Phone / Account
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                   Amount
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                   HTTP Status
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <th className="px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest">
                   Reference
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-xs">
+            <tbody className="divide-y divide-slate-100 font-mono text-xs">
               {logs.map((log) => {
                 const isSuccess = log.transactionStatus === 'SUCCESSFUL';
                 return (
                   <tr
                     key={log.id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                    className="hover:bg-slate-50 transition-colors"
                   >
-                    <td className="px-5 py-3.5 text-slate-500 text-[11px]">
+                    <td className="px-5 py-3.5 text-slate-500 text-xs">
                       {log.timestamp.replace('T', ' ').substring(0, 19)}
                     </td>
-                    <td className="px-5 py-3.5 font-bold text-slate-900 dark:text-white">
+                    <td className="px-5 py-3.5 font-bold text-slate-900">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded text-[9px] font-black uppercase ${
+                        className={`inline-block px-2 py-0.5 rounded text-xs font-black uppercase ${
                           log.provider === 'MTN MoMo'
-                            ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300'
-                            : 'bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-300'
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-orange-100 text-orange-900'
                         }`}
                       >
                         {log.provider}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-[11px] font-sans font-medium text-slate-600 dark:text-slate-300">
+                    <td className="px-5 py-3.5 text-xs font-sans font-medium text-slate-600">
                       {log.scope === 'hospital_collection' ? (
-                        <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                        <span className="text-blue-600 font-semibold">
                           Hospital Bill
                         </span>
                       ) : (
-                        <span className="text-purple-600 dark:text-purple-400 font-semibold">
+                        <span className="text-purple-600 font-semibold">
                           Platform SaaS
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-3.5 font-bold text-slate-800 dark:text-slate-200">
+                    <td className="px-5 py-3.5 font-bold text-slate-800">
                       {log.phone}
                     </td>
                     <td className="px-5 py-3.5 font-black text-emerald-600">
@@ -714,16 +714,16 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                     </td>
                     <td className="px-5 py-3.5">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-black ${
+                        className={`px-2 py-0.5 rounded text-xs font-black ${
                           log.httpStatus >= 200 && log.httpStatus < 300
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 border border-emerald-200 dark:border-emerald-800'
-                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 border border-rose-200 dark:border-rose-800'
+                            ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                            : 'bg-rose-50 text-rose-600 border border-rose-200'
                         }`}
                       >
                         {log.httpStatus} {isSuccess ? 'OK' : 'ERR'}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 text-[10px] text-slate-500 truncate max-w-xs">
+                    <td className="px-5 py-3.5 text-xs text-slate-500 truncate max-w-xs">
                       {log.reference}
                     </td>
                   </tr>
@@ -737,10 +737,10 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
       {/* Standalone USSD Push Simulation Modal */}
       {testModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl relative">
+          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-6 shadow-sm relative">
             <button
               onClick={() => setTestModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
             >
               ✕
             </button>
@@ -754,7 +754,7 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                 <Zap className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">
                   Simulate {testProvider} USSD Push
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -764,14 +764,14 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
             </div>
 
             {testSuccessNotice ? (
-              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-bold flex items-center gap-2">
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
                 <span>{testSuccessNotice}</span>
               </div>
             ) : (
               <form onSubmit={handleExecuteTestSimulation} className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Subscriber Phone Number (MSISDN) *
                   </label>
                   <input
@@ -779,12 +779,12 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                     required
                     value={testPhone}
                     onChange={(e) => setTestPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Amount to Debit (XAF) *
                   </label>
                   <input
@@ -794,19 +794,19 @@ export const PaymentGatewayManager: React.FC<PaymentGatewayManagerProps> = ({
                     step="100"
                     value={testAmount}
                     onChange={(e) => setTestAmount(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-900 dark:text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-900"
                   />
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
-                  USSD Dial Prompt will simulate subscriber PIN entry: <strong className="font-mono text-teal-700 dark:text-teal-400">*126#</strong> (MTN) or <strong className="font-mono text-orange-600">*150#</strong> (Orange).
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                  USSD Dial Prompt will simulate subscriber PIN entry: <strong className="font-mono text-teal-700">*126#</strong> (MTN) or <strong className="font-mono text-orange-600">*150#</strong> (Orange).
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setTestModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
                   >
                     Cancel
                   </button>

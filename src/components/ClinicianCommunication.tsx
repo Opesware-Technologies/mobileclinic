@@ -141,15 +141,15 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
       {/* api.secure_comms ON only (renders nothing when OFF) */}
       <SecureCommsPanel />
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 shrink-0">
         <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('chat')}
             className={`px-4 py-3 text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 border-b-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'chat'
-                ? 'border-teal-600 text-teal-700 dark:text-teal-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                ? 'border-teal-600 text-teal-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <MessageSquare className="w-4 h-4" />
@@ -160,8 +160,8 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
             onClick={() => setActiveTab('sms')}
             className={`px-4 py-3 text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 border-b-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'sms'
-                ? 'border-teal-600 text-teal-700 dark:text-teal-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                ? 'border-teal-600 text-teal-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <Smartphone className="w-4 h-4" />
@@ -172,8 +172,8 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
             onClick={() => setActiveTab('teleconsult')}
             className={`px-4 py-3 text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 border-b-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'teleconsult'
-                ? 'border-teal-600 text-teal-700 dark:text-teal-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                ? 'border-teal-600 text-teal-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <Video className="w-4 h-4" />
@@ -182,7 +182,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
         </div>
 
         {statusNotice && (
-          <div className="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-1.5">
+          <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             <span>{statusNotice}</span>
           </div>
@@ -208,7 +208,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
             <>
               {/* Chat Sidebar */}
               <div className="hidden lg:flex w-72 flex-col gap-4 shrink-0">
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
@@ -216,11 +216,11 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                       value={chatSearch}
                       onChange={(e) => setChatSearch(e.target.value)}
                       placeholder="Filter channel messages..."
-                      className="w-full pl-9 pr-4 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs outline-none border border-slate-200 dark:border-slate-700"
+                      className="w-full pl-9 pr-4 py-1.5 rounded-lg bg-slate-50 text-slate-900 text-xs outline-none border border-slate-200"
                     />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2 mb-2">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-2 mb-2">
                       Facility Channels
                     </h4>
                     <button
@@ -228,8 +228,8 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                       onClick={() => setActiveChannel('general')}
                       className={`w-full text-left px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-2 cursor-pointer transition ${
                         activeChannel === 'general'
-                          ? 'bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                          ? 'bg-teal-50 text-teal-700 border border-teal-200'
+                          : 'text-slate-600 hover:bg-slate-50'
                       }`}
                     >
                       <Globe2 className="w-3.5 h-3.5" />
@@ -240,8 +240,8 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                       onClick={() => setActiveChannel('incidents')}
                       className={`w-full text-left px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-2 cursor-pointer transition ${
                         activeChannel === 'incidents'
-                          ? 'bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                          ? 'bg-teal-50 text-teal-700 border border-teal-200'
+                          : 'text-slate-600 hover:bg-slate-50'
                       }`}
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
@@ -250,26 +250,26 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 flex-1 overflow-y-auto p-4 space-y-3">
-                  <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2">
+                <div className="bg-white rounded-2xl border border-slate-200 flex-1 overflow-y-auto p-4 space-y-3">
+                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-2">
                     Active Clinicians ({INITIAL_USERS.length})
                   </h4>
                   {INITIAL_USERS.map((user) => (
                     <div
                       key={user.id}
-                      className="flex items-center gap-3 px-2 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg py-1.5 transition-colors"
+                      className="flex items-center gap-3 px-2 hover:bg-slate-50 rounded-lg py-1.5 transition-colors"
                     >
                       <div className="relative">
-                        <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 font-bold text-[10px]">
+                        <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 font-bold text-xs">
                           {user.fullName.charAt(0)}
                         </div>
-                        <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900" />
+                        <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 dark:text-white truncate uppercase tracking-tight">
+                        <div className="text-xs font-bold text-slate-900 truncate uppercase tracking-tight">
                           {user.fullName.split(',')[0]}
                         </div>
-                        <div className="text-[9px] text-slate-500 dark:text-slate-400 uppercase font-medium">
+                        <div className="text-xs text-slate-500 uppercase font-medium">
                           {user.clinicianRole || user.role}
                         </div>
                       </div>
@@ -279,8 +279,8 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
               </div>
 
               {/* Chat Main Area */}
-              <div className="flex-1 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden shadow-xs">
-                <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="flex-1 bg-white rounded-2xl border border-slate-200 flex flex-col overflow-hidden shadow-xs">
+                <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-teal-700 flex items-center justify-center text-white">
                       {activeChannel === 'general' ? (
@@ -290,12 +290,12 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                       )}
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                      <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">
                         {activeChannel === 'general'
                           ? 'General Outreach Channel'
                           : 'Clinical Incident Reports & Cold-Chain Alerts'}
                       </h3>
-                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+                      <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest">
                         Facility Wide · End-to-End Encrypted SQLite Log
                       </span>
                     </div>
@@ -304,7 +304,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                     <button
                       type="button"
                       onClick={() => setActiveTab('teleconsult')}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                     >
                       <Video className="w-3.5 h-3.5 text-teal-600" />
                       <span>Escalate to Video Consult</span>
@@ -327,12 +327,12 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                       return (
                         <div key={idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
                           <div className={`max-w-[80%] flex gap-3 ${isMe ? 'flex-row-reverse' : ''}`}>
-                            <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 shrink-0 flex items-center justify-center text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                            <div className="w-8 h-8 rounded-lg bg-slate-100 shrink-0 flex items-center justify-center text-xs font-bold text-slate-600">
                               {msg.senderName.charAt(0)}
                             </div>
                             <div className="space-y-1">
                               <div
-                                className={`text-[10px] font-bold text-slate-400 uppercase tracking-tight ${
+                                className={`text-xs font-bold text-slate-400 uppercase tracking-tight ${
                                   isMe ? 'text-right' : ''
                                 }`}
                               >
@@ -342,7 +342,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                                 className={`px-4 py-2.5 rounded-2xl text-xs font-medium ${
                                   isMe
                                     ? 'bg-teal-700 text-white rounded-tr-none'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-tl-none'
+                                    : 'bg-slate-100 text-slate-800 rounded-tl-none'
                                 }`}
                               >
                                 {msg.text}
@@ -357,10 +357,10 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                 </div>
 
                 {/* Message Input */}
-                <div className="p-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="p-4 border-t border-slate-100">
                   <form
                     onSubmit={handleSendMessage}
-                    className="bg-slate-50 dark:bg-slate-800 rounded-2xl p-2 flex items-center gap-2 border border-slate-200 dark:border-slate-700"
+                    className="bg-slate-50 rounded-2xl p-2 flex items-center gap-2 border border-slate-200"
                   >
                     <button
                       type="button"
@@ -373,7 +373,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                       value={messageText}
                       onChange={(e) => setMessageText(e.target.value)}
                       placeholder={`Message #${activeChannel} clinical team...`}
-                      className="flex-1 bg-transparent outline-none text-xs text-slate-900 dark:text-white px-2"
+                      className="flex-1 bg-transparent outline-none text-xs text-slate-900 px-2"
                     />
                     <button
                       type="button"
@@ -396,10 +396,10 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
 
           {activeTab === 'sms' && (
             <div className="flex-1 space-y-6 overflow-y-auto pb-6">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-6">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
                       <Smartphone className="w-4 h-4 text-teal-600" />
                       <span>Automated Patient SMS Gateway (MTN / Orange Cameroon SMPP)</span>
                     </h3>
@@ -423,38 +423,38 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                   </button>
                 </div>
 
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                <div className="divide-y divide-slate-100">
                   {smsLogs.map((log) => (
                     <div key={log.id} className="py-4 flex items-center justify-between gap-4">
                       <div className="flex items-center gap-4 min-w-0">
                         <div
                           className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                             log.status === 'delivered'
-                              ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-600'
-                              : 'bg-rose-50 dark:bg-rose-950 text-rose-600'
+                              ? 'bg-white border border-slate-200 text-slate-700'
+                              : 'bg-white border border-slate-200 text-slate-700'
                           }`}
                         >
                           <Mail className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white font-mono">
+                            <span className="text-xs font-bold text-slate-900 font-mono">
                               {log.phone}
                             </span>
-                            <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
                               {log.type.replace('_', ' ')}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                          <p className="text-xs text-slate-600 mt-0.5">
                             {log.message}
                           </p>
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                           {log.status}
                         </span>
-                        <div className="text-[10px] text-slate-400 font-mono mt-1">
+                        <div className="text-xs text-slate-400 font-mono mt-1">
                           {log.timestamp.split('T')[0]}
                         </div>
                       </div>
@@ -470,11 +470,11 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
       {/* New SMS Broadcast Modal */}
       {showSmsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Smartphone className="w-5 h-5 text-teal-600" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h3 className="text-sm font-bold text-slate-900">
                   Dispatch Patient SMS Notification
                 </h3>
               </div>
@@ -489,7 +489,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
 
             <form onSubmit={handleSendSms} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-bold text-slate-700 mb-1">
                   Select Patient Recipient
                 </label>
                 <select
@@ -499,7 +499,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                     const found = patients.find((p) => p.id === e.target.value);
                     if (found) setSmsPhone(found.phone);
                   }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
                 >
                   {patients.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -511,7 +511,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-bold text-slate-700 mb-1">
                     Recipient Phone (Cameroon)
                   </label>
                   <input
@@ -519,17 +519,17 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                     required
                     value={smsPhone}
                     onChange={(e) => setSmsPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-bold text-slate-700 mb-1">
                     Template Category
                   </label>
                   <select
                     value={smsType}
                     onChange={(e) => setSmsType(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-semibold"
                   >
                     <option value="appointment_reminder">Appointment Reminder</option>
                     <option value="lab_ready">Lab Results Ready</option>
@@ -539,7 +539,7 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-bold text-slate-700 mb-1">
                   SMS Payload (160 chars GSM-7)
                 </label>
                 <textarea
@@ -547,15 +547,15 @@ export const ClinicianCommunication: React.FC<ClinicianCommunicationProps> = ({ 
                   required
                   value={smsMessage}
                   onChange={(e) => setSmsMessage(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowSmsModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer"
                 >
                   Cancel
                 </button>

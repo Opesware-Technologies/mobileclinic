@@ -318,21 +318,21 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
               <Camera className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <span>Camera Barcode Scanner</span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300">
+                <span className="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">
                   Live Feed
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Point camera at Patient QR Health Card or Barcode Wristband
               </p>
             </div>
@@ -340,14 +340,14 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer rounded-lg"
+            className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer rounded-lg"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Viewfinder Area */}
-        <div className="relative bg-slate-950 rounded-2xl overflow-hidden aspect-4/3 flex flex-col items-center justify-center text-center border-2 border-slate-800 shadow-inner">
+        <div className="relative bg-slate-950 rounded-2xl overflow-hidden aspect-4/3 flex flex-col items-center justify-center text-center border-2 border-slate-800">
           {/* Video Stream */}
           <video
             ref={videoRef}
@@ -375,7 +375,7 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
                 <div className="w-full h-0.5 bg-teal-400" />
               </div>
 
-              <span className="text-[11px] text-teal-200 font-mono mt-4 bg-slate-950/80 px-3 py-1 rounded-full border border-teal-500/30 backdrop-blur-xs">
+              <span className="text-xs text-teal-200 font-mono mt-4 bg-slate-950/80 px-3 py-1 rounded-full border border-teal-500/30 backdrop-blur-xs">
                 Align QR Code / Barcode within frame
               </span>
             </div>
@@ -445,7 +445,7 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
 
         {/* Diagnostic alert banner */}
         {cameraError && (
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs flex items-start gap-2">
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="flex-1">
               <span>{cameraError}</span>
@@ -457,7 +457,7 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
         <div className="space-y-3 pt-1">
           {/* File Upload Option */}
           <div className="flex items-center gap-2">
-            <label className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer transition">
+            <label className="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition">
               <Upload className="w-3.5 h-3.5 text-teal-600" />
               <span>Scan from Photo / Image File</span>
               <input
@@ -485,7 +485,7 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="Or type clinic ID / paste barcode (e.g. MC-2026-081)..."
-                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
             <button
@@ -497,13 +497,13 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
           </form>
 
           {/* Quick-Scan Demo Badges */}
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+          <div className="pt-2 border-t border-slate-100 space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
               <span className="flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-teal-600" />
                 <span>Simulate Scanning Field Patient Barcodes:</span>
               </span>
-              <span className="text-[10px] text-slate-400">Click any to test instant match</span>
+              <span className="text-xs text-slate-400">Click any to test instant match</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -512,13 +512,13 @@ export const CameraBarcodeScannerModal: React.FC<CameraBarcodeScannerModalProps>
                   key={p.id}
                   type="button"
                   onClick={() => handleRawBarcode(p.clinicNumber)}
-                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-500 bg-slate-50 dark:bg-slate-800/50 hover:bg-teal-50/50 dark:hover:bg-teal-950/30 text-left transition cursor-pointer"
+                  className="p-2 rounded-xl border border-slate-200 hover:border-teal-500 bg-slate-50 hover:bg-teal-50/50 text-left transition cursor-pointer"
                 >
-                  <div className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                  <div className="font-bold text-xs text-slate-900 truncate">
                     {p.fullName}
                   </div>
-                  <div className="flex items-center justify-between text-[10px] mt-0.5">
-                    <span className="font-mono text-teal-600 dark:text-teal-400 font-semibold">
+                  <div className="flex items-center justify-between text-xs mt-0.5">
+                    <span className="font-mono text-teal-600 font-semibold">
                       {p.clinicNumber}
                     </span>
                     <span className="text-slate-400 truncate max-w-[65px]">{p.village}</span>

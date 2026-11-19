@@ -13,7 +13,7 @@ export const usePt = (language?: string) => platformT(language);
 export const PanelShell: React.FC<{ title: string; testId: string; language?: string; children: React.ReactNode }> = ({ title, testId, language, children }) => {
   const id = useId();
   return (
-    <section aria-labelledby={id} data-testid={testId} lang={language === 'fr' ? 'fr' : 'en'} className="p-4 rounded-xl border bg-white dark:bg-slate-900 space-y-3 text-xs">
+    <section aria-labelledby={id} data-testid={testId} lang={language === 'fr' ? 'fr' : 'en'} className="p-4 rounded-xl border bg-white space-y-3 text-xs">
       <h2 id={id} className="text-sm font-bold">{title}</h2>
       {children}
     </section>

@@ -9,6 +9,21 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
 import { createOrderingApi, type MedicationReconciliation, type PrescriptionOrder, type ReconciliationLine, type VerbalOrder } from '../api/orderingApi';
 import { wpT, type WpLanguage } from '../i18n/wiringScreens';
+import { ClinicalPatientPicker, type PickedPatient } from './ClinicalPatientPicker.tsx';
+
+/** French text of the strings added with the CPOE review screen (the rest comes from wiringScreens). */
+const FR_ORD: Record<string, string> = {
+  'Patient': 'Patient',
+  'Prescription orders are written in the consultation and linked to its encounter. This screen reviews them, records verbal orders and reconciles medication.':
+    "Les ordonnances sont rédigées pendant la consultation et liées à celle-ci. Cet écran les passe en revue, enregistre les ordres verbaux et réconcilie les médicaments.",
+  'Prescription orders': 'Ordonnances',
+  'Pick a patient to see their prescription orders.': 'Choisissez un patient pour voir ses ordonnances.',
+  'Patient, order text and prescriber are required.': "Le patient, le texte de l'ordre et le prescripteur sont requis.",
+  'Pick a patient first.': "Choisissez d'abord un patient.",
+  'Facility': 'Établissement',
+  'Amend or add an order for an existing encounter': 'Ajouter une ordonnance à une consultation existante',
+};
+const ordT = (language: string | undefined) => { const base = wpT(language); return (s: string) => (language === 'fr' && FR_ORD[s] ? FR_ORD[s] : base(s)); };
 import { Banner, Field, Msgs, TabPanel, Tabs, btnCls, dash, errText, inputCls, primaryBtnCls, useAction } from './wiring/wiringUi.tsx';
 
 type Tab = 'order' | 'verbal' | 'reconcile';
@@ -16,21 +31,25 @@ type Api = NonNullable<ReturnType<typeof createOrderingApi>>;
 type T = (s: string) => string;
 
 export const OrderingDeskPanel: React.FC<{ role?: string; facilityId?: string; language?: WpLanguage }> = ({ role = 'clinician', facilityId = '', language = 'en' }) => {
-  const t = wpT(language);
+  const t = ordT(language);
   const api = useModuleApi('orders_medication', createOrderingApi);
   const [tab, setTab] = useState<Tab>('order');
+  // One patient for every tab: the CPOE review, verbal orders and reconciliation all work on the same picked patient.
+  const [patient, setPatient] = useState<PickedPatient | null>(null);
   const clinician = role === 'clinician';
   if (!api) return <Banner kind="info">{t('This server screen is not enabled for your clinic. The existing screens of the app keep working.')}</Banner>;
   return (
     <section aria-labelledby="ord-h" className="space-y-3">
       <h2 id="ord-h" className="text-lg font-bold">{t('Orders and medication reconciliation')}</h2>
+      <p className="text-sm">{t('Prescription orders are written in the consultation and linked to its encounter. This screen reviews them, records verbal orders and reconciles medication.')}</p>
+      <ClinicalPatientPicker idPrefix="ord-patient" label={t('Patient')} value={patient} onChange={setPatient} t={t} />
       {!clinician && <Banner kind="info">{t('Read-only: your role can view this screen but cannot act on it.')}</Banner>}
       <Tabs label={t('Orders and medication reconciliation')} active={tab} onChange={(i) => setTab(i as Tab)}
         tabs={[{ id: 'order', label: t('Order entry') }, { id: 'verbal', label: t('Verbal orders') }, { id: 'reconcile', label: t('Medication reconciliation') }]} />
       <TabPanel id={tab}>
-        {tab === 'order' && <OrderEntry api={api} t={t} mayAct={clinician} />}
-        {tab === 'verbal' && <VerbalOrders api={api} t={t} mayAct={clinician} facilityId={facilityId} />}
-        {tab === 'reconcile' && <Reconciliation api={api} t={t} mayAct={clinician} facilityId={facilityId} />}
+        {tab === 'order' && <OrderEntry api={api} t={t} mayAct={clinician} patient={patient} />}
+        {tab === 'verbal' && <VerbalOrders api={api} t={t} mayAct={clinician} facilityId={patient?.facilityId || facilityId} patient={patient} />}
+        {tab === 'reconcile' && <Reconciliation api={api} t={t} mayAct={clinician} facilityId={patient?.facilityId || facilityId} patient={patient} />}
       </TabPanel>
     </section>
   );
@@ -38,14 +57,18 @@ export const OrderingDeskPanel: React.FC<{ role?: string; facilityId?: string; l
 
 const emptyLine = { medicationId: '', medicationName: '', dosage: '', frequency: '', durationDays: '', quantity: '', instructions: '' };
 
-function OrderEntry({ api, t, mayAct }: { api: Api; t: T; mayAct: boolean }) {
+function OrderEntry({ api, t, mayAct, patient }: { api: Api; t: T; mayAct: boolean; patient: PickedPatient | null }) {
   const [hdr, setHdr] = useState({ encounterId: '', prescriberLicenceNumber: '', signatureRef: '' });
   const [lines, setLines] = useState([{ ...emptyLine }]);
   const [orders, setOrders] = useState<PrescriptionOrder[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const act = useAction(t);
   const write = useIdempotentWrite();
-  const load = useCallback(async () => { try { setOrders((await api.listPrescriptionOrders({ limit: 20 })).items); setLoadErr(null); } catch (e) { setLoadErr(errText(e, t)); } }, [api, t]);
+  const pid = patient?.id;
+  const load = useCallback(async () => {
+    if (!pid) { setOrders([]); return; }
+    try { setOrders((await api.listPrescriptionOrders({ patientId: pid, limit: 50 })).items); setLoadErr(null); } catch (e) { setLoadErr(errText(e, t)); }
+  }, [api, t, pid]);
   useEffect(() => { void load(); }, [load]);
   const setLine = (i: number, k: keyof typeof emptyLine, v: string) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const submit = (e: React.FormEvent) => {
@@ -70,6 +93,7 @@ function OrderEntry({ api, t, mayAct }: { api: Api; t: T; mayAct: boolean }) {
       <Banner kind="info">{t('No dose, allergy or interaction check runs on this order. The prescriber is responsible for it.')}</Banner>
       {mayAct && (
         <form onSubmit={submit} className="space-y-3" aria-label={t('Order entry')}>
+          <p className="text-sm font-semibold">{t('Amend or add an order for an existing encounter')}</p>
           <div className="grid sm:grid-cols-3 gap-3">
             <Field label={t('Encounter ID')}>{(id) => <input id={id} className={inputCls} value={hdr.encounterId} onChange={(e) => setHdr({ ...hdr, encounterId: e.target.value })} />}</Field>
             <Field label={t('Prescriber licence number')}>{(id) => <input id={id} className={inputCls} value={hdr.prescriberLicenceNumber} onChange={(e) => setHdr({ ...hdr, prescriberLicenceNumber: e.target.value })} />}</Field>
@@ -95,10 +119,10 @@ function OrderEntry({ api, t, mayAct }: { api: Api; t: T; mayAct: boolean }) {
         </form>
       )}
       <Msgs error={act.error} ok={act.ok} />
-      <h3 className="font-semibold text-sm">{t('Recent orders')}</h3>
+      <h3 className="font-semibold text-sm">{t('Prescription orders')}</h3>
       {loadErr && <Banner kind="error">{loadErr}</Banner>}
-      {orders.length === 0 && !loadErr ? <p className="text-sm">{t('None.')}</p> : (
-        <div className="overflow-x-auto"><table className="w-full text-sm"><caption className="sr-only">{t('Recent orders')}</caption>
+      {!pid ? <p className="text-sm">{t('Pick a patient to see their prescription orders.')}</p> : orders.length === 0 && !loadErr ? <p className="text-sm">{t('None.')}</p> : (
+        <div className="overflow-x-auto"><table className="w-full text-sm"><caption className="sr-only">{t('Prescription orders')}</caption>
           <thead><tr className="text-left"><th scope="col">{t('Patient')}</th><th scope="col">{t('Encounter ID')}</th><th scope="col">{t('State')}</th><th scope="col">{t('Medication name')}</th></tr></thead>
           <tbody>{orders.map((o) => <tr key={o.id} className="border-t" data-testid="order-row"><td>{o.patientId}</td><td>{o.encounterId}</td><td>{o.state}</td><td>{o.lines.map((l) => `${l.medicationName} x${l.quantityOrdered}`).join(', ')}</td></tr>)}</tbody></table></div>
       )}
@@ -106,22 +130,22 @@ function OrderEntry({ api, t, mayAct }: { api: Api; t: T; mayAct: boolean }) {
   );
 }
 
-function VerbalOrders({ api, t, mayAct, facilityId }: { api: Api; t: T; mayAct: boolean; facilityId: string }) {
+function VerbalOrders({ api, t, mayAct, facilityId, patient }: { api: Api; t: T; mayAct: boolean; facilityId: string; patient: PickedPatient | null }) {
   const [items, setItems] = useState<VerbalOrder[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [f, setF] = useState({ facilityId, patientId: '', channel: 'verbal' as 'verbal' | 'telephone', orderText: '', prescriberId: '', readBack: false });
+  const [f, setF] = useState({ channel: 'verbal' as 'verbal' | 'telephone', orderText: '', prescriberId: '', readBack: false });
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const act = useAction(t);
   const write = useIdempotentWrite();
-  const load = useCallback(async () => { try { setItems((await api.listVerbalOrders({ limit: 50 })).items); setLoadErr(null); } catch (e) { setLoadErr(errText(e, t)); } }, [api, t]);
+  const load = useCallback(async () => { try { setItems((await api.listVerbalOrders({ limit: 50, ...(patient ? { patientId: patient.id } : {}) })).items); setLoadErr(null); } catch (e) { setLoadErr(errText(e, t)); } }, [api, t, patient]);
   useEffect(() => { void load(); }, [load]);
   const record = (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.readBack) return act.setError(t('Read-back must be confirmed.'));
-    if (!f.patientId.trim() || !f.facilityId.trim() || !f.orderText.trim() || !f.prescriberId.trim()) return act.setError(t('Encounter, licence number, signature reference and at least one complete line are required.'));
+    if (!patient || !facilityId.trim() || !f.orderText.trim() || !f.prescriberId.trim()) return act.setError(t('Patient, order text and prescriber are required.'));
     void act.run(async () => {
-      const input = { facilityId: f.facilityId.trim(), patientId: f.patientId.trim(), channel: f.channel, orderText: f.orderText.trim(), prescriberId: f.prescriberId.trim(), readBack: true };
-      await write(input, (key) => api.recordVerbalOrder(input, key)); setF({ ...f, patientId: '', orderText: '', readBack: false }); await load();
+      const input = { facilityId: facilityId.trim(), patientId: patient.id, channel: f.channel, orderText: f.orderText.trim(), prescriberId: f.prescriberId.trim(), readBack: true };
+      await write(input, (key) => api.recordVerbalOrder(input, key)); setF({ ...f, orderText: '', readBack: false }); await load();
       return t('Verbal order recorded. The named prescriber must co-sign it.');
     });
   };
@@ -136,7 +160,6 @@ function VerbalOrders({ api, t, mayAct, facilityId }: { api: Api; t: T; mayAct: 
       <Banner kind="info">{t('Only the prescriber named on the order can co-sign it, never the person who recorded it.')}</Banner>
       {mayAct && (
         <form onSubmit={record} className="grid sm:grid-cols-3 gap-3 items-end" aria-label={t('Record a verbal order')}>
-          <Field label={t('Patient ID')}>{(id) => <input id={id} className={inputCls} value={f.patientId} onChange={(e) => setF({ ...f, patientId: e.target.value })} />}</Field>
           <Field label={t('Prescriber ID')}>{(id) => <input id={id} className={inputCls} value={f.prescriberId} onChange={(e) => setF({ ...f, prescriberId: e.target.value })} />}</Field>
           <Field label={t('Channel (verbal or telephone)')}>{(id) => <select id={id} className={inputCls} value={f.channel} onChange={(e) => setF({ ...f, channel: e.target.value as 'verbal' | 'telephone' })}><option value="verbal">{t('verbal')}</option><option value="telephone">{t('telephone')}</option></select>}</Field>
           <div className="sm:col-span-3"><Field label={t('Order text')}>{(id) => <textarea id={id} className={inputCls} value={f.orderText} onChange={(e) => setF({ ...f, orderText: e.target.value })} />}</Field></div>
@@ -169,22 +192,24 @@ const SOURCES: ReconciliationLine['source'][] = ['patient_reported', 'prescripti
 const DECISIONS: NonNullable<ReconciliationLine['decision']>[] = ['unreviewed', 'continue', 'stop', 'change'];
 const CONTEXTS = ['outpatient', 'admission', 'transfer', 'discharge'] as const;
 
-function Reconciliation({ api, t, mayAct, facilityId }: { api: Api; t: T; mayAct: boolean; facilityId: string }) {
+function Reconciliation({ api, t, mayAct, facilityId, patient }: { api: Api; t: T; mayAct: boolean; facilityId: string; patient: PickedPatient | null }) {
   const [items, setItems] = useState<MedicationReconciliation[]>([]);
   const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [f, setF] = useState({ facilityId, patientId: '', context: 'outpatient' as (typeof CONTEXTS)[number] });
+  const [f, setF] = useState({ facilityId, context: 'outpatient' as (typeof CONTEXTS)[number] });
+  useEffect(() => { setF((x) => ({ ...x, facilityId })); }, [facilityId]);
   const [open, setOpen] = useState<MedicationReconciliation | null>(null);
   const [lines, setLines] = useState<ReconciliationLine[]>([]);
   const act = useAction(t);
   const write = useIdempotentWrite();
-  const load = useCallback(async () => { try { setItems((await api.listReconciliations({ limit: 50 })).items); setLoadErr(null); } catch (e) { setLoadErr(errText(e, t)); } }, [api, t]);
+  const load = useCallback(async () => { try { setItems((await api.listReconciliations({ limit: 50, ...(patient ? { patientId: patient.id } : {}) })).items); setLoadErr(null); } catch (e) { setLoadErr(errText(e, t)); } }, [api, t, patient]);
   useEffect(() => { void load(); }, [load]);
   const openIt = (r: MedicationReconciliation) => { setOpen(r); setLines(r.lines.map((l) => ({ ...l, decision: l.decision ?? 'unreviewed' }))); };
   const start = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!f.patientId.trim() || !f.facilityId.trim()) return act.setError(t('Patient ID, facility and visit type are required.'));
+    if (!patient) return act.setError(t('Pick a patient first.'));
+    if (!f.facilityId.trim()) return act.setError(t('Patient ID, facility and visit type are required.'));
     void act.run(async () => {
-      const input = { facilityId: f.facilityId.trim(), patientId: f.patientId.trim(), context: f.context };
+      const input = { facilityId: f.facilityId.trim(), patientId: patient.id, context: f.context };
       openIt(await write(input, (key) => api.startReconciliation(input, key))); await load(); return t('Reconciliation started.');
     });
   };
@@ -204,7 +229,6 @@ function Reconciliation({ api, t, mayAct, facilityId }: { api: Api; t: T; mayAct
       <Banner kind="info">{t('The platform suggests nothing: you decide every line.')}</Banner>
       {mayAct && (
         <form onSubmit={start} className="grid sm:grid-cols-4 gap-3 items-end" aria-label={t('Start a reconciliation')}>
-          <Field label={t('Patient ID')}>{(id) => <input id={id} className={inputCls} value={f.patientId} onChange={(e) => setF({ ...f, patientId: e.target.value })} />}</Field>
           <Field label={t('Facility ID')}>{(id) => <input id={id} className={inputCls} value={f.facilityId} onChange={(e) => setF({ ...f, facilityId: e.target.value })} />}</Field>
           <Field label={t('Context')}>{(id) => <select id={id} className={inputCls} value={f.context} onChange={(e) => setF({ ...f, context: e.target.value as (typeof CONTEXTS)[number] })}>{CONTEXTS.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select>}</Field>
           <button type="submit" className={primaryBtnCls} disabled={act.busy}>{t('Start')}</button>

@@ -44,6 +44,7 @@ import { useInpatientSource } from '../api/inpatientDataSource';
 import { usePatientDirectorySource } from '../api/patientDataSource';
 import { errorMessage } from '../api/dataSourceCommon';
 import { PaediatricsPanel } from './PaediatricsPanel.tsx';
+import { useUnsavedChanges, useFieldErrors, requiredMsg, savingLabel, vitalProblem, vitalInputAttrs, VITAL_PLAUSIBILITY } from '../hooks';
 import { OncologyPanel } from './OncologyPanel.tsx';
 import { EmarPanel } from './EmarPanel.tsx';
 
@@ -61,6 +62,8 @@ const COMMON_IPD_DIAGNOSES = [
   'Pneumopathie Aiguë Communautaire Hypoxémiante (J18.9)',
   'Gastro-entérite Aiguë avec Déshydratation Sévère (A09)',
 ];
+
+const DEFAULT_DISCHARGE_SUMMARY = 'Évolution clinique favorable. Constantes hémodynamiques stables. Sortie autorisée avec ordonnance de relais ambulatoire et contrôle à J7.';
 
 export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   onSelectPatientForConsult,
@@ -112,9 +115,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   // Discharge Modal
   const [dischargingAdmission, setDischargingAdmission] =
     useState<InpatientAdmission | null>(null);
-  const [dischargeSummary, setDischargeSummary] = useState(
-    'Évolution clinique favorable. Constantes hémodynamiques stables. Sortie autorisée avec ordonnance de relais ambulatoire et contrôle à J7.'
-  );
+  const [dischargeSummary, setDischargeSummary] = useState(DEFAULT_DISCHARGE_SUMMARY);
   const [autoBillDischarge, setAutoBillDischarge] = useState(true);
   const [dischargeBedDays, setDischargeBedDays] = useState(3);
   // Bed-day prices come from the clinic's tariff list (D612). The clinic picks the tariff for this stay; nothing is defaulted.
@@ -122,6 +123,23 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
   const bedTariffs = useMemo(() => entriesIn(priceBook, 'inpatient_bed'), [priceBook]);
   const [dischargeBedTariffId, setDischargeBedTariffId] = useState('');
   const [dischargeExtraTariffId, setDischargeExtraTariffId] = useState('');
+  // Draft-loss protection: each modal's draft is compared with what it held when opened.
+  const admitSnapshot = () => JSON.stringify([admitPatientId, admitWardId, admitBedId, admitDiagnosis, admitClinician]);
+  const [admitBaseline, setAdmitBaseline] = useState('');
+  const admitDirty = isAdmitModalOpen && admitSnapshot() !== admitBaseline;
+  const roundDirty = !!activeRoundsAdmission && !!(roundObservation.trim() || roundInterventions.trim());
+  const dischargeDirty = !!dischargingAdmission && dischargeSummary !== DEFAULT_DISCHARGE_SUMMARY;
+  const draftGuard = useUnsavedChanges(admitDirty || roundDirty || dischargeDirty, { language });
+  const admitFe = useFieldErrors();
+  const roundFe = useFieldErrors();
+  const dischargeFe = useFieldErrors();
+  const closeAdmit = () => { if (draftGuard.confirmDiscard()) { admitFe.clearAll(); setIsAdmitModalOpen(false); } };
+  const closeRounds = () => { if (!roundDirty || draftGuard.confirmDiscard()) { roundFe.clearAll(); setRoundObservation(''); setRoundInterventions(''); setActiveRoundsAdmission(null); return true; } return false; };
+  const closeDischarge = () => { if (!dischargeDirty || draftGuard.confirmDiscard()) { dischargeFe.clearAll(); setDischargeSummary(DEFAULT_DISCHARGE_SUMMARY); setDischargingAdmission(null); } };
+  const roundVitalErrors = () => ({
+    systolicBp: vitalProblem('systolicBp', roundSystolic, language), diastolicBp: vitalProblem('diastolicBp', roundDiastolic, language),
+    heartRate: vitalProblem('heartRate', roundHr, language), temperatureC: vitalProblem('temperatureC', roundTemp, language), spO2Percent: vitalProblem('spO2Percent', roundSpo2, language),
+  });
   React.useEffect(() => { if (!dischargeBedTariffId && bedTariffs.length === 1) setDischargeBedTariffId(bedTariffs[0].id); }, [bedTariffs, dischargeBedTariffId]);
 
   const triggerRefresh = (msg?: string) => {
@@ -172,14 +190,20 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
     if (!admitPatientId && patients.length > 0) {
       setAdmitPatientId(patients[0].id);
     }
+    setAdmitBaseline(JSON.stringify([admitPatientId || patients[0]?.id || '', targetWardId, presetBedId || wardAvailable[0]?.id || '', admitDiagnosis, admitClinician]));
+    admitFe.clearAll();
     setIsAdmitModalOpen(true);
   };
 
   const handleConfirmAdmission = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!admitPatientId || !admitBedId || !admitDiagnosis.trim()) return;
+    if (busy) return;
     const pat = patients.find((p) => p.id === admitPatientId);
-    if (!pat) return;
+    if (!admitFe.validate({
+      admitPatientId: pat ? null : requiredMsg(language),
+      admitBedId: admitBedId ? null : (language === 'fr' ? 'Aucun lit disponible choisi.' : 'Choose an available bed.'),
+      admitDiagnosis: admitDiagnosis.trim() ? null : requiredMsg(language),
+    }) || !pat) return;
 
     const targetBed = beds.find((b) => b.id === admitBedId);
     if (apiMode) {
@@ -211,7 +235,8 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
   const handleSaveNursingRound = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeRoundsAdmission || !roundObservation.trim()) return;
+    if (busy || !activeRoundsAdmission) return;
+    if (!roundFe.validate({ ...roundVitalErrors(), roundObservation: roundObservation.trim() ? null : requiredMsg(language) })) return;
 
     if (apiMode) {
       // API mode never invents vitals: every entered value must be a number (the offline path keeps its silent defaults).
@@ -260,7 +285,8 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
   const handleConfirmDischarge = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!dischargingAdmission) return;
+    if (busy || !dischargingAdmission) return;
+    if (!dischargeFe.validate({ dischargeSummary: dischargeSummary.trim() ? null : requiredMsg(language) })) return;
 
     if (apiMode) {
       // Auto-billing uses client-side tariffs (hard-coded bed/nursing prices): refused in API mode, invoices come from the revenue module.
@@ -269,7 +295,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
         await src.discharge(dischargingAdmission.id, dischargeSummary.trim());
         const name = dischargingAdmission.patientName;
         if (activeRoundsAdmission?.id === dischargingAdmission.id) setActiveRoundsAdmission(null);
-        setDischargingAdmission(null);
+        setDischargingAdmission(null); setDischargeSummary(DEFAULT_DISCHARGE_SUMMARY);
         triggerRefresh(`Discharged ${name}. Bed marked for bio-cleaning & sanitization. No invoice was generated: create the inpatient invoice in the Revenue hub.`);
       } catch (err) {
         setWriteError(`Discharge failed: ${errorMessage(err)}`);
@@ -819,21 +845,23 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 </h3>
               </div>
               <button
-                onClick={() => setIsAdmitModalOpen(false)}
+                onClick={closeAdmit}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleConfirmAdmission} className="p-6 space-y-4">
+            <form noValidate onSubmit={handleConfirmAdmission} className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                   Select Patient *
                 </label>
                 <select
+                  aria-label="Select Patient"
+                  {...admitFe.fieldProps('admitPatientId')}
                   value={admitPatientId}
-                  onChange={(e) => setAdmitPatientId(e.target.value)}
+                  onChange={(e) => { setAdmitPatientId(e.target.value); admitFe.clearField('admitPatientId'); }}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
                   required
                 >
@@ -843,6 +871,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                     </option>
                   ))}
                 </select>
+                <admitFe.ErrorFor name="admitPatientId" />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -875,8 +904,10 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                     Assign Available Bed *
                   </label>
                   <select
+                    aria-label="Assign Available Bed"
+                    {...admitFe.fieldProps('admitBedId')}
                     value={admitBedId}
-                    onChange={(e) => setAdmitBedId(e.target.value)}
+                    onChange={(e) => { setAdmitBedId(e.target.value); admitFe.clearField('admitBedId'); }}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white focus:outline-none"
                     required
                   >
@@ -890,6 +921,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                       ))
                     )}
                   </select>
+                <admitFe.ErrorFor name="admitBedId" />
                 </div>
               </div>
 
@@ -913,12 +945,15 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 </select>
                 <input
                   type="text"
+                  aria-label="Provisional Admission Diagnosis"
+                  {...admitFe.fieldProps('admitDiagnosis')}
                   value={admitDiagnosis}
-                  onChange={(e) => setAdmitDiagnosis(e.target.value)}
+                  onChange={(e) => { setAdmitDiagnosis(e.target.value); admitFe.clearField('admitDiagnosis'); }}
                   placeholder="Enter provisional diagnosis..."
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
                   required
                 />
+                <admitFe.ErrorFor name="admitDiagnosis" />
               </div>
 
               <div>
@@ -936,17 +971,18 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setIsAdmitModalOpen(false)}
+                  onClick={closeAdmit}
                   className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={!admitBedId}
+                  disabled={busy}
+                  aria-busy={busy}
                   className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
                 >
-                  Confirm Bed Assignment
+                  {busy ? savingLabel(language) : 'Confirm Bed Assignment'}
                 </button>
               </div>
             </form>
@@ -973,7 +1009,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                   <button
                     onClick={() => {
                       const patId = activeRoundsAdmission.patientId;
-                      setActiveRoundsAdmission(null);
+                      if (!closeRounds()) return;
                       onSelectPatientForConsult(patId);
                     }}
                     className="px-3 py-1.5 rounded-xl border border-teal-600 text-teal-700 dark:text-teal-300 text-xs font-bold hover:bg-teal-50 dark:hover:bg-teal-950/40 flex items-center gap-1.5 cursor-pointer"
@@ -983,7 +1019,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                   </button>
                 )}
                 <button
-                  onClick={() => setActiveRoundsAdmission(null)}
+                  onClick={closeRounds}
                   className="text-slate-400 hover:text-slate-600 cursor-pointer p-1"
                 >
                   <X className="w-5 h-5" />
@@ -993,7 +1029,7 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
             <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 max-h-[80vh] overflow-y-auto">
               {/* Left: Log New Bedside Round */}
-              <form onSubmit={handleSaveNursingRound} className="space-y-4">
+              <form noValidate onSubmit={handleSaveNursingRound} className="space-y-4">
                 <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1 text-xs">
                   <div className="font-bold text-slate-900 dark:text-white">
                     Admission Diagnosis:
@@ -1014,59 +1050,73 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   <div>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase">
-                      Sys BP
+                      Sys BP ({VITAL_PLAUSIBILITY.systolicBp.unit})
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('systolicBp')}
+                      aria-label={`systolicBp (${VITAL_PLAUSIBILITY.systolicBp.unit})`}
+                      {...roundFe.fieldProps('systolicBp')}
                       value={roundSystolic}
-                      onChange={(e) => setRoundSystolic(e.target.value)}
+                      onChange={(e) => { setRoundSystolic(e.target.value); roundFe.clearField('systolicBp'); }}
                       className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
                     />
+                    {roundFe.errors.systolicBp ? <roundFe.ErrorFor name="systolicBp" /> : vitalProblem('systolicBp', roundSystolic, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('systolicBp', roundSystolic, language)}</p>}
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase">
-                      Dia BP
+                      Dia BP ({VITAL_PLAUSIBILITY.diastolicBp.unit})
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('diastolicBp')}
+                      aria-label={`diastolicBp (${VITAL_PLAUSIBILITY.diastolicBp.unit})`}
+                      {...roundFe.fieldProps('diastolicBp')}
                       value={roundDiastolic}
-                      onChange={(e) => setRoundDiastolic(e.target.value)}
+                      onChange={(e) => { setRoundDiastolic(e.target.value); roundFe.clearField('diastolicBp'); }}
                       className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
                     />
+                    {roundFe.errors.diastolicBp ? <roundFe.ErrorFor name="diastolicBp" /> : vitalProblem('diastolicBp', roundDiastolic, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('diastolicBp', roundDiastolic, language)}</p>}
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase">
-                      HR (bpm)
+                      HR (bpm) ({VITAL_PLAUSIBILITY.heartRate.unit})
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('heartRate')}
+                      aria-label={`heartRate (${VITAL_PLAUSIBILITY.heartRate.unit})`}
+                      {...roundFe.fieldProps('heartRate')}
                       value={roundHr}
-                      onChange={(e) => setRoundHr(e.target.value)}
+                      onChange={(e) => { setRoundHr(e.target.value); roundFe.clearField('heartRate'); }}
                       className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
                     />
+                    {roundFe.errors.heartRate ? <roundFe.ErrorFor name="heartRate" /> : vitalProblem('heartRate', roundHr, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('heartRate', roundHr, language)}</p>}
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase">
-                      Temp °C
+                      Temp °C ({VITAL_PLAUSIBILITY.temperatureC.unit})
                     </label>
                     <input
-                      type="number"
-                      step="0.1"
+                      {...vitalInputAttrs('temperatureC')}
+                      aria-label={`temperatureC (${VITAL_PLAUSIBILITY.temperatureC.unit})`}
+                      {...roundFe.fieldProps('temperatureC')}
                       value={roundTemp}
-                      onChange={(e) => setRoundTemp(e.target.value)}
+                      onChange={(e) => { setRoundTemp(e.target.value); roundFe.clearField('temperatureC'); }}
                       className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
                     />
+                    {roundFe.errors.temperatureC ? <roundFe.ErrorFor name="temperatureC" /> : vitalProblem('temperatureC', roundTemp, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('temperatureC', roundTemp, language)}</p>}
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase">
-                      SpO2 %
+                      SpO2 % ({VITAL_PLAUSIBILITY.spO2Percent.unit})
                     </label>
                     <input
-                      type="number"
+                      {...vitalInputAttrs('spO2Percent')}
+                      aria-label={`spO2Percent (${VITAL_PLAUSIBILITY.spO2Percent.unit})`}
+                      {...roundFe.fieldProps('spO2Percent')}
                       value={roundSpo2}
-                      onChange={(e) => setRoundSpo2(e.target.value)}
+                      onChange={(e) => { setRoundSpo2(e.target.value); roundFe.clearField('spO2Percent'); }}
                       className="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
                     />
+                    {roundFe.errors.spO2Percent ? <roundFe.ErrorFor name="spO2Percent" /> : vitalProblem('spO2Percent', roundSpo2, language) && <p className="mt-1 text-xs text-amber-800">{vitalProblem('spO2Percent', roundSpo2, language)}</p>}
                   </div>
                 </div>
 
@@ -1076,12 +1126,14 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                   </label>
                   <textarea
                     rows={3}
+                    {...roundFe.fieldProps('roundObservation')}
                     value={roundObservation}
-                    onChange={(e) => setRoundObservation(e.target.value)}
+                    onChange={(e) => { setRoundObservation(e.target.value); roundFe.clearField('roundObservation'); }}
                     placeholder="Document consciousness, pain level, urine output, respiratory effort..."
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
                     required
                   />
+                  <roundFe.ErrorFor name="roundObservation" />
                 </div>
 
                 <div>
@@ -1099,9 +1151,11 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors cursor-pointer"
+                  disabled={busy}
+                  aria-busy={busy}
+                  className="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
                 >
-                  Save Bedside Nursing Round
+                  {busy ? savingLabel(language) : 'Save Bedside Nursing Round'}
                 </button>
               </form>
 
@@ -1191,14 +1245,14 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 Inpatient Clinical Discharge Summary
               </h3>
               <button
-                onClick={() => setDischargingAdmission(null)}
+                onClick={closeDischarge}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleConfirmDischarge} className="p-6 space-y-4">
+            <form noValidate onSubmit={handleConfirmDischarge} className="p-6 space-y-4">
               <div className="text-xs text-slate-600 dark:text-slate-300">
                 Discharging{' '}
                 <strong className="text-slate-900 dark:text-white">
@@ -1217,11 +1271,14 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
                 </label>
                 <textarea
                   rows={4}
+                  aria-label="Final Discharge Instructions & Clinical Summary"
+                  {...dischargeFe.fieldProps('dischargeSummary')}
                   value={dischargeSummary}
-                  onChange={(e) => setDischargeSummary(e.target.value)}
+                  onChange={(e) => { setDischargeSummary(e.target.value); dischargeFe.clearField('dischargeSummary'); }}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
                   required
                 />
+                <dischargeFe.ErrorFor name="dischargeSummary" />
               </div>
 
               {/* IPD Billing Reconciliation Checkbox */}
@@ -1293,16 +1350,18 @@ export const InpatientWardManager: React.FC<InpatientWardManagerProps> = ({
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setDischargingAdmission(null)}
+                  onClick={closeDischarge}
                   className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                  disabled={busy}
+                  aria-busy={busy}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
                 >
-                  Confirm Discharge
+                  {busy ? savingLabel(language) : 'Confirm Discharge'}
                 </button>
               </div>
             </form>

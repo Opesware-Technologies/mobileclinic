@@ -5,7 +5,7 @@
  * Developed by Opes Health Systems
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ClipboardList,
   Stethoscope,
@@ -86,12 +86,31 @@ import { SET_PRICE_EVENT } from './pricing/setPriceNavigation.ts';
 import { CatalogueManager } from './components/CatalogueManager.tsx';
 import { DESKS } from './api/workflowApi';
 import { useAuth } from './context/AuthContext.tsx';
+import { useHashTab, tabLabel, documentTitle } from './navigation/routing';
+import { tabStatus, canSeeTab } from './navigation/permissions';
+import { landingTab, bottomBarTabs } from './navigation/menus';
+import { canonicalTab } from './navigation/tabs';
+import { NotAuthorisedPanel, NotFoundPanel } from './navigation/panels';
+import { useNavFlags } from './components/Sidebar.tsx';
+import {
+  NurseDashboard, PharmacistDashboard, LabDashboard, CashierDashboard, AccountantDashboard, HrDashboard, ClinicianDashboard, AdminDashboard,
+} from './components/dashboards';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
 
 export default function App() {
-  const { currentUser, isAuthenticated, role, logout, switchRole } = useAuth();
+  const { currentUser, isAuthenticated, role, roles, logout, switchRole } = useAuth();
   const [language, setLanguage] = useState<Language>('en');
-  const [currentTab, setCurrentTab] = useState<string>('triage');
+  // The screen lives in the URL hash (#/<screen>): deep links, back/forward and refresh keep it. Every navigation,
+  // including onSelectTab / onNavigateTab calls from inside screens, goes through the same canSeeTab guard at render time.
+  const { tab: hashTab, navigate: setCurrentTab, replace: replaceTab } = useHashTab();
+  const home = landingTab(role);
+  const currentTab = canonicalTab(hashTab || home);
+  const status = tabStatus(roles, currentTab);
+  const navFlagOn = useNavFlags();
+  useEffect(() => {
+    const label = status === 'ok' ? tabLabel(currentTab, language) : status === 'forbidden' ? (language === 'fr' ? 'Accès non autorisé' : 'Not authorised') : language === 'fr' ? 'Page introuvable' : 'Page not found';
+    document.title = documentTitle(isAuthenticated ? label : '');
+  }, [currentTab, status, language, isAuthenticated]);
   useEffect(() => {
     const open = () => setCurrentTab('prices-setup');
     window.addEventListener(SET_PRICE_EVENT, open);
@@ -116,16 +135,16 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // Role-based navigation sync
+  // Role change: an empty hash, or a screen the new role may not open, lands on the role's dashboard.
+  // A deep link opened directly keeps its URL and shows the Not authorised / Page not found panel instead.
+  const prevRole = useRef<AppRole | null>(null);
   useEffect(() => {
-    if (role === 'saas_admin') {
-      setCurrentTab('platform-admin');
-    } else if (role === 'admin' && (currentTab === 'triage' || currentTab === 'consult' || currentTab === 'followups')) {
-      setCurrentTab('facility');
-    } else if (role === 'clinician' && currentTab === 'patient-portal') {
-      setCurrentTab('triage');
-    }
-  }, [role]);
+    if (!isAuthenticated) return;
+    const switched = prevRole.current !== null && prevRole.current !== role;
+    prevRole.current = role;
+    if (!hashTab || (switched && !canSeeTab(roles, canonicalTab(hashTab)))) replaceTab(landingTab(role));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, isAuthenticated]);
 
   const handleToggleDarkMode = () => {
     setDarkMode(!darkMode);
@@ -142,14 +161,9 @@ export default function App() {
 
   const handleLoginSuccess = (user: typeof currentUser) => {
     if (!user) return;
-    // Redirect logic tailored to role:
-    if (user.role === 'admin') {
-      setCurrentTab('facility');
-    } else if (user.role === 'patient') {
-      setCurrentTab('patient-portal');
-    } else {
-      setCurrentTab('triage');
-    }
+    // Each role lands on its own dashboard, unless a deep link the account may open is already in the URL.
+    const wanted = canonicalTab(hashTab);
+    if (!wanted || !canSeeTab(user.roles?.length ? user.roles : [user.role], wanted)) replaceTab(landingTab(user.role));
     setDataVersion((v) => v + 1);
   };
 
@@ -178,7 +192,7 @@ export default function App() {
         <span>{t.offlineStatus}</span>
         <span className="text-teal-200">·</span>
         <span>MobileEMR Cameroon · 100% field operational without internet</span>
-        {role !== 'patient' && pendingSyncCount > 0 && (
+        {role !== 'patient' && pendingSyncCount > 0 && canSeeTab(roles, 'sync') && (
           <>
             <span className="text-teal-200">·</span>
             <button
@@ -216,6 +230,7 @@ export default function App() {
           onSelectTab={setCurrentTab}
           language={language}
           role={role}
+          roles={roles}
           isOpenMobile={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
         />
@@ -232,6 +247,17 @@ export default function App() {
           <>
             <ApiAuthBanner language={language === 'fr' ? 'fr' : 'en'} />
             <FacilitySelector language={language === 'fr' ? 'fr' : 'en'} />
+            {status === 'forbidden' && <NotAuthorisedPanel language={language} onHome={() => setCurrentTab(home)} />}
+            {status === 'not-found' && <NotFoundPanel language={language} onHome={() => setCurrentTab(home)} />}
+            {status === 'ok' && (<>
+            {currentTab === 'dash-clinician' && <ClinicianDashboard language={language} />}
+            {currentTab === 'dash-nurse' && <NurseDashboard language={language} />}
+            {currentTab === 'dash-pharmacist' && <PharmacistDashboard language={language} />}
+            {currentTab === 'dash-lab' && <LabDashboard language={language} />}
+            {currentTab === 'dash-cashier' && <CashierDashboard language={language} />}
+            {currentTab === 'dash-accountant' && <AccountantDashboard language={language} />}
+            {currentTab === 'dash-hr' && <HrDashboard language={language} />}
+            {currentTab === 'dash-admin' && <AdminDashboard language={language} />}
             {currentTab === 'facility' && (
               <FacilityOverview
                 key={`facility-${dataVersion}-${language}`}
@@ -482,23 +508,23 @@ export default function App() {
             {currentTab.startsWith('clin-') && getClinicalModule(currentTab.slice(5)) && (
               <ClinicalFormsScreen key={currentTab} def={getClinicalModule(currentTab.slice(5))!} role={role} language={language === 'fr' ? 'fr' : 'en'} />
             )}
-            {currentTab === 'prices-setup' && (role === 'admin' || role === 'clinician') && <PricesAndSetup key="prices-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} onNavigateTab={setCurrentTab} />}
-            {currentTab === 'platform-pricing' && role === 'saas_admin' && <PlatformPricing key="platform-pricing" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'approvals' && (role === 'admin' || role === 'saas_admin') && <Approvals key="approvals" language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'salaries-setup' && role === 'admin' && <SalarySetup key="salaries-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'prices-setup' && <PricesAndSetup key="prices-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} onNavigateTab={setCurrentTab} />}
+            {currentTab === 'platform-pricing' && <PlatformPricing key="platform-pricing" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'approvals' && (navFlagOn('revenue_cycle') || navFlagOn('orders_medication')) && <ApprovalsInbox key="approvals-inbox" role={role} language={language === 'fr' ? 'fr' : 'en'} onOpen={setCurrentTab} />}
+            {currentTab === 'approvals' && (roles.includes('admin') || roles.includes('saas_admin')) && <Approvals key="approvals" language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'salaries-setup' && <SalarySetup key="salaries-setup" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'money-controls' && <MoneyControlsPanel key="money-controls" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'scheduling-desk' && <SchedulingDeskPanel key="scheduling-desk" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'ordering-desk' && <OrderingDeskPanel key="ordering-desk" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'rule-policies' && <RulePoliciesPanel key="rule-policies" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'approvals-inbox' && <ApprovalsInbox key="approvals-inbox" role={role} language={language === 'fr' ? 'fr' : 'en'} onOpen={setCurrentTab} />}
             {currentTab === 'catalogue' && <CatalogueManager key="catalogue" role={role} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'api-access' && <ApiAccessAdmin key={`api-access-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab === 'go-live' && <><GoLiveDashboard key={`go-live-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />{role === 'admin' && <div className="max-w-6xl mx-auto p-4 md:p-6"><MySubscriptionPanel language={language === 'fr' ? 'fr' : 'en'} /></div>}</>}
             {currentTab === 'deid-exports' && <><DeidExportAdmin key={`deid-exports-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} /><div className="max-w-6xl mx-auto p-4 md:p-6"><ResearchOpsPanels language={language === 'fr' ? 'fr' : 'en'} /></div></>}
             {currentTab === 'data-import' && <DataImportAdmin key={`data-import-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'tenant-onboarding' && role === 'saas_admin' && <TenantOnboardingWizard key={`tenant-onboarding-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'user-memberships' && (role === 'admin' || role === 'saas_admin') && <UserMembershipsAdmin key={`user-memberships-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
-            {currentTab === 'sync-review' && (role === 'admin' || role === 'saas_admin') && <SyncReviewQueue key={`sync-review-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'tenant-onboarding' && <TenantOnboardingWizard key={`tenant-onboarding-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'user-memberships' && <UserMembershipsAdmin key={`user-memberships-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
+            {currentTab === 'sync-review' && <SyncReviewQueue key={`sync-review-${dataVersion}`} language={language === 'fr' ? 'fr' : 'en'} />}
 
             {currentTab === 'platform-admin' && (
               <SaasPlatformAdmin
@@ -516,6 +542,7 @@ export default function App() {
                 onNavigateTab={setCurrentTab}
               />
             )}
+            </>)}
           </>
         )}
         </main>
@@ -523,132 +550,23 @@ export default function App() {
 
       {/* Mobile Sticky Thumb Bottom Bar (for viewports < 1024px) */}
       {role !== 'patient' && (
-        <nav className="lg:hidden no-print fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-6 items-center h-16 px-1">
-          {role === 'clinician' ? (
-            <>
+        <nav className="lg:hidden no-print fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 grid grid-cols-6 items-center h-16 px-1">
+          {bottomBarTabs(role, roles, navFlagOn).map((tb) => {
+            const Icon = tb.icon;
+            const active = currentTab === tb.id;
+            return (
               <button
-                onClick={() => setCurrentTab('triage')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
-                  currentTab === 'triage'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
+                key={tb.id}
+                data-tab={tb.id}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => setCurrentTab(tb.id)}
+                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${active ? 'text-teal-800 font-semibold' : 'text-slate-600 hover:text-slate-900'}`}
               >
-                <ClipboardList className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">Triage</span>
+                <Icon className="w-4 h-4" />
+                <span className="text-xs tracking-tight mt-1 truncate max-w-full px-0.5">{language === 'fr' ? tb.fr : tb.en}</span>
               </button>
-
-              <button
-                onClick={() => setCurrentTab('consult')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
-                  currentTab === 'consult'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                <Stethoscope className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">Consult</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentTab('directory')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
-                  currentTab === 'directory'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">Patients</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentTab('lab')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
-                  currentTab === 'lab'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                <TestTube2 className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">Labs</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentTab('billing')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
-                  currentTab === 'billing'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                <Wallet className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">Billing</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={() => setCurrentTab('facility')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
-                  currentTab === 'facility'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                <LayoutGrid className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">Command</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentTab('audsaas')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
-                  currentTab === 'audsaas'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                <FileBarChart2 className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">Launch Plan</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentTab('billing')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
-                  currentTab === 'billing'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                <Wallet className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">Revenue</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentTab('system')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] cursor-pointer ${
-                  currentTab === 'system'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                <Settings className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">System</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentTab('sync')}
-                className={`flex flex-col items-center justify-center h-full min-h-[44px] relative cursor-pointer ${
-                  currentTab === 'sync'
-                    ? 'text-teal-700 dark:text-teal-400 font-semibold'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                <CloudUpload className="w-4 h-4" />
-                <span className="text-[10px] tracking-tight mt-1 truncate">Sync</span>
-              </button>
-            </>
-          )}
+            );
+          })}
 
           {/* Universal All Modules Drawer Trigger on Mobile */}
           <button
@@ -656,7 +574,7 @@ export default function App() {
             className="flex flex-col items-center justify-center h-full min-h-[44px] text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400 font-semibold cursor-pointer"
           >
             <LayoutGrid className="w-4 h-4" />
-            <span className="text-[10px] tracking-tight mt-1 truncate">All Modules</span>
+            <span className="text-xs tracking-tight mt-1 truncate">{language === 'fr' ? 'Menu' : 'Menu'}</span>
           </button>
         </nav>
       )}

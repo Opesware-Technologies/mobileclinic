@@ -153,17 +153,17 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Header & Controls */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <div className="w-11 h-11 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
                 Forensic Security & Compliance Ledger
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Immutable ISO-27001 & MINSANTE cryptographic audit trail ({logs.length} total events)
               </p>
             </div>
@@ -180,9 +180,9 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
             </button>
             <button
               onClick={handleExportCsv}
-              className="flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
             >
-              <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+              <FileText className="w-3.5 h-3.5 text-teal-600" />
               <span>Export CSV</span>
             </button>
             <button
@@ -195,9 +195,9 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
                 a.download = `audit_logs_${new Date().toISOString().split('T')[0]}.json`;
                 a.click();
               }}
-              className="flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+              <Download className="w-3.5 h-3.5 text-teal-600" />
               <span>Export JSON</span>
             </button>
           </div>
@@ -214,14 +214,14 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
           </div>
         )}
         {verifiedHashReport && (
-          <div className="mt-5 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200 font-semibold">
+          <div className="mt-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-emerald-900 font-semibold">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
                 Cryptographic Chain Integrity Verified ({verifiedHashReport.entriesVerified} records, 0 tampering anomalies)
               </span>
             </div>
-            <div className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
+            <div className="font-mono text-xs text-emerald-700">
               Root: {verifiedHashReport.chainHash} · {verifiedHashReport.verifiedAt}
             </div>
           </div>
@@ -235,7 +235,7 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
               placeholder="Search forensic ledger by clinician name, event detail, or record ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 outline-none"
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-teal-500 outline-none"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -243,7 +243,7 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
             <select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value as any)}
-              className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-teal-500"
+              className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-teal-500"
             >
               <option value="ALL">All Security & Clinical Events ({logs.length})</option>
               <option value="LOGIN">Authentication & WebAuthn Logins</option>
@@ -265,52 +265,52 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
       </div>
 
       {/* Log List */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
+            <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                <th className="px-6 py-3.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-6 py-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
                   Timestamp
                 </th>
-                <th className="px-6 py-3.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-6 py-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
                   Actor & Role
                 </th>
-                <th className="px-6 py-3.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-6 py-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
                   Event Type
                 </th>
-                <th className="px-6 py-3.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-6 py-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
                   Forensic Details
                 </th>
-                <th className="px-6 py-3.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
+                <th className="px-6 py-3.5 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">
                   Integrity
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-200/70">
               {filteredLogs.map((log) => (
                 <tr
                   key={log.id}
-                  className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                  className="hover:bg-slate-50/70 transition-colors"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <div className="text-xs font-semibold text-slate-800">
                       {new Date(log.timestamp).toLocaleDateString()}
                     </div>
-                    <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                    <div className="text-xs font-mono text-slate-500">
                       {new Date(log.timestamp).toLocaleTimeString()}
                     </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
+                      <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 shrink-0">
                         <User className="w-3.5 h-3.5" />
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                        <div className="text-xs font-bold text-slate-900">
                           {log.userName}
                         </div>
-                        <div className="text-[10px] font-semibold text-teal-700 dark:text-teal-400 uppercase">
+                        <div className="text-xs font-semibold text-teal-700 uppercase">
                           {log.userRole}
                         </div>
                       </div>
@@ -318,7 +318,7 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold uppercase ${getActionColor(
+                      className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold uppercase ${getActionColor(
                         log.action
                       )}`}
                     >
@@ -326,21 +326,21 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-xs text-slate-700 dark:text-slate-300 max-w-md">
+                    <p className="text-xs text-slate-700 max-w-md">
                       {log.details}
                     </p>
                     {log.entityId && (
-                      <span className="text-[10px] font-mono text-slate-400 block mt-0.5">
+                      <span className="text-xs font-mono text-slate-400 block mt-0.5">
                         Entity ID: {log.entityId}
                       </span>
                     )}
                   </td>
                   <td className="px-6 py-4 text-right whitespace-nowrap">
                     <span
-                      className={`inline-flex items-center gap-1 text-[11px] font-mono font-bold ${
+                      className={`inline-flex items-center gap-1 text-xs font-mono font-bold ${
                         log.status === 'success'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-rose-600 dark:text-rose-400'
+                          ? 'text-emerald-600'
+                          : 'text-rose-600'
                       }`}
                     >
                       <Activity className="w-3.5 h-3.5" />
@@ -355,14 +355,14 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
 
         {filteredLogs.length === 0 && (
           <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+            <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400">
               <Lock className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
+              <p className="text-sm font-bold text-slate-900">
                 No Matching Audit Entries Found
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500">
                 Adjust your search query or select "All Security & Clinical Events"
               </p>
             </div>
@@ -371,15 +371,15 @@ export const AuditLogModule: React.FC<AuditLogModuleProps> = ({ language }) => {
       </div>
 
       {/* Compliance Notice */}
-      <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 flex items-start gap-3.5">
+      <div className="p-4 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 flex items-start gap-3.5">
         <div className="p-2 rounded-lg bg-teal-700 text-white shrink-0">
           <AlertCircle className="w-4 h-4" />
         </div>
         <div className="space-y-0.5">
-          <p className="text-xs font-bold text-slate-900 dark:text-white">
+          <p className="text-xs font-bold text-slate-900">
             MINSANTE & ISO/IEC 27001 Forensic Compliance Notice
           </p>
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs text-slate-600 leading-relaxed">
             All audit logs are append-only and tamper-evident within the local SQLite engine. Every record mutation generates a transactional entry synchronized to the central PostgreSQL health ministry database for clinical governance.
           </p>
         </div>

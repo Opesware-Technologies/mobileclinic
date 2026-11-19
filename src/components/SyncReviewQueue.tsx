@@ -60,7 +60,7 @@ export const SyncReviewQueue: React.FC<{ language?: AdminLanguage }> = ({ langua
           <option value="pending">{t('Pending')}</option><option value="resolved">{t('Resolved')}</option><option value="">{t('All')}</option>
         </select>
       </label>
-      <div className="bg-white dark:bg-slate-900 rounded-xl border overflow-x-auto">
+      <div className="bg-white rounded-xl border overflow-x-auto">
         <table className="w-full text-left">
           <caption className="sr-only">{t('Sync review queue')}</caption>
           <thead><tr><th scope="col" className="p-2">{t('Entity')}</th><th scope="col" className="p-2">{t('Record')}</th><th scope="col" className="p-2">{t('Client version')}</th><th scope="col" className="p-2">{t('Server version')}</th><th scope="col" className="p-2">{t('Reason')}</th><th scope="col" className="p-2">{t('Status')}</th><th scope="col" className="p-2">{t('Actions')}</th></tr></thead>
@@ -77,10 +77,10 @@ export const SyncReviewQueue: React.FC<{ language?: AdminLanguage }> = ({ langua
         </table>
       </div>
       {sel && (
-        <section role="region" aria-label={`${t('Review')} ${sel.entity} ${sel.recordId}`} className="bg-white dark:bg-slate-900 rounded-xl border p-4 space-y-3">
+        <section role="region" aria-label={`${t('Review')} ${sel.entity} ${sel.recordId}`} className="bg-white rounded-xl border p-4 space-y-3">
           <h3 className="font-bold">{sel.entity} / {sel.recordId}</h3>
           <p className="font-bold">{t('Parked client change (verbatim)')}</p>
-          <pre data-testid="parked-payload" className="p-2 rounded bg-slate-100 dark:bg-slate-800 overflow-x-auto whitespace-pre-wrap break-all">{sel.payloadJson}</pre>
+          <pre data-testid="parked-payload" className="p-2 rounded bg-slate-100 overflow-x-auto whitespace-pre-wrap break-all">{sel.payloadJson}</pre>
           {sel.status === 'resolved' && sel.resolution && <p>{t('Result')}: {sel.resolution.resultStatus} {sel.resolution.resultDetail ?? ''}</p>}
           {sel.status === 'pending' && (
             <div className="space-y-2">

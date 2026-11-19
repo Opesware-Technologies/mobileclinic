@@ -37,13 +37,13 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({ patientI
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 rounded-xl shadow-xl">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">{label}</p>
+        <div className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm">
+          <p className="text-xs font-black uppercase tracking-widest text-slate-500 mb-2">{label}</p>
           <div className="space-y-1">
             {payload.map((entry: any, index: number) => (
               <div key={index} className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-bold text-slate-700">
                   {entry.name}: {entry.value}
                   {entry.name === 'Temp' ? '°C' : entry.name === 'SpO2' ? '%' : ''}
                 </span>
@@ -61,15 +61,15 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({ patientI
       {history.error && <div role="alert" data-testid="vitals-history-error" className="p-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 text-sm">{t('The server history could not be loaded; showing the copy on this device.')} {history.error}</div>}
       {history.fromServer && <p role="status" data-testid="vitals-history-source" className="text-xs text-slate-600">{history.rows!.length === 0 ? t('No vitals have been recorded for this patient.') : t('Showing the vitals recorded on the server for this patient. A value that was not recorded is left blank.')}</p>}
       {/* Primary Trend: Blood Pressure & Heart Rate */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/30 flex items-center justify-center text-rose-600">
+            <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700">
               <Heart className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">Hemodynamic Trends</h3>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Blood Pressure & Heart Rate Progression</p>
+              <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight">Hemodynamic Trends</h3>
+              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Blood Pressure & Heart Rate Progression</p>
             </div>
           </div>
         </div>
@@ -87,7 +87,7 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({ patientI
                   <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0}/>
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" className="dark:stroke-slate-800" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" className="" />
               <XAxis 
                 dataKey="date" 
                 axisLine={false}
@@ -140,20 +140,20 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({ patientI
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Secondary Trend: Temperature */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center text-amber-600">
+            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700">
               <Thermometer className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">Thermal Stability</h3>
-              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Temperature (°C)</p>
+              <h3 className="text-xs font-black text-slate-900 uppercase tracking-tight">Thermal Stability</h3>
+              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Temperature (°C)</p>
             </div>
           </div>
           <div className="h-[150px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" className="dark:stroke-slate-800" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" className="" />
                 <XAxis dataKey="date" hide />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94a3b8' }} domain={['dataMin - 1', 'dataMax + 1']} />
                 <Tooltip content={<CustomTooltip />} />
@@ -172,20 +172,20 @@ export const PatientVitalsTrend: React.FC<PatientVitalsTrendProps> = ({ patientI
         </div>
 
         {/* Secondary Trend: SpO2 */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/30 flex items-center justify-center text-teal-600">
+            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700">
               <Droplet className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">Oxygen Saturation</h3>
-              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">SpO2 (%)</p>
+              <h3 className="text-xs font-black text-slate-900 uppercase tracking-tight">Oxygen Saturation</h3>
+              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">SpO2 (%)</p>
             </div>
           </div>
           <div className="h-[150px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" className="dark:stroke-slate-800" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" className="" />
                 <XAxis dataKey="date" hide />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#94a3b8' }} domain={[90, 100]} />
                 <Tooltip content={<CustomTooltip />} />

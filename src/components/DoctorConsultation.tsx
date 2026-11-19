@@ -44,7 +44,12 @@ import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useTriageQueueSource, useEncounterSink, toApiVitals } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
+import { collectAll } from '../api/apiCommon';
 import { createDiagnosticsApi } from '../api/diagnosticsApi';
+import { toUiLabOrder, type DiagLabOrder } from '../api/diagnosticsSource';
+import { buildLabOrder, LAB_TEST_NAMES } from '../api/diagnosticsLabOrder';
+import { createOrderingApi, type PrescriptionOrder, type PrescriptionOrderRequest } from '../api/orderingApi';
+import { useAuth } from '../context/AuthContext.tsx';
 import { usePharmacyStockSource } from '../api/pharmacyStockSource';
 import { usePriceBook } from '../pricing/usePriceBook.ts';
 import { lookupPrice, lookupItemPrice, formatXaf, type PriceLookup } from '../pricing/priceBook.ts';
@@ -57,15 +62,52 @@ import { ClinicalScoresPanel } from './ClinicalScoresPanel.tsx';
 import { MedicationSafetyCheckPanel } from './MedicationSafetyPanels.tsx';
 import { ReferralsPanel } from './ReferralsPanel.tsx';
 
-/** Offline LIS dispatch map, moved verbatim so the API path uses the same values. */
-const LIS_CATEGORY_MAP: Record<string, { cat: 'hematology' | 'parasitology' | 'biochemistry' | 'serology' | 'urinalysis'; spec: 'blood' | 'serum' | 'urine' }> = {
-  'Malaria RDT (Ag/Pf)': { cat: 'parasitology', spec: 'blood' },
-  'Blood Glucose (Strip)': { cat: 'biochemistry', spec: 'serum' },
-  'Rapid HIV 1/2 Test': { cat: 'serology', spec: 'serum' },
-  'Urine Dipstick (Prot/Gluc)': { cat: 'urinalysis', spec: 'urine' },
-  'Hemoglobin (Hb)': { cat: 'hematology', spec: 'blood' },
-  'COVID-19 Rapid Ag': { cat: 'serology', spec: 'serum' },
+/** French text of the strings added by the clinical-workflow fixes (the rest of the screen uses translations.ts). */
+const FR: Record<string, string> = {
+  'Sign in so the record names the clinician who did it.': 'Connectez-vous pour que le dossier indique le clinicien responsable.',
+  'Discard the unsaved consultation draft for this patient?': 'Abandonner le brouillon de consultation non enregistré de ce patient ?',
+  'Consultation draft cleared: a different patient was selected.': 'Brouillon de consultation effacé : un autre patient a été sélectionné.',
+  'Where each part is saved': 'Où chaque partie est enregistrée',
+  'Encounter': 'Consultation', 'Lab orders': 'Examens de laboratoire', 'Prescriptions': 'Prescriptions',
+  'server': 'serveur', 'this device': 'cet appareil', 'refused': 'refusé',
+  'Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on the diagnostics module too.':
+    "Examens refusés : la consultation est enregistrée sur le serveur mais les examens resteraient sur cet appareil. Demandez à un administrateur d'activer aussi le module diagnostics.",
+  'Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on the outpatient module too.':
+    "Prescription refusée : les ordonnances de pharmacie sont sur le serveur mais la consultation resterait sur cet appareil, la pharmacie ne les verrait pas. Demandez à un administrateur d'activer aussi le module consultations externes.",
+  'Point-of-care test (bedside, not a laboratory-released result)': 'Test au point de soins (au chevet, pas un résultat validé par le laboratoire)',
+  'Log point-of-care test': 'Enregistrer un test au point de soins',
+  'Point-of-care': 'Point de soins',
+  'Enter the bedside result first.': "Saisissez d'abord le résultat au chevet.",
+  'Lab orders and results for this patient': 'Examens et résultats de ce patient',
+  'Could not load the lab orders from the server': 'Impossible de charger les examens depuis le serveur',
+  'Prescription orders for this patient': 'Ordonnances de ce patient',
+  'Prescriber licence number': "Numéro d'inscription du prescripteur",
+  'Signature reference': 'Référence de signature',
+  'Licence number and signature reference are required to send the prescription order.': "Le numéro d'inscription et la référence de signature sont requis pour envoyer l'ordonnance.",
+  'Prescription order not created': "Ordonnance non créée",
+  'Retry sending the prescription order': "Renvoyer l'ordonnance",
+  'Prescription order sent to the pharmacy.': "Ordonnance envoyée à la pharmacie.",
+  'Charges are posted by the server (consultation, lab results, dispensing). No invoice is built on this device.':
+    "Les frais sont imputés par le serveur (consultation, résultats d'examens, délivrance). Aucune facture n'est construite sur cet appareil.",
+  'Lab order not created': "Examen non créé",
+  'Encounter was not saved': "Consultation non enregistrée",
+  'Dispatched {test} ({acc}) to the laboratory queue.': "{test} ({acc}) envoyé à la file du laboratoire.",
 };
+
+
+export type PartMode = 'offline' | 'server' | 'refused';
+export interface ConsultationModes { encounter: 'offline' | 'server'; labs: PartMode; rx: PartMode | 'server-orders' }
+/**
+ * F7: where each part of the consultation runs for a given flag combination. A combination that would put one patient's orders in two places
+ * (encounter on the server but labs on this device; server pharmacy orders but the encounter on this device) is refused for that part.
+ */
+export function consultationModes(encounterApi: boolean, diagnosticsApi: boolean, ordersApi: boolean): ConsultationModes {
+  return {
+    encounter: encounterApi ? 'server' : 'offline',
+    labs: diagnosticsApi ? 'server' : encounterApi ? 'refused' : 'offline',
+    rx: ordersApi ? (encounterApi ? 'server-orders' : 'refused') : encounterApi ? 'server' : 'offline',
+  };
+}
 
 interface DoctorConsultationProps {
   language: Language;
@@ -83,6 +125,10 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   onDataMutated,
 }) => {
   const t = translations[language];
+  const tx = (k: string) => (language === 'fr' ? FR[k] ?? k : k);
+  // F5: the clinician is the signed-in user, never a placeholder name.
+  let authUser: { fullName?: string; clinicianRole?: 'doctor' | 'nurse'; minSanteId?: string } | null = null;
+  try { authUser = useAuth().currentUser; } catch { authUser = null; }
 
   const pickerSource = usePatientPickerSource();
   const patients = pickerSource.patients ?? offlineDb.getPatients();
@@ -100,6 +146,11 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   // D154: lab orders go to the diagnostics module when api.diagnostics is ON.
   const diagnosticsApi = useModuleApi('diagnostics', createDiagnosticsApi);
   const labWrite = useIdempotentWrite();
+  // F3: prescriptions are server prescription-orders linked to the encounter when api.orders_medication is ON.
+  const orderingApi = useModuleApi('orders_medication', createOrderingApi);
+  const rxWrite = useIdempotentWrite();
+  // F7: the mode of each part, and the combinations that would split a patient's orders between this device and the server.
+  const modes = consultationModes(encounterSink.mode === 'api', !!diagnosticsApi, !!orderingApi);
 
   // Selected Patient Details
   const activePatient = patients.find((p) => p.id === selectedPatientId);
@@ -125,8 +176,11 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   }, [patientSearchQuery, patients, pickerSource.patients]);
 
   // Form State
-  const [clinicianName, setClinicianName] = useState('Dr. Michael Chen');
-  const [clinicianRole, setClinicianRole] = useState<'doctor' | 'nurse'>('doctor');
+  const clinicianName = authUser?.fullName?.trim() ?? '';
+  const clinicianRole: 'doctor' | 'nurse' = authUser?.clinicianRole ?? 'doctor';
+  const [licence, setLicence] = useState(authUser?.minSanteId ?? '');
+  const [signatureRef, setSignatureRef] = useState('');
+  const [pendingRx, setPendingRx] = useState<PrescriptionOrderRequest | null>(null);
   const [examNotes, setExamNotes] = useState('');
   const [primaryDiagnosis, setPrimaryDiagnosis] = useState('');
   const [secondaryDiagnosis, setSecondaryDiagnosis] = useState('');
@@ -134,7 +188,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   // Lab Tests State
   const [labTests, setLabTests] = useState<LabTestOrder[]>([]);
   const [newTestName, setNewTestName] = useState('Malaria RDT (Ag/Pf)');
-  const [newTestResult, setNewTestResult] = useState('Negative / Non-Reactive');
+  const [newTestResult, setNewTestResult] = useState('');
 
   // Prescriptions State
   const [prescriptions, setPrescriptions] = useState<PrescribedItem[]>([]);
@@ -156,6 +210,31 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const [followUpReason, setFollowUpReason] = useState('Evaluate clinical response and vital signs stability');
 
   const [notification, setNotification] = useState<string | null>(null);
+  // One timer, cleared on change and on unmount (no leaking setTimeout).
+  useEffect(() => {
+    if (!notification) return;
+    const id = window.setTimeout(() => setNotification(null), 4500);
+    return () => window.clearTimeout(id);
+  }, [notification]);
+
+  // F2: the draft belongs to ONE patient. Any change of the selected patient clears it, so it can never be saved under another patient.
+  const draftDirty = !!(examNotes.trim() || primaryDiagnosis.trim() || secondaryDiagnosis.trim() || labTests.length || prescriptions.length);
+  const resetDraft = () => {
+    setExamNotes(''); setPrimaryDiagnosis(''); setSecondaryDiagnosis(''); setLabTests([]); setPrescriptions([]);
+    setNewTestResult(''); setPendingRx(null); setApiWriteError(null);
+  };
+  const draftOwner = useRef(selectedPatientId);
+  useEffect(() => {
+    if (draftOwner.current === selectedPatientId) return;
+    draftOwner.current = selectedPatientId;
+    resetDraft();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPatientId]);
+  const selectPatient = (id: string) => {
+    if (id === selectedPatientId) return;
+    if (draftDirty && !window.confirm(tx('Discard the unsaved consultation draft for this patient?'))) return;
+    onSelectPatient(id);
+  };
   const [showVitalsChart, setShowVitalsChart] = useState(true);
   const [autoGenerateInvoice, setAutoGenerateInvoice] = useState(true);
   // Every price comes from the clinic's own tariff list (D612); an item without a price is UNPRICED, never defaulted.
@@ -167,6 +246,10 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const consultLookup = useMemo(() => lookupPrice(priceBook, 'consultation'), [priceBook]);
 
   const selectedInventoryItem = inventory.find((i) => i.id === selectedMedId);
+  // The list can switch from the offline formulary to server stock after load: keep the selection on an item that exists.
+  useEffect(() => {
+    if (!selectedInventoryItem && inventory[0]) setSelectedMedId(inventory[0].id);
+  }, [selectedInventoryItem, inventory]);
 
   const cdsAlerts = useMemo(() => {
     const vitals = activePreconsult?.vitals;
@@ -186,72 +269,96 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   ];
 
   const [lisRefreshTick, setLisRefreshTick] = useState(0);
-  const patientLisOrders = useMemo(() => {
+  // F1: in API mode the doctor reads the patient's orders and results from the diagnostics module, the same source the orders were created in.
+  const [serverLabs, setServerLabs] = useState<DiagLabOrder[] | null>(null);
+  const [labLoadError, setLabLoadError] = useState<string | null>(null);
+  useEffect(() => {
+    setServerLabs(null); setLabLoadError(null);
+    if (!diagnosticsApi || !selectedPatientId) return;
+    let live = true;
+    collectAll((cursor) => diagnosticsApi.listLabOrders({ cursor, limit: 200, patientId: selectedPatientId })).then(
+      (items) => { if (live) setServerLabs(items.map(toUiLabOrder).filter((o) => o.patientId === selectedPatientId)); },
+      (e) => { if (live) setLabLoadError(toProblemInfo(e).message); },
+    );
+    return () => { live = false; };
+  }, [diagnosticsApi, selectedPatientId, lisRefreshTick]);
+  const patientLisOrders: DiagLabOrder[] = useMemo(() => {
     if (!activePatient) return [];
-    return offlineDb
-      .getLabOrders()
-      .filter((o) => o.patientId === activePatient.id);
-  }, [activePatient, lisRefreshTick]);
+    if (diagnosticsApi) return serverLabs ?? [];
+    return offlineDb.getLabOrders().filter((o) => o.patientId === activePatient.id);
+  }, [activePatient, diagnosticsApi, serverLabs, lisRefreshTick]);
 
+  // F3: the patient's server prescription-orders (the same list the ordering desk and the pharmacy see).
+  const [rxOrders, setRxOrders] = useState<PrescriptionOrder[]>([]);
+  const [rxTick, setRxTick] = useState(0);
+  useEffect(() => {
+    setRxOrders([]);
+    if (!orderingApi || !selectedPatientId) return;
+    let live = true;
+    orderingApi.listPrescriptionOrders({ patientId: selectedPatientId, limit: 50 }).then(
+      (p) => { if (live) setRxOrders((p.items ?? []).filter((o) => o.patientId === selectedPatientId)); },
+      () => { if (live) setRxOrders([]); },
+    );
+    return () => { live = false; };
+  }, [orderingApi, selectedPatientId, rxTick]);
+
+  const sendRxOrder = async (input: PrescriptionOrderRequest) => {
+    try {
+      await rxWrite(input, (key) => orderingApi!.createPrescriptionOrder(input, key));
+      setPendingRx(null); setRxTick((n) => n + 1);
+      setNotification(tx('Prescription order sent to the pharmacy.'));
+    } catch (e) {
+      setPendingRx(input);
+      setApiWriteError(`${tx('Prescription order not created')}: ${toProblemInfo(e).message}`);
+    }
+  };
+
+  // F4: a free-text result is only ever a labelled point-of-care test; laboratory results come only from the lab's release.
   const handleAddLabTest = () => {
+    if (!newTestResult.trim()) { setApiWriteError(tx('Enter the bedside result first.')); return; }
     const test: LabTestOrder = {
       id: `lt-${Date.now()}`,
       testName: newTestName,
-      result: newTestResult,
+      result: newTestResult.trim(),
       conductedAt: new Date().toISOString(),
+      notes: 'Point-of-care test (bedside, not a laboratory-released result)',
     };
+    setNewTestResult('');
     setLabTests([...labTests, test]);
   };
 
   const handleDispatchToCentralLis = () => {
     if (!activePatient) return;
+    if (!clinicianName) { setApiWriteError(tx('Sign in so the record names the clinician who did it.')); return; }
+    if (modes.labs === 'refused') { setApiWriteError(tx('Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on the diagnostics module too.')); return; }
+    const input = buildLabOrder({
+      patientId: activePatient.id,
+      testName: newTestName,
+      triageAcuity: activePreconsult?.triageAcuity,
+      clinicalIndication: primaryDiagnosis || activePreconsult?.reasonForVisit || 'Ordered from Doctor Consultation',
+      requestedBy: clinicianName,
+    });
+    const done = (testName: string, acc: string) => setNotification(tx('Dispatched {test} ({acc}) to the laboratory queue.').replace('{test}', testName).replace('{acc}', acc));
     if (diagnosticsApi) {
-      // Same category/specimen map and urgency rule as the offline path below (ported, not new). No offline fallback on failure.
-      const meta = LIS_CATEGORY_MAP[newTestName] || { cat: 'hematology', spec: 'blood' };
-      const input = {
-        patientId: activePatient.id,
-        testCategory: meta.cat,
-        testName: newTestName,
-        specimenType: meta.spec,
-        urgency: (activePreconsult?.triageAcuity === 'emergency' ? 'stat_emergency' : 'urgent') as 'stat_emergency' | 'urgent',
-        clinicalIndication: primaryDiagnosis || activePreconsult?.reasonForVisit || 'Ordered from Doctor Consultation',
-        requestedBy: clinicianName,
-      };
+      // No offline fallback on failure.
       setApiWriteError(null);
       labWrite(input, (key) => diagnosticsApi.orderLabTest(input, key)).then(
-        (created) => {
-          onDataMutated();
-          setNotification(`Dispatched ${created.testName} (${created.accessionNumber}) to Central LIS Phlebotomy Queue.`);
-          setTimeout(() => setNotification(null), 4000);
-        },
-        (e) => setApiWriteError(`Lab order not created: ${toProblemInfo(e).message}`),
+        (created) => { onDataMutated(); setLisRefreshTick((v) => v + 1); done(created.testName, created.accessionNumber); },
+        (e) => setApiWriteError(`${tx('Lab order not created')}: ${toProblemInfo(e).message}`),
       );
       return;
     }
-    if (encounterSink.mode === 'api') {
-      setApiWriteError('Dispatching to the central LIS is not yet connected to the server API (diagnostics module); no lab order was created.');
-      return;
-    }
-    const categoryMap = LIS_CATEGORY_MAP;
-    const meta = categoryMap[newTestName] || { cat: 'hematology', spec: 'blood' };
     const created = offlineDb.createLabOrder({
-      patientId: activePatient.id,
+      ...input,
+      clinicalIndication: input.clinicalIndication ?? '',
       patientName: activePatient.fullName,
       clinicNumber: activePatient.clinicNumber,
-      testCategory: meta.cat,
-      testName: newTestName,
-      specimenType: meta.spec,
       specimenStatus: 'pending_collection',
-      urgency: activePreconsult?.triageAcuity === 'emergency' ? 'stat_emergency' : 'urgent',
-      clinicalIndication: primaryDiagnosis || activePreconsult?.reasonForVisit || 'Ordered from Doctor Consultation',
       requestedBy: clinicianName,
     });
     setLisRefreshTick((v) => v + 1);
     onDataMutated();
-    setNotification(
-      `Dispatched ${created.testName} (${created.accessionNumber}) to Central LIS Phlebotomy Queue.`
-    );
-    setTimeout(() => setNotification(null), 4000);
+    done(created.testName, created.accessionNumber);
   };
 
   const handleRemoveLabTest = (id: string) => {
@@ -260,6 +367,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
   const handleAddPrescription = () => {
     if (!selectedInventoryItem) return;
+    if (modes.rx === 'refused') { setApiWriteError(tx('Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on the outpatient module too.')); return; }
     const item: PrescribedItem = {
       medicationId: selectedInventoryItem.id,
       medicationName: selectedInventoryItem.name,
@@ -280,6 +388,10 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
     e.preventDefault();
     if (!activePatient || !primaryDiagnosis.trim()) return;
     setApiWriteError(null);
+    if (!clinicianName) { setApiWriteError(tx('Sign in so the record names the clinician who did it.')); return; }
+    if (draftOwner.current !== activePatient.id) return;   // never save a draft under another patient
+    const serverRx = modes.rx === 'server-orders' && prescriptions.length > 0;
+    if (serverRx && (!licence.trim() || !signatureRef.trim())) { setApiWriteError(tx('Licence number and signature reference are required to send the prescription order.')); return; }
 
     if (encounterSink.mode === 'api') {
       // API mode: one request carries encounter, lab tests, prescriptions and follow-up. A failure is shown and nothing is written offline.
@@ -296,19 +408,32 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
           secondaryDiagnosis: secondaryDiagnosis.trim() || null,
           vitals: toApiVitals(activePreconsult?.vitals),
           labTests: labTests.map((lt) => ({ testName: lt.testName, result: lt.result, conductedAt: lt.conductedAt, notes: lt.notes ?? null })),
-          prescriptions,
+          // Server orders ON: the prescription-order is the single source (sent below, linked by encounterId); the encounter carries none.
+          prescriptions: modes.rx === 'server-orders' ? [] : prescriptions,
           followUpRequired,
           followUpDate: followUpRequired ? followUpDate : null,
           followUpReason: followUpRequired ? followUpReason : null,
         });
         queueSource.reload();
         onDataMutated();
-        setNotification(`${t.encounterSaved}${autoGenerateInvoice ? ' · Auto-billing is not connected in API mode; no invoice was created.' : ''}`);
-        onOpenEncounterSlip(r.encounter);
-        setExamNotes(''); setPrimaryDiagnosis(''); setSecondaryDiagnosis(''); setLabTests([]); setPrescriptions([]);
-        setTimeout(() => setNotification(null), 4500);
+        // F6: no client invoice in API mode; the server posts consultation, lab and dispensing charges from its own events.
+        setNotification(t.encounterSaved);
+        const rxLines = prescriptions;
+        onOpenEncounterSlip(serverRx ? { ...r.encounter, prescriptions: rxLines } : r.encounter);
+        resetDraft();
+        if (serverRx) {
+          await sendRxOrder({
+            encounterId: r.encounter.id,
+            prescriberLicenceNumber: licence.trim(),
+            signatureRef: signatureRef.trim(),
+            lines: rxLines.map((l) => ({
+              medicationId: l.medicationId, medicationName: l.medicationName, quantity: l.quantityDispensed,
+              dosage: l.dosage || null, frequency: l.frequency || null, durationDays: l.durationDays, instructions: l.instructions || null,
+            })),
+          });
+        }
       } catch (err) {
-        setApiWriteError(`Encounter was not saved: ${toProblemInfo(err).message}`);
+        setApiWriteError(`${tx('Encounter was not saved')}: ${toProblemInfo(err).message}`);
       }
       return;
     }
@@ -402,16 +527,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
     // Open printable slip
     onOpenEncounterSlip(saved);
 
-    // Reset local fields
-    setExamNotes('');
-    setPrimaryDiagnosis('');
-    setSecondaryDiagnosis('');
-    setLabTests([]);
-    setPrescriptions([]);
-
-    setTimeout(() => {
-      setNotification(null);
-    }, 4500);
+    resetDraft();
   };
 
   return (
@@ -475,7 +591,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                       key={p.id}
                       type="button"
                       onClick={() => {
-                        onSelectPatient(p.id);
+                        selectPatient(p.id);
                         setIsSearchFocused(false);
                         setPatientSearchQuery('');
                       }}
@@ -549,7 +665,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               <button
                 key={item.patientId}
                 type="button"
-                onClick={() => onSelectPatient(item.patientId)}
+                onClick={() => selectPatient(item.patientId)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer border ${
                   isSelected
                     ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
@@ -580,6 +696,22 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
         <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
           Server stock unavailable ({stockLoadError}). Showing the offline formulary on this device.
         </div>
+      )}
+      {(modes.encounter === 'server' || modes.labs !== 'offline' || modes.rx !== 'offline') && (
+        <div className="p-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-800" data-testid="consult-modes">
+          <span className="font-semibold">{tx('Where each part is saved')}:</span>{' '}
+          {([['Encounter', modes.encounter], ['Lab orders', modes.labs], ['Prescriptions', modes.rx]] as const).map(([k, m], i) => (
+            <span key={k}>{i > 0 ? ' · ' : ''}{tx(k)}: <strong className={m === 'refused' ? 'text-rose-700' : ''}>{tx(m === 'offline' ? 'this device' : m === 'refused' ? 'refused' : 'server')}</strong></span>
+          ))}
+          {modes.labs === 'refused' && <p className="mt-1 text-rose-700">{tx('Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on the diagnostics module too.')}</p>}
+          {modes.rx === 'refused' && <p className="mt-1 text-rose-700">{tx('Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on the outpatient module too.')}</p>}
+        </div>
+      )}
+      {!clinicianName && (
+        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm">{tx('Sign in so the record names the clinician who did it.')}</div>
+      )}
+      {pendingRx && orderingApi && (
+        <button type="button" onClick={() => void sendRxOrder(pendingRx)} className="px-3 py-2 rounded-lg border border-rose-300 text-rose-800 text-sm font-semibold">{tx('Retry sending the prescription order')}</button>
       )}
       {apiWriteError && (
         <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3">
@@ -639,7 +771,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => onSelectPatient(p.id)}
+                    onClick={() => selectPatient(p.id)}
                     className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-950/30 transition text-left cursor-pointer flex items-start justify-between gap-2"
                   >
                     <div>
@@ -960,19 +1092,15 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   onChange={(e) => setNewTestName(e.target.value)}
                   className="w-full sm:w-2/5 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                 >
-                  <option value="Malaria RDT (Ag/Pf)">Malaria RDT (Ag/Pf)</option>
-                  <option value="Blood Glucose (Strip)">Blood Glucose (Strip)</option>
-                  <option value="Rapid HIV 1/2 Test">Rapid HIV 1/2 Test</option>
-                  <option value="Urine Dipstick (Prot/Gluc)">Urine Dipstick (Prot/Gluc)</option>
-                  <option value="Hemoglobin (Hb)">Hemoglobin (Hb)</option>
-                  <option value="COVID-19 Rapid Ag">COVID-19 Rapid Ag</option>
+                  {LAB_TEST_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
 
                 <input
                   type="text"
                   value={newTestResult}
                   onChange={(e) => setNewTestResult(e.target.value)}
-                  placeholder="Bedside Result (e.g. Negative, 142 mg/dL)"
+                  aria-label={tx('Point-of-care test (bedside, not a laboratory-released result)')}
+                  placeholder={tx('Point-of-care test (bedside, not a laboratory-released result)')}
                   className="w-full sm:w-1/4 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                 />
 
@@ -982,7 +1110,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                     onClick={handleAddLabTest}
                     className="flex-1 sm:flex-initial px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
                   >
-                    + Log Rapid Test
+                    + {tx('Log point-of-care test')}
                   </button>
                   <button
                     type="button"
@@ -1009,6 +1137,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                         <span className="px-2 py-0.5 rounded font-mono text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                           {lt.result}
                         </span>
+                        <span className="text-[12px] font-semibold text-slate-600">{tx('Point-of-care')}</span>
                       </div>
                       <button
                         type="button"
@@ -1022,15 +1151,16 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 </div>
               )}
 
+              {labLoadError && <div role="alert" className="text-sm text-amber-900">{tx('Could not load the lab orders from the server')}: {labLoadError}</div>}
               {/* Active Patient's Central LIS Lab Orders & Verified Results */}
               {patientLisOrders.length > 0 && (
                 <div className="space-y-2 pt-2">
                   <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    Patient Central LIS Specimen & Lab Reports ({patientLisOrders.length})
+                    {tx('Lab orders and results for this patient')} ({patientLisOrders.length})
                   </div>
                   <div className="divide-y divide-slate-200/70 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                     {patientLisOrders.map((ord) => {
-                      const hasCrit = ord.results?.some((r) => r.flag === 'critical');
+                      const hasCrit = ord.hasCriticalResult ?? ord.results?.some((r) => r.flag === 'critical');
                       return (
                         <div
                           key={ord.id}
@@ -1100,9 +1230,9 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   setQuantityDispensed(data.quantityDispensed);
                   setInstructions(data.instructions);
                   setNotification(`Prescription Helper loaded: ${data.medicationName} (${data.dosage})`);
-                  setTimeout(() => setNotification(null), 3000);
                 }}
                 onDispenseDirectly={(data) => {
+                  if (modes.rx === 'refused') { setApiWriteError(tx('Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on the outpatient module too.')); return; }
                   const item: PrescribedItem = {
                     medicationId: data.medicationId,
                     medicationName: data.medicationName,
@@ -1116,7 +1246,6 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                   setNotification(
                     `Prescription Helper added: ${data.medicationName} (${data.dosage}) directly to prescription chart.`
                   );
-                  setTimeout(() => setNotification(null), 3500);
                 }}
               />
 
@@ -1271,6 +1400,23 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
               )}
             </div>
 
+            {modes.rx === 'server-orders' && (
+              <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3" data-testid="rx-orders">
+                <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                  <label className="block">{tx('Prescriber licence number')}
+                    <input value={licence} onChange={(e) => setLicence(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></label>
+                  <label className="block">{tx('Signature reference')}
+                    <input value={signatureRef} onChange={(e) => setSignatureRef(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></label>
+                </div>
+                <h3 className="text-sm font-semibold">{tx('Prescription orders for this patient')} ({rxOrders.length})</h3>
+                {rxOrders.length > 0 && (
+                  <ul className="text-sm divide-y border rounded-lg">
+                    {rxOrders.map((o) => <li key={o.id} className="px-3 py-2" data-testid="rx-order-row"><strong>{o.state}</strong> · {o.lines.map((l) => `${l.medicationName} x${l.quantityOrdered}`).join(', ')}</li>)}
+                  </ul>
+                )}
+              </div>
+            )}
+
             {/* 4. Follow-Up Revisit Scheduling */}
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
@@ -1324,10 +1470,13 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
             <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="text-xs text-slate-500">
-                  <span>Clinician: <strong>{clinicianName}</strong></span>
+                  <span>Clinician: <strong>{clinicianName || '—'}</strong></span>
                   <span className="mx-2">·</span>
                   <span>Date: {new Date().toLocaleDateString()}</span>
                 </div>
+                {encounterSink.mode === 'api' ? (
+                  <p className="text-sm text-slate-700" data-testid="server-billing">{tx('Charges are posted by the server (consultation, lab results, dispensing). No invoice is built on this device.')}</p>
+                ) : (<>
                 <label className="flex items-center gap-2 text-xs font-semibold text-teal-800 dark:text-teal-300 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1343,6 +1492,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
                 {autoGenerateInvoice && invoiceEstimate.unpriced > 0 && (
                   <UnpricedNotice item={`${invoiceEstimate.unpriced} item(s)`} category={consultLookup.status === 'unpriced' ? 'consultation' : undefined} language={language} />
                 )}
+                </>)}
               </div>
 
               <button

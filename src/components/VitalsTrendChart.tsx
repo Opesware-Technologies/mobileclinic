@@ -49,17 +49,17 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
   const customTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3 rounded-xl shadow-lg text-xs font-sans space-y-1">
-          <div className="font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1">
+        <div className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm text-xs font-sans space-y-1">
+          <div className="font-bold text-slate-900 border-b border-slate-100 pb-1">
             Outreach Visit: {label}
           </div>
           {payload.map((entry: any, index: number) => (
             <div key={`item-${index}`} className="flex items-center justify-between gap-4">
               <span className="flex items-center gap-1.5" style={{ color: entry.color }}>
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                <span className="font-medium text-slate-700 dark:text-slate-300">{entry.name}:</span>
+                <span className="font-medium text-slate-700">{entry.name}:</span>
               </span>
-              <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+              <span className="font-mono font-bold text-slate-900 tabular-nums">
                 {entry.value} {entry.unit || ''}
               </span>
             </div>
@@ -71,35 +71,35 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
       {history.error && <div role="alert" data-testid="vitals-history-error" className="p-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 text-sm">{wt('The server history could not be loaded; showing the copy on this device.')} {history.error}</div>}
       {history.fromServer && <p role="status" data-testid="vitals-history-source" className="text-xs text-slate-600">{history.rows!.length === 0 ? wt('No vitals have been recorded for this patient.') : wt('Showing the vitals recorded on the server for this patient. A value that was not recorded is left blank.')}</p>}
       {/* Chart Header & Metric Toggle Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2">
           <Activity className="w-5 h-5 text-teal-600 shrink-0" />
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <span>Historical Vitals Progression</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-mono font-normal">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 font-mono font-normal">
                 {patientName}
               </span>
             </h3>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-slate-500">
               Longitudinal tracking of Heart Rate, Blood Pressure & Weight from local SQLite database
             </span>
           </div>
         </div>
 
         {/* Metric Segmented Buttons */}
-        <div className="flex flex-wrap items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-medium">
+        <div className="flex flex-wrap items-center bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
           <button
             type="button"
             onClick={() => setMetricMode('core')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
               metricMode === 'core'
-                ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Core (BP, HR & Weight)
@@ -109,8 +109,8 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
             onClick={() => setMetricMode('bp')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
               metricMode === 'bp'
-                ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Blood Pressure
@@ -120,8 +120,8 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
             onClick={() => setMetricMode('hr_resp')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
               metricMode === 'hr_resp'
-                ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Pulse / Resp
@@ -131,8 +131,8 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
             onClick={() => setMetricMode('temp_spo2')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
               metricMode === 'temp_spo2'
-                ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Temp / SpO2
@@ -142,8 +142,8 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
             onClick={() => setMetricMode('glucose_weight')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
               metricMode === 'glucose_weight'
-                ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 font-bold shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white text-teal-700 font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Glucose / Weight
@@ -154,31 +154,31 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
       {/* Latest Vitals Quick Stat Chips */}
       {latest && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div className="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-            <span className="text-[10px] text-slate-500 font-semibold uppercase block">Blood Pressure (Latest)</span>
-            <span className="text-sm font-mono font-bold text-teal-700 dark:text-teal-300">
-              {latest.systolicBp}/{latest.diastolicBp} <span className="text-[10px] font-normal text-slate-500">mmHg</span>
+          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <span className="text-xs text-slate-500 font-semibold uppercase block">Blood Pressure (Latest)</span>
+            <span className="text-sm font-mono font-bold text-teal-700">
+              {latest.systolicBp}/{latest.diastolicBp} <span className="text-xs font-normal text-slate-500">mmHg</span>
             </span>
           </div>
 
-          <div className="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-            <span className="text-[10px] text-slate-500 font-semibold uppercase block">Heart Rate (Latest)</span>
-            <span className="text-sm font-mono font-bold text-rose-600 dark:text-rose-400">
-              {latest.heartRate} <span className="text-[10px] font-normal text-slate-500">BPM</span>
+          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <span className="text-xs text-slate-500 font-semibold uppercase block">Heart Rate (Latest)</span>
+            <span className="text-sm font-mono font-bold text-rose-600">
+              {latest.heartRate} <span className="text-xs font-normal text-slate-500">BPM</span>
             </span>
           </div>
 
-          <div className="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-            <span className="text-[10px] text-slate-500 font-semibold uppercase block">Body Weight (Latest)</span>
-            <span className="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400">
-              {latest.weightKg ?? '-'} <span className="text-[10px] font-normal text-slate-500">kg</span>
+          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <span className="text-xs text-slate-500 font-semibold uppercase block">Body Weight (Latest)</span>
+            <span className="text-sm font-mono font-bold text-emerald-600">
+              {latest.weightKg ?? '-'} <span className="text-xs font-normal text-slate-500">kg</span>
             </span>
           </div>
 
-          <div className="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-            <span className="text-[10px] text-slate-500 font-semibold uppercase block">Encounters Logged</span>
-            <span className="text-sm font-mono font-bold text-slate-800 dark:text-slate-200">
-              {data.length} <span className="text-[10px] font-normal text-slate-500">visits</span>
+          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+            <span className="text-xs text-slate-500 font-semibold uppercase block">Encounters Logged</span>
+            <span className="text-sm font-mono font-bold text-slate-800">
+              {data.length} <span className="text-xs font-normal text-slate-500">visits</span>
             </span>
           </div>
         </div>
@@ -377,11 +377,11 @@ export const VitalsTrendChart: React.FC<VitalsTrendChartProps> = ({
       </div>
 
       {/* Clinical Interpretation Card */}
-      <div className="bg-slate-50 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-100 dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <span className="text-slate-600 dark:text-slate-400">
+      <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <span className="text-slate-600">
           Showing <strong>{data.length} recorded checkpoints</strong> from field encounters stored in SQLite.
         </span>
-        <span className="text-[11px] font-semibold text-teal-600 dark:text-teal-400 font-mono">
+        <span className="text-xs font-semibold text-teal-600 font-mono">
           SQLite Table: triage_vitals_records
         </span>
       </div>

@@ -324,7 +324,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-xs">
+    <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-6 shadow-xs">
       {readErrors.length > 0 && (
         <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
           Server data unavailable ({readErrors.join('; ')}). Export figures use the offline copy on this device.
@@ -332,24 +332,24 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
       )}
       {/* Toast */}
       {toastMessage && (
-        <div className="no-print fixed top-18 right-6 z-50 p-3 rounded-xl bg-teal-800 text-white shadow-lg flex items-center gap-2 border border-teal-600 text-xs font-semibold">
+        <div className="no-print fixed top-18 right-6 z-50 p-3 rounded-xl bg-teal-800 text-white shadow-sm flex items-center gap-2 border border-teal-600 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-teal-600/10 dark:bg-teal-500/20 text-teal-700 dark:text-teal-400 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center font-bold">
               <Building2 className="w-4 h-4" />
             </div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-slate-900">
               Health Ministry (MINSANTE) Data Portability & Archival Hub
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Export standardized patient summary registries, triage acuity logs, and clinical encounter manifests in CSV or official printable PDF formats.
           </p>
         </div>
@@ -360,7 +360,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
           <select
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-medium"
+            className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-medium"
           >
             <option value="all">All Cameroon Regions</option>
             <option value="Littoral">Littoral (Douala / Bonassama)</option>
@@ -416,26 +416,26 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
               onClick={() => setSelectedDataset(ds.type)}
               className={`text-left p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between space-y-3 ${
                 isSelected
-                  ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-500 ring-1 ring-teal-500'
-                  : 'bg-slate-50/50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                  ? 'bg-teal-50 border-teal-500 ring-1 ring-teal-500'
+                  : 'bg-slate-50/50 border-slate-200 hover:border-slate-300'
               }`}
             >
               <div>
-                <div className="flex items-center justify-between text-[11px] font-mono text-slate-500">
+                <div className="flex items-center justify-between text-xs font-mono text-slate-500">
                   <span>{ds.sub}</span>
-                  <span className="font-bold text-teal-700 dark:text-teal-300">
+                  <span className="font-bold text-teal-700">
                     {ds.count} {ds.unit}
                   </span>
                 </div>
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white mt-1">
+                <h3 className="text-xs font-bold text-slate-900 mt-1">
                   {ds.title}
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                <p className="text-xs text-slate-500 mt-1 line-clamp-2">
                   {ds.desc}
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold text-teal-700 dark:text-teal-400">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-700">
                 <Table className="w-3.5 h-3.5" />
                 <span>Ready for Excel, DHIS2, and PDF</span>
               </div>
@@ -451,14 +451,14 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
             <span className="font-mono font-bold text-teal-400">
               DHIS2 v2.38 DataValueSet · OrgUnit: {dhis2Payload.orgUnit} · Period: {dhis2Payload.period}
             </span>
-            <span className="text-[11px] font-mono text-emerald-400">Schema Validated</span>
+            <span className="text-xs font-mono text-emerald-400">Schema Validated</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
             {dhis2Payload.dataValues.map((dv) => (
               <div key={dv.dataElement} className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
-                <div className="text-[10px] font-mono text-slate-400 truncate">{dv.dataElement}</div>
+                <div className="text-xs font-mono text-slate-400 truncate">{dv.dataElement}</div>
                 <div className="text-base font-black font-mono text-white mt-0.5">{dv.value}</div>
-                <div className="text-[10px] text-slate-400 truncate">{dv.comment}</div>
+                <div className="text-xs text-slate-400 truncate">{dv.comment}</div>
               </div>
             ))}
           </div>
@@ -466,9 +466,9 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
       )}
 
       {/* Export Action Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
         <div className="text-xs">
-          <strong className="text-slate-900 dark:text-white block">
+          <strong className="text-slate-900 block">
             Selected Dataset:{' '}
             {selectedDataset === 'patient_summary'
               ? 'Patient Registry Summary (CSV / PDF)'
@@ -478,7 +478,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
               ? 'Clinical Encounters & Prescriptions Manifest (CSV / PDF)'
               : 'DHIS2 v2.38 National SNIS Aggregate Payload (JSON)'}
           </strong>
-          <span className="text-slate-500 text-[11px]">
+          <span className="text-slate-500 text-xs">
             Region Scope: <strong>{selectedRegion === 'all' ? 'All Cameroon' : selectedRegion}</strong> · Standardized for MINSANTE Direction de la Pharmacie & DHIS2
           </span>
         </div>
@@ -497,7 +497,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
             <button
               type="button"
               onClick={() => setShowPrintModal(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-xs transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Preview & Print PDF</span>
@@ -509,7 +509,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
       {/* Modal for Official Printable Report */}
       {showPrintModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
-          <div className="relative w-full max-w-4xl bg-white text-slate-950 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto font-sans">
+          <div className="relative w-full max-w-4xl bg-white text-slate-950 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto font-sans">
             {/* Modal Controls Bar */}
             <div className="no-print flex items-center justify-between border-b border-slate-200 pb-3">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
@@ -537,29 +537,29 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
             {/* Official MINSANTE Report Sheet */}
             <div className="space-y-6 font-serif">
               {/* Cameroon Header */}
-              <div className="grid grid-cols-2 text-center text-[10px] leading-tight uppercase font-sans border-b-2 border-slate-900 pb-4">
+              <div className="grid grid-cols-2 text-center text-xs leading-tight uppercase font-sans border-b-2 border-slate-900 pb-4">
                 <div className="space-y-0.5">
                   <p className="font-bold">RÉPUBLIQUE DU CAMEROUN</p>
-                  <p className="text-[9px] italic">Paix – Travail – Patrie</p>
+                  <p className="text-xs italic">Paix – Travail – Patrie</p>
                   <div className="w-12 h-0.5 bg-slate-900 mx-auto my-0.5"></div>
                   <p className="font-semibold">MINISTÈRE DE LA SANTÉ PUBLIQUE</p>
-                  <p className="text-[9px]">Direction de la Pharmacie et des Laboratoires</p>
-                  <p className="text-[9px] font-mono">Délégation Régionale de la Santé Publique ({selectedRegion})</p>
+                  <p className="text-xs">Direction de la Pharmacie et des Laboratoires</p>
+                  <p className="text-xs font-mono">Délégation Régionale de la Santé Publique ({selectedRegion})</p>
                 </div>
 
                 <div className="space-y-0.5">
                   <p className="font-bold">REPUBLIC OF CAMEROON</p>
-                  <p className="text-[9px] italic">Peace – Work – Fatherland</p>
+                  <p className="text-xs italic">Peace – Work – Fatherland</p>
                   <div className="w-12 h-0.5 bg-slate-900 mx-auto my-0.5"></div>
                   <p className="font-semibold">MINISTRY OF PUBLIC HEALTH</p>
-                  <p className="text-[9px]">Department of Pharmacy & Laboratories</p>
-                  <p className="text-[9px] font-mono">Mobile Clinic Outreach Unit #MC-04</p>
+                  <p className="text-xs">Department of Pharmacy & Laboratories</p>
+                  <p className="text-xs font-mono">Mobile Clinic Outreach Unit #MC-04</p>
                 </div>
               </div>
 
               {/* Title & Metadata */}
               <div className="text-center font-sans space-y-1">
-                <span className="text-[10px] font-mono font-bold text-slate-600 block">
+                <span className="text-xs font-mono font-bold text-slate-600 block">
                   RAPPORT OFFICIEL DE SURVEILLANCE & DE STATISTIQUES SANITAIRES
                 </span>
                 <h2 className="text-lg font-black uppercase text-slate-900 border-b border-t border-slate-900 py-1 inline-block px-4">
@@ -567,13 +567,13 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
                   {selectedDataset === 'triage_reports' && 'REGISTRE DES URGENCES & SCORES DE TRIAGE (MEWS)'}
                   {selectedDataset === 'encounter_slips' && 'REGISTRE DES CONSULTATIONS ET PRESCRIPTIONS MÉDICALES'}
                 </h2>
-                <div className="text-[11px] font-mono text-slate-600">
+                <div className="text-xs font-mono text-slate-600">
                   DATE D’ÉMISSION: <strong>{new Date().toLocaleDateString()}</strong> · RÉGION: <strong>{selectedRegion.toUpperCase()}</strong> · ARCHIVE ID: <strong>MINSANTE-ARC-2026-MC04</strong>
                 </div>
               </div>
 
               {/* Printable Table */}
-              <div className="font-sans text-[10px] overflow-x-auto border border-slate-900 rounded">
+              <div className="font-sans text-xs overflow-x-auto border border-slate-900 rounded">
                 {selectedDataset === 'patient_summary' && (
                   <table className="w-full text-left border-collapse">
                     <thead className="bg-slate-100 border-b border-slate-900 font-bold uppercase">
@@ -662,7 +662,7 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
                           <td className="p-1.5 border-r border-slate-300 font-mono">{enc.date}</td>
                           <td className="p-1.5 border-r border-slate-300 font-semibold">{enc.patientName} ({enc.clinicNumber})</td>
                           <td className="p-1.5 border-r border-slate-300 font-bold text-teal-900">{enc.primaryDiagnosis}</td>
-                          <td className="p-1.5 border-r border-slate-300 text-[9px]">
+                          <td className="p-1.5 border-r border-slate-300 text-xs">
                             {enc.prescriptions.map((rx) => `${rx.medicationName} (${rx.quantityDispensed}u)`).join(', ') || 'Néant'}
                           </td>
                           <td className="p-1.5 font-mono">{enc.clinicianName}</td>
@@ -676,25 +676,25 @@ export const MinistryExportHub: React.FC<MinistryExportHubProps> = ({ language }
               {/* Endorsement and Seals Footer */}
               <div className="pt-6 border-t border-slate-900 font-sans text-xs grid grid-cols-2 gap-8">
                 <div>
-                  <span className="font-bold text-[11px] block">
+                  <span className="font-bold text-xs block">
                     Visa du Médecin Chef de Mission (Unité Mobile #04):
                   </span>
-                  <div className="mt-2 text-slate-600 font-mono text-[10px]">
+                  <div className="mt-2 text-slate-600 font-mono text-xs">
                     Dr. Kwame Mensah, MD (Matricule ONMC #CM-ONMC-4821)
                   </div>
-                  <div className="mt-2 w-36 h-12 border border-dashed border-slate-400 rounded flex items-center justify-center text-[9px] text-slate-400">
+                  <div className="mt-2 w-36 h-12 border border-dashed border-slate-400 rounded flex items-center justify-center text-xs text-slate-400">
                     [Signature & Cachet]
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <span className="font-bold text-[11px] block">
+                  <span className="font-bold text-xs block">
                     Certification Délégation Régionale MINSANTE:
                   </span>
-                  <div className="mt-2 text-slate-600 text-[10px]">
+                  <div className="mt-2 text-slate-600 text-xs">
                     District de Santé de Bonassama · République du Cameroun
                   </div>
-                  <div className="mt-2 text-teal-800 font-mono text-[10px] font-bold">
+                  <div className="mt-2 text-teal-800 font-mono text-xs font-bold">
                     ✓ Registre Certifié Conforme aux Normes DHIS2
                   </div>
                 </div>

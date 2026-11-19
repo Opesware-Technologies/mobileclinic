@@ -86,10 +86,12 @@ class WorkflowAutomationE2eTest extends RxE2eBase {
         tariff("WF-MED-ACT", "Antimalarial strip tariff", "pharmacy", 1200);
         tariff("WF-SVC-DRESS", "Wound dressing tariff", "procedure", 2000);
         tariff("WF-BED-GEN", "General ward bed-day tariff", "inpatient_bed", 10000);
+        tariff("WF-CONS", "Consultation tariff", "consultation", 1500);
         catalogue("lab_test", "FBC", "FBC", "WF-LAB-FBC");
         catalogue("medication", "WF-ACT", "WF Synthetic ACT", "WF-MED-ACT");
         catalogue("service", "DRESS", "Wound dressing", "WF-SVC-DRESS");
         catalogue("bed", "general", "General ward bed", "WF-BED-GEN");
+        catalogue("service", "consultation", "Consultation", "WF-CONS");
         // (no catalogue/tariff for ultrasound: that charge must come out flagged unpriced)
 
         // ---- 1. registration -> triage queue -----------------------------------------------------------------------------------------
@@ -191,12 +193,13 @@ class WorkflowAutomationE2eTest extends RxE2eBase {
 
         // ---- 10. the invoice total is exactly the sum of the configured prices (+ a flagged unpriced line) -------------------------------
         JsonNode inv = invoiceFor(pid);
-        // 24 strips x 1200 + FBC 3500 + ultrasound (unpriced = 0) + dressing 2000 + 3 bed-days x 10000
-        long expected = 24L * 1200 + 3500 + 2000 + 3L * 10000;
-        assertThat(inv.get("totalAmount").asLong()).isEqualTo(expected).isEqualTo(64300);
+        // consultation 1500 (server-posted on the encounter event, F6) + 24 strips x 1200 + FBC 3500 + ultrasound (unpriced = 0) + dressing 2000 + 3 bed-days x 10000
+        long expected = 1500 + 24L * 1200 + 3500 + 2000 + 3L * 10000;
+        assertThat(inv.get("totalAmount").asLong()).isEqualTo(expected).isEqualTo(65800);
         assertThat(inv.get("balanceDue").asLong()).isEqualTo(expected);
         assertThat(inv.get("status").asString()).isEqualTo("unpaid");
-        assertThat(inv.get("lines")).hasSize(7);
+        assertThat(inv.get("lines")).hasSize(8);
+        assertThat(owned("select count(*) from revenue_cycle.charge_posting where tenant_id = 'ten_wf' and source_key = ?", "consult:" + wfEnc)).isEqualTo(1);   // exactly one consultation charge per encounter
         long unpriced = 0;
         for (JsonNode l : inv.get("lines")) if (l.get("unpriced").asBoolean()) { unpriced++; assertThat(l.get("unitPrice").asLong()).isZero(); assertThat(l.get("description").asString()).containsIgnoringCase("ultrasound"); }
         assertThat(unpriced).isEqualTo(1);
