@@ -7,6 +7,8 @@
  *  - visible text smaller than 13 px
  *  - glow: any box-shadow that is coloured, or has a blur radius > 4 px
  *  - an icon (Ionicons glyph) whose nearest painted ancestor (parent or grandparent) is not white
+ *  - overlapping text: two text elements in the same parent whose boxes intersect, or text clipped by its own box
+ *    (rendered height/width larger than the element that holds it, e.g. a squeezed segmented label)
  * Usage: node scripts/ui-audit.mjs [exportDir]   (Playwright is resolved from the project, NODE_PATH or the global install)
  */
 import { createServer } from 'node:http';
@@ -46,6 +48,8 @@ const SCREENS = [
 ];
 const VIEWPORTS = [[320, 640], [360, 760], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 1366], [1366, 1024]];
 const langs = (process.env.AUDIT_LANGS ?? 'en,fr').split(',');
+const only = process.env.AUDIT_FILTER; // e.g. "/patient/p2" to audit matching paths only
+const widths = process.env.AUDIT_WIDTHS?.split(',').map(Number);
 
 function audit() {
   const vw = document.documentElement.clientWidth;
@@ -83,6 +87,42 @@ function audit() {
       }
     }
   }
+  // overlapping text: text-bearing leaves whose boxes intersect (more than 2 px each way) within the same container
+  const texts = [...document.querySelectorAll('body *')].filter((el) => visible(el) && !/ionicons/i.test(getComputedStyle(el).fontFamily)
+    && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  const boxOf = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
+  const byParent = new Map();
+  for (const el of texts) {
+    const key = el.parentElement?.parentElement ?? el.parentElement;
+    if (!byParent.has(key)) byParent.set(key, []);
+    byParent.get(key).push(el);
+  }
+  for (const group of byParent.values()) {
+    for (let i = 0; i < group.length; i++) {
+      for (let j = i + 1; j < group.length; j++) {
+        const a = boxOf(group[i]); const b = boxOf(group[j]);
+        if (group[i].contains(group[j]) || group[j].contains(group[i])) continue;
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 2 && oy > 2) out.push(`overlapping text: "${label(group[i])}" / "${label(group[j])}"`);
+      }
+    }
+  }
+  // clipped text: content taller/wider than its box while the box hides overflow
+  for (const el of texts) {
+    const s = getComputedStyle(el);
+    if (s.overflow === 'visible' && s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+    if (s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none' && s.webkitLineClamp) continue; // deliberate truncation with an ellipsis
+    if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) out.push(`clipped text: "${label(el)}"`);
+  }
+  // text pushed outside its parent's box (squeezed flex children)
+  for (const el of texts) {
+    const p = el.parentElement; if (!p) continue;
+    const ps = getComputedStyle(p);
+    if (ps.overflow === 'visible') continue;
+    const a = boxOf(el); const b = p.getBoundingClientRect();
+    if (a.right > b.right + 2 || a.left < b.left - 2) { if (!inHScroller(el)) out.push(`text outside its box: "${label(el)}"`); }
+  }
   return [...new Set(out)];
 }
 
@@ -92,7 +132,8 @@ let checks = 0;
 for (const lang of langs) {
   for (const [w, h] of VIEWPORTS) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: lang === 'fr' ? 'fr-FR' : 'en-US' });
-    for (const [role, path] of SCREENS) {
+    if (widths && !widths.includes(w)) { await ctx.close(); continue; }
+    for (const [role, path] of SCREENS.filter(([, p]) => !only || p.includes(only))) {
       const page = await ctx.newPage();
       const url = `${base}${path}${path.includes('?') ? '&' : '?'}demoRole=${role}`;
       await page.goto(url, { waitUntil: 'networkidle' });
