@@ -1,0 +1,175 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
+import { Share, View } from 'react-native';
+import { Avatar, Badge, Button, Card, KeyValue, ProblemView, Row, Screen, Section, Segmented, Skeleton, T, useWide } from '../../ui/components';
+import { colors, space } from '../../ui/theme';
+import { date, flagOf, rangeText, verifyLink } from '../format';
+import { useDocuments, useItem, usePrescriptions, useResults } from '../hooks';
+import { usePT } from '../strings';
+import type { LabResult } from '../types';
+import { DetailFrame, DetailHeader, FlagBadge, ListState, QRCode, RxBadge, SelectPrompt, SplitView, type Mode } from '../ui';
+
+type Tab = 'results' | 'prescriptions' | 'documents';
+export const abnormal = (r: LabResult) => r.observations.filter((o) => flagOf(o) !== 'N').length;
+
+export function RecordsScreen() {
+  const { t } = usePT();
+  const params = useLocalSearchParams<{ tab?: Tab }>();
+  const [tab, setTab] = useState<Tab>(params.tab ?? 'results');
+  return (
+    <Screen title={t('records')}>
+      <Segmented label={t('records')} value={tab} onChange={setTab}
+        options={[{ value: 'results', label: t('results') }, { value: 'prescriptions', label: t('prescriptions') }, { value: 'documents', label: t('documents') }]} />
+      {tab === 'results' ? <ResultsList /> : tab === 'prescriptions' ? <PrescriptionsList /> : <DocumentsList />}
+    </Screen>
+  );
+}
+
+export function ResultsList() {
+  const { t, lang } = usePT();
+  const q = useResults();
+  const wide = useWide();
+  const [sel, setSel] = useState<string | null>(null);
+  const open = (id: string) => (wide ? setSel(id) : router.push(`/(patient)/result/${id}`));
+  const cur = sel ?? q.data?.items[0]?.id;
+  return (
+    <SplitView
+      list={<ListState q={q} empty={t('noResults')} emptyIcon="flask-outline" what={t('results')}>{(items) => (
+        <Section>{items.map((r, i) => {
+          const n = abnormal(r);
+          return (
+            <Row key={r.id} title={r.testName} subtitle={`${t('releasedOn')} ${date(r.releasedAt, lang)}`} onPress={() => open(r.id)} last={i === items.length - 1}
+              leading={<Avatar icon="flask-outline" tone="teal" />}
+              right={<View style={{ alignItems: 'flex-end', gap: 4 }}>
+                {r.seen === false ? <Badge text={t('newBadge')} tone="info" /> : null}
+                {n > 0 ? <Badge text={`${n} ${t('outOfRange')}`} tone={r.observations.some((o) => ['HH', 'LL'].includes(flagOf(o))) ? 'danger' : 'warning'} /> : null}
+              </View>} />
+          );
+        })}</Section>
+      )}</ListState>}
+      detail={cur ? <ResultDetail id={cur} mode="inline" /> : <SelectPrompt />} />
+  );
+}
+
+export function ResultDetail({ id, mode }: { id: string; mode: Mode }) {
+  const { t, lang } = usePT();
+  const q = useItem(useResults(), id);
+  const r = q.data;
+  if (!r) return <DetailFrame mode={mode}>{q.isPending ? <Card><Skeleton rows={4} /></Card> : <ProblemView error={q.error ?? new Error(t('noResults'))} onRetry={() => q.refetch()} />}</DetailFrame>;
+  const n = abnormal(r);
+  return (
+    <DetailFrame mode={mode} onRefresh={() => q.refetch()}>
+      <DetailHeader overline={t('results')} title={r.testName} subtitle={`${t('releasedOn')} ${date(r.releasedAt, lang)}`} icon="flask"
+        chip={<Badge text={n ? `${n} ${t('outOfRange')}` : t('allInRange')} tone={n ? 'warning' : 'success'} />} />
+      <Section>
+        <View style={{ flexDirection: 'row', paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: colors.hairline }} importantForAccessibility="no-hide-descendants">
+          <T variant="small" muted style={{ flex: 2 }}>{t('test')}</T>
+          <T variant="small" muted style={{ flex: 1.3, textAlign: 'right' }}>{t('value')}</T>
+          <T variant="small" muted style={{ flex: 1.6, textAlign: 'right' }}>{t('range')}</T>
+        </View>
+        {r.observations.map((o, i) => {
+          const f = flagOf(o);
+          const abn = f !== 'N';
+          return (
+            <View key={i} accessible accessibilityLabel={`${o.name}: ${o.value}${o.unit ? ` ${o.unit}` : ''}. ${t('range')}: ${rangeText(o)}. ${f === 'N' ? t('normal') : f}`}
+              style={{ paddingVertical: space.m, borderBottomWidth: i === r.observations.length - 1 ? 0 : 1, borderBottomColor: colors.hairline }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <T style={{ flex: 2, fontWeight: '500' }}>{o.name}</T>
+                <T num style={{ flex: 1.3, textAlign: 'right', fontWeight: abn ? '700' : '400', color: abn ? (f.length === 2 ? colors.danger : colors.warning) : colors.text }}>
+                  {o.value}{o.unit ? ` ${o.unit}` : ''}
+                </T>
+                <T variant="secondary" muted num style={{ flex: 1.6, textAlign: 'right' }}>{rangeText(o)}</T>
+              </View>
+              {abn ? <View style={{ marginTop: space.xs }}><FlagBadge flag={f} /></View> : null}
+            </View>
+          );
+        })}
+      </Section>
+      {r.results && r.observations.length === 0 ? <Card><T>{r.results}</T></Card> : null}
+      <Card title={t('whatItMeans')} right={<Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.tealText} />}>
+        <T>{r.note || t('resultNoteDefault')}</T>
+      </Card>
+      <Section><KeyValue k={t('orderedBy')} v={r.orderedBy} /><KeyValue k={t('releasedOn')} v={date(r.releasedAt, lang)} last /></Section>
+    </DetailFrame>
+  );
+}
+
+export function PrescriptionsList() {
+  const { t, lang } = usePT();
+  const q = usePrescriptions();
+  const wide = useWide();
+  return (
+    <ListState q={q} empty={t('noPrescriptions')} emptyIcon="medkit-outline" what={t('prescriptions')}>{(items) => (
+      <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: space.l } : { gap: space.l }}>
+        {items.map((p) => (
+          <Card key={p.id} style={wide ? { flexBasis: 360, flexGrow: 1 } : undefined}>
+            <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
+              <Avatar icon="medkit-outline" tone="teal" />
+              <View style={{ flex: 1 }}>
+                <T variant="heading">{p.drugName}</T>
+                <T variant="secondary" muted>{[p.dose, p.frequency].filter(Boolean).join(' · ')}</T>
+              </View>
+              <RxBadge status={p.status} />
+            </View>
+            <View style={{ marginTop: space.s }}>
+              <KeyValue k={t('duration')} v={p.duration} />
+              {p.instructions ? <KeyValue k={t('instructions')} v={p.instructions} /> : null}
+              <KeyValue k={t('prescriber')} v={`${p.prescriber ?? '—'} · ${date(p.createdAt, lang)}`} />
+              <KeyValue k={t('refills')} v={p.refillsRemaining ?? null} num last />
+            </View>
+          </Card>
+        ))}
+      </View>
+    )}</ListState>
+  );
+}
+
+export function DocumentsList() {
+  const { t, lang } = usePT();
+  const q = useDocuments();
+  const wide = useWide();
+  const [sel, setSel] = useState<string | null>(null);
+  const open = (id: string) => (wide ? setSel(id) : router.push(`/(patient)/document/${id}`));
+  const cur = sel ?? q.data?.items[0]?.id;
+  return (
+    <SplitView
+      list={<ListState q={q} empty={t('noDocuments')} emptyIcon="document-text-outline" what={t('documents')}>{(items) => (
+        <Section>{items.map((d, i) => (
+          <Row key={d.id} title={d.title} subtitle={`${d.kind ? `${d.kind} · ` : ''}${date(d.issuedAt, lang)}`} onPress={() => open(d.id)} last={i === items.length - 1}
+            leading={<Avatar icon="document-text-outline" />} right={<Ionicons name="qr-code-outline" size={20} color={colors.textMuted} accessibilityLabel={t('verification')} />} />
+        ))}</Section>
+      )}</ListState>}
+      detail={cur ? <DocumentDetail id={cur} mode="inline" /> : <SelectPrompt />} />
+  );
+}
+
+export function DocumentDetail({ id, mode }: { id: string; mode: Mode }) {
+  const { t, lang } = usePT();
+  const q = useItem(useDocuments(), id);
+  const d = q.data;
+  if (!d) return <DetailFrame mode={mode}>{q.isPending ? <Card><Skeleton rows={4} /></Card> : <ProblemView error={q.error ?? new Error(t('noDocuments'))} onRetry={() => q.refetch()} />}</DetailFrame>;
+  const link = verifyLink(d.verificationCode);
+  const actions = (
+    <>
+      <Button kind="secondary" title={t('share')} icon="share-outline" onPress={() => Share.share({ message: `${d.title} — ${link}`, url: link }).catch(() => undefined)} style={{ flex: 1 }} />
+      <Button title={t('openVerify')} icon="shield-checkmark-outline" onPress={() => WebBrowser.openBrowserAsync(link).catch(() => undefined)} style={{ flex: 1.4 }} />
+    </>
+  );
+  return (
+    <DetailFrame mode={mode} actions={actions} onRefresh={() => q.refetch()}>
+      <DetailHeader overline={d.kind ?? t('documents')} title={d.title} subtitle={date(d.issuedAt, lang)} icon="document-text" />
+      <Card title={t('verification')} right={<Badge text="medicabria.com" tone="success" />}>
+        <QRCode value={link} label={`${t('verification')} QR: ${link}`} />
+        <T variant="small" muted style={{ textAlign: 'center', marginTop: space.m }}>{t('verificationCode')}</T>
+        <T selectable variant="title" num style={{ textAlign: 'center', letterSpacing: 2, color: colors.navy }}>
+          {d.verificationCode}
+        </T>
+        <T selectable variant="secondary" style={{ textAlign: 'center', color: colors.tealText, marginTop: space.xs }} accessibilityRole="link">{link}</T>
+        <T variant="small" muted style={{ textAlign: 'center', marginTop: space.m }}>{t('verifyHelp')}</T>
+      </Card>
+      <Section><KeyValue k={t('issuedBy')} v={d.issuedBy} /><KeyValue k={t('issued')} v={date(d.issuedAt, lang)} last /></Section>
+    </DetailFrame>
+  );
+}
