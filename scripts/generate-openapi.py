@@ -7647,6 +7647,30 @@ def typed_rule_policies(paths, schemas):
     schemas["DosingSuggestion"]["properties"]["policyLabel"] = s_("string")
 
 
+def typed_c10_news2_triage(schemas):
+    """C-10: NEWS2 inputs on triage, the evaluation stored with the vitals, and the per-trigger 'notify the responsible clinician' choice."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    schemas["TriageObservations"] = {"type": ["object", "null"], "description": "NEWS2 inputs recorded with the vitals; every choice explicit (nothing assumed)", "properties": {
+        "consciousness": nul("string", enum=["A", "C", "V", "P", "U", None], description="ACVPU; C = new confusion"), "onSupplementalO2": nul("boolean"),
+        "o2Device": nul("string", enum=["nasal_cannula", "simple_mask", "venturi_mask", "non_rebreather", "high_flow", "other", None]), "o2FlowLPerMin": nul("number", minimum=0, maximum=100),
+        "spo2Scale": nul("string", enum=["SCALE_1", "SCALE_2", None]), "pregnancyStatus": nul("string", enum=["PREGNANT", "NOT_PREGNANT", None], description="as recorded; never inferred")}}
+    schemas["TriageNews2"] = {"type": ["object", "null"], "required": ["status", "redParameters", "responsibleClinicianNotified", "notice"], "description": "NEWS2 computed by the server when the vitals were saved, stored with them", "properties": {
+        "status": s_("string", enum=["computed", "not_enabled", "not_applicable", "not_configured", "not_requested"]), "reason": nul("string"), "score": nul("integer"),
+        "riskLevel": nul("string", enum=["low", "medium", "high", None]), "triggerCode": nul("string", enum=["LOW", "RED_SINGLE_PARAMETER", "MEDIUM", "HIGH", None]), "redParameters": arr(s_("string")),
+        "escalationResponder": nul("string", description="clinic-configured response for the trigger; null = UNSET"), "escalationResponseTime": nul("string"),
+        "responsibleClinicianNotified": s_("boolean"), "policyVersion": nul("integer"), "policyLabel": nul("string"), "notice": s_("string")}}
+    schemas["TriageRequest"]["properties"]["observations"] = ref("TriageObservations")
+    schemas["TriageVitals"]["properties"]["observations"] = ref("TriageObservations")
+    schemas["TriageVitals"]["properties"]["news2"] = ref("TriageNews2")
+    schemas["TriageOutcome"]["properties"]["news2"] = ref("TriageNews2")
+    schemas["VitalsHistoryPoint"]["properties"]["observations"] = ref("TriageObservations")
+    schemas["VitalsHistoryPoint"]["properties"]["news2"] = ref("TriageNews2")
+    schemas["News2EscalationRequest"]["properties"]["notifyResponsibleClinician"] = nul("boolean", description="true: a recorded vitals set reaching this trigger notifies the responsible clinician (default false)")
+    schemas["News2EscalationLevel"]["properties"]["notifyResponsibleClinician"] = s_("boolean")
+
+
 def build():
     paths, schemas, tags = {}, {}, []
     for mod, resources in MODULES.items():
@@ -8004,6 +8028,8 @@ def build():
     events["modules"]["platform"] += [{"eventType": e, "aggregateType": "push_device", "schemaVersion": 1} for e in ("platform.push_device.registered", "platform.push_device.removed")]
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.result_acknowledgement.recorded", "aggregateType": "result_acknowledgement", "schemaVersion": 1})
     events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended"))
+    typed_c10_news2_triage(spec["components"]["schemas"])
+    events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.news2.escalation_required", "aggregateType": "triage_vitals", "schemaVersion": 1})
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
         for e in evs:
