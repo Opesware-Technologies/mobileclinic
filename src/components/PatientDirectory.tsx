@@ -324,7 +324,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             detail: `${currentVitals.systolicBp}/${currentVitals.diastolicBp} mmHg`,
             severity: 'critical',
             badgeStyle:
-              'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-700',
+              'bg-rose-100 text-rose-800 border-rose-300',
             iconType: 'pulse',
           });
         } else if (
@@ -339,7 +339,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             detail: `${currentVitals.systolicBp}/${currentVitals.diastolicBp} mmHg`,
             severity: 'warning',
             badgeStyle:
-              'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700',
+              'bg-amber-100 text-amber-800 border-amber-300',
             iconType: 'pulse',
           });
         }
@@ -354,7 +354,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             detail: `${currentVitals.temperatureC}°C`,
             severity: 'critical',
             badgeStyle:
-              'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-700',
+              'bg-rose-100 text-rose-800 border-rose-300',
             iconType: 'flame',
           });
         }
@@ -369,7 +369,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             detail: `${currentVitals.heartRate} bpm`,
             severity: 'critical',
             badgeStyle:
-              'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-700',
+              'bg-rose-100 text-rose-800 border-rose-300',
             iconType: 'activity',
           });
         }
@@ -384,7 +384,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             detail: `${currentVitals.spO2Percent}%`,
             severity: 'critical',
             badgeStyle:
-              'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-700',
+              'bg-rose-100 text-rose-800 border-rose-300',
             iconType: 'warning',
           });
         }
@@ -399,7 +399,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             detail: `${currentVitals.bloodGlucoseMgDl} mg/dL`,
             severity: 'warning',
             badgeStyle:
-              'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700',
+              'bg-amber-100 text-amber-800 border-amber-300',
             iconType: 'warning',
           });
         }
@@ -419,7 +419,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             detail: t.alertOverdueBadge.replace('{days}', String(days)),
             severity: 'critical',
             badgeStyle:
-              'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-700',
+              'bg-rose-100 text-rose-800 border-rose-300',
             iconType: 'clock',
           });
         } else if (fu.dueDate === todayStr) {
@@ -431,7 +431,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             detail: 'Due today',
             severity: 'warning',
             badgeStyle:
-              'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700',
+              'bg-amber-100 text-amber-800 border-amber-300',
             iconType: 'calendar',
           });
         }
@@ -667,17 +667,17 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       {/* D220: api.patient_access ON only (renders nothing when OFF) */}
       <PatientDuplicatesPanel language={language} />
       {/* Header Banner */}
-      <div className="border-b border-slate-200 dark:border-slate-800 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="border-b border-slate-200 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-teal-600/10 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
               <Users className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               {t.directoryTitle}
             </h1>
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 mt-1">
             {t.directorySubtitle}
           </p>
         </div>
@@ -685,9 +685,9 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
         {/* Top Header Actions */}
         <div className="flex flex-wrap items-center gap-2.5">
           {selectedCount > 0 && (
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-teal-50 dark:bg-teal-950/80 border border-teal-300 dark:border-teal-700 animate-fade-in">
-              <span className="text-xs font-bold text-teal-800 dark:text-teal-200 px-2 flex items-center gap-1">
-                <Layers className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-teal-50 border border-teal-300 animate-fade-in">
+              <span className="text-xs font-bold text-teal-800 px-2 flex items-center gap-1">
+                <Layers className="w-3.5 h-3.5 text-teal-600" />
                 <span>{selectedCount} selected</span>
               </span>
               <button
@@ -714,10 +714,10 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
           <button
             type="button"
             onClick={() => setShowCameraScanner(true)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/80 hover:bg-teal-100 dark:hover:bg-teal-900 border border-teal-300 dark:border-teal-700 text-teal-800 dark:text-teal-200 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-800 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             title="Scan patient barcode or QR pass using camera"
           >
-            <Camera className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            <Camera className="w-4 h-4 text-teal-600" />
             <span>{t.scanBarcodeWithCamera}</span>
           </button>
 
@@ -734,7 +734,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
       {/* Notification Strip */}
       {notification && (
-        <div className="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 flex items-center gap-2 text-xs">
+        <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 flex items-center gap-2 text-xs">
           <CheckCircle className="w-4 h-4 text-teal-600 shrink-0" />
           <span>{notification}</span>
         </div>
@@ -757,48 +757,48 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
       {/* Metrics Stat Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
             {t.totalRegisteredPatients}
           </span>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-slate-900 dark:text-white font-mono">
+            <span className="text-2xl font-bold text-slate-900 font-mono">
               {patients.length}
             </span>
-            <span className="text-xs text-teal-600 dark:text-teal-400 font-medium">in SQLite store</span>
+            <span className="text-xs text-teal-600 font-medium">in SQLite store</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
             Total Clinical Encounters
           </span>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-teal-700 dark:text-teal-300 font-mono">
+            <span className="text-2xl font-bold text-teal-700 font-mono">
               {encounters.length}
             </span>
             <span className="text-xs text-slate-500">recorded visits</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
             Active in Triage Queue
           </span>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-amber-600 dark:text-amber-400 font-mono">
+            <span className="text-2xl font-bold text-amber-600 font-mono">
               {preconsultQueue.length}
             </span>
             <span className="text-xs text-slate-500">waiting consultation</span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
             Scheduled Follow-Ups
           </span>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-blue-600 dark:text-blue-400 font-mono">
+            <span className="text-2xl font-bold text-blue-600 font-mono">
               {followups.filter((f) => f.status === 'pending').length}
             </span>
             <span className="text-xs text-slate-500">pending contact</span>
@@ -810,24 +810,24 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
           onClick={() => setAlertsFilter(alertsFilter === 'flagged' ? 'all' : 'flagged')}
           className={`rounded-xl p-4 border shadow-xs cursor-pointer transition select-none ${
             alertsFilter !== 'all'
-              ? 'bg-rose-50/90 dark:bg-rose-950/80 border-rose-300 dark:border-rose-700 ring-2 ring-rose-500/40'
-              : 'bg-white dark:bg-slate-900 border-rose-200 dark:border-rose-900/60 hover:bg-rose-50/40 dark:hover:bg-rose-950/20'
+              ? 'bg-rose-50/90 border-rose-300 ring-2 ring-slate-200'
+              : 'bg-white border-rose-200 hover:bg-rose-50/40'
           }`}
           title="Click to toggle filter for patients with active clinical risk or overdue revisits"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-rose-600 uppercase tracking-wider block">
               {t.flaggedAlertsMetric}
             </span>
             <BellRing className="w-3.5 h-3.5 text-rose-500" />
           </div>
           <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-rose-700 dark:text-rose-300 font-mono">
+            <span className="text-2xl font-bold text-rose-700 font-mono">
               {alertStats.totalPatientsWithAlerts}
             </span>
-            <span className="text-xs text-rose-600 dark:text-rose-400 font-medium">flagged</span>
+            <span className="text-xs text-rose-600 font-medium">flagged</span>
           </div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1 font-mono">
+          <div className="text-xs text-slate-500 mt-1 flex items-center gap-1 font-mono">
             <span>{alertStats.criticalVitalsCount} vitals</span>
             <span>·</span>
             <span>{alertStats.overdueCount} overdue</span>
@@ -836,10 +836,10 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       </div>
 
       {/* Search and Filters Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
         {/* Alerts System Quick Filter Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-1 flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1 flex items-center gap-1">
             <BellRing className="w-3.5 h-3.5 text-rose-500 shrink-0" />
             <span>Alerts Filter:</span>
           </span>
@@ -849,8 +849,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             onClick={() => setAlertsFilter('all')}
             className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
               alertsFilter === 'all'
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             All Patients ({patients.length})
@@ -862,7 +862,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
               alertsFilter === 'flagged'
                 ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800 hover:bg-rose-100'
+                : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
             }`}
           >
             <AlertTriangle className="w-3 h-3" />
@@ -875,7 +875,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
               alertsFilter === 'vitals'
                 ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100'
+                : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
             }`}
           >
             <HeartPulse className="w-3 h-3" />
@@ -888,7 +888,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
               alertsFilter === 'overdue'
                 ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                : 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 hover:bg-blue-100'
+                : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
             }`}
           >
             <Clock className="w-3 h-3" />
@@ -899,7 +899,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             <button
               type="button"
               onClick={() => setAlertsFilter('all')}
-              className="text-xs text-rose-600 dark:text-rose-400 hover:underline font-medium ml-1 cursor-pointer"
+              className="text-xs text-rose-600 hover:underline font-medium ml-1 cursor-pointer"
             >
               Clear Alert Filter
             </button>
@@ -907,8 +907,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
         </div>
 
         {/* Filterable Age Bracket View Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-1 flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100">
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1 flex items-center gap-1">
             <Users className="w-3.5 h-3.5 text-teal-600 shrink-0" />
             <span>Age Bracket View:</span>
           </span>
@@ -919,7 +919,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
               selectedAgeBracket === 'all'
                 ? 'bg-teal-700 text-white shadow-xs font-bold'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             All Demographics ({ageBracketStats.total})
@@ -931,11 +931,11 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
               selectedAgeBracket === 'pediatric'
                 ? 'bg-purple-700 text-white border-purple-700 shadow-xs font-bold'
-                : 'bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800 hover:bg-purple-100'
+                : 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
             }`}
           >
             <span>Pediatric (&lt;15 yrs)</span>
-            <span className="font-mono text-[11px] font-bold">({ageBracketStats.pediatric})</span>
+            <span className="font-mono text-xs font-bold">({ageBracketStats.pediatric})</span>
           </button>
 
           <button
@@ -944,11 +944,11 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
               selectedAgeBracket === 'adult'
                 ? 'bg-blue-700 text-white border-blue-700 shadow-xs font-bold'
-                : 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 hover:bg-blue-100'
+                : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
             }`}
           >
             <span>Adult (15–64 yrs)</span>
-            <span className="font-mono text-[11px] font-bold">({ageBracketStats.adult})</span>
+            <span className="font-mono text-xs font-bold">({ageBracketStats.adult})</span>
           </button>
 
           <button
@@ -957,18 +957,18 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
               selectedAgeBracket === 'geriatric'
                 ? 'bg-amber-700 text-white border-amber-700 shadow-xs font-bold'
-                : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100'
+                : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
             }`}
           >
             <span>Geriatric (≥65 yrs)</span>
-            <span className="font-mono text-[11px] font-bold">({ageBracketStats.geriatric})</span>
+            <span className="font-mono text-xs font-bold">({ageBracketStats.geriatric})</span>
           </button>
 
           {selectedAgeBracket !== 'all' && (
             <button
               type="button"
               onClick={() => setSelectedAgeBracket('all')}
-              className="text-xs text-teal-700 dark:text-teal-400 hover:underline font-medium ml-1 cursor-pointer"
+              className="text-xs text-teal-700 hover:underline font-medium ml-1 cursor-pointer"
             >
               Reset Age Filter
             </button>
@@ -984,14 +984,14 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.searchDirectoryPlaceholder}
-              className="w-full pl-10 pr-24 py-2.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full pl-10 pr-24 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                  className="text-slate-400 hover:text-slate-600 p-1"
                   title="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1000,10 +1000,10 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCameraScanner(true)}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 hover:bg-teal-100 text-[11px] font-semibold border border-teal-200 dark:border-teal-800 transition cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-semibold border border-teal-200 transition cursor-pointer"
                 title="Open camera to scan barcode"
               >
-                <ScanLine className="w-3 h-3 text-teal-600 dark:text-teal-400" />
+                <ScanLine className="w-3 h-3 text-teal-600" />
                 <span className="hidden sm:inline">{t.scanCameraShortcut}</span>
               </button>
             </div>
@@ -1015,7 +1015,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             <select
               value={selectedVillage}
               onChange={(e) => setSelectedVillage(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
             >
               <option value="all">{t.allCommunities}</option>
               {uniqueVillages.map((v) => (
@@ -1029,7 +1029,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             <select
               value={selectedCondition}
               onChange={(e) => setSelectedCondition(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
             >
               <option value="all">{t.allConditions}</option>
               {uniqueConditions.map((c) => (
@@ -1043,7 +1043,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             <select
               value={selectedGender}
               onChange={(e) => setSelectedGender(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
             >
               <option value="all">{t.allGenders}</option>
               <option value="female">Female</option>
@@ -1055,7 +1055,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium"
+              className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 font-medium"
             >
               <option value="name">Sort: Full Name</option>
               <option value="clinicNumber">Sort: Clinic #</option>
@@ -1073,7 +1073,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   setSelectedCondition('all');
                   setSelectedGender('all');
                 }}
-                className="px-2.5 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition cursor-pointer font-medium"
+                className="px-2.5 py-2 text-xs text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer font-medium"
               >
                 Reset Filters
               </button>
@@ -1082,11 +1082,11 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
         </div>
 
         {/* Filter Summary */}
-        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
           <span>
             Showing <strong>{filteredPatients.length}</strong> of {patients.length} registered patients
           </span>
-          <span className="font-mono text-[11px] text-teal-600 dark:text-teal-400">
+          <span className="font-mono text-xs text-teal-600">
             SQLite Table: patients
           </span>
         </div>
@@ -1104,7 +1104,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 <span className="font-bold text-sm">
                   Barcode Scanned Successfully!
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-lg">
+                <span className="text-xs font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-lg">
                   Instant Match
                 </span>
               </div>
@@ -1144,29 +1144,29 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       )}
 
       {/* Patients Table / List */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         {/* Bulk Actions In-Table Toolbar Strip */}
         {selectedCount > 0 && (
-          <div className="bg-teal-50/90 dark:bg-teal-950/70 border-b border-teal-200 dark:border-teal-800/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 animate-fade-in">
+          <div className="bg-teal-50/90 border-b border-teal-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 animate-fade-in">
             <div className="flex items-center gap-2.5">
               <span className="w-6 h-6 rounded-md bg-teal-600 text-white flex items-center justify-center text-xs font-bold font-mono">
                 {selectedCount}
               </span>
-              <span className="text-xs font-bold text-teal-900 dark:text-teal-100">
+              <span className="text-xs font-bold text-teal-900">
                 {t.bulkSelectedCount.replace('{count}', String(selectedCount))}
               </span>
               <span className="text-xs text-teal-500">·</span>
               <button
                 type="button"
                 onClick={handleToggleSelectAll}
-                className="text-xs text-teal-700 dark:text-teal-300 hover:underline font-semibold cursor-pointer"
+                className="text-xs text-teal-700 hover:underline font-semibold cursor-pointer"
               >
                 {allFilteredSelected ? t.deselectAll : t.selectAll}
               </button>
               <button
                 type="button"
                 onClick={handleClearSelection}
-                className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:underline cursor-pointer"
+                className="text-xs text-slate-500 hover:text-slate-700 hover:underline cursor-pointer"
               >
                 {t.bulkClearSelection}
               </button>
@@ -1196,8 +1196,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
         {filteredPatients.length === 0 ? (
           <div className="p-12 text-center space-y-3">
-            <Users className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
-            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+            <Users className="w-10 h-10 text-slate-300 mx-auto" />
+            <h3 className="text-sm font-semibold text-slate-800">
               {t.noPatientsFound}
             </h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -1208,7 +1208,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
                   <th className="py-3.5 px-3 w-10 text-center">
                     <input
                       type="checkbox"
@@ -1218,7 +1218,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       }}
                       onChange={handleToggleSelectAll}
                       title={allFilteredSelected ? t.deselectAll : t.selectAll}
-                      className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 cursor-pointer"
+                      className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 bg-white cursor-pointer"
                       aria-label="Select all patients"
                     />
                   </th>
@@ -1230,7 +1230,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   <th className="py-3.5 px-4 text-right">Quick Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100">
                 {filteredPatients.map((patient) => {
                   const patientEncounters = encounters.filter((e) => e.patientId === patient.id);
                   const patientFollowUps = followups.filter((f) => f.patientId === patient.id);
@@ -1255,15 +1255,15 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   return (
                     <tr
                       key={patient.id}
-                      className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${
+                      className={`hover:bg-slate-50/70 transition-colors ${
                         isSelected
-                          ? 'bg-teal-50/70 dark:bg-teal-950/40 ring-1 ring-inset ring-teal-500/30'
+                          ? 'bg-teal-50/70 ring-1 ring-inset ring-slate-200'
                           : isScannedHighlight
-                          ? 'bg-teal-50 dark:bg-teal-950/60 ring-2 ring-teal-500 font-medium'
+                          ? 'bg-teal-50 ring-2 ring-teal-500 font-medium'
                           : hasCriticalAlert
-                          ? 'bg-rose-50/35 dark:bg-rose-950/20 border-l-4 border-l-rose-500'
+                          ? 'bg-rose-50/35 border-l-4 border-l-rose-500'
                           : hasWarningAlert
-                          ? 'bg-amber-50/35 dark:bg-amber-950/20 border-l-4 border-l-amber-500'
+                          ? 'bg-amber-50/35 border-l-4 border-l-amber-500'
                           : ''
                       }`}
                     >
@@ -1273,7 +1273,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                           type="checkbox"
                           checked={isSelected}
                           onChange={(e) => handleToggleSelectPatient(patient.id, e as any)}
-                          className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 cursor-pointer"
+                          className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 bg-white cursor-pointer"
                           aria-label={`Select ${patient.fullName}`}
                         />
                       </td>
@@ -1281,23 +1281,23 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       {/* 1. Patient & Clinic ID */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-start gap-3">
-                          <div className="w-9 h-9 rounded-full bg-teal-100 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 font-bold flex items-center justify-center shrink-0 text-xs shadow-xs mt-0.5">
+                          <div className="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 text-xs shadow-xs mt-0.5">
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-bold text-slate-900 dark:text-white text-sm">
+                            <div className="font-bold text-slate-900 text-sm">
                               {patient.fullName}
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                              <span className="font-mono text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                              <span className="font-mono text-xs font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700">
                                 {patient.clinicNumber}
                               </span>
                               {patient.nationalHealthId && (
-                                <span className="font-mono text-[9.5px] px-1.5 py-0.2 rounded bg-teal-50 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 font-semibold" title="Identifiant National de Santé (INS)">
+                                <span className="font-mono text-xs px-1.5 py-0.2 rounded bg-teal-50 text-teal-800 border border-teal-200 font-semibold" title="Identifiant National de Santé (INS)">
                                   INS: {patient.nationalHealthId}
                                 </span>
                               )}
-                              <span className="text-[10px] text-slate-400 font-mono">
+                              <span className="text-xs text-slate-400 font-mono">
                                 {patient.id}
                               </span>
                             </div>
@@ -1308,7 +1308,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                                 {pAlerts.map((alt) => (
                                   <span
                                     key={alt.id}
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border shadow-2xs ${alt.badgeStyle}`}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border shadow-2xs ${alt.badgeStyle}`}
                                     title={`${alt.title}: ${alt.detail}`}
                                   >
                                     {alt.iconType === 'pulse' && <HeartPulse className="w-3 h-3 shrink-0" />}
@@ -1328,19 +1328,19 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       </td>
 
                       {/* 2. Age / Gender & Age Bracket Badge */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-700 dark:text-slate-300">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-700">
                         <div className="flex items-center gap-1">
-                          <span className="font-bold text-slate-900 dark:text-white">{patient.age}y</span>
+                          <span className="font-bold text-slate-900">{patient.age}y</span>
                           <span className="text-slate-400 mx-1">·</span>
                           <span className="capitalize">{patient.gender}</span>
                         </div>
                         <div className="mt-1">
-                          <span className={`inline-block text-[10px] font-mono px-1.5 py-0.2 rounded font-semibold ${
+                          <span className={`inline-block text-xs font-mono px-1.5 py-0.2 rounded font-semibold ${
                             patient.age < 15
-                              ? 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+                              ? 'bg-purple-100 text-purple-800 border border-purple-200'
                               : patient.age >= 65
-                              ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                              : 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                              ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                              : 'bg-blue-100 text-blue-800 border border-blue-200'
                           }`}>
                             {patient.age < 15 ? 'Pediatric (<15)' : patient.age >= 65 ? 'Geriatric (≥65)' : 'Adult (15–64)'}
                           </span>
@@ -1348,12 +1348,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       </td>
 
                       {/* 3. Community & Phone */}
-                      <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300">
+                      <td className="py-3.5 px-4 text-slate-700">
                         <div className="flex items-center gap-1.5 font-medium">
                           <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span>{patient.village}</span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 font-mono">
+                        <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5 font-mono">
                           <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                           <span>{patient.phone}</span>
                         </div>
@@ -1367,18 +1367,18 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                               {patient.chronicConditions.map((cond) => (
                                 <span
                                   key={cond}
-                                  className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60"
+                                  className="px-1.5 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"
                                 >
                                   {cond}
                                 </span>
                               ))}
                             </div>
                           ) : (
-                            <span className="text-[11px] text-slate-400 italic">No chronic illness</span>
+                            <span className="text-xs text-slate-400 italic">No chronic illness</span>
                           )}
 
                           {patient.knownAllergies && patient.knownAllergies.length > 0 && (
-                            <div className="flex items-center gap-1 text-[10px] text-rose-600 dark:text-rose-400 font-medium">
+                            <div className="flex items-center gap-1 text-xs text-rose-600 font-medium">
                               <ShieldAlert className="w-3 h-3 shrink-0" />
                               <span>Allergy: {patient.knownAllergies.join(', ')}</span>
                             </div>
@@ -1390,14 +1390,14 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="space-y-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-slate-900 dark:text-white">
+                            <span className="font-semibold text-slate-900">
                               {patientEncounters.length}
                             </span>
                             <span className="text-slate-500">
                               {patientEncounters.length === 1 ? 'visit' : 'visits'}
                             </span>
                             {patientEncounters.length > 0 && (
-                              <span className="text-[10px] text-slate-400">
+                              <span className="text-xs text-slate-400">
                                 ({patientEncounters[0].date})
                               </span>
                             )}
@@ -1407,12 +1407,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                           {queued && (
                             <div>
                               <span
-                                className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                                className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                                   queued.triageAcuity === 'emergency'
-                                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                    ? 'bg-rose-100 text-rose-800'
                                     : queued.triageAcuity === 'urgent'
-                                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                    : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-emerald-100 text-emerald-800'
                                 }`}
                               >
                                 In Triage ({queued.triageAcuity})
@@ -1422,7 +1422,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
                           {/* Pending Follow-Up badge */}
                           {pendingFollowUp && !queued && (
-                            <div className="text-[10px] text-blue-600 dark:text-blue-400 flex items-center gap-1 font-medium">
+                            <div className="text-xs text-blue-600 flex items-center gap-1 font-medium">
                               <Clock className="w-3 h-3" />
                               <span>Revisit: {pendingFollowUp.dueDate}</span>
                             </div>
@@ -1438,7 +1438,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                             type="button"
                             onClick={() => setSelectedOverviewPatient(patient)}
                             title="Open Patient Overview & Medical History Hub"
-                            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -1459,7 +1459,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                             type="button"
                             onClick={() => setHistoryModalPatient(patient)}
                             title="View patient's clinical encounter history and past notes"
-                            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                           >
                             <History className="w-3.5 h-3.5" />
                           </button>
@@ -1469,7 +1469,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                             type="button"
                             onClick={() => setPdfModalPatient(patient)}
                             title={t.pdfSummaryTooltip || 'Print formatted PDF summary of entire encounter history'}
-                            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 hover:border-teal-500 transition cursor-pointer"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-teal-600 hover:border-teal-500 transition cursor-pointer"
                           >
                             <Printer className="w-3.5 h-3.5" />
                           </button>
@@ -1480,7 +1480,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                               type="button"
                               onClick={() => onNavigateToTemplates(patient.id)}
                               title="Issue Official MINSANTE Certificate / Lab Slip"
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 hover:border-teal-500 transition cursor-pointer"
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-teal-600 hover:border-teal-500 transition cursor-pointer"
                             >
                               <FileText className="w-3.5 h-3.5" />
                             </button>
@@ -1491,7 +1491,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                             type="button"
                             onClick={() => setScheduleFollowUpPatient(patient)}
                             title="Schedule follow-up phone check or field revisit"
-                            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                           >
                             <CalendarPlus className="w-3.5 h-3.5" />
                           </button>
@@ -1501,7 +1501,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                             type="button"
                             onClick={() => setQrModalPatient(patient)}
                             title="View / Print Patient QR Health Card"
-                            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
                           >
                             <QrCode className="w-3.5 h-3.5" />
                           </button>
@@ -1519,15 +1519,15 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       {/* MODAL 1: Encounter History Modal */}
       {historyModalPatient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-sm border border-slate-200 max-h-[90vh] flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
                   <History className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-slate-900">
                     {t.encounterHistoryTitle} — {historyModalPatient.fullName}
                   </h3>
                   <div className="text-xs text-slate-500 font-mono mt-0.5">
@@ -1548,7 +1548,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 <button
                   type="button"
                   onClick={() => setHistoryModalPatient(null)}
-                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1558,10 +1558,10 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             {/* Content List */}
             <div className="flex-1 overflow-y-auto py-4 space-y-4">
               {encounters.filter((e) => e.patientId === historyModalPatient.id).length > 0 && (
-                <div className="p-3 bg-teal-50 dark:bg-teal-950/40 rounded-xl border border-teal-200 dark:border-teal-900/60 flex items-center justify-between flex-wrap gap-2 text-xs">
+                <div className="p-3 bg-teal-50 rounded-xl border border-teal-200 flex items-center justify-between flex-wrap gap-2 text-xs">
                   <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
-                    <span className="text-teal-950 dark:text-teal-200 font-medium">
+                    <FileText className="w-4 h-4 text-teal-600 shrink-0" />
+                    <span className="text-teal-950 font-medium">
                       Complete longitudinal record with <strong>{encounters.filter((e) => e.patientId === historyModalPatient.id).length} encounter(s)</strong> available for printing or PDF export.
                     </span>
                   </div>
@@ -1578,7 +1578,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
               {encounters.filter((e) => e.patientId === historyModalPatient.id).length === 0 ? (
                 <div className="text-center py-10 space-y-3">
-                  <FileText className="w-8 h-8 text-slate-300 dark:text-slate-700 mx-auto" />
+                  <FileText className="w-8 h-8 text-slate-300 mx-auto" />
                   <p className="text-xs text-slate-500">
                     {t.noEncountersYet}
                   </p>
@@ -1599,12 +1599,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   .map((enc) => (
                     <div
                       key={enc.id}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-3"
+                      className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700/60 pb-2.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-slate-900 dark:text-white">
+                            <span className="font-bold text-sm text-slate-900">
                               {enc.primaryDiagnosis}
                             </span>
                             {enc.secondaryDiagnosis && (
@@ -1623,7 +1623,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenEncounterSlip(enc)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium cursor-pointer transition"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-medium cursor-pointer transition"
                         >
                           <Printer className="w-3.5 h-3.5 text-teal-600" />
                           <span>{t.printDischargeSlip}</span>
@@ -1634,39 +1634,39 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                         <div>
                           <span className="font-semibold text-slate-500 block mb-0.5">Chief Complaint:</span>
-                          <span className="text-slate-800 dark:text-slate-200">{enc.chiefComplaint}</span>
+                          <span className="text-slate-800">{enc.chiefComplaint}</span>
                         </div>
                         <div>
                           <span className="font-semibold text-slate-500 block mb-0.5">Examination Findings:</span>
-                          <span className="text-slate-800 dark:text-slate-200">{enc.examinationNotes}</span>
+                          <span className="text-slate-800">{enc.examinationNotes}</span>
                         </div>
                       </div>
 
                       {/* Recorded Vitals Ribbon */}
                       {enc.vitals && (
-                        <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap gap-3 text-xs font-mono text-slate-600 dark:text-slate-300">
+                        <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-3 text-xs font-mono text-slate-600">
                           {enc.vitals.systolicBp && enc.vitals.diastolicBp && (
-                            <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
+                            <span className="bg-slate-100 px-2 py-0.5 rounded">
                               BP: {enc.vitals.systolicBp}/{enc.vitals.diastolicBp} mmHg
                             </span>
                           )}
                           {enc.vitals.heartRate && (
-                            <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
+                            <span className="bg-slate-100 px-2 py-0.5 rounded">
                               HR: {enc.vitals.heartRate} bpm
                             </span>
                           )}
                           {enc.vitals.temperatureC && (
-                            <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
+                            <span className="bg-slate-100 px-2 py-0.5 rounded">
                               Temp: {enc.vitals.temperatureC}°C
                             </span>
                           )}
                           {enc.vitals.bloodGlucoseMgDl && (
-                            <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
+                            <span className="bg-slate-100 px-2 py-0.5 rounded">
                               Glucose: {enc.vitals.bloodGlucoseMgDl} mg/dL
                             </span>
                           )}
                           {enc.vitals.weightKg && (
-                            <span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
+                            <span className="bg-slate-100 px-2 py-0.5 rounded">
                               Weight: {enc.vitals.weightKg} kg
                             </span>
                           )}
@@ -1677,13 +1677,13 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-xs">
                         {/* Prescriptions */}
                         {enc.prescriptions && enc.prescriptions.length > 0 && (
-                          <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
-                            <span className="font-semibold text-teal-700 dark:text-teal-400 flex items-center gap-1">
+                          <div className="p-2.5 bg-white rounded-lg border border-slate-200 space-y-1">
+                            <span className="font-semibold text-teal-700 flex items-center gap-1">
                               <Pill className="w-3.5 h-3.5" />
                               <span>Prescriptions Dispensed ({enc.prescriptions.length})</span>
                             </span>
                             {enc.prescriptions.map((rx, idx) => (
-                              <div key={idx} className="text-[11px] text-slate-600 dark:text-slate-300">
+                              <div key={idx} className="text-xs text-slate-600">
                                 • {rx.medicationName} ({rx.dosage}, {rx.frequency}) — Qty: {rx.quantityDispensed}
                               </div>
                             ))}
@@ -1692,13 +1692,13 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
                         {/* Lab Tests */}
                         {enc.labTests && enc.labTests.length > 0 && (
-                          <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
-                            <span className="font-semibold text-teal-700 dark:text-teal-400 flex items-center gap-1">
+                          <div className="p-2.5 bg-white rounded-lg border border-slate-200 space-y-1">
+                            <span className="font-semibold text-teal-700 flex items-center gap-1">
                               <TestTube2 className="w-3.5 h-3.5" />
                               <span>Lab Tests Conducted ({enc.labTests.length})</span>
                             </span>
                             {enc.labTests.map((lt) => (
-                              <div key={lt.id} className="text-[11px] text-slate-600 dark:text-slate-300">
+                              <div key={lt.id} className="text-xs text-slate-600">
                                 • {lt.testName}: <strong>{lt.result}</strong>
                               </div>
                             ))}
@@ -1711,7 +1711,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+            <div className="pt-3 border-t border-slate-100 flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1728,7 +1728,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 <button
                   type="button"
                   onClick={() => setPdfModalPatient(historyModalPatient)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-teal-600 text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950 text-xs font-semibold cursor-pointer transition-colors"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-teal-600 text-teal-600 hover:bg-teal-50 text-xs font-semibold cursor-pointer transition-colors"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>{t.printFullPdfSummary || 'Print Formatted PDF Summary'}</span>
@@ -1738,7 +1738,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
               <button
                 type="button"
                 onClick={() => setHistoryModalPatient(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
               >
                 Close
               </button>
@@ -1750,11 +1750,11 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       {/* MODAL 2: Schedule Follow-Up Modal */}
       {scheduleFollowUpPatient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-sm border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <CalendarPlus className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Schedule Follow-Up Revisit
                 </h3>
               </div>
@@ -1767,18 +1767,18 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
               </button>
             </div>
 
-            <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
-              <span className="font-semibold text-slate-900 dark:text-white block">
+            <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <span className="font-semibold text-slate-900 block">
                 {scheduleFollowUpPatient.fullName}
               </span>
-              <span className="text-[11px] text-slate-500 font-mono">
+              <span className="text-xs text-slate-500 font-mono">
                 {scheduleFollowUpPatient.clinicNumber} · {scheduleFollowUpPatient.phone} · {scheduleFollowUpPatient.village}
               </span>
             </div>
 
             <form onSubmit={handleCreateFollowUp} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Due Revisit Date *
                 </label>
                 <input
@@ -1786,12 +1786,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   required
                   value={followUpDate}
                   onChange={(e) => setFollowUpDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Reason for Follow-Up / Clinical Goals *
                 </label>
                 <textarea
@@ -1800,18 +1800,18 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   value={followUpReason}
                   onChange={(e) => setFollowUpReason(e.target.value)}
                   placeholder="e.g. Check blood pressure stability, review medication tolerance, wound inspection..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Assigned Healthcare Worker
                 </label>
                 <select
                   value={followUpStaff}
                   onChange={(e) => setFollowUpStaff(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                 >
                   <option value="Dr. Michael Chen">Dr. Michael Chen</option>
                   <option value="Nurse Beatrice">Nurse Beatrice</option>
@@ -1823,7 +1823,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 <button
                   type="button"
                   onClick={() => setScheduleFollowUpPatient(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold"
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold"
                 >
                   Cancel
                 </button>
@@ -1842,11 +1842,11 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       {/* MODAL 3: Quick Patient Registration Modal */}
       {showNewPatientModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Register New Outreach Patient
                 </h3>
               </div>
@@ -1867,7 +1867,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
             <form noValidate onSubmit={handleRegisterNewPatient} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Full Legal Name *
                 </label>
                 <input
@@ -1878,14 +1878,14 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   value={newName}
                   onChange={(e) => { setNewName(e.target.value); regFe.clearField('newName'); }}
                   placeholder="e.g. Fatima Diallo"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                 />
                 <regFe.ErrorFor name="newName" />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Age (Years) *
                   </label>
                   <input
@@ -1897,19 +1897,19 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                     {...regFe.fieldProps('newAge')}
                     value={Number.isNaN(newAge) ? '' : newAge}
                     onChange={(e) => setNewAge(parseInt(e.target.value, 10))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
                   />
                   <regFe.ErrorFor name="newAge" />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Gender *
                   </label>
                   <select
                     value={newGender}
                     onChange={(e) => setNewGender(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                   >
                     <option value="female">Female</option>
                     <option value="male">Male</option>
@@ -1920,7 +1920,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Phone Number
                   </label>
                   <input
@@ -1928,12 +1928,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                     value={newPhone}
                     onChange={(e) => setNewPhone(e.target.value)}
                     placeholder="+1 555-..."
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     Village / Community *
                   </label>
                   <input
@@ -1944,14 +1944,14 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                     value={newVillage}
                     onChange={(e) => { setNewVillage(e.target.value); regFe.clearField('newVillage'); }}
                     placeholder="e.g. Riverside Village"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                   />
                   <regFe.ErrorFor name="newVillage" />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Emergency Contact (Name & Phone)
                 </label>
                 <input
@@ -1959,12 +1959,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   value={newEmergencyContact}
                   onChange={(e) => setNewEmergencyContact(e.target.value)}
                   placeholder="e.g. Brother: Ali Diallo (+1 555-987-6543)"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Chronic Conditions (comma separated)
                 </label>
                 <input
@@ -1972,12 +1972,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   value={newConditions}
                   onChange={(e) => setNewConditions(e.target.value)}
                   placeholder="e.g. Hypertension, Diabetes, Asthma"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   Known Drug Allergies (comma separated)
                 </label>
                 <input
@@ -1985,15 +1985,15 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   value={newAllergies}
                   onChange={(e) => setNewAllergies(e.target.value)}
                   placeholder="e.g. Penicillin, Sulfa drugs"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={closeRegistration}
-                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold"
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold"
                 >
                   Cancel
                 </button>
@@ -2032,15 +2032,15 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       {/* MODAL 6: Bulk Follow-Up Assignment Modal */}
       {showBulkFollowUpModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[92vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-sm border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
                   <CalendarPlus className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-slate-900">
                     {t.bulkFollowUpModalTitle}
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -2051,23 +2051,23 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
               <button
                 type="button"
                 onClick={() => setShowBulkFollowUpModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Selected Patients Summary Chips */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
                 <span>Selected Patient Cohort ({selectedPatientsList.length})</span>
-                <span className="font-mono text-[10px] text-teal-600 dark:text-teal-400">SQLite Target: follow_up_records</span>
+                <span className="font-mono text-xs text-teal-600">SQLite Target: follow_up_records</span>
               </div>
               <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
                 {selectedPatientsList.map((p) => (
                   <span
                     key={p.id}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-800"
                   >
                     <span>{p.fullName}</span>
                     <span className="text-slate-400 font-mono">({p.clinicNumber})</span>
@@ -2078,7 +2078,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
             {/* Quick Campaign Presets */}
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
                 Outreach Campaign Presets
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -2091,7 +2091,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       7
                     )
                   }
-                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950 text-slate-700 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200 transition cursor-pointer"
                 >
                   Hypertension Cohort
                 </button>
@@ -2104,7 +2104,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       5
                     )
                   }
-                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950 text-slate-700 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200 transition cursor-pointer"
                 >
                   Pediatric Follow-Up
                 </button>
@@ -2117,7 +2117,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       14
                     )
                   }
-                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950 text-slate-700 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200 transition cursor-pointer"
                 >
                   Diabetes Group
                 </button>
@@ -2130,7 +2130,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                       7
                     )
                   }
-                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950 text-slate-700 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 border border-slate-200 transition cursor-pointer"
                 >
                   Malaria Recovery
                 </button>
@@ -2141,7 +2141,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             <form onSubmit={handleExecuteBulkFollowUp} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     {t.bulkGroupNameLabel}
                   </label>
                   <input
@@ -2149,12 +2149,12 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                     value={bulkGroupName}
                     onChange={(e) => setBulkGroupName(e.target.value)}
                     placeholder={t.bulkGroupNamePlaceholder}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     {t.bulkDueDateLabel}
                   </label>
                   <input
@@ -2162,13 +2162,13 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                     required
                     value={bulkFollowUpDate}
                     onChange={(e) => setBulkFollowUpDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   {t.bulkReasonLabel}
                 </label>
                 <textarea
@@ -2176,19 +2176,19 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   required
                   value={bulkFollowUpReason}
                   onChange={(e) => setBulkFollowUpReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     {t.bulkStaffLabel}
                   </label>
                   <select
                     value={bulkFollowUpStaff}
                     onChange={(e) => setBulkFollowUpStaff(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                   >
                     <option value="Dr. Michael Chen">Dr. Michael Chen</option>
                     <option value="Nurse Beatrice">Nurse Beatrice</option>
@@ -2197,24 +2197,24 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-slate-700 mb-1">
                     {t.bulkInitialNoteLabel}
                   </label>
                   <input
                     type="text"
                     value={bulkFollowUpNote}
                     onChange={(e) => setBulkFollowUpNote(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
                   />
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowBulkFollowUpModal(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 font-semibold cursor-pointer"
                 >
                   {t.bulkCancel}
                 </button>
@@ -2234,58 +2234,58 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       {/* MODAL 7: Bulk Delete Confirmation Modal */}
       {showBulkDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-rose-200 dark:border-rose-900/60 space-y-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-rose-200 space-y-4">
             {/* Modal Header */}
-            <div className="flex items-center gap-3 pb-3 border-b border-rose-100 dark:border-rose-950">
-              <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 pb-3 border-b border-rose-100">
+              <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div className="flex-1">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   {t.bulkDeleteModalTitle}
                 </h3>
-                <span className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
+                <span className="text-xs text-rose-600 font-semibold">
                   Irreversible Local SQLite Operation
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Warning Message */}
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               {t.bulkDeleteWarning.replace('{count}', String(selectedCount))}
             </p>
 
             {/* List of Patients to be Deleted */}
-            <div className="bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-xl p-3 max-h-36 overflow-y-auto space-y-1.5">
-              <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300 block mb-1">
+            <div className="bg-rose-50/50 border border-rose-200 rounded-xl p-3 max-h-36 overflow-y-auto space-y-1.5">
+              <span className="text-xs font-bold text-rose-700 block mb-1">
                 Patients to be deleted ({selectedPatientsList.length}):
               </span>
               {selectedPatientsList.map((p) => (
-                <div key={p.id} className="flex items-center justify-between text-xs text-slate-800 dark:text-slate-200">
+                <div key={p.id} className="flex items-center justify-between text-xs text-slate-800">
                   <span className="font-semibold">{p.fullName}</span>
-                  <span className="font-mono text-[11px] text-slate-500">{p.clinicNumber} · {p.village}</span>
+                  <span className="font-mono text-xs text-slate-500">{p.clinicNumber} · {p.village}</span>
                 </div>
               ))}
             </div>
 
             {/* Audit notice */}
-            <div className="text-[11px] text-slate-500 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/60 font-mono">
-              PostgreSQL Sync Action: <span className="text-rose-600 dark:text-rose-400">DELETE FROM patients WHERE id IN (...)</span>
+            <div className="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-200 font-mono">
+              PostgreSQL Sync Action: <span className="text-rose-600">DELETE FROM patients WHERE id IN (...)</span>
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-2 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setShowBulkDeleteModal(false)}
-                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
               >
                 {t.bulkCancel}
               </button>
@@ -2304,7 +2304,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
       {/* Floating Sticky Bulk Actions Dock when records selected */}
       {selectedCount > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 dark:bg-slate-800/95 text-white backdrop-blur-md px-4 sm:px-5 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center gap-3 sm:gap-4 max-w-xl w-[92%] sm:w-auto animate-fade-in">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 text-white backdrop-blur-md px-4 sm:px-5 py-3 rounded-2xl shadow-sm border border-slate-700/80 flex items-center gap-3 sm:gap-4 max-w-xl w-[92%] sm:w-auto animate-fade-in">
           <div className="flex items-center gap-2 pr-2 border-r border-slate-700">
             <span className="w-6 h-6 rounded-md bg-teal-500 text-white flex items-center justify-center text-xs font-bold font-mono shrink-0">
               {selectedCount}

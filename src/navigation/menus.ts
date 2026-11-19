@@ -31,7 +31,7 @@ export const LANDING_TAB: Record<AppRole, string> = {
   triage_nurse: 'dash-nurse',
   pharmacist: 'dash-pharmacist',
   lab_technician: 'dash-lab',
-  radiographer: 'dash-lab',
+  radiographer: 'radiology',
   cashier: 'dash-cashier',
   accountant: 'dash-accountant',
   hr_payroll: 'dash-hr',
@@ -45,7 +45,7 @@ export const LANDING_TAB: Record<AppRole, string> = {
 
 export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
   clinician: [
-    { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'facility'] },
+    { section: 'today', tabs: ['dash-clinician', 'desk-doctor', 'consult', 'ordering-desk', 'lab', 'radiology', 'facility'] },
     { section: 'care', tabs: ['directory', 'triage', 'intake', 'followups', 'scheduling-desk', 'telehealth', 'ipd', 'acute-java-hub', 'clinics', 'mobile', 'standards'] },
     { section: 'pharmacy', tabs: ['pharmacy'] },
     { section: 'records', tabs: ['templates', 'reports', 'alerts', 'comm', 'deid-exports', 'scheduling', 'approvals', 'rule-policies'] },
@@ -61,7 +61,7 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['dash-lab', 'desk-lab', 'lab'] },
   ],
   radiographer: [
-    { section: 'today', tabs: ['dash-lab', 'desk-imaging', 'lab'] },
+    { section: 'today', tabs: ['radiology', 'dash-lab', 'desk-imaging', 'lab'] },
   ],
   cashier: [
     { section: 'today', tabs: ['dash-cashier', 'desk-cashier', 'billing'] },

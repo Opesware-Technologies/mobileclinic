@@ -81,6 +81,8 @@ export function mockApi(flags, routes = {}) {
 }
 
 const USERS = { admin: ['Dr. André', 'admin123'], clinician: ['Dr. Kwame', 'doctor123'], saas: ['Prof. Diane', 'superadmin123'] };
+/** Roles with no demo login profile yet: sign in through the real login screen, then hold only that role (as a Keycloak account would). */
+const ROLE_ONLY = new Set(['pharmacist', 'cashier', 'lab_technician', 'radiographer', 'triage_nurse', 'accountant', 'hr_payroll']);
 
 /** New isolated context + page, routed to the mock, logged in through the real login screen. */
 export async function openApp(api, who = 'admin') {
@@ -89,12 +91,26 @@ export async function openApp(api, who = 'admin') {
   await page.route(`${API}/**`, api.handle);
   await page.route((url) => url.hostname !== 'localhost' && !url.href.startsWith(API), (r) => r.abort());
   await page.goto(APP);
-  const [profile, password] = USERS[who];
+  const [profile, password] = USERS[ROLE_ONLY.has(who) ? 'admin' : who];
   await page.getByText(profile, { exact: true }).click();
   await page.getByPlaceholder('••••••••').fill(password);
   await page.getByRole('button', { name: /^Sign in as/ }).click();
   // The login view stores the remembered session; the app picks it up on load.
   await page.waitForFunction(() => localStorage.getItem('mobileemr_auth_session') !== null);
+  if (ROLE_ONLY.has(who)) {
+    await page.evaluate((r) => {
+      const as = (u) => ({ ...u, role: r, roles: [r] });
+      localStorage.setItem('mobileemr_auth_session', JSON.stringify(as(JSON.parse(localStorage.getItem('mobileemr_auth_session')))));
+      // The offline engine also persists the signed-in user inside its saved state.
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        try {
+          const v = JSON.parse(localStorage.getItem(k));
+          if (v && typeof v === 'object' && v.currentUser) localStorage.setItem(k, JSON.stringify({ ...v, currentUser: as(v.currentUser) }));
+        } catch { /* not JSON */ }
+      }
+    }, who);
+  }
   await page.reload();
   await page.getByRole('button', { name: 'Logout' }).first().waitFor();
   return { context, page };

@@ -96,6 +96,7 @@ import {
   NurseDashboard, PharmacistDashboard, LabDashboard, CashierDashboard, AccountantDashboard, HrDashboard, ClinicianDashboard, AdminDashboard,
 } from './components/dashboards';
 import { Users, FileText, Network, Bed, Wallet, MessageSquare, TestTube2, Settings, BellRing, Video, LayoutGrid } from 'lucide-react';
+import { BRAND_NAME } from './brand';
 
 export default function App() {
   const { currentUser, isAuthenticated, role, roles, logout, switchRole } = useAuth();
@@ -118,22 +119,12 @@ export default function App() {
   }, []);
   const [selectedPatientId, setSelectedPatientId] = useState<string>('p-103'); // starts with queued emergency case
   const [activeSlipEncounter, setActiveSlipEncounter] = useState<ClinicalEncounter | null>(null);
-  const [darkMode, setDarkMode] = useState<boolean>(false);
   const [dataVersion, setDataVersion] = useState<number>(0);
   const [isEmergencyModalOpen, setIsEmergencyModalOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
   const t = translations[language];
   const pendingSyncCount = offlineDb.getPendingSyncCount();
-
-  // Dark mode effect
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [darkMode]);
 
   // Role change: an empty hash, or a screen the new role may not open, lands on the role's dashboard.
   // A deep link opened directly keeps its URL and shows the Not authorised / Page not found panel instead.
@@ -145,10 +136,6 @@ export default function App() {
     if (!hashTab || (switched && !canSeeTab(roles, canonicalTab(hashTab)))) replaceTab(landingTab(role));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, isAuthenticated]);
-
-  const handleToggleDarkMode = () => {
-    setDarkMode(!darkMode);
-  };
 
   const handleDataMutated = () => {
     setDataVersion((v) => v + 1);
@@ -174,7 +161,6 @@ export default function App() {
         <LoginView
           language={language}
           onLanguageChange={setLanguage}
-          darkMode={darkMode}
           onLoginSuccess={handleLoginSuccess}
         />
       </div>
@@ -191,7 +177,7 @@ export default function App() {
         <Database className="w-3.5 h-3.5 text-teal-200" />
         <span>{t.offlineStatus}</span>
         <span className="text-teal-200">·</span>
-        <span>MobileEMR Cameroon · 100% field operational without internet</span>
+        <span>Medicabria · 100% field operational without internet</span>
         {role !== 'patient' && pendingSyncCount > 0 && canSeeTab(roles, 'sync') && (
           <>
             <span className="text-teal-200">·</span>
@@ -214,8 +200,6 @@ export default function App() {
         onLanguageChange={setLanguage}
         role={role}
         onRoleChange={switchRole}
-        darkMode={darkMode}
-        onToggleDarkMode={handleToggleDarkMode}
         onDataMutated={handleDataMutated}
         currentUser={currentUser}
         onLogout={logout}
@@ -330,6 +314,14 @@ export default function App() {
             {currentTab === 'lab' && (
               <LabManagementDashboard
                 key={`lab-${dataVersion}-${language}`}
+                language={language}
+                onDataMutated={handleDataMutated}
+              />
+            )}
+
+            {currentTab === 'radiology' && (
+              <LabImagingWorkflow
+                key={`radiology-${dataVersion}-${language}`}
                 language={language}
                 onDataMutated={handleDataMutated}
               />
@@ -600,7 +592,7 @@ export default function App() {
       <footer className="no-print mt-auto py-6 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            Mobileclinic Field Health Platform · Developed by <strong>Opes Health Systems</strong>
+            {BRAND_NAME} · Developed by <strong>Opes Health Systems</strong>
           </span>
           <span className="font-mono text-[11px] text-slate-400">
             Offline SQLite Wasm Engine · PostgreSQL Relational Model
