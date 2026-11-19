@@ -4,12 +4,13 @@ import { View } from 'react-native';
 import { Button, Card, Field, KeyValue, NotAvailable, ProblemView, Screen, Section, Segmented, Row, Skeleton, T, Toast, useWide, FormSection } from '../../ui/components';
 import { space } from '../../ui/theme';
 import { dateTime, dayParts, isFutureDate } from '../format';
-import { useAppointments, useCancelAppointment, useItem, useRequestAppointment, useRescheduleAppointment } from '../hooks';
+import { VISIT_TYPES } from '../api';
+import { useAppointments, useCancelAppointment, useItem, useRequestAppointment, useRequestFacility, useRescheduleAppointment } from '../hooks';
 import { usePT, type PKey } from '../strings';
 import type { Appointment } from '../types';
 import { ApptBadge, DateLeaf, DetailFrame, DetailHeader, isUnavailable, ListState, SelectPrompt, Sheet, SplitView, type Mode } from '../ui';
 
-const isUpcoming = (a: Appointment) => new Date(a.startsAt).getTime() >= Date.now() - 3600_000 && a.status !== 'cancelled' && a.status !== 'completed';
+const isUpcoming = (a: Appointment) => new Date(a.startsAt).getTime() >= Date.now() - 3600_000 && !['cancelled', 'completed', 'rescheduled', 'no_show'].includes(a.status);
 
 export function AppointmentRow({ a, onPress, last }: { a: Appointment; onPress: () => void; last?: boolean }) {
   const { lang } = usePT();
@@ -66,8 +67,8 @@ export function AppointmentDetail({ id, mode }: { id: string; mode: Mode }) {
   const m = sheet === 'cancel' ? cancel : resched;
   const close = () => { setSheet(null); setReason(''); setDate(''); m.reset(); };
   const submit = () => {
-    if (sheet === 'cancel') cancel.mutate({ id: a.id, reason: reason.trim() }, { onSuccess: () => { close(); setDone(t('cancelled')); } });
-    else resched.mutate({ id: a.id, preferredDate: date, reason: reason.trim() }, { onSuccess: () => { close(); setDone(t('requestSent')); } });
+    if (sheet === 'cancel') cancel.mutate({ appt: a, reason: reason.trim() }, { onSuccess: () => { close(); setDone(t('cancelled')); } });
+    else resched.mutate({ appt: a, preferredDate: date, reason: reason.trim() }, { onSuccess: () => { close(); setDone(t('requestSent')); } });
   };
   const live = a.status === 'booked' || a.status === 'requested';
   const actions = live && (a.canReschedule || a.canCancel) ? (
@@ -82,9 +83,9 @@ export function AppointmentDetail({ id, mode }: { id: string; mode: Mode }) {
       <DetailHeader overline={t('appointment')} title={a.visitType} subtitle={dateTime(a.startsAt, lang)} icon="calendar" chip={<ApptBadge status={a.status} />} />
       <Section>
         <KeyValue k={t('when')} v={dateTime(a.startsAt, lang)} />
-        <KeyValue k={t('clinician')} v={a.providerName} />
-        <KeyValue k={t('location')} v={a.location} />
-        <KeyValue k={t('reasonForVisit')} v={a.reason} />
+        {a.providerName ? <KeyValue k={t('clinician')} v={a.providerName} /> : null}
+        {a.location ? <KeyValue k={t('location')} v={a.location} /> : null}
+        {a.reason ? <KeyValue k={t('reason')} v={a.reason} /> : null}
         <KeyValue k={t('status')} v={t(`st_${a.status}` as PKey)} last />
       </Section>
       <Sheet visible={sheet !== null} onClose={close} title={sheet === 'cancel' ? t('cancelTitle') : t('rescheduleTitle')} body={sheet === 'cancel' ? t('cancelBody') : t('rescheduleBody')}>
@@ -101,16 +102,17 @@ export function AppointmentDetail({ id, mode }: { id: string; mode: Mode }) {
   );
 }
 
-const TYPES: PKey[] = ['generalConsultation', 'followUp', 'antenatal', 'vaccination'];
+const TYPE_LABEL: Record<(typeof VISIT_TYPES)[number], PKey> = { GENERAL_CONSULTATION: 'generalConsultation', FOLLOW_UP: 'followUp', ANTENATAL: 'antenatal', VACCINATION: 'vaccination' };
+const TYPES = VISIT_TYPES;
 export function RequestAppointmentScreen() {
   const { t } = usePT();
-  const [type, setType] = useState<PKey>('generalConsultation');
+  const [type, setType] = useState<(typeof VISIT_TYPES)[number]>('GENERAL_CONSULTATION');
+  const facilityId = useRequestFacility();
   const [period, setPeriod] = useState<'morning' | 'afternoon' | 'any'>('any');
   const [date, setDate] = useState('');
-  const [reason, setReason] = useState('');
   const [confirm, setConfirm] = useState(false);
   const m = useRequestAppointment();
-  const valid = isFutureDate(date) && reason.trim().length >= 3;
+  const valid = isFutureDate(date);
   if (m.isSuccess) {
     return <Screen actionBar={<Button title={t('visits')} onPress={() => router.back()} />}><Toast text={t('requestSent')} /></Screen>;
   }
@@ -118,8 +120,8 @@ export function RequestAppointmentScreen() {
     <Screen actionBar={<Button title={t('sendRequest')} disabled={!valid} onPress={() => setConfirm(true)} />}>
       <T variant="secondary" muted>{t('requestIntro')}</T>
       <FormSection title={t('visitType')}>
-        {TYPES.map((k, i) => <Row key={k} title={t(k)} onPress={() => setType(k)} last={i === TYPES.length - 1}
-          accessibilityLabel={`${t(k)}${type === k ? ', ✓' : ''}`} right={type === k ? <T style={{ color: '#00706E', fontWeight: '700' }}>✓</T> : undefined} />)}
+        {TYPES.map((k, i) => <Row key={k} title={t(TYPE_LABEL[k])} onPress={() => setType(k)} last={i === TYPES.length - 1}
+          accessibilityLabel={`${t(TYPE_LABEL[k])}${type === k ? ', ✓' : ''}`} right={type === k ? <T style={{ color: '#00706E', fontWeight: '700' }}>✓</T> : undefined} />)}
       </FormSection>
       <FormSection title={t('when')}>
         <Field label={t('preferredDate')} hint={t('preferredDateHint')} value={date} onChangeText={setDate} error={isFutureDate(date) ? null : t('dateInvalid')} keyboardType="numbers-and-punctuation" autoCorrect={false} />
@@ -127,12 +129,10 @@ export function RequestAppointmentScreen() {
         <Segmented label={t('period')} value={period} onChange={setPeriod} options={[{ value: 'morning', label: t('morning') }, { value: 'afternoon', label: t('afternoon') }, { value: 'any', label: t('any') }]} />
         <View style={{ height: space.l }} />
       </FormSection>
-      <FormSection title={t('reasonForVisit')}>
-        <Field label={t('reasonForVisit')} value={reason} onChangeText={setReason} multiline error={reason.trim().length >= 3 ? null : t('reasonRequired')} style={{ minHeight: 88, textAlignVertical: 'top', paddingTop: space.m }} />
-      </FormSection>
-      <Sheet visible={confirm} onClose={() => setConfirm(false)} title={t('requestTitle')} body={`${t(type)} · ${date} · ${t(period)}`}>
+      <Sheet visible={confirm} onClose={() => setConfirm(false)} title={t('requestTitle')} body={`${t(TYPE_LABEL[type])} · ${date} · ${t(period)}`}>
+        {!facilityId ? <T style={{ color: '#B42318' }}>{t('noFacility')}</T> : null}
         {m.error ? (isUnavailable(m.error) ? <NotAvailable /> : <ProblemView error={m.error} />) : null}
-        <Button title={t('sendRequest')} haptic busy={m.isPending} onPress={() => m.mutate({ preferredDate: date, period, visitType: type, reason: reason.trim() }, { onSuccess: () => setConfirm(false) })} />
+        <Button title={t('sendRequest')} haptic busy={m.isPending} disabled={!facilityId} onPress={() => m.mutate({ facilityId: facilityId!, visitTypeCode: type, preferredDate: date, period }, { onSuccess: () => setConfirm(false) })} />
         <Button kind="tertiary" title={t('cancel')} onPress={() => setConfirm(false)} />
       </Sheet>
     </Screen>

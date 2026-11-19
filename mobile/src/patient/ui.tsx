@@ -93,7 +93,7 @@ export function FlagBadge({ flag }: { flag: Flag }) {
   return <Badge text={text} tone={tone} />;
 }
 
-const APPT: Record<AppointmentStatus, Tone> = { requested: 'info', booked: 'success', checked_in: 'info', completed: 'neutral', cancelled: 'neutral', no_show: 'warning' };
+const APPT: Record<AppointmentStatus, Tone> = { requested: 'info', booked: 'success', checked_in: 'info', completed: 'neutral', cancelled: 'neutral', no_show: 'warning', rescheduled: 'neutral' };
 export function ApptBadge({ status }: { status: AppointmentStatus }) {
   const { t } = usePT();
   return <Badge text={t(`st_${status}` as PKey)} tone={APPT[status] ?? 'neutral'} />;

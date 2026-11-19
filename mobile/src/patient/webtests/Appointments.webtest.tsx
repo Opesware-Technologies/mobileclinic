@@ -11,12 +11,12 @@ describe('Appointments list', () => {
   it('data: upcoming and past groups, opens detail on phone', async () => {
     setApi({}); await render(<AppointmentsScreen />);
     expect(text()).toContain('UPCOMING'); expect(text()).toContain('PAST'); expect(text()).toContain('Confirmed'); expect(text()).toContain('Cancelled');
-    const row = document.querySelector('[aria-label^="Follow-up"]') as HTMLElement; row.click();
+    const row = document.querySelector('[aria-label^="Follow up"]') as HTMLElement; row.click();
     expect(router.push).toHaveBeenCalledWith('/(patient)/appointment/a1');
   });
   it('iPad: list and detail side by side', async () => {
     setApi({}); await render(<AppointmentsScreen />, { width: 1024 });
-    expect(text()).toContain('Blood pressure review');
+    expect(text()).toContain('Reschedule'); expect(text()).toContain('When');
   });
 });
 
@@ -26,7 +26,7 @@ describe('Appointment detail', () => {
   it('cancel requires a reason and confirms in a sheet', async () => {
     const cancel = jest.fn(async () => ({ id: 'a1' }));
     setApi({ cancelAppointment: cancel as never }); await render(<AppointmentDetail id="a1" mode="page" />);
-    expect(text()).toContain('Dr Demo Clinician');
+    expect(text()).toContain('Confirmed');
     await press('Cancel visit');
     expect(text()).toContain('Cancel this visit?');
     const buttons = document.querySelectorAll('[aria-label="Cancel visit"]');
@@ -35,7 +35,7 @@ describe('Appointment detail', () => {
     await type('Reason', 'Travelling');
     confirm.click(); await new Promise((r) => setTimeout(r, 0));
     await new Promise((r) => setTimeout(r, 10));
-    expect(cancel).toHaveBeenCalledWith('pp1', 'a1', 'Travelling');
+    expect(cancel).toHaveBeenCalledWith('pp1', expect.objectContaining({ id: 'a1', version: 1 }), 'Travelling');
   });
 });
 
@@ -44,12 +44,12 @@ describe('Request a visit', () => {
     const req = jest.fn(async () => ({ id: 'n' }));
     setApi({ requestAppointment: req as never }); await render(<RequestAppointmentScreen />);
     expect(byLabel('Send request')!.getAttribute('aria-disabled')).toBe('true');
-    await type('Preferred date', '2099-01-15'); await type('Reason for visit', 'Headaches');
+    await type('Preferred date', '2099-01-15');
     await press('Send request');
     const all = document.querySelectorAll('[aria-label="Send request"]');
     (all[all.length - 1] as HTMLElement).click();
     await new Promise((r) => setTimeout(r, 10));
-    expect(req).toHaveBeenCalledWith('pp1', { preferredDate: '2099-01-15', period: 'any', visitType: 'generalConsultation', reason: 'Headaches' });
+    expect(req).toHaveBeenCalledWith('pp1', { facilityId: 'FAC-DEMO-1', visitTypeCode: 'GENERAL_CONSULTATION', preferredDate: '2099-01-15', period: 'any' });
     void fake;
   });
 });

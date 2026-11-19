@@ -33,8 +33,8 @@ describe('Document detail', () => {
 });
 
 describe('Bill detail and mobile-money payment', () => {
-  it('loading', async () => { setApi({ invoices: never }); await render(<BillDetail id="v1" mode="page" />); expect(byLabel('Loading…')).not.toBeNull(); });
-  it('error', async () => { setApi({ invoices: fail500 }); await render(<BillDetail id="v1" mode="page" />); expect(text()).toContain('Something broke'); });
+  it('loading', async () => { setApi({ invoices: never, invoice: never }); await render(<BillDetail id="v1" mode="page" />); expect(byLabel('Loading…')).not.toBeNull(); });
+  it('error', async () => { setApi({ invoices: fail500, invoice: fail500 }); await render(<BillDetail id="v1" mode="page" />); expect(text()).toContain('Something broke'); });
   it('paid invoice has no pay action', async () => { setApi({}); await render(<BillDetail id="v2" mode="page" />); expect(text()).toContain('RCT-DEMO-0577'); expect(text()).not.toContain('Pay with mobile money'); });
   it('validates the number, confirms, then requests the collection', async () => {
     const pay = jest.fn(async () => ({ id: 'c1', status: 'pending' }));
@@ -50,14 +50,20 @@ describe('Bill detail and mobile-money payment', () => {
     const btns = document.querySelectorAll('[aria-label^="Pay with mobile money"]');
     (btns[btns.length - 1] as HTMLElement).click();
     await new Promise((r) => setTimeout(r, 10));
-    expect(pay).toHaveBeenCalledWith({ invoiceId: 'v1', amount: 17500, provider: 'MTN_MOMO', payerPhone: '+237677123456' });
+    expect(pay).toHaveBeenCalledWith('pp1', { invoiceId: 'v1', amount: 17500, provider: 'MTN MoMo', payerPhone: '+237677123456' });
+    expect(text()).toContain('Waiting for you to approve');
   });
   it('receipt', async () => { setApi({}); await render(<ReceiptScreen invoiceId="v1" paymentId="pay1" />); expect(text()).toContain('RCT-DEMO-0911'); });
-  it('receipt loading', async () => { setApi({ invoices: never }); await render(<ReceiptScreen invoiceId="v1" paymentId="pay1" />); expect(byLabel('Loading…')).not.toBeNull(); });
+  it('receipt loading', async () => { setApi({ invoices: never, invoice: never }); await render(<ReceiptScreen invoiceId="v1" paymentId="pay1" />); expect(byLabel('Loading…')).not.toBeNull(); });
 });
 
 describe('Messages', () => {
-  it('detail', async () => { setApi({}); await render(<MessageDetail id="m1" mode="page" />); expect(text()).toContain('Nothing urgent'); });
+  it('detail marks an unread clinic message as read', async () => {
+    const markRead = jest.fn(async () => ({}));
+    setApi({ markRead: markRead as never }); await render(<MessageDetail id="m1" mode="page" />);
+    expect(text()).toContain('Nothing urgent'); expect(text()).toContain('Care team');
+    expect(markRead).toHaveBeenCalledWith('pp1', 'm1');
+  });
   it('detail loading', async () => { setApi({ messages: never }); await render(<MessageDetail id="m1" mode="page" />); expect(byLabel('Loading…')).not.toBeNull(); });
   it('compose sends', async () => {
     const send = jest.fn(async () => ({ id: 'x' }));
@@ -76,11 +82,11 @@ describe('Me and settings', () => {
     const upd = jest.fn(async (_p: string, b: object) => b);
     setApi({ updateContact: upd as never }); await render(<MeScreen />);
     expect(text()).toContain('DEMO-0001');
-    await type('Email', 'bad');
+    await type('Phone', '12');
     expect(byLabel('Save changes')!.getAttribute('aria-disabled')).toBe('true');
-    await type('Email', 'new@example.org');
+    await type('Phone', '677 12 34 56'); await type('Town / village', 'Newtown');
     await press('Save changes');
-    expect(upd).toHaveBeenCalledWith('pp1', expect.objectContaining({ email: 'new@example.org' }));
+    expect(upd).toHaveBeenCalledWith('pp1', expect.objectContaining({ phone: '+237677123456', village: 'Newtown', version: 3 }));
   });
   it('settings: language, biometrics, about', async () => {
     setApi({}); await render(<SettingsScreen />);

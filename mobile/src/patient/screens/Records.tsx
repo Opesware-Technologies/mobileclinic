@@ -6,7 +6,7 @@ import { Share, View } from 'react-native';
 import { Avatar, Badge, Button, Card, KeyValue, ProblemView, Row, Screen, Section, Segmented, Skeleton, T, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { date, flagOf, rangeText, verifyLink } from '../format';
-import { useDocuments, useItem, usePrescriptions, useResults } from '../hooks';
+import { useDocuments, useImaging, useItem, usePrescriptions, useResults } from '../hooks';
 import { usePT } from '../strings';
 import type { LabResult } from '../types';
 import { DetailFrame, DetailHeader, FlagBadge, ListState, QRCode, RxBadge, SelectPrompt, SplitView, type Mode } from '../ui';
@@ -36,7 +36,7 @@ export function ResultsList() {
   const cur = sel ?? q.data?.items[0]?.id;
   return (
     <SplitView
-      list={<ListState q={q} empty={t('noResults')} emptyIcon="flask-outline" what={t('results')}>{(items) => (
+      list={<><ListState q={q} empty={t('noResults')} emptyIcon="flask-outline" what={t('results')}>{(items) => (
         <Section>{items.map((r, i) => {
           const n = abnormal(r);
           return (
@@ -49,7 +49,7 @@ export function ResultsList() {
               </View>} />
           );
         })}</Section>
-      )}</ListState>}
+      )}</ListState><ImagingSection /></>}
       detail={cur ? <ResultDetail id={cur} mode="inline" /> : <SelectPrompt />} />
   );
 }
@@ -172,5 +172,31 @@ export function DocumentDetail({ id, mode }: { id: string; mode: Mode }) {
       </Card>
       <Section><KeyValue k={t('issuedBy')} v={d.issuedBy} /><KeyValue k={t('issued')} v={date(d.issuedAt, lang)} last /></Section>
     </DetailFrame>
+  );
+}
+
+/** Signed imaging reports (released-only on the server). Shown under lab results; hidden while empty or unavailable. */
+export function ImagingSection() {
+  const { t, lang } = usePT();
+  const q = useImaging();
+  const items = q.data?.items ?? [];
+  if (!items.length) return null;
+  return (
+    <Section title={t('imaging')}>
+      {items.map((x, i) => (
+        <View key={x.id} style={{ paddingVertical: space.m, gap: space.xs, borderBottomWidth: i === items.length - 1 ? 0 : 1, borderBottomColor: colors.hairline }}
+          accessible accessibilityLabel={`${x.studyType}, ${date(x.signedAt, lang)}. ${x.interpretation ?? ''}`}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+            <Avatar icon="scan-outline" tone="teal" />
+            <View style={{ flex: 1 }}>
+              <T style={{ fontWeight: '500' }}>{x.studyType}{x.bodyPart && !x.studyType.includes(x.bodyPart) ? ` · ${x.bodyPart}` : ''}</T>
+              <T variant="secondary" muted>{date(x.signedAt, lang)}</T>
+            </View>
+          </View>
+          {x.findings ? <T variant="secondary"><T variant="secondary" style={{ fontWeight: '600' }}>{t('findings')}: </T>{x.findings}</T> : null}
+          {x.interpretation ? <T variant="secondary"><T variant="secondary" style={{ fontWeight: '600' }}>{t('interpretation')}: </T>{x.interpretation}</T> : null}
+        </View>
+      ))}
+    </Section>
   );
 }

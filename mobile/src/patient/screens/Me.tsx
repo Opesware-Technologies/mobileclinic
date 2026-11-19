@@ -9,23 +9,25 @@ import { useContact, useSelection, useUpdateContact } from '../hooks';
 import { usePT, type PKey } from '../strings';
 import { isUnavailable } from '../ui';
 
-const emailOk = (s: string) => s.trim() === '' || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim());
 
 export function MeScreen() {
   const { t } = usePT();
   const { patient, q } = useSelection();
   const contact = useContact();
   const upd = useUpdateContact();
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
-  useEffect(() => { if (contact.data) { setPhone(contact.data.phone ?? ''); setEmail(contact.data.email ?? ''); setAddress(contact.data.address ?? ''); } }, [contact.data]);
-  const phoneOk = phone.trim() === '' || !!normaliseMsisdn(phone);
-  const dirty = !!contact.data && (phone !== (contact.data.phone ?? '') || email !== (contact.data.email ?? '') || address !== (contact.data.address ?? ''));
+  const [f, setF] = useState({ phone: '', village: '', region: '', emergencyContact: '' });
+  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  const base = { phone: contact.data?.phone ?? '', village: contact.data?.village ?? '', region: contact.data?.region ?? '', emergencyContact: contact.data?.emergencyContact ?? '' };
+  useEffect(() => { if (contact.data) setF(base); }, [contact.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const phoneOk = f.phone.trim() === '' || !!normaliseMsisdn(f.phone);
+  const dirty = !!contact.data && (Object.keys(f) as (keyof typeof f)[]).some((k) => f[k] !== base[k]);
+  const save = () => upd.mutate({
+    phone: f.phone.trim() ? normaliseMsisdn(f.phone) : null, village: f.village.trim() || null, region: f.region.trim() || null,
+    emergencyContact: f.emergencyContact.trim() || null, preferredLanguage: contact.data?.preferredLanguage ?? null, version: contact.data?.version,
+  });
   return (
     <Screen title={t('me')} onRefresh={() => { q.refetch(); contact.refetch(); }} refreshing={contact.isRefetching} footer
-      actionBar={dirty ? <Button title={t('saveChanges')} haptic busy={upd.isPending} disabled={!phoneOk || !emailOk(email)}
-        onPress={() => upd.mutate({ phone: phone.trim() || null, email: email.trim() || null, address: address.trim() || null })} /> : undefined}>
+      actionBar={dirty ? <Button title={t('saveChanges')} haptic busy={upd.isPending} disabled={!phoneOk} onPress={save} /> : undefined}>
       {patient ? (
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
@@ -46,9 +48,10 @@ export function MeScreen() {
       {contact.error && !contact.data ? (isUnavailable(contact.error) ? <NotAvailable what={t('contact')} /> : <ProblemView error={contact.error} onRetry={() => contact.refetch()} />)
         : !contact.data ? <Card><Skeleton rows={3} /></Card> : (
           <FormSection title={t('contact')}>
-            <Field label={t('phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" error={phoneOk ? null : t('phoneInvalid')} />
-            <Field label={t('email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" error={emailOk(email) ? null : t('emailInvalid')} />
-            <Field label={t('address')} value={address} onChangeText={setAddress} autoComplete="street-address" />
+            <Field label={t('phone')} value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" error={phoneOk ? null : t('phoneInvalid')} />
+            <Field label={t('village')} value={f.village} onChangeText={set('village')} autoComplete="postal-address-locality" />
+            <Field label={t('region')} value={f.region} onChangeText={set('region')} autoComplete="postal-address-region" />
+            <Field label={t('emergencyContact')} value={f.emergencyContact} onChangeText={set('emergencyContact')} hint={`${t('phone')} · ${t('contact')}`} />
           </FormSection>
         )}
       {upd.error ? (isUnavailable(upd.error) ? <NotAvailable what={t('contact')} /> : <ProblemView error={upd.error} />) : null}

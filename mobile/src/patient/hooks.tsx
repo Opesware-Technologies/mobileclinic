@@ -8,7 +8,7 @@ import { useApp } from '../AppProvider';
 import { usePortalPatients } from '../ui/portal';
 import type { PortalPatient } from '../api/types';
 import { createPatientApi, type PatientApi } from './api';
-import type { Appointment, Contact, Invoice, LabResult, Message, MoMoProvider, PortalDocument, Prescription } from './types';
+import type { Appointment, Contact, ImagingResult, Invoice, LabResult, Message, MoMoProvider, PortalDocument, Prescription } from './types';
 
 export function usePatientApi(): PatientApi {
   const { api } = useApp();
@@ -63,30 +63,62 @@ function useInvalidate() {
   return (k: string) => qc.invalidateQueries({ queryKey: ['portal', pid, k] });
 }
 
+/** The facility a portal request goes to: the patient's most recent visit, else the login's first facility. */
+export function useRequestFacility(): string | null {
+  const { user } = useApp();
+  const q = useAppointments();
+  const latest = [...(q.data?.items ?? [])].sort((x, y) => y.startsAt.localeCompare(x.startsAt)).find((x) => x.facilityId);
+  return latest?.facilityId ?? user?.facilityIds?.find((f) => f !== '*') ?? null;
+}
 export function useRequestAppointment() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
-  return useMutation({ mutationFn: (b: { preferredDate: string; period: string; visitType: string; reason: string }) => papi.requestAppointment(pid!, b), onSuccess: () => inv('appointments') });
+  return useMutation({ mutationFn: (b: { facilityId: string; visitTypeCode: string; preferredDate: string; period: string }) => papi.requestAppointment(pid!, b), onSuccess: () => inv('appointments') });
 }
 export function useCancelAppointment() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
-  return useMutation({ mutationFn: (v: { id: string; reason: string }) => papi.cancelAppointment(pid!, v.id, v.reason), onSuccess: () => inv('appointments') });
+  return useMutation({ mutationFn: (v: { appt: Appointment; reason: string }) => papi.cancelAppointment(pid!, v.appt, v.reason), onSettled: () => inv('appointments') });
 }
 export function useRescheduleAppointment() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
-  return useMutation({ mutationFn: (v: { id: string; preferredDate: string; reason: string }) => papi.rescheduleAppointment(pid!, v.id, { preferredDate: v.preferredDate, reason: v.reason }), onSuccess: () => inv('appointments') });
+  return useMutation({ mutationFn: (v: { appt: Appointment; preferredDate: string; reason: string }) => papi.rescheduleAppointment(pid!, v.appt, { preferredDate: v.preferredDate, reason: v.reason }), onSettled: () => inv('appointments') });
 }
+export const useImaging = () => useList<ImagingResult>('imagingResults', (a, p) => a.imagingResults(p));
+
+/** Invoice detail (adds lines[]); shows the list row at once and falls back to it if the detail call fails. */
+export function useInvoice(id: string | undefined) {
+  const pid = usePid(); const papi = usePatientApi();
+  const list = useInvoices();
+  const row = list.data?.items.find((x) => x.id === id);
+  const q = useQuery({ queryKey: ['portal', pid, 'invoices', id], queryFn: () => papi.invoice(pid!, id!), enabled: !!pid && !!id, placeholderData: row, retry: false });
+  const data = q.data ?? row;
+  return { data, error: data ? null : q.error ?? list.error, isPending: !data && (q.isPending || list.isPending), refetch: () => { list.refetch(); return q.refetch(); }, missing: list.data !== undefined && !row };
+}
+
 export function useSendMessage() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
   return useMutation({ mutationFn: (b: { subject: string; body: string }) => papi.sendMessage(pid!, b), onSuccess: () => inv('messages') });
 }
+export function useMarkRead() {
+  const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
+  return useMutation({ mutationFn: (id: string) => papi.markRead(pid!, id), onSuccess: () => inv('messages') });
+}
 export function useUpdateContact() {
   const papi = usePatientApi(); const pid = usePid(); const inv = useInvalidate();
-  return useMutation({ mutationFn: (b: Contact) => papi.updateContact(pid!, b), onSuccess: () => inv('contact') });
+  return useMutation({ mutationFn: (b: Contact) => papi.updateContact(pid!, b), onSettled: () => inv('contact') });
 }
+/**
+ * Mobile money: POST starts a 'pending' collection; the payment exists only after the provider confirms (callback on the server).
+ * There is no patient route for the collection status, so `check` re-reads the invoice and reports success once its balance drops.
+ */
 export function usePay() {
-  const papi = usePatientApi(); const inv = useInvalidate();
+  const papi = usePatientApi(); const pid = usePid(); const qc = useQueryClient();
   return {
-    start: useMutation({ mutationFn: (b: { invoiceId: string; amount: number; provider: MoMoProvider; payerPhone: string }) => papi.pay(b) }),
-    refresh: (id: string) => papi.collection(id).then((c) => { if (c.status !== 'pending') inv('invoices'); return c; }),
+    start: useMutation({ mutationFn: (b: { invoiceId: string; amount: number; provider: MoMoProvider; payerPhone: string }) => papi.pay(pid!, b) }),
+    check: async (invoiceId: string, balanceBefore: number) => {
+      const inv = await papi.invoice(pid!, invoiceId).catch(async () => (await papi.invoices(pid!)).items.find((x) => x.id === invoiceId)!);
+      const paid = !!inv && inv.balanceDue < balanceBefore;
+      if (paid) { qc.invalidateQueries({ queryKey: ['portal', pid, 'invoices'] }); }
+      return paid;
+    },
   };
 }

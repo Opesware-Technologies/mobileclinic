@@ -6,7 +6,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiProblem } from '../../api/problem';
 import { PatientSelectionProvider } from '../hooks';
 import { I18nProvider } from '../../i18n';
-import { demoData } from '../demo';
+import { demoServer } from '../demo';
+import { normAppointment, normContact, normDocument, normImaging, normInvoice, normMessage, normPayment, normPrescriptions, normResult } from '../api';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -14,6 +15,16 @@ export const never = () => new Promise<never>(() => undefined);
 export const fail500 = () => Promise.reject(new ApiProblem(500, { status: 500, title: 'Server error', detail: 'Something broke on the server' }));
 export const fail404 = () => Promise.reject(new ApiProblem(404, { status: 404, title: 'Not Found' }));
 export const empty = () => Promise.resolve({ items: [] });
+/** The demo server's raw DTOs run through the real normalisers. */
+export function demoData() {
+  const r = demoServer() as unknown as Record<string, Record<string, unknown>[]> & { contact: Record<string, unknown> };
+  const pay = r.payments!.map(normPayment);
+  return {
+    appointments: r.appointments!.map(normAppointment), results: r.labResults!.map(normResult), imaging: r.imagingResults!.map(normImaging),
+    prescriptions: r.prescriptions!.flatMap(normPrescriptions), invoices: r.invoices!.map((x) => normInvoice(x, pay)), documents: r.documents!.map(normDocument),
+    messages: r.messages!.map(normMessage), contact: normContact(r.contact),
+  };
+}
 export const data = demoData;
 
 type Api = Record<string, (...a: never[]) => Promise<unknown>>;
@@ -26,9 +37,11 @@ export function setApi(over: Api) {
     appointments: () => Promise.resolve({ items: d.appointments }), labResults: () => Promise.resolve({ items: d.results }),
     prescriptions: () => Promise.resolve({ items: d.prescriptions }), invoices: () => Promise.resolve({ items: d.invoices }),
     documents: () => Promise.resolve({ items: d.documents }), messages: () => Promise.resolve({ items: d.messages }),
+    imagingResults: () => Promise.resolve({ items: d.imaging }), notifications: () => Promise.resolve({ items: [] }),
+    invoice: (async (_p: string, id: string) => d.invoices.find((x) => x.id === id)) as never, markRead: async () => ({}),
     contact: () => Promise.resolve(d.contact), updateContact: (async (_p: string, b: object) => b) as never,
     requestAppointment: async () => ({ id: 'x' }), cancelAppointment: async () => ({ id: 'x' }), rescheduleAppointment: async () => ({ id: 'x' }),
-    sendMessage: async () => ({ id: 'x' }), pay: async () => ({ id: 'c', status: 'pending' }), collection: async () => ({ id: 'c', status: 'succeeded' }),
+    sendMessage: async () => ({ id: 'x' }), pay: async () => ({ id: 'c', status: 'pending', paymentUrl: null }),
     ...over,
   };
 }
@@ -78,7 +91,7 @@ function setWidth(w: number) {
   window.dispatchEvent(new Event('resize'));
 }
 export const mockApp = () => ({
-  api: {}, ep: { portalPatients: () => patientsFn() },
+  api: {}, ep: { portalPatients: () => patientsFn() }, user: { facilityIds: ['FAC-DEMO-1'] },
   session: { subscribe: () => () => undefined, getPrefs: () => fake.prefs, setBiometric: (v: boolean) => fake.setBiometric(v), setLanguage: (l: 'en' | 'fr') => { fake.prefs.language = l; } },
   signOut: jest.fn(),
 });

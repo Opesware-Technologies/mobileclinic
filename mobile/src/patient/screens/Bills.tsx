@@ -4,9 +4,10 @@ import { ActivityIndicator, View } from 'react-native';
 import { Avatar, Button, Card, Field, KeyValue, NotAvailable, ProblemView, Row, Screen, Section, Segmented, Skeleton, Stat, Stepper, T, Toast, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { date, money, normaliseMsisdn } from '../format';
-import { useInvoices, useItem, usePay } from '../hooks';
+import * as WebBrowser from 'expo-web-browser';
+import { useInvoice, useInvoices, useItem, usePay } from '../hooks';
 import { usePT } from '../strings';
-import type { Collection, Invoice, MoMoProvider } from '../types';
+import type { Invoice, MoMoProvider } from '../types';
 import { DetailFrame, DetailHeader, InvoiceBadge, isUnavailable, ListState, SelectPrompt, Sheet, SplitView, type Mode } from '../ui';
 
 export const totalDue = (items: Invoice[]) => items.filter((i) => i.status !== 'void').reduce((s, i) => s + Math.max(0, i.balanceDue), 0);
@@ -41,7 +42,7 @@ export function BillsScreen() {
 
 export function BillDetail({ id, mode }: { id: string; mode: Mode }) {
   const { t, lang } = usePT();
-  const q = useItem(useInvoices(), id);
+  const q = useInvoice(id);
   const [pay, setPay] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const inv = q.data;
@@ -86,36 +87,43 @@ export function BillDetail({ id, mode }: { id: string; mode: Mode }) {
   );
 }
 
+/** Exposed for tests. */
+export const payPoll = { ms: 4000 };
+const POLL_MS_get = () => payPoll.ms;
 export function PaySheet({ visible, inv, onClose, onDone }: { visible: boolean; inv: Invoice; onClose: () => void; onDone: (msg: string) => void }) {
   const { t, lang } = usePT();
-  const { start, refresh } = usePay();
-  const [provider, setProvider] = useState<MoMoProvider>('MTN_MOMO');
+  const { start, check } = usePay();
+  const [provider, setProvider] = useState<MoMoProvider>('MTN MoMo');
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState(String(inv.balanceDue));
   const [step, setStep] = useState<'form' | 'confirm' | 'waiting' | 'failed'>('form');
-  const [col, setCol] = useState<Collection | null>(null);
+  const [before, setBefore] = useState(inv.balanceDue);
   const msisdn = normaliseMsisdn(phone);
   const amt = Number(amount.replace(/[^\d]/g, ''));
   const amtOk = amt >= 1 && amt <= inv.balanceDue;
 
   useEffect(() => {
-    if (step !== 'waiting' || !col) return;
+    if (step !== 'waiting') return;
     let n = 0;
     const iv = setInterval(() => {
       n += 1;
-      refresh(col.id).then((c) => {
-        if (c.status === 'succeeded') { clearInterval(iv); reset(); onDone(t('paySuccess')); }
-        else if (c.status === 'failed' || n > 30) { clearInterval(iv); setStep('failed'); }
+      check(inv.id, before).then((paid) => {
+        if (paid) { clearInterval(iv); reset(); onDone(t('paySuccess')); }
+        else if (n > 30) { clearInterval(iv); setStep('failed'); }
       }).catch(() => undefined);
-    }, 4000);
+    }, POLL_MS_get());
     return () => clearInterval(iv);
-  }, [step, col]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function reset() { setStep('form'); setCol(null); start.reset(); }
+  function reset() { setStep('form'); start.reset(); }
   const close = () => { reset(); onClose(); };
-  const go = () => start.mutate({ invoiceId: inv.id, amount: amt, provider, payerPhone: msisdn! }, {
-    onSuccess: (c) => { setCol(c); setStep(c.status === 'succeeded' ? 'form' : 'waiting'); if (c.status === 'succeeded') { onDone(t('paySuccess')); } },
-  });
+  const go = () => { setBefore(inv.balanceDue); start.mutate({ invoiceId: inv.id, amount: amt, provider, payerPhone: msisdn! }, {
+    onSuccess: (c) => {
+      if (c.status === 'failed') { setStep('failed'); return; }
+      if (c.paymentUrl) WebBrowser.openBrowserAsync(c.paymentUrl).catch(() => undefined);
+      setStep('waiting');
+    },
+  }); };
 
   return (
     <Sheet visible={visible} onClose={close} title={step === 'confirm' ? t('payConfirmTitle') : t('payTitle')}
@@ -124,7 +132,8 @@ export function PaySheet({ visible, inv, onClose, onDone }: { visible: boolean; 
       {step === 'form' ? (
         <>
           <T variant="label">{t('provider')}</T>
-          <Segmented label={t('provider')} value={provider} onChange={setProvider} options={[{ value: 'MTN_MOMO', label: t('mtn') }, { value: 'ORANGE_MONEY', label: t('orange') }]} />
+          <Segmented label={t('provider')} value={provider} onChange={setProvider} options={[{ value: 'MTN MoMo', label: t('mtn') }, { value: 'Orange Money', label: t('orange') }]} />
+          {provider === 'Orange Money' ? <T variant="small" muted>{t('orangeRedirect')}</T> : null}
           <View style={{ height: space.s }} />
           <Field label={t('payerPhone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" placeholder="6XX XX XX XX" error={msisdn ? null : t('phoneInvalid')} />
           <Field label={t('amount')} unit="FCFA" value={amount} onChangeText={setAmount} keyboardType="number-pad" error={amtOk ? null : t('amountInvalid')} />
@@ -135,7 +144,7 @@ export function PaySheet({ visible, inv, onClose, onDone }: { visible: boolean; 
         <>
           <Section>
             <KeyValue k={t('invoice')} v={inv.invoiceNumber} />
-            <KeyValue k={t('provider')} v={provider === 'MTN_MOMO' ? t('mtn') : t('orange')} />
+            <KeyValue k={t('provider')} v={provider === 'MTN MoMo' ? t('mtn') : t('orange')} />
             <KeyValue k={t('payerPhone')} v={msisdn} num />
             <KeyValue k={t('amount')} v={money(amt, lang)} num last />
           </Section>
@@ -162,7 +171,7 @@ export function PaySheet({ visible, inv, onClose, onDone }: { visible: boolean; 
 
 export function ReceiptScreen({ invoiceId, paymentId }: { invoiceId: string; paymentId: string }) {
   const { t, lang } = usePT();
-  const q = useItem(useInvoices(), invoiceId);
+  const q = useInvoice(invoiceId);
   const p = q.data?.payments.find((x) => x.id === paymentId);
   if (!q.data || !p) return <Screen>{q.isPending ? <Card><Skeleton /></Card> : <ProblemView error={q.error ?? new Error(t('noPayments'))} onRetry={() => q.refetch()} />}</Screen>;
   return (

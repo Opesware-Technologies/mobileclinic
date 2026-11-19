@@ -2,10 +2,10 @@
  * Patient-portal shapes. List endpoints are the ones in src/api/endpoints.ts (portalPaths); the backend currently
  * returns them as open objects, so every field the UI reads is optional-tolerant and normalised in api.ts.
  */
-export type AppointmentStatus = 'requested' | 'booked' | 'checked_in' | 'completed' | 'cancelled' | 'no_show';
+export type AppointmentStatus = 'requested' | 'booked' | 'checked_in' | 'completed' | 'cancelled' | 'no_show' | 'rescheduled';
 export interface Appointment {
   id: string; startsAt: string; endsAt?: string | null; visitType: string; providerName?: string | null; location?: string | null;
-  status: AppointmentStatus; reason?: string | null; canCancel?: boolean; canReschedule?: boolean;
+  status: AppointmentStatus; reason?: string | null; canCancel?: boolean; canReschedule?: boolean; facilityId?: string | null; visitTypeCode?: string; version?: number;
 }
 export type Flag = 'H' | 'L' | 'HH' | 'LL' | 'N';
 export interface Observation { name: string; value: string; unit?: string | null; refLow?: number | null; refHigh?: number | null; refText?: string | null; flag?: Flag | null }
@@ -24,9 +24,11 @@ export interface Invoice {
   id: string; invoiceNumber: string; status: InvoiceStatus; totalAmount: number; paidAmount: number; balanceDue: number; currency: string;
   issuedAt: string; dueAt?: string | null; facilityName?: string | null; lines: InvoiceLine[]; payments: Payment[];
 }
-export interface PortalDocument { id: string; title: string; kind?: string | null; issuedAt: string; issuedBy?: string | null; verificationCode: string }
-export interface Message { id: string; subject: string; from: string; sentAt: string; body: string; read: boolean; outgoing?: boolean }
-export interface Contact { phone?: string | null; email?: string | null; address?: string | null }
-export type MoMoProvider = 'MTN_MOMO' | 'ORANGE_MONEY';
-export interface Collection { id: string; invoiceId: string; provider: string; amount: number; currency: string; status: 'pending' | 'succeeded' | 'failed' | string; failureReason?: string | null; paymentId?: string | null }
-export interface List<T> { items: T[] }
+export interface PortalDocument { id: string; title: string; kind?: string | null; issuedAt: string; issuedBy?: string | null; facilityName?: string | null; verificationCode: string }
+export interface Message { id: string; subject: string; from: string; sentAt: string; body: string; read: boolean; outgoing?: boolean; inReplyTo?: string | null }
+export interface Contact { phone?: string | null; village?: string | null; region?: string | null; emergencyContact?: string | null; preferredLanguage?: string | null; version?: number }
+/** Adapter names as registered on the server (PaymentProvider.name()). */
+export type MoMoProvider = 'MTN MoMo' | 'Orange Money';
+export interface ImagingResult { id: string; studyType: string; bodyPart?: string | null; findings?: string | null; interpretation?: string | null; signedAt: string }
+export interface Collection { id: string; invoiceId: string; provider: string; amount: number; currency: string; status: 'pending' | 'succeeded' | 'failed' | string; failureReason?: string | null; paymentId?: string | null; paymentUrl?: string | null }
+export interface List<T> { items: T[]; nextCursor?: string | null }

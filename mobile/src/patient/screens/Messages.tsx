@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Avatar, Badge, Button, Card, Field, NotAvailable, ProblemView, Row, Screen, Section, Skeleton, T, Toast, useWide } from '../../ui/components';
 import { colors, space } from '../../ui/theme';
 import { dateTime } from '../format';
-import { useItem, useMessages, useSendMessage } from '../hooks';
+import { useItem, useMarkRead, useMessages, useSendMessage } from '../hooks';
 import { usePT } from '../strings';
 import { DetailFrame, DetailHeader, isUnavailable, ListState, SelectPrompt, SplitView, type Mode } from '../ui';
 
@@ -21,9 +21,9 @@ export function InboxScreen() {
       <SplitView
         list={<ListState q={q} empty={t('noMessages')} emptyIcon="mail-outline" what={t('messages')}>{(items) => (
           <Section>{items.map((m, i) => (
-            <Row key={m.id} title={m.subject} subtitle={`${m.outgoing ? t('me') : m.from} · ${dateTime(m.sentAt, lang)}`} onPress={() => open(m.id)} last={i === items.length - 1}
-              accessibilityLabel={`${m.read ? '' : `${t('unread')}, `}${m.subject}, ${m.from}`}
-              leading={<Avatar name={m.outgoing ? undefined : m.from} icon={m.outgoing ? 'arrow-redo-outline' : undefined} tone={m.read ? 'navy' : 'teal'} />}
+            <Row key={m.id} title={m.subject} subtitle={`${m.outgoing ? t('you') : m.from === 'Care team' ? t('careTeam') : m.from} · ${dateTime(m.sentAt, lang)}`} onPress={() => open(m.id)} last={i === items.length - 1}
+              accessibilityLabel={`${m.read ? '' : `${t('unread')}, `}${m.subject}`}
+              leading={<Avatar icon={m.outgoing ? 'arrow-redo-outline' : 'medkit-outline'} tone={m.read ? 'navy' : 'teal'} />}
               right={!m.read ? <Badge text={t('newBadge')} tone="info" /> : undefined} />
           ))}</Section>
         )}</ListState>}
@@ -36,10 +36,12 @@ export function MessageDetail({ id, mode }: { id: string; mode: Mode }) {
   const { t, lang } = usePT();
   const q = useItem(useMessages(), id);
   const m = q.data;
+  const mark = useMarkRead();
+  useEffect(() => { if (m && !m.read && !m.outgoing && !mark.isPending) mark.mutate(m.id); }, [m?.id, m?.read]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!m) return <DetailFrame mode={mode}>{q.isPending ? <Card><Skeleton /></Card> : <ProblemView error={q.error ?? new Error(t('noMessages'))} onRetry={() => q.refetch()} />}</DetailFrame>;
   return (
     <DetailFrame mode={mode} actions={!m.outgoing ? <Button kind="secondary" title={t('reply')} icon="arrow-undo-outline" onPress={() => router.push({ pathname: '/(patient)/compose', params: { subject: `Re: ${m.subject}` } })} /> : undefined}>
-      <DetailHeader overline={`${t('from')} ${m.outgoing ? t('me') : m.from}`} title={m.subject} subtitle={dateTime(m.sentAt, lang)} icon="mail-open" />
+      <DetailHeader overline={`${t('from')} ${m.outgoing ? t('you') : m.from === 'Care team' ? t('careTeam') : m.from}`} title={m.subject} subtitle={dateTime(m.sentAt, lang)} icon="mail-open" />
       <Card><T style={{ lineHeight: 26 }}>{m.body}</T></Card>
     </DetailFrame>
   );
