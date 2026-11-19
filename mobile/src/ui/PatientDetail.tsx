@@ -94,7 +94,8 @@ export function PatientDetail({ id, page }: { id: string; page?: boolean }) {
             const rows = d.items.filter((o) => (tab === 'results' ? o.status === 'completed' : o.status !== 'completed'));
             return rows.length === 0 ? <Empty text={t('noResults')} /> : <>{rows.map((o, i) => (
               <Row key={o.id} last={i === rows.length - 1} leading={<Avatar icon="flask-outline" />} title={o.testName} subtitle={`${o.accessionNumber ?? ''} · ${o.status}`}
-                right={o.hasCriticalResult ? <Badge text={t('critical')} tone="danger" /> : <Badge text={String(o.urgency)} />} />
+                right={o.hasCriticalResult ? <Badge text={t('critical')} tone="danger" /> : <Badge text={String(o.urgency)} />}
+                onPress={() => router.push(`/(staff)/result/${o.id}` as never)} accessibilityLabel={`${t('openResult')}: ${o.testName}`} />
             ))}</>;
           }}</QueryView>
         </Section>

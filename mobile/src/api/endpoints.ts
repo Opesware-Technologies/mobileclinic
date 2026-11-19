@@ -46,6 +46,10 @@ export const paths = {
   precautionEnd: (patientId: string, id: string) => `/api/v1/patient-access/patients/${e(patientId)}/precautions/${e(id)}/end`,
   wristband: (code: string) => `/api/v1/patient-access/wristbands/${e(code)}`,
   resultAcks: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/acknowledgements`,
+  resultLoop: (labOrderId: string) => `/api/v1/outpatient-clinical/lab-results/${e(labOrderId)}/loop`,
+  labSpecimen: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}/specimen`,
+  labRelease: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}/release`,
+  labCriticalCalls: (id: string) => `/api/v1/diagnostics/lab-orders/${e(id)}/critical-escalations`,
   pushDevice: (deviceId: string) => `/api/v1/platform/push-devices/${e(deviceId)}`,
   myNotifications: '/api/v1/platform/my-notifications',
   myNotificationRead: (id: string) => `/api/v1/platform/my-notifications/${e(id)}/read`,
@@ -68,6 +72,17 @@ export interface LookupRow { patientId: string; facilityId: string; fullName: st
 export interface Wristband { code: string; patientId: string; facilityId: string; issuedBy: string; issuedAt: string; active: boolean; revokedAt: string | null }
 export interface WristbandLookup { wristband: Wristband; banner: Banner }
 export interface ResultAck { id: string; labOrderId: string; orderVersion: number; facilityId: string; patientId: string; acknowledgedBy: string; acknowledgedAt: string; note: string | null }
+export interface CriticalCall { id: string; resultVersionNo: number; recordedBy: string; calledPersonName: string; calledPersonRole: string; method: string; calledAt: string; readBackConfirmed: boolean; recordedAt: string; note?: string | null }
+export interface ResultCover { id: string; principal: string; coverActor: string; kind: 'covering' | 'delegate'; validFrom: string; validTo: string | null; active: boolean; version: number }
+/** Closed-loop view of one result (GET lab-results/{id}/loop). */
+export interface ResultLoop {
+  labOrderId: string; orderVersion: number; status: string; critical: boolean; testName: string; accessionNumber: string; patientId: string; facilityId: string | null;
+  orderingClinician: string; releasedAt: string | null; activeCovers: ResultCover[]; acknowledgements: ResultAck[]; acknowledged: boolean; canAcknowledge: boolean;
+  actingAs: 'ordering' | 'covering' | 'delegate' | null; communications: CriticalCall[]; communicated: boolean;
+  escalation: { status: 'not_applicable' | 'acknowledged' | 'escalated' | 'pending' | 'not_configured'; dueAt: string | null };
+  routings: { orderVersion: number; level: number; recipient: string; routedAt: string }[];
+}
+export interface CriticalCallInput { calledPersonName: string; calledPersonRole: string; method: 'telephone' | 'in_person' | 'secure_message'; calledAt: string; readBackConfirmed: boolean; note: string | null }
 export interface PushDevice { deviceId: string; platform: string; pushTokenMasked: string; appVersion: string | null; registeredAt: string; updatedAt: string; version: number }
 export interface StaffNotification { id: string; facilityId: string | null; category: string; messageKey: string; refType: string | null; refId: string | null; createdAt: string; readAt: string | null; version: number }
 export interface FeedPage { items: StaffNotification[]; nextCursor: string | null; unread: number }
@@ -120,6 +135,12 @@ export function endpoints(c: ApiClient) {
     resultAcks: (labOrderId: string) => c.get<{ items: ResultAck[] }>(paths.resultAcks(labOrderId)),
     acknowledgeResult: (labOrderId: string, orderVersion: number, key: string, note?: string) =>
       c.request<ResultAck>('POST', paths.resultAcks(labOrderId), { body: { note: note ?? null }, ifMatch: orderVersion, idempotencyKey: key }),
+    resultLoop: (labOrderId: string) => c.get<ResultLoop>(paths.resultLoop(labOrderId)),
+    labSpecimen: (id: string, specimenStatus: 'collected' | 'received', note?: string) => c.post<LabOrder>(paths.labSpecimen(id), { specimenStatus, note: note ?? null }),
+    labRelease: (id: string, version: number, key: string) => c.request<LabOrder>('POST', paths.labRelease(id), { ifMatch: version, idempotencyKey: key }),
+    labCriticalCalls: (id: string) => c.get<{ items: CriticalCall[] }>(paths.labCriticalCalls(id)),
+    logCriticalCall: (id: string, body: CriticalCallInput, key: string) => c.request<CriticalCall>('POST', paths.labCriticalCalls(id), { body, idempotencyKey: key }),
+    signInboxTask: (id: string, version: number) => c.post<ClinicianInboxTask>(paths.inboxSign(id), undefined, { ifMatch: version }),
     registerPushDevice: (deviceId: string, body: { platform: 'ios' | 'android'; pushToken: string; appVersion: string | null }) => c.put<PushDevice>(paths.pushDevice(deviceId), body),
     removePushDevice: (deviceId: string) => c.request<void>('DELETE', paths.pushDevice(deviceId)),
     myNotifications: (unread?: boolean) => c.get<FeedPage>(paths.myNotifications, { unread: unread ? 'true' : undefined, limit: 50 }),

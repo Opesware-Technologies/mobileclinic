@@ -13,7 +13,7 @@ import { space } from './theme';
  * Clinician acknowledgement of a completed result: POST lab-results/{id}/acknowledgements with If-Match = the order version the
  * clinician saw (412 if the result changed meanwhile) and an Idempotency-Key reused on retry.
  */
-export function ResultAck({ order }: { order: LabOrder }) {
+export function ResultAck({ order, canAck, onDone }: { order: LabOrder; canAck?: boolean; onDone?: () => void }) {
   const { t } = useI18n();
   const { ep, user } = useApp();
   const qc = useQueryClient();
@@ -24,7 +24,7 @@ export function ResultAck({ order }: { order: LabOrder }) {
   const key = useRef(newIdempotencyKey());
   const m = useMutation({
     mutationFn: () => ep.acknowledgeResult(order.id, order.version, key.current, note.trim() || undefined),
-    onSuccess: () => { key.current = newIdempotencyKey(); qc.invalidateQueries({ queryKey: ['acks', order.id] }); qc.invalidateQueries({ queryKey: ['practitionerDashboard'] }); },
+    onSuccess: () => { key.current = newIdempotencyKey(); qc.invalidateQueries({ queryKey: ['acks', order.id] }); qc.invalidateQueries({ queryKey: ['practitionerDashboard'] }); onDone?.(); },
   });
   if (order.status !== 'completed') return null;
   const mine = acks.data?.items.find((a) => a.acknowledgedBy === user?.subject && a.orderVersion === order.version);
@@ -36,7 +36,7 @@ export function ResultAck({ order }: { order: LabOrder }) {
           <T variant="small" muted num>{new Date(a.acknowledgedAt).toLocaleString()}{a.note ? ` · ${a.note}` : ''}</T>
         </View>
       ))}
-      {canOpen(roles, 'resultAck') && !mine ? (
+      {canOpen(roles, 'resultAck') && !mine && canAck !== false ? (
         <>
           <Field label={t('ackNote')} value={note} onChangeText={setNote} />
           {m.error ? <ProblemView error={m.error} onRetry={() => qc.invalidateQueries({ queryKey: ['lab'] })} /> : null}
