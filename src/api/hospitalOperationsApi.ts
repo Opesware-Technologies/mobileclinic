@@ -17,6 +17,12 @@ export type ResourceBooking = S['ResourceBooking'];
 export type ResourceBookingPage = S['ResourceBookingPage'];
 export type ResourceBookingRequest = S['ResourceBookingRequest'];
 export type BookingCancelRequest = S['BookingCancelRequest'];
+export type ServerEmergencyBroadcast = S['EmergencyBroadcast'];
+export type ServerEmergencyBroadcastPage = S['EmergencyBroadcastPage'];
+export interface EmergencyTriggerInput {
+  facilityId: string; codeType: string; title: string; location: string; wardId?: string; patientId?: string; patientName?: string;
+  initiatorName: string; initiatorRole: string; notes?: string;
+}
 
 export function createHospitalOperationsApi(client: Client) {
   const m = moduleCalls(client, '/api/v1/hospital-operations');
@@ -31,5 +37,14 @@ export function createHospitalOperationsApi(client: Client) {
     bookResource: (input: ResourceBookingRequest, key?: string) => m.create<ResourceBooking>('/bookings', input, key),
     getResourceBooking: (id: string) => m.get<ResourceBooking>(`/bookings/${enc(id)}`),
     cancelResourceBooking: (id: string, input: BookingCancelRequest) => m.post<ResourceBooking>(`/bookings/${enc(id)}/cancel`, input),
+    // Emergency broadcasts: the server record (EmergencyBroadcastsController) is the authoritative, audited copy when api.hospital_operations is ON.
+    listEmergencyBroadcasts: (o: ListOptions & { status?: string; codeType?: string } = {}) => m.get<ServerEmergencyBroadcastPage>('/emergency-broadcasts', o),
+    triggerEmergencyBroadcast: (input: EmergencyTriggerInput, key?: string) => m.create<ServerEmergencyBroadcast>('/emergency-broadcasts', input, key),
+    acknowledgeEmergencyBroadcast: (id: string, input: { responderName: string; role: string }) =>
+      m.post<ServerEmergencyBroadcast>(`/emergency-broadcasts/${enc(id)}/acknowledge`, input),
+    toggleEmergencyChecklistItem: (id: string, itemId: string, input: { responderName: string }, key?: string) =>
+      m.create<ServerEmergencyBroadcast>(`/emergency-broadcasts/${enc(id)}/checklist/${enc(itemId)}/toggle`, input, key),
+    standDownEmergencyBroadcast: (id: string, input: { resolverName: string }) =>
+      m.post<ServerEmergencyBroadcast>(`/emergency-broadcasts/${enc(id)}/stand-down`, input),
   };
 }

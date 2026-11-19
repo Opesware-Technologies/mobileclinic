@@ -41,3 +41,39 @@ Other open PRs:
 5. Identity: users/login/biometrics replaced by Keycloak (SPA login in #232 queued); `rbacRoles` matrix edits beyond `PermissionMap` (BR-023, partial).
 6. Offline-engine tooling not ported by design: SQL/JSON dump and restore, conflict simulation, cloud-recovery simulation, demo mode.
 7. No provider contracts: MoMo/Orange and SMS/WhatsApp adapters exist only in #252; HL7v2/DICOM wire protocols only in #253.
+
+## Node server retirement (server.ts)
+
+Every `/api/*` route in `server.ts` is marked `@deprecated` with its Java replacement. The React app now calls the Java `/api/v1`
+endpoint when the tenant's module flag is ON (typed client `src/api/researchExportsApi.ts`, plus `researchOpsApi.ts`); with the flag OFF
+it keeps the old Node call and its offline fallback, so nothing changes until a tenant is switched over. Static/SPA serving in
+`server.ts` is not backend logic and is out of scope. Owner action after a test deploy: delete the routes below (or `server.ts` and
+serve `dist/` from any static host), then remove the flag-OFF Node branches in `PharmacyDataEngineView.tsx`.
+
+| Node route (deprecated) | Java replacement | Flag | SPA caller switched |
+|---|---|---|---|
+| GET /api/health | Spring Boot `/actuator/health` | none | not called |
+| POST /api/auth/step-up | **none by design** (see below) | - | no |
+| GET /api/exports/preview-stream | GET /api/v1/research-ctms/pharmacy-exports/preview | research_ctms | not called |
+| POST /api/exports/generate | POST /api/v1/research-ctms/export-jobs, POST /api/v1/research-ctms/deid-exports | export_jobs / research_ctms | no (best-effort upgrade of a local package; local package kept) |
+| POST /api/exports/jobs | POST /api/v1/research-ctms/export-jobs | export_jobs | yes |
+| GET /api/exports/jobs/:jobId | GET /api/v1/research-ctms/export-jobs/{id} | export_jobs | yes |
+| GET /api/exports/jobs/:jobId/download | POST .../export-jobs/{id}/download-links, GET .../export-jobs/{id}/download | export_jobs | not called |
+| POST /api/exports/privacy-audit | POST /api/v1/research-ctms/pharmacy-exports/privacy-audit | research_ctms | yes (server record; on-screen report stays local) |
+| POST /api/exports/fhir-bundle | partial: export-jobs / deid-exports (json/csv) | - | no (offline FHIR builder kept) |
+| GET/POST /api/pipelines | GET/POST /api/v1/research-ctms/pipelines | research_ctms | POST yes |
+| GET /api/licensing-agreements | GET /api/v1/research-ctms/licensing-agreements | research_ctms | already via ResearchOpsPanels |
+| POST /api/admin/rotate-study-salt | POST /api/v1/research-ctms/study-salts/{protocolId}/rotation | research_ctms | yes |
+| POST /api/exports/scrub-notes-ner | POST /api/v1/analytics-ai/ner-scrub-requests | analytics_ai | yes |
+| POST /api/fhir/ingest | POST /api/v1/research-ctms/fhir/ingest | research_ctms | yes |
+| GET /api/fhir/dead-letters | GET /api/v1/research-ctms/fhir/dead-letters | research_ctms | not called |
+| POST /api/fhir/dead-letters/:id/replay | POST /api/v1/research-ctms/fhir/dead-letters/{id}/replay | research_ctms | yes |
+| GET/POST /api/scrubbing-logs | GET/POST /api/v1/research-ctms/scrubbing-logs | research_ctms | POST yes |
+
+Not ported, owner decisions:
+- **Step-up MFA** (`/api/auth/step-up`): the Node route accepts any 4-8 digit number, so it is not a second factor. Porting it would
+  copy that weakness. Java does not serve identified-PHI exports; if they are ever needed, step-up should come from the IdP
+  (Keycloak `acr`/`amr` claim) and be checked with `ResearchExportPolicy.decideIdentified`.
+- **Research FHIR R4 bundle export** (`/api/exports/fhir-bundle`): Java export jobs produce json/csv only. A FHIR producer is new work.
+- Java needs explicit facility ids: with the facility scope "all" the SPA stays on the offline engine for export jobs, FHIR ingest and
+  privacy audit (the user picks one facility to use Java).
