@@ -1704,7 +1704,7 @@ Role: admin. Non-cash payments not yet reconciled, oldest first.
 Operation: `listRefunds`  
 Tag: revenue_cycle
 
-Roles: admin, cashier, clinician, saas_admin.
+Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1724,7 +1724,7 @@ Roles: admin, cashier, clinician, saas_admin.
 Operation: `requestRefund`  
 Tag: revenue_cycle
 
-Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).
+Roles: admin, cashier (checked before the body is read). Requests a refund of a payment with a written reason and a reason category. Nothing moves until a DIFFERENT supervisor approves (dual control).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -1737,6 +1737,7 @@ Request body: `RefundRequest`
 | `amount` | integer (int64) | yes |
 | `paymentId` | string | yes |
 | `reason` | string | yes |
+| `reasonCategory` | string (overpayment, duplicate_payment, service_not_rendered, billing_error, insurance_adjustment, patient_request, other) | no |
 
 | Response | Meaning | Schema |
 |---|---|---|
@@ -1752,7 +1753,7 @@ Request body: `RefundRequest`
 Operation: `getRefund`  
 Tag: revenue_cycle
 
-Roles: admin, cashier, clinician, saas_admin.
+Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

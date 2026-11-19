@@ -3163,6 +3163,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workforce/payroll-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPayrollRuns
+         * @description admin, hr_payroll, accountant. Newest first.
+         */
+        get: operations["listPayrollRuns"];
+        put?: never;
+        /**
+         * createPayrollRun
+         * @description admin or hr_payroll (preparer). Creates the DRAFT run of a period and facility (one per period and facility; 409 otherwise) and puts every unassigned draft payslip of the period into it; payslips generated later for the period join the open draft run. Audited CREATE_PAYROLL_RUN.
+         */
+        post: operations["createPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPayrollRun
+         * @description admin, hr_payroll, accountant.
+         */
+        get: operations["getPayrollRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPayrollRunPayslips
+         * @description admin, hr_payroll, accountant. Every payslip of the run (bounded by the headcount; not paginated). An accountant-only reader gets the minimum-necessary projection.
+         */
+        get: operations["listPayrollRunPayslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * submitPayrollRun
+         * @description admin or hr_payroll. draft -> submitted: freezes the run totals and submits every payslip. Audited SUBMIT_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+         */
+        post: operations["submitPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * approvePayrollRun
+         * @description admin or accountant. submitted -> approved: approves and locks every payslip of the run. Audited APPROVE_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+         */
+        post: operations["approvePayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markPayrollRunPaid
+         * @description admin or accountant. approved -> paid: payment release for every payslip of the run. Audited PAY_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+         */
+        post: operations["markPayrollRunPaid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payroll-runs/{id}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * rejectPayrollRun
+         * @description admin or accountant. submitted -> draft with a reason; every payslip goes back to draft. Audited REJECT_PAYROLL_RUN. Maker-checker: the person who prepared or submitted the run, or who generated or adjusted one of its payslips, cannot approve or pay it (409 SEPARATION_OF_DUTIES; the database also refuses it). Every payslip of the run moves in the same transaction (checked by the database at commit). The role is checked before the headers or body (403). Audited with the actor and published to the outbox.
+         */
+        post: operations["rejectPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips/{payslipId}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listPayslipAdjustments
+         * @description admin, hr_payroll, accountant. Every adjustment line, removed ones included (with who removed them and why).
+         */
+        get: operations["listPayslipAdjustments"];
+        put?: never;
+        /**
+         * addPayslipAdjustment
+         * @description admin or hr_payroll, while the payslip is DRAFT (409 once submitted: reject it before payment, or adjust the next run after payment). Adds a typed earning or deduction and recomputes the payslip. Audited ADD_PAYROLL_ADJUSTMENT with the actor and reason. Role before headers and body.
+         */
+        post: operations["addPayslipAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * removePayslipAdjustment
+         * @description admin or hr_payroll, while the payslip is DRAFT. Records the removal (never deletes) with a reason and recomputes the payslip. Audited REMOVE_PAYROLL_ADJUSTMENT. Role before headers and body.
+         */
+        post: operations["removePayslipAdjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workforce/payslips/{id}/dipe-declaration": {
         parameters: {
             query?: never;
@@ -10988,13 +11176,13 @@ export interface paths {
         };
         /**
          * listRefunds
-         * @description Roles: admin, cashier, clinician, saas_admin.
+         * @description Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).
          */
         get: operations["listRefunds"];
         put?: never;
         /**
          * requestRefund
-         * @description Roles: admin, cashier. Requests a refund of a payment with a written reason. Nothing moves until a DIFFERENT supervisor approves (dual control).
+         * @description Roles: admin, cashier (checked before the body is read). Requests a refund of a payment with a written reason and a reason category. Nothing moves until a DIFFERENT supervisor approves (dual control).
          */
         post: operations["requestRefund"];
         delete?: never;
@@ -11012,7 +11200,7 @@ export interface paths {
         };
         /**
          * getRefund
-         * @description Roles: admin, cashier, clinician, saas_admin.
+         * @description Roles: admin, cashier, clinician, saas_admin, accountant. An accountant-only reader gets reasonCategory without the free-text reasons (redacted=true).
          */
         get: operations["getRefund"];
         put?: never;
@@ -26714,6 +26902,18 @@ export interface components {
             rejectedAt?: string | null;
             /** @description true when personal identifiers (cnpsMatricule) were withheld for a finance-only reader (minimum necessary) */
             redacted?: boolean;
+            /** @description The payroll run the payslip belongs to; null for an off-cycle payslip (the only kind approved one by one) */
+            payrollRunId?: string | null;
+            /**
+             * Format: int64
+             * @description Sum of active earning adjustments (included in grossSalaryXaf; statutory deductions recomputed on it)
+             */
+            adjustmentEarningsXaf?: number;
+            /**
+             * Format: int64
+             * @description Sum of active deduction adjustments (taken from net after statutory deductions)
+             */
+            adjustmentDeductionsXaf?: number;
         };
         PayslipPage: {
             items: components["schemas"]["Payslip"][];
@@ -26763,6 +26963,111 @@ export interface components {
         PayslipRejectionRequest: {
             /** @description Why the payslip goes back to the preparer */
             reason: string;
+        };
+        PayrollRunRequest: {
+            periodMonth: string;
+            /** @description The facility whose employees' payslips the run groups; null = tenant-wide */
+            facilityId?: string | null;
+        };
+        PayrollRunTotals: {
+            headcount: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            grossXaf: number;
+            /**
+             * Format: int64
+             * @description Statutory employee deductions plus deduction adjustments
+             */
+            employeeDeductionsXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            employerContributionsXaf: number;
+            /**
+             * Format: int64
+             * @description Whole XAF (no minor unit)
+             */
+            netXaf: number;
+        };
+        PayrollRun: {
+            id: string;
+            /** @description RUN-YYYY-MM-NN */
+            runNumber: string;
+            facilityId?: string | null;
+            periodMonth: string;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "approved" | "paid";
+            totals: components["schemas"]["PayrollRunTotals"];
+            /** @description true from submission on: the totals the approver approves; while draft they are recomputed on each read */
+            totalsFrozen: boolean;
+            preparedBy: string;
+            /** Format: date-time */
+            preparedAt: string;
+            submittedBy?: string | null;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            approvedBy?: string | null;
+            /** Format: date-time */
+            approvedAt?: string | null;
+            paidBy?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+            rejectionReason?: string | null;
+            rejectedBy?: string | null;
+            /** Format: date-time */
+            rejectedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        PayrollRunPage: {
+            items: components["schemas"]["PayrollRun"][];
+            nextCursor?: string | null;
+        };
+        PayrollRunRejectionRequest: {
+            reason: string;
+        };
+        PayrollAdjustmentRequest: {
+            /** @enum {string} */
+            kind: "earning" | "deduction";
+            /**
+             * @description bonus/overtime/allowance are earnings; advance_recovery/loan_repayment are deductions; correction/reversal/other either. Statutory treatment per type: verification required
+             * @enum {string}
+             */
+            type: "bonus" | "overtime" | "allowance" | "advance_recovery" | "loan_repayment" | "correction" | "reversal" | "other";
+            /** Format: int64 */
+            amountXaf: number;
+            reason: string;
+            /** @description Required for a reversal: the PAID payslip (same employee) it corrects */
+            relatedPayslipId?: string | null;
+        };
+        PayrollAdjustmentRemovalRequest: {
+            reason: string;
+        };
+        PayrollAdjustment: {
+            id: string;
+            payslipId: string;
+            /** @enum {string} */
+            kind: "earning" | "deduction";
+            /** @enum {string} */
+            type: "bonus" | "overtime" | "allowance" | "advance_recovery" | "loan_repayment" | "correction" | "reversal" | "other";
+            /** Format: int64 */
+            amountXaf: number;
+            reason: string;
+            relatedPayslipId?: string | null;
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            active: boolean;
+            removedBy?: string | null;
+            /** Format: date-time */
+            removedAt?: string | null;
+            removalReason?: string | null;
+        };
+        PayrollAdjustmentList: {
+            items: components["schemas"]["PayrollAdjustment"][];
         };
         ArAgeingRow: {
             payer: string;
@@ -32817,7 +33122,13 @@ export interface components {
             invoiceId: string;
             /** Format: int64 */
             amount: number;
-            reason: string;
+            /** @description Free-text reason; null for a finance-only (accountant) reader, who sees reasonCategory instead (minimum necessary) */
+            reason: string | null;
+            /**
+             * @description Enumerated reason category (V60422); refunds requested before categories existed are 'other'
+             * @enum {string}
+             */
+            reasonCategory: "overpayment" | "duplicate_payment" | "service_not_rendered" | "billing_error" | "insurance_adjustment" | "patient_request" | "other";
             /** @enum {string} */
             status: "requested" | "approved" | "rejected";
             requestedBy: string;
@@ -32826,7 +33137,10 @@ export interface components {
             decidedBy?: string | null;
             /** Format: date-time */
             decidedAt?: string | null;
+            /** @description Free text; null for a finance-only (accountant) reader */
             decisionReason?: string | null;
+            /** @description true when the free-text reasons were withheld for a finance-only reader */
+            redacted: boolean;
         };
         RefundPage: {
             items: components["schemas"]["Refund"][];
@@ -32840,6 +33154,12 @@ export interface components {
              */
             amount: number;
             reason: string;
+            /**
+             * @description Enumerated category shown to finance-only readers
+             * @default other
+             * @enum {string}
+             */
+            reasonCategory: "overpayment" | "duplicate_payment" | "service_not_rendered" | "billing_error" | "insurance_adjustment" | "patient_request" | "other";
         };
         RefundDecisionRequest: {
             /** @enum {string} */
@@ -44975,6 +45295,342 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayrollRuns: {
+        parameters: {
+            query?: {
+                periodMonth?: string;
+                status?: "draft" | "submitted" | "approved" | "paid";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPayrollRun: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft run */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayrollRunPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payslips */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayslipPage"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    submitPayrollRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payroll run version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    approvePayrollRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payroll run version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markPayrollRunPaid: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payroll run version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    rejectPayrollRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payroll run version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunRejectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayslipAdjustments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payslipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Adjustments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollAdjustmentList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addPayslipAdjustment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payslip version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                payslipId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollAdjustment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removePayslipAdjustment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Payslip version (optimistic concurrency; 409 when it moved) */
+                "If-Match": string;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                payslipId: string;
+                adjustmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollAdjustmentRemovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollAdjustment"];
                 };
             };
             400: components["responses"]["Problem"];

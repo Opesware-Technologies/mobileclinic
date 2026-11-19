@@ -3699,6 +3699,21 @@
   "admin",
   "hr_payroll"
  ],
+ "GET /api/v1/workforce/payroll-runs": [
+  "accountant",
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/payroll-runs/{id}": [
+  "accountant",
+  "admin",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/payroll-runs/{id}/payslips": [
+  "accountant",
+  "admin",
+  "hr_payroll"
+ ],
  "GET /api/v1/workforce/payroll-summary": [
   "admin",
   "hr_payroll",
@@ -3717,6 +3732,11 @@
  "GET /api/v1/workforce/payslips/{id}/pay-source": [
   "admin",
   "accountant",
+  "hr_payroll"
+ ],
+ "GET /api/v1/workforce/payslips/{payslipId}/adjustments": [
+  "accountant",
+  "admin",
   "hr_payroll"
  ],
  "GET /api/v1/workforce/staff-credentials": [
@@ -6013,6 +6033,26 @@
   "admin",
   "hr_payroll"
  ],
+ "POST /api/v1/workforce/payroll-runs": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/payroll-runs/{id}/approval": [
+  "accountant",
+  "admin"
+ ],
+ "POST /api/v1/workforce/payroll-runs/{id}/payment": [
+  "accountant",
+  "admin"
+ ],
+ "POST /api/v1/workforce/payroll-runs/{id}/rejection": [
+  "accountant",
+  "admin"
+ ],
+ "POST /api/v1/workforce/payroll-runs/{id}/submission": [
+  "admin",
+  "hr_payroll"
+ ],
  "POST /api/v1/workforce/payslips": [
   "admin",
   "hr_payroll"
@@ -6034,6 +6074,14 @@
   "accountant"
  ],
  "POST /api/v1/workforce/payslips/{id}/submission": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/payslips/{payslipId}/adjustments": [
+  "admin",
+  "hr_payroll"
+ ],
+ "POST /api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal": [
   "admin",
   "hr_payroll"
  ],
