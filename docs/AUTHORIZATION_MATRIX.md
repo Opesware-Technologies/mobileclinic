@@ -11,7 +11,7 @@ Each row is asserted over real HTTP (real security chain, PostgreSQL as the NOBY
 5. an API key scoped to every product except the row's product: refused by the key gateway (403, scope detail); `platform` and unmapped routes refused even for a key scoped to every grantable product
 6. each Allowed role is not refused (never 401/403)
 
-Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll.
+Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant.
 
 | Operation | Product | Flag | Allowed roles | API key | Note |
 |---|---|---|---|---|---|
@@ -116,6 +116,22 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/clinical-photography/assets/{id}/confirm-upload` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/clinical-photography/assets/{id}/download-url` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:write |  |
 | `POST /api/v1/clinical-photography/assets/{id}/retire` | clinical-records | api.clinical_photography | admin, clinician | scope clinical-records:write |  |
+| `GET /api/v1/clinical-reports` | analytics-ai | api.analytics_bi | admin, clinician, lab_technician, pharmacist, radiographer, triage_nurse | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/appointment-no-show` | analytics-ai | api.analytics_bi | admin, triage_nurse | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/births-deaths` | analytics-ai | api.analytics_bi | admin, clinician | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/controlled-substance-register` | analytics-ai | api.analytics_bi | admin, pharmacist | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/ed-door-to-doctor` | analytics-ai | api.analytics_bi | admin, clinician, triage_nurse | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/immunisation-coverage` | analytics-ai | api.analytics_bi | admin, clinician | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/inpatient-census` | analytics-ai | api.analytics_bi | admin, clinician, triage_nurse | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/lab-critical-notification` | analytics-ai | api.analytics_bi | admin, clinician, lab_technician | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/lab-turnaround` | analytics-ai | api.analytics_bi | admin, clinician, lab_technician | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/opd-morbidity` | analytics-ai | api.analytics_bi | admin, clinician | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/queue-waiting-time` | analytics-ai | api.analytics_bi | admin, triage_nurse | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/radiology-turnaround` | analytics-ai | api.analytics_bi | admin, clinician, radiographer | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/stock-abc-ven` | analytics-ai | api.analytics_bi | admin, pharmacist | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/stock-expiry` | analytics-ai | api.analytics_bi | admin, pharmacist | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/stock-valuation` | analytics-ai | api.analytics_bi | admin, pharmacist | scope analytics-ai:read |  |
+| `GET /api/v1/clinical-reports/theatre-utilisation` | analytics-ai | api.analytics_bi | admin, clinician | scope analytics-ai:read |  |
 | `GET /api/v1/committees-policies/catalogue-entries` | platform-governance | api.committees_policies | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/committees-policies/catalogue-entries` | platform-governance | api.committees_policies | admin | scope platform-governance:write |  |
 | `GET /api/v1/committees-policies/records` | platform-governance | api.committees_policies | saas_admin, admin, clinician | scope platform-governance:read |  |
@@ -306,6 +322,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/change-requests` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/change-requests/{id}` | platform-governance | api.governance | saas_admin, admin | scope platform-governance:read |  |
 | `POST /api/v1/governance/change-requests/{id}/transitions` | platform-governance | api.governance | admin | scope platform-governance:write |  |
+| `GET /api/v1/governance/document-branding` | platform-governance | api.governance | admin, cashier, clinician, lab_technician, pharmacist, radiographer, saas_admin, triage_nurse | scope platform-governance:read |  |
+| `PUT /api/v1/governance/document-branding/{facilityId}` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/document-templates` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/document-templates` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
@@ -955,7 +973,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/api-clients/{id}/keys` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-clients/{id}/keys` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-clients/{id}/revoke` | platform | api.keys | admin | never |  |
-| `GET /api/v1/platform/api-flags` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | never | the caller's own tenant's module switches, so any client knows which modules to call |
+| `GET /api/v1/platform/api-flags` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | the caller's own tenant's module switches, so any client knows which modules to call |
 | `POST /api/v1/platform/api-keys/{id}/revoke` | platform | api.keys | admin | never |  |
 | `POST /api/v1/platform/api-keys/{id}/rotate` | platform | api.keys | admin | never |  |
 | `GET /api/v1/platform/api-usage` | platform | api.keys | admin | never |  |
@@ -1009,8 +1027,8 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/control-plane/tenants/{id}/usage` | platform | api.platform_admin | platform_admin | never |  |
 | `GET /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
 | `POST /api/v1/platform/control-plane/trial-campaigns` | platform | api.platform_admin | platform_admin | never |  |
-| `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
-| `POST /api/v1/platform/identity/token-exchange` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | never | firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials |
+| `GET /api/v1/platform/identity/me` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | who the server says the caller is; any authenticated caller (the SPA's source for tenant, facilities and permissions) |
+| `POST /api/v1/platform/identity/token-exchange` | platform | - | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | firebase mode with opes.security.identity.exchange.enabled only: then it is the one public route (it validates the presented identity token itself and answers a short bearer); in this keycloak-mode run it is not mapped and is 401 without credentials |
 | `GET /api/v1/platform/my-subscription` | platform | api.platform_subscription | admin | never |  |
 | `GET /api/v1/platform/roles` | platform | - | admin | never |  |
 | `GET /api/v1/platform/roles/assignment-history` | platform | - | admin | never |  |
@@ -1055,7 +1073,7 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/platform/webhooks/deliveries` | platform | api.webhooks | admin | never |  |
 | `GET /api/v1/platform/webhooks/deliveries/{id}` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/deliveries/{id}/redeliver` | platform | api.webhooks | admin | never |  |
-| `GET /api/v1/platform/webhooks/event-types` | platform | api.webhooks | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll | never | static catalogue of event names (no tenant data); the subscription routes themselves are admin only |
+| `GET /api/v1/platform/webhooks/event-types` | platform | api.webhooks | saas_admin, research_officer, admin, clinician, patient, fhir_partner, platform_admin, triage_nurse, pharmacist, cashier, lab_technician, radiographer, hr_payroll, accountant | never | static catalogue of event names (no tenant data); the subscription routes themselves are admin only |
 | `GET /api/v1/platform/webhooks/subscriptions` | platform | api.webhooks | admin | never |  |
 | `POST /api/v1/platform/webhooks/subscriptions` | platform | api.webhooks | admin | never |  |
 | `GET /api/v1/platform/webhooks/subscriptions/{id}` | platform | api.webhooks | admin | never |  |
@@ -1151,54 +1169,54 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/retention-policy/records/{id}/transitions` | clinical-records | api.retention_policy | admin, clinician | scope clinical-records:write |  |
 | `GET /api/v1/retention-policy/reports/status-times` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
 | `GET /api/v1/retention-policy/reports/summary` | clinical-records | api.retention_policy | saas_admin, admin, clinician | scope clinical-records:read |  |
-| `GET /api/v1/revenue-cycle/cashier-shifts` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/cashier-shifts` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/cashier-shifts` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/cashier-shifts/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/cashier-shifts/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/cashier-shifts/{id}/close` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/catalogue-items` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/catalogue-items` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/catalogue-items/import` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/catalogue-items/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/catalogue-items/{id}` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/claims` | billing-payments | api.claims_register | admin, cashier, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/claims` | billing-payments | api.claims_register | admin, cashier, saas_admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/claims` | billing-payments | api.claims_register | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/claims/{id}` | billing-payments | api.claims_register | admin, cashier, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/claims/{id}` | billing-payments | api.claims_register | admin, cashier, saas_admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/claims/{id}/closure` | billing-payments | api.claims_register | admin, cashier | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/claims/{id}/fhir` | billing-payments | api.claims_register | admin, cashier, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/claims/{id}/response/fhir` | billing-payments | api.claims_register | admin, cashier, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/claims/{id}/responses` | billing-payments | api.claims_register | admin, cashier, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/claims/{id}/fhir` | billing-payments | api.claims_register | admin, cashier, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/claims/{id}/response/fhir` | billing-payments | api.claims_register | admin, cashier, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/claims/{id}/responses` | billing-payments | api.claims_register | admin, cashier, saas_admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/claims/{id}/submissions` | billing-payments | api.claims_register | admin, cashier | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/credit-notes` | billing-payments | api.credit_notes | admin, cashier, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/credit-notes` | billing-payments | api.credit_notes | admin, cashier, saas_admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/credit-notes` | billing-payments | api.credit_notes | admin, cashier | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/credit-notes/{id}` | billing-payments | api.credit_notes | admin, cashier, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/credit-notes/{id}` | billing-payments | api.credit_notes | admin, cashier, saas_admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/credit-notes/{id}/approve` | billing-payments | api.credit_notes | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/credit-notes/{id}/reject` | billing-payments | api.credit_notes | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/gateway-logs` | billing-payments | api.revenue_cycle | saas_admin, admin | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/gateway-logs` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/general-ledger/accounts` | billing-payments | api.general_ledger | admin, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/general-ledger/accounts` | billing-payments | api.general_ledger | admin, saas_admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/general-ledger/accounts` | billing-payments | api.general_ledger | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/general-ledger/entries` | billing-payments | api.general_ledger | admin, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/general-ledger/entries` | billing-payments | api.general_ledger | admin, saas_admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/general-ledger/entries` | billing-payments | api.general_ledger | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/general-ledger/entries/{id}` | billing-payments | api.general_ledger | admin, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/general-ledger/entries/{id}` | billing-payments | api.general_ledger | admin, saas_admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/general-ledger/entries/{id}/approve` | billing-payments | api.general_ledger | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/general-ledger/entries/{id}/reject` | billing-payments | api.general_ledger | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/invoices` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/invoices` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/invoices` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/invoices/by-patient/{patientId}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/invoices/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/invoices/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/invoices/{id}/lines/{position}/price` | billing-payments | api.revenue_cycle | admin, cashier | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/invoices/{id}/payments` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/invoices/{id}/payments` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician, cashier, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/invoices/{id}/payments` | billing-payments | api.revenue_cycle | admin, cashier | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/journal-entries` | billing-payments | api.revenue_cycle | saas_admin, admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/journal-entries` | billing-payments | api.revenue_cycle | saas_admin, admin, accountant | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/journal-entries` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/journal-entries/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/journal-entries/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, accountant | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/letters-of-guarantee` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/letters-of-guarantee` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/letters-of-guarantee/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/letters-of-guarantee/{id}/consumptions` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/migrations` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `POST /api/v1/revenue-cycle/migrations/cash` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
-| `GET /api/v1/revenue-cycle/money-rules` | billing-payments | api.revenue_cycle | saas_admin, admin, cashier, clinician | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/money-rules` | billing-payments | api.revenue_cycle | saas_admin, admin, cashier, clinician, accountant | scope billing-payments:read |  |
 | `PUT /api/v1/revenue-cycle/money-rules` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/payer-conventions` | billing-payments | api.revenue_cycle | saas_admin, admin, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/payer-conventions` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
@@ -1225,15 +1243,15 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/revenue-cycle/refunds` | billing-payments | api.revenue_cycle | admin, cashier | scope billing-payments:write |  |
 | `GET /api/v1/revenue-cycle/refunds/{id}` | billing-payments | api.revenue_cycle | saas_admin, admin, cashier, clinician | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/refunds/{id}/decision` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write | also gated by a tenant/MFA precondition |
-| `GET /api/v1/revenue-cycle/reports/adjustments` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/reports/ar-ageing` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/reports/balance-sheet` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/reports/cashier-shifts` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/reports/claims-denials` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/reports/daily-cash` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/reports/profit-loss` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/reports/tax-summary` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
-| `GET /api/v1/revenue-cycle/reports/trial-balance` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reports/adjustments` | billing-payments | api.revenue_cycle | admin, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reports/ar-ageing` | billing-payments | api.revenue_cycle | admin, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reports/balance-sheet` | billing-payments | api.revenue_cycle | admin, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reports/cashier-shifts` | billing-payments | api.revenue_cycle | admin, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reports/claims-denials` | billing-payments | api.revenue_cycle | admin, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reports/daily-cash` | billing-payments | api.revenue_cycle | admin, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reports/profit-loss` | billing-payments | api.revenue_cycle | admin, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reports/tax-summary` | billing-payments | api.revenue_cycle | admin, saas_admin, accountant | scope billing-payments:read |  |
+| `GET /api/v1/revenue-cycle/reports/trial-balance` | billing-payments | api.revenue_cycle | admin, saas_admin, accountant | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/tariff-changes` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
 | `GET /api/v1/revenue-cycle/tariff-changes/{id}` | billing-payments | api.revenue_cycle | admin, saas_admin | scope billing-payments:read |  |
 | `POST /api/v1/revenue-cycle/tariff-changes/{id}/approve` | billing-payments | api.revenue_cycle | admin | scope billing-payments:write |  |
@@ -1533,44 +1551,45 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `PUT /api/v1/workforce/pay-period-settings` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 | `GET /api/v1/workforce/pay-scales` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
 | `PUT /api/v1/workforce/pay-scales/{gradeCode}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/payroll-summary` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
-| `GET /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/payslips/{id}` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/payroll-summary` | hr-payroll | api.workforce | admin, hr_payroll, accountant | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin, accountant, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/payslips` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/payslips/{id}` | hr-payroll | api.workforce | admin, accountant, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips/{id}/approval` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/payslips/{id}/dipe-declaration` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/payslips/{id}/pay-source` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/payslips/{id}/dipe-declaration` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/payslips/{id}/pay-source` | hr-payroll | api.workforce | admin, accountant, hr_payroll | scope hr-payroll:read |  |
 | `POST /api/v1/workforce/payslips/{id}/payment` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/staff-credentials/expiring` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
-| `GET /api/v1/workforce/staff-credentials/{id}` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/staff-credentials/{id}/renewal` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/staff-credentials/{id}/status` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/staff-employees` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/staff-employees` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/staff-employees/{id}` | hr-payroll | api.workforce | admin | scope hr-payroll:read |  |
-| `PUT /api/v1/workforce/staff-employees/{id}` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/staff-employees/{id}/offboard` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/staff-shifts` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/staff-shifts` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `GET /api/v1/workforce/staff-shifts/{id}` | hr-payroll | api.workforce | admin, clinician | scope hr-payroll:read |  |
-| `POST /api/v1/workforce/staff-shifts/{id}/absence` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/staff-shifts/{id}/completion` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
-| `POST /api/v1/workforce/staff-shifts/{id}/start` | hr-payroll | api.workforce | admin | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/staff-credentials` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-credentials/expiring` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
+| `GET /api/v1/workforce/staff-credentials/{id}` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/staff-credentials/{id}/renewal` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/staff-credentials/{id}/status` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-employees` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/staff-employees` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-employees/{id}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:read |  |
+| `PUT /api/v1/workforce/staff-employees/{id}` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/staff-employees/{id}/offboard` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-shifts` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/staff-shifts` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `GET /api/v1/workforce/staff-shifts/{id}` | hr-payroll | api.workforce | admin, clinician, hr_payroll | scope hr-payroll:read |  |
+| `POST /api/v1/workforce/staff-shifts/{id}/absence` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/staff-shifts/{id}/completion` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
+| `POST /api/v1/workforce/staff-shifts/{id}/start` | hr-payroll | api.workforce | admin, hr_payroll | scope hr-payroll:write |  |
 
 ## Operations reachable per role
 
-- saas_admin: 472 of 1543
-- research_officer: 31 of 1543
-- admin: 1373 of 1543
-- clinician: 1036 of 1543
-- patient: 9 of 1543
-- fhir_partner: 13 of 1543
-- platform_admin: 65 of 1543
-- triage_nurse: 99 of 1543
-- pharmacist: 48 of 1543
-- cashier: 39 of 1543
-- lab_technician: 37 of 1543
-- radiographer: 28 of 1543
-- hr_payroll: 21 of 1543
+- saas_admin: 473 of 1561
+- research_officer: 31 of 1561
+- admin: 1391 of 1561
+- clinician: 1047 of 1561
+- patient: 9 of 1561
+- fhir_partner: 13 of 1561
+- platform_admin: 65 of 1561
+- triage_nurse: 105 of 1561
+- pharmacist: 54 of 1561
+- cashier: 40 of 1561
+- lab_technician: 41 of 1561
+- radiographer: 31 of 1561
+- hr_payroll: 43 of 1561
+- accountant: 35 of 1561

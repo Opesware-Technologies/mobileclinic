@@ -2903,13 +2903,15 @@
   "saas_admin",
   "admin",
   "clinician",
-  "cashier"
+  "cashier",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/payments/{id}": [
   "saas_admin",
   "admin",
   "clinician",
-  "cashier"
+  "cashier",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/pricing/export": [
   "saas_admin",
@@ -2933,13 +2935,15 @@
   "saas_admin",
   "admin",
   "cashier",
-  "clinician"
+  "clinician",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/refunds/{id}": [
   "saas_admin",
   "admin",
   "cashier",
-  "clinician"
+  "clinician",
+  "accountant"
  ],
  "GET /api/v1/revenue-cycle/reports/adjustments": [
   "admin",
