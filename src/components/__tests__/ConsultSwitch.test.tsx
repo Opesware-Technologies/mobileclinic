@@ -42,7 +42,7 @@ describe('DoctorConsultation: Send to Central LIS (api.diagnostics)', () => {
     render(<DoctorConsultation language="en" selectedPatientId={patient.id} onSelectPatient={vi.fn()} onOpenEncounterSlip={vi.fn()} onDataMutated={vi.fn()} />);
     return patient;
   };
-  const send = () => fireEvent.click(screen.getByText('Send to Central LIS'));
+  const send = () => fireEvent.click(screen.getByText('Send to laboratory'));
 
   it('(a) OFF: offline createLabOrder, no diagnostics request', async () => {
     const reqs = installApi([], () => undefined);

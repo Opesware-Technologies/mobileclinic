@@ -77,7 +77,7 @@ describe('DoctorConsultation Component', () => {
     expect(diagnosisInput.value).toBe('');
 
     // Click quick diagnosis chip
-    const quickMalariaBtn = screen.getByRole('button', { name: /\+ Malaria \(Uncomplicated\)/i });
+    const quickMalariaBtn = screen.getByRole('button', { name: 'Malaria (Uncomplicated)' });
     fireEvent.click(quickMalariaBtn);
 
     expect(diagnosisInput.value).toBe('Malaria (Uncomplicated)');
@@ -99,7 +99,7 @@ describe('DoctorConsultation Component', () => {
 
     // Click + Log Rapid Test button
     fireEvent.change(screen.getByLabelText(/Point-of-care test/i), { target: { value: 'Negative' } });
-    const logTestBtn = screen.getByRole('button', { name: /\+ Log point-of-care test/i });
+    const logTestBtn = screen.getByRole('button', { name: /Log point-of-care test/i });
     fireEvent.click(logTestBtn);
 
     // Ordered test should appear in lab orders list

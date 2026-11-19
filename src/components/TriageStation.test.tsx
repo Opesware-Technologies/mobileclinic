@@ -38,8 +38,8 @@ describe('TriageStation Component', () => {
 
     // Patient search input and scanner button
     expect(screen.getByPlaceholderText(t.searchPatientsPlaceholder)).toBeInTheDocument();
-    expect(screen.getByText('Scan Patient QR')).toBeInTheDocument();
-    expect(screen.getByText(/1. Select Patient for Intake/i)).toBeInTheDocument();
+    expect(screen.getByText('Scan patient QR')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Select patient' })).toBeInTheDocument();
 
     // Action button to trigger walk-in patient intake
     expect(screen.getAllByText(t.newPatientIntake).length).toBeGreaterThan(0);

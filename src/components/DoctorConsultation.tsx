@@ -1,42 +1,20 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Medicabria Doctor Consultation Workstation
+ * Medicabria consultation screen
  * Opes Health Systems
  */
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import {
-  Stethoscope,
-  Activity,
-  Pill,
-  TestTube2,
-  CalendarPlus,
-  FileCheck2,
-  AlertTriangle,
-  AlertCircle,
-  Plus,
-  Trash2,
-  CheckCircle,
-  HelpCircle,
-  Clock,
-  Printer,
-  Search,
-  X,
-  User,
-  Check,
-  Wallet,
-} from 'lucide-react';
+import { Plus, Trash2, Printer } from 'lucide-react';
 import {
   Language,
   ClinicalEncounter,
   LabTestOrder,
   PrescribedItem,
   VitalSigns,
-  Patient,
-  PreconsultRecord,
-  CdsAlert,
   InvoiceLine,
+  TriageAcuity,
 } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { usePatientPickerSource, searchPatientList } from '../api/patientDataSource';
@@ -58,10 +36,12 @@ import { UnpricedNotice } from '../pricing/UnpricedNotice.tsx';
 import { PharmacyLabelModal } from './PharmacyLabelModal.tsx';
 import { VitalsTrendChart } from './VitalsTrendChart.tsx';
 import { PrescriptionHelper } from './PrescriptionHelper.tsx';
-import { TrendingUp } from 'lucide-react';
 import { ClinicalScoresPanel } from './ClinicalScoresPanel.tsx';
 import { MedicationSafetyCheckPanel } from './MedicationSafetyPanels.tsx';
 import { ReferralsPanel } from './ReferralsPanel.tsx';
+import { Badge, Button, EmptyState, FormField, PageHeader, controlCls, type BadgeTone } from './ui/index.tsx';
+import { Page, Panel, Segmented } from './ui/page.tsx';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 
 /** French text of the strings added by the clinical-workflow fixes (the rest of the screen uses translations.ts). */
 const FR: Record<string, string> = {
@@ -75,10 +55,10 @@ const FR: Record<string, string> = {
   'Released results': 'Résultats validés',
   'Critical result': 'Résultat critique',
   'Signed by': 'Signé par',
-  'Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on the diagnostics module too.':
-    "Examens refusés : la consultation est enregistrée sur le serveur mais les examens resteraient sur cet appareil. Demandez à un administrateur d'activer aussi le module diagnostics.",
-  'Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on the outpatient module too.':
-    "Prescription refusée : les ordonnances de pharmacie sont sur le serveur mais la consultation resterait sur cet appareil, la pharmacie ne les verrait pas. Demandez à un administrateur d'activer aussi le module consultations externes.",
+  'Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on server lab orders too.':
+    "Examens refusés : la consultation est enregistrée sur le serveur mais les examens resteraient sur cet appareil. Demandez à un administrateur d'activer aussi les examens sur le serveur.",
+  'Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on server consultations too.':
+    "Prescription refusée : les ordonnances de pharmacie sont sur le serveur mais la consultation resterait sur cet appareil, la pharmacie ne les verrait pas. Demandez à un administrateur d'activer aussi les consultations sur le serveur.",
   'Point-of-care test (bedside, not a laboratory-released result)': 'Test au point de soins (au chevet, pas un résultat validé par le laboratoire)',
   'Log point-of-care test': 'Enregistrer un test au point de soins',
   'Point-of-care': 'Point de soins',
@@ -97,7 +77,30 @@ const FR: Record<string, string> = {
   'Lab order not created': "Examen non créé",
   'Encounter was not saved': "Consultation non enregistrée",
   'Dispatched {test} ({acc}) to the laboratory queue.': "{test} ({acc}) envoyé à la file du laboratoire.",
+  'Patients': 'Patients', 'Patient list': 'Liste des patients', 'Waiting': 'En attente', 'All patients': 'Tous les patients',
+  'Search patients': 'Rechercher un patient', 'No patients waiting.': 'Aucun patient en attente.', 'No patient found.': 'Aucun patient trouvé.',
+  'yrs': 'ans', 'Allergies': 'Allergies', 'Dismiss': 'Fermer',
+  'Could not load the pharmacy stock': 'Impossible de charger le stock de la pharmacie',
+  'Could not load the pre-consult queue from the server': "Impossible de charger la file de pré-consultation depuis le serveur",
+  'Showing the copy saved on this device.': 'Affichage de la copie enregistrée sur cet appareil.',
+  'Chief complaint': 'Motif de consultation', 'Symptoms and duration': 'Symptômes et durée',
+  'Medication before the visit': 'Médicaments avant la visite', 'Self-medicated': 'Automédication', 'None': 'Aucun', 'Pain': 'Douleur',
+  'Blood pressure (mmHg)': 'Tension artérielle (mmHg)', 'Heart rate (bpm)': 'Fréquence cardiaque (bpm)',
+  'Temperature (°C)': 'Température (°C)', 'Glucose (mg/dL)': 'Glycémie (mg/dL)',
+  'Critical': 'Critique', 'Warning': 'Avertissement', 'Recommended action': 'Action recommandée',
+  'No triage record for this visit.': 'Aucun triage enregistré pour cette visite.',
+  'Vitals trend': 'Évolution des signes vitaux', 'Show': 'Afficher', 'Hide': 'Masquer',
+  'Examination': 'Examen', 'Diagnosis': 'Diagnostic', 'Laboratory tests': 'Examens de laboratoire', 'Test': 'Examen',
+  'Send to laboratory': 'Envoyer au laboratoire', 'Remove': 'Retirer', 'days': 'jours', 'Qty': 'Qté', 'Print label': "Imprimer l'étiquette",
+  'Follow-up required': 'Suivi nécessaire', 'Sign and save': 'Signer et enregistrer', 'Clinician': 'Clinicien',
+  'Create the invoice when saving': "Créer la facture à l'enregistrement", 'without a price': 'sans prix',
 };
+
+const ACUITY_TONE: Record<TriageAcuity, BadgeTone> = { emergency: 'danger', urgent: 'warn', routine: 'ok' };
+const inputCls = `${controlCls} h-10`;
+const noticeCls = 'rounded-xl border px-4 py-3 text-sm';
+const iconBtnCls = 'w-10 h-10 shrink-0 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-red-700 cursor-pointer';
+interface PickerRow { id: string; name: string; clinicNumber: string; detail?: string; complaint?: string; acuity?: TriageAcuity }
 
 
 export type PartMode = 'offline' | 'server' | 'refused';
@@ -163,22 +166,12 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
   // Search input & results state
   const [patientSearchQuery, setPatientSearchQuery] = useState('');
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const searchContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
-        setIsSearchFocused(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const pickerQuery = useDebouncedValue(patientSearchQuery);
+  const [pickerView, setPickerView] = useState<'waiting' | 'all'>('waiting');
 
   const searchResults = useMemo(() => {
-    return pickerSource.patients ? searchPatientList(patients, patientSearchQuery) : offlineDb.searchPatients(patientSearchQuery);
-  }, [patientSearchQuery, patients, pickerSource.patients]);
+    return pickerSource.patients ? searchPatientList(patients, pickerQuery) : offlineDb.searchPatients(pickerQuery);
+  }, [pickerQuery, patients, pickerSource.patients]);
 
   // Form State
   const clinicianName = authUser?.fullName?.trim() ?? '';
@@ -349,7 +342,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
   const handleDispatchToCentralLis = () => {
     if (!activePatient) return;
     if (!clinicianName) { setApiWriteError(tx('Sign in so the record names the clinician who did it.')); return; }
-    if (modes.labs === 'refused') { setApiWriteError(tx('Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on the diagnostics module too.')); return; }
+    if (modes.labs === 'refused') { setApiWriteError(tx('Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on server lab orders too.')); return; }
     const input = buildLabOrder({
       patientId: activePatient.id,
       testName: newTestName,
@@ -386,7 +379,7 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
 
   const handleAddPrescription = () => {
     if (!selectedInventoryItem) return;
-    if (modes.rx === 'refused') { setApiWriteError(tx('Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on the outpatient module too.')); return; }
+    if (modes.rx === 'refused') { setApiWriteError(tx('Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on server consultations too.')); return; }
     const item: PrescribedItem = {
       medicationId: selectedInventoryItem.id,
       medicationName: selectedInventoryItem.name,
@@ -549,1016 +542,538 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
     resetDraft();
   };
 
+  // Patient picker: the waiting queue by default, or every patient; the search box filters the list in view.
+  const pickerNeedle = pickerQuery.trim().toLowerCase();
+  const pickerRows: PickerRow[] = pickerView === 'all'
+    ? searchResults.map((p) => {
+        const queued = preconsultQueue.find((q) => q.patientId === p.id);
+        return { id: p.id, name: p.fullName, clinicNumber: p.clinicNumber, detail: `${p.age} ${tx('yrs')}, ${p.gender} · ${p.village}`, complaint: queued?.reasonForVisit, acuity: queued?.triageAcuity };
+      })
+    : preconsultQueue
+        .filter((item) => !pickerNeedle || [item.patientName, item.clinicNumber, item.reasonForVisit].some((v) => (v ?? '').toLowerCase().includes(pickerNeedle)))
+        .map((item) => ({ id: item.patientId, name: item.patientName, clinicNumber: item.clinicNumber, complaint: item.reasonForVisit, acuity: item.triageAcuity }));
+  const pickerPages = usePagination(pickerRows, { pageSize: 10, resetKey: `${pickerView}|${pickerQuery}` });
+  const allergies = activePatient ? (activePatient.knownAllergies ?? []).filter((a) => a && a !== 'None known') : [];
+  const vitals = activePreconsult?.vitals;
+  const refusedLabsMsg = tx('Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on server lab orders too.');
+  const refusedRxMsg = tx('Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on server consultations too.');
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
-      {/* Header */}
-      <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {t.consultTitle}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {t.consultSubtitle}
-          </p>
+    <Page>
+      <PageHeader title={t.consultTitle} subtitle={t.consultSubtitle} />
+
+      {stockLoadError && (
+        <div role="alert" className={`${noticeCls} border-amber-200 bg-amber-50 text-amber-900`}>
+          {tx('Could not load the pharmacy stock')} ({stockLoadError}). {tx('Showing the copy saved on this device.')}
         </div>
+      )}
+      {(modes.encounter === 'server' || modes.labs !== 'offline' || modes.rx !== 'offline') && (
+        <div className="text-sm text-slate-600" data-testid="consult-modes">
+          <span className="font-medium text-slate-800">{tx('Where each part is saved')}:</span>{' '}
+          {([['Encounter', modes.encounter], ['Lab orders', modes.labs], ['Prescriptions', modes.rx]] as const).map(([k, m], i) => (
+            <span key={k}>{i > 0 ? ' · ' : ''}{tx(k)}: <strong className={m === 'refused' ? 'font-semibold text-red-700' : 'font-semibold text-slate-800'}>{tx(m === 'offline' ? 'this device' : m === 'refused' ? 'refused' : 'server')}</strong></span>
+          ))}
+          {modes.labs === 'refused' && <p className="mt-1 text-red-700">{refusedLabsMsg}</p>}
+          {modes.rx === 'refused' && <p className="mt-1 text-red-700">{refusedRxMsg}</p>}
+        </div>
+      )}
+      {!clinicianName && (
+        <div role="alert" className={`${noticeCls} border-amber-200 bg-amber-50 text-amber-900`}>{tx('Sign in so the record names the clinician who did it.')}</div>
+      )}
+      {pendingRx && orderingApi && (
+        <div>
+          <Button tone="danger" onClick={() => void sendRxOrder(pendingRx)}>{tx('Retry sending the prescription order')}</Button>
+        </div>
+      )}
+      {apiWriteError && (
+        <div role="alert" className={`${noticeCls} border-red-200 bg-red-50 text-red-800 flex flex-wrap items-start justify-between gap-3`}>
+          <span className="min-w-0 break-words">{apiWriteError}</span>
+          <button type="button" onClick={() => setApiWriteError(null)} className="font-medium underline cursor-pointer">{tx('Dismiss')}</button>
+        </div>
+      )}
+      {queueSource.mode === 'api' && queueSource.loadError && (
+        <div role="alert" className={`${noticeCls} border-amber-200 bg-amber-50 text-amber-900`}>
+          {tx('Could not load the pre-consult queue from the server')} ({queueSource.loadError}). {tx('Showing the copy saved on this device.')}
+        </div>
+      )}
+      {notification && (
+        <div className={`${noticeCls} border-emerald-200 bg-emerald-50 text-emerald-800 break-words`}>{notification}</div>
+      )}
 
-        {/* Patient Search & Quick Switcher */}
-        <div ref={searchContainerRef} className="relative w-full sm:w-80 md:w-96">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={patientSearchQuery}
-              onChange={(e) => {
-                setPatientSearchQuery(e.target.value);
-                setIsSearchFocused(true);
-              }}
-              onFocus={() => setIsSearchFocused(true)}
-              placeholder={t.searchConsultationPlaceholder}
-              className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-xs"
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] gap-6 items-start">
+        {/* Patient picker. On phones it moves below the open chart. */}
+        <Panel title={tx('Patients')} className={activePatient ? 'order-2 lg:order-1' : undefined}>
+          <Segmented
+            label={tx('Patient list')}
+            value={pickerView}
+            onChange={setPickerView}
+            className="mb-3"
+            options={[
+              { value: 'waiting', label: tx('Waiting'), count: preconsultQueue.length },
+              { value: 'all', label: tx('All patients') },
+            ]}
+          />
+          <SearchInput value={patientSearchQuery} onChange={setPatientSearchQuery} label={tx('Search patients')} placeholder={t.searchConsultationPlaceholder} className="mb-3" />
+          {pickerRows.length === 0 ? (
+            <EmptyState
+              title={pickerView === 'waiting' ? tx('No patients waiting.') : tx('No patient found.')}
+              action={pickerView === 'waiting' ? <Button size="sm" tone="plain" onClick={() => setPickerView('all')}>{tx('All patients')}</Button> : undefined}
             />
-            {patientSearchQuery && (
-              <button
-                type="button"
-                onClick={() => setPatientSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
-                title="Clear search"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Autocomplete / Search Results Popover */}
-          {isSearchFocused && (
-            <div className="absolute left-0 right-0 mt-1.5 z-50 bg-white border border-slate-200 rounded-xl shadow-sm max-h-80 overflow-y-auto divide-y divide-slate-100">
-              <div className="p-2 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                <span>SQLite Store Search Results</span>
-                <span className="font-mono">{searchResults.length} matching</span>
-              </div>
-
-              {searchResults.length === 0 ? (
-                <div className="p-4 text-center text-xs text-slate-500">
-                  No patient matches "{patientSearchQuery}". Check spelling or clinic ID.
-                </div>
-              ) : (
-                searchResults.map((p) => {
-                  const queued = preconsultQueue.find((q) => q.patientId === p.id);
-                  const isSelected = p.id === selectedPatientId;
-                  return (
+          ) : (
+            <ul className="divide-y divide-slate-200/70">
+              {pickerPages.pageItems.map((row) => {
+                const isSelected = row.id === selectedPatientId;
+                return (
+                  <li key={row.id}>
                     <button
-                      key={p.id}
                       type="button"
-                      onClick={() => {
-                        selectPatient(p.id);
-                        setIsSearchFocused(false);
-                        setPatientSearchQuery('');
-                      }}
-                      className={`w-full text-left p-3 hover:bg-slate-50 transition flex items-center justify-between gap-3 cursor-pointer ${
-                        isSelected ? 'bg-teal-50/60 border-l-4 border-teal-500' : ''
-                      }`}
+                      aria-current={isSelected ? 'true' : undefined}
+                      onClick={() => selectPatient(row.id)}
+                      className="w-full min-h-11 py-2.5 px-2 -mx-2 rounded-lg text-left cursor-pointer hover:bg-white/70 flex items-start justify-between gap-3"
+                      style={{ width: 'calc(100% + 1rem)' }}
                     >
-                      <div className="space-y-0.5 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-xs text-slate-900 truncate">
-                            {p.fullName}
-                          </span>
-                          <span className="font-mono text-xs px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">
-                            {p.clinicNumber}
-                          </span>
-                        </div>
-                        <div className="text-xs text-slate-500 truncate flex items-center gap-1.5">
-                          <span>{p.age}y, {p.gender}</span>
-                          <span>·</span>
-                          <span>{p.village}</span>
-                          <span>·</span>
-                          <span className="font-mono">{p.id}</span>
-                        </div>
-                        {queued && (
-                          <div className="text-xs text-slate-600 truncate flex items-center gap-1 mt-0.5">
-                            <span className="font-semibold text-teal-600">Chief Complaint:</span>
-                            <span className="truncate">{queued.reasonForVisit}</span>
+                      <span className="min-w-0 block">
+                        <span className={`block text-sm font-semibold break-words ${isSelected ? 'text-teal-700' : 'text-slate-900'}`}>{row.name}</span>
+                        <span className="block text-xs text-slate-500 break-words">{row.clinicNumber}{row.detail ? ` · ${row.detail}` : ''}</span>
+                        {row.complaint && <span className="block text-xs text-slate-600 break-words">{row.complaint}</span>}
+                      </span>
+                      {row.acuity && <Badge tone={ACUITY_TONE[row.acuity]} className="shrink-0">{t[row.acuity]}</Badge>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Pagination {...pickerPages.bar} language={language} />
+        </Panel>
+
+        {/* Work area */}
+        <div className={`min-w-0 space-y-6 ${activePatient ? 'order-1 lg:order-2' : ''}`}>
+          {!activePatient ? (
+            <Panel>
+              <EmptyState title={t.selectPatientPrompt} />
+            </Panel>
+          ) : (
+            <>
+              {/* Patient summary */}
+              <Panel>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-semibold text-slate-900 break-words">{activePatient.fullName}</h2>
+                    <p className="mt-1 text-sm text-slate-600 flex flex-wrap gap-x-2 gap-y-0.5">
+                      <span>{activePatient.clinicNumber}</span>
+                      <span>· {activePatient.age} {tx('yrs')}</span>
+                      <span className="capitalize">· {activePatient.gender}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Village: {activePatient.village}</span>
+                      <span>· {activePatient.phone}</span>
+                    </p>
+                    {allergies.length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-medium text-slate-600">{tx('Allergies')}</span>
+                        {allergies.map((a) => <Badge key={a} tone="danger" className="!whitespace-normal">{a}</Badge>)}
+                      </div>
+                    )}
+                  </div>
+                  {activePreconsult && <Badge tone={ACUITY_TONE[activePreconsult.triageAcuity]}>{t[activePreconsult.triageAcuity]}</Badge>}
+                </div>
+              </Panel>
+
+              {/* Triage summary */}
+              <Panel title={t.preconsultSummary}>
+                {activePreconsult ? (
+                  <>
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-slate-500">{tx('Chief complaint')}</dt>
+                        <dd className="text-slate-900 break-words">{activePreconsult.reasonForVisit}</dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-slate-500">{tx('Symptoms and duration')}</dt>
+                        <dd className="text-slate-900 break-words">
+                          {activePreconsult.symptoms.join(', ')} ({activePreconsult.durationValue} {activePreconsult.durationUnit})
+                          {activePreconsult.symptomNotes && <span className="block text-xs text-slate-600">{activePreconsult.symptomNotes}</span>}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-slate-500">{tx('Medication before the visit')}</dt>
+                        <dd className="text-slate-900 break-words">
+                          {activePreconsult.tookPriorMedication ? (activePreconsult.priorMedicationDetails || tx('Self-medicated')) : tx('None')}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-xs text-slate-500">{tx('Pain')}</dt>
+                        <dd className="text-slate-900 tabular-nums">{activePreconsult.painScore}/10</dd>
+                      </div>
+                    </dl>
+
+                    {vitals && (
+                      <dl className="mt-4 pt-4 border-t border-slate-200/70 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 text-sm tabular-nums">
+                        {vitals.systolicBp && vitals.diastolicBp && (
+                          <div><dt className="text-xs text-slate-500">{tx('Blood pressure (mmHg)')}</dt><dd className="text-slate-900">{vitals.systolicBp}/{vitals.diastolicBp}</dd></div>
+                        )}
+                        {vitals.heartRate && (
+                          <div><dt className="text-xs text-slate-500">{tx('Heart rate (bpm)')}</dt><dd className="text-slate-900">{vitals.heartRate}</dd></div>
+                        )}
+                        {vitals.temperatureC && (
+                          <div>
+                            <dt className="text-xs text-slate-500">{tx('Temperature (°C)')}</dt>
+                            <dd className="text-slate-900">{vitals.temperatureC >= 38.3 ? <Badge tone="danger">{vitals.temperatureC}</Badge> : vitals.temperatureC}</dd>
                           </div>
                         )}
-                      </div>
-
-                      <div className="shrink-0 flex items-center gap-2">
-                        {queued ? (
-                          <span
-                            className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                              queued.triageAcuity === 'emergency'
-                                ? 'bg-rose-100 text-rose-800'
-                                : queued.triageAcuity === 'urgent'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-emerald-100 text-emerald-800'
-                            }`}
-                          >
-                            {queued.triageAcuity}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-                            Direct Chart
-                          </span>
+                        {vitals.spO2Percent && (
+                          <div><dt className="text-xs text-slate-500">SpO2 (%)</dt><dd className="text-slate-900">{vitals.spO2Percent}</dd></div>
                         )}
+                        {vitals.bloodGlucoseMgDl && (
+                          <div><dt className="text-xs text-slate-500">{tx('Glucose (mg/dL)')}</dt><dd className="text-slate-900">{vitals.bloodGlucoseMgDl}</dd></div>
+                        )}
+                      </dl>
+                    )}
+
+                    {cdsAlerts.length > 0 && (
+                      <ul className="mt-4 border-t border-slate-200/70 divide-y divide-slate-200/70">
+                        {cdsAlerts.map((alert) => (
+                          <li key={alert.id} className="py-3 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge tone={alert.severity === 'critical' ? 'danger' : 'warn'}>{tx(alert.severity === 'critical' ? 'Critical' : 'Warning')}</Badge>
+                              <h3 className="text-sm font-semibold text-slate-900">{alert.title}</h3>
+                            </div>
+                            <p className="text-sm text-slate-700">{alert.message}</p>
+                            <p className="text-sm text-slate-700">
+                              <span className="font-semibold text-slate-900">{tx('Recommended action')}: </span>
+                              <span>{alert.recommendation}</span>
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-600">{tx('No triage record for this visit.')}</p>
+                )}
+              </Panel>
+
+              <Panel
+                title={tx('Vitals trend')}
+                actions={<Button size="sm" tone="plain" aria-expanded={showVitalsChart} onClick={() => setShowVitalsChart(!showVitalsChart)}>{tx(showVitalsChart ? 'Hide' : 'Show')}</Button>}
+              >
+                {showVitalsChart && (
+                  <VitalsTrendChart patientId={activePatient.id} patientName={activePatient.fullName} language={language} />
+                )}
+              </Panel>
+
+              <form onSubmit={handleSaveEncounter} className="space-y-6">
+                {/* Examination */}
+                <Panel title={tx('Examination')}>
+                  <FormField label={t.examNotesTitle}>
+                    {(p) => (
+                      <textarea {...p} rows={4} value={examNotes} onChange={(e) => setExamNotes(e.target.value)} placeholder={t.examNotesPlaceholder} className={`${controlCls} leading-relaxed`} />
+                    )}
+                  </FormField>
+                </Panel>
+
+                {/* Diagnosis */}
+                <Panel title={tx('Diagnosis')}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField label={t.primaryDiagnosis} required>
+                      {(p) => (
+                        <input type="text" required {...p} value={primaryDiagnosis} onChange={(e) => setPrimaryDiagnosis(e.target.value)} placeholder="e.g. Malaria (Uncomplicated)" className={inputCls} />
+                      )}
+                    </FormField>
+                    <FormField label={t.secondaryDiagnosis}>
+                      {(p) => (
+                        <input type="text" {...p} value={secondaryDiagnosis} onChange={(e) => setSecondaryDiagnosis(e.target.value)} placeholder="e.g. Mild dehydration, Nutritional deficiency" className={inputCls} />
+                      )}
+                    </FormField>
+                    <div className="sm:col-span-2">
+                      <div className="text-xs text-slate-600 mb-2">{t.commonDiagnoses}</div>
+                      <div className="flex flex-wrap gap-2">
+                        {commonDiagnoses.map((diag) => (
+                          <Button key={diag} size="sm" tone="plain" onClick={() => setPrimaryDiagnosis(diag)}>{diag}</Button>
+                        ))}
                       </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
+                    </div>
+                  </div>
+                </Panel>
+
+                {/* Laboratory */}
+                <Panel title={tx('Laboratory tests')}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <FormField label={tx('Test')}>
+                      {(p) => (
+                        <select {...p} value={newTestName} onChange={(e) => setNewTestName(e.target.value)} className={inputCls}>
+                          {LAB_TEST_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      )}
+                    </FormField>
+                    <FormField label={tx('Point-of-care test (bedside, not a laboratory-released result)')}>
+                      {(p) => <input type="text" {...p} value={newTestResult} onChange={(e) => setNewTestResult(e.target.value)} className={inputCls} />}
+                    </FormField>
+                  </div>
+                  <div className="mt-4 flex flex-wrap justify-end gap-2">
+                    <Button tone="plain" onClick={handleAddLabTest}>{tx('Log point-of-care test')}</Button>
+                    <Button tone="plain" onClick={handleDispatchToCentralLis}>{tx('Send to laboratory')}</Button>
+                  </div>
+
+                  {labTests.length > 0 && (
+                    <ul className="mt-4 border-t border-slate-200/70 divide-y divide-slate-200/70">
+                      {labTests.map((lt) => (
+                        <li key={lt.id} className="py-2 min-h-11 flex items-center justify-between gap-3 text-sm">
+                          <div className="min-w-0 flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-slate-900">{lt.testName}</span>
+                            <span className="text-slate-700 break-words">{lt.result}</span>
+                            <Badge>{tx('Point-of-care')}</Badge>
+                          </div>
+                          <button type="button" onClick={() => handleRemoveLabTest(lt.id)} aria-label={`${tx('Remove')}: ${lt.testName}`} className={iconBtnCls}>
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {labLoadError && <div role="alert" className="mt-4 text-sm text-amber-800">{tx('Could not load the lab orders from the server')}: {labLoadError}</div>}
+                  {releasedError && <div role="alert" className="mt-4 text-sm text-amber-800">{tx('Could not load the released results')}: {releasedError}</div>}
+                  {releasedResults && releasedResults.length > 0 && (
+                    <div className="mt-4 pt-4 border-t border-slate-200/70" data-testid="released-results">
+                      <h3 className="text-sm font-semibold text-slate-900">{tx('Released results')} ({releasedResults.length})</h3>
+                      <ul className="mt-1 divide-y divide-slate-200/70">
+                        {releasedResults.map((r) => (
+                          <li key={r.order.id} className="py-3 text-sm">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="font-semibold text-slate-900">{r.order.testName} · {r.order.accessionNumber}</span>
+                              {r.critical && <Badge tone="danger">{tx('Critical result')}</Badge>}
+                            </div>
+                            <ul className="mt-1 space-y-0.5">
+                              {r.version.results.map((res, i) => (
+                                <li key={i} className={res.flag === 'critical' ? 'font-semibold text-red-700' : 'text-slate-700'}>
+                                  {res.parameter}: {res.value} {res.unit} <span className="text-slate-500">({res.referenceRange})</span>
+                                </li>
+                              ))}
+                            </ul>
+                            <div className="text-xs text-slate-500 mt-1">{tx('Signed by')} {r.version.signedBy} · {new Date(r.version.signedAt).toLocaleString()}</div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {patientLisOrders.length > 0 && (
+                    <div className="mt-4 pt-4 border-t border-slate-200/70">
+                      <h3 className="text-sm font-semibold text-slate-900">{tx('Lab orders and results for this patient')} ({patientLisOrders.length})</h3>
+                      <ul className="mt-1 divide-y divide-slate-200/70">
+                        {patientLisOrders.map((ord) => {
+                          const hasCrit = ord.hasCriticalResult ?? ord.results?.some((r) => r.flag === 'critical');
+                          return (
+                            <li key={ord.id} className="py-3 flex flex-wrap items-start justify-between gap-2 text-sm">
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-semibold text-slate-900">{ord.testName}</span>
+                                  <span className="text-slate-600">{ord.accessionNumber}</span>
+                                  {hasCrit && <Badge tone="danger">{tx('Critical result')}</Badge>}
+                                </div>
+                                {ord.results && ord.results.length > 0 ? (
+                                  <div className="text-slate-700 tabular-nums break-words">
+                                    {ord.results.map((r) => `${r.parameter}: ${r.value} ${r.unit}`).join(' · ')}
+                                  </div>
+                                ) : (
+                                  <div className="text-xs text-slate-500">{ord.specimenStatus.replace('_', ' ')} ({ord.urgency})</div>
+                                )}
+                              </div>
+                              <Badge className="shrink-0">{String(ord.status).replace(/_/g, ' ')}</Badge>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+                </Panel>
+
+                {/* Prescription */}
+                <Panel title={t.rxTitle}>
+                  <PrescriptionHelper
+                    patientAge={activePatient.age}
+                    patientGender={activePatient.gender}
+                    initialWeight={activePreconsult?.vitals?.weightKg}
+                    inventory={inventory}
+                    language={language}
+                    onApplyPrescription={(data) => {
+                      setSelectedMedId(data.medicationId);
+                      setDosage(data.dosage);
+                      setFrequency(data.frequency);
+                      setDurationDays(data.durationDays);
+                      setQuantityDispensed(data.quantityDispensed);
+                      setInstructions(data.instructions);
+                      setNotification(`Prescription Helper loaded: ${data.medicationName} (${data.dosage})`);
+                    }}
+                    onDispenseDirectly={(data) => {
+                      if (modes.rx === 'refused') { setApiWriteError(refusedRxMsg); return; }
+                      const item: PrescribedItem = {
+                        medicationId: data.medicationId,
+                        medicationName: data.medicationName,
+                        dosage: data.dosage,
+                        frequency: data.frequency,
+                        durationDays: data.durationDays,
+                        quantityDispensed: data.quantityDispensed,
+                        instructions: data.instructions,
+                      };
+                      setPrescriptions((prev) => [...prev, item]);
+                      setNotification(
+                        `Prescription Helper added: ${data.medicationName} (${data.dosage}) directly to prescription chart.`
+                      );
+                    }}
+                  />
+
+                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <FormField label={t.selectMedication}>
+                      {(p) => (
+                        <select {...p} value={selectedMedId} onChange={(e) => setSelectedMedId(e.target.value)} className={inputCls}>
+                          {inventory.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name} ({item.stockQuantity} {item.unit} {t.stockAvailable})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </FormField>
+                    <FormField label={t.dosage}>
+                      {(p) => <input type="text" {...p} value={dosage} onChange={(e) => setDosage(e.target.value)} placeholder="e.g. 500mg or 1 strip" className={inputCls} />}
+                    </FormField>
+                    <FormField label={t.frequency}>
+                      {(p) => (
+                        <select {...p} value={frequency} onChange={(e) => setFrequency(e.target.value)} className={inputCls}>
+                          <option value={t.freqTDS}>{t.freqTDS}</option>
+                          <option value={t.freqBD}>{t.freqBD}</option>
+                          <option value={t.freqOD}>{t.freqOD}</option>
+                          <option value={t.freqQDS}>{t.freqQDS}</option>
+                          <option value={t.freqPRN}>{t.freqPRN}</option>
+                        </select>
+                      )}
+                    </FormField>
+                    <FormField label={t.rxDurationDays || t.durationDays}>
+                      {(p) => <input type="number" min="1" max="90" {...p} value={durationDays} onChange={(e) => setDurationDays(parseInt(e.target.value, 10))} className={`${inputCls} tabular-nums`} />}
+                    </FormField>
+                    <FormField label={t.quantity}>
+                      {(p) => <input type="number" min="1" max="200" {...p} value={quantityDispensed} onChange={(e) => setQuantityDispensed(parseInt(e.target.value, 10))} className={`${inputCls} tabular-nums`} />}
+                    </FormField>
+                    <FormField label={t.instructions}>
+                      {(p) => <input type="text" {...p} value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="e.g. Take with food, finish course" className={inputCls} />}
+                    </FormField>
+                  </div>
+                  <div className="mt-4 flex flex-wrap justify-end gap-2">
+                    <Button tone="plain" onClick={handleAddPrescription}>
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>{t.addPrescription}</span>
+                    </Button>
+                  </div>
+
+                  {prescriptions.length > 0 && (
+                    <ul className="mt-4 border-t border-slate-200/70 divide-y divide-slate-200/70">
+                      {prescriptions.map((p, idx) => (
+                        <li key={idx} className="py-3 flex flex-wrap items-start justify-between gap-3 text-sm">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-900 break-words">
+                              {p.medicationName} <span className="font-normal text-slate-700">{p.dosage}</span>
+                            </div>
+                            <div className="text-xs text-slate-600 break-words">
+                              <span>{p.frequency}</span>
+                              <span> · {p.durationDays} {tx('days')}</span>
+                              <span className="tabular-nums"> · {tx('Qty')} {p.quantityDispensed}</span>
+                              {p.instructions && <> · <span>{p.instructions}</span></>}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Button size="sm" tone="plain" onClick={() => setLabelModalPrescription(p)}>
+                              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{tx('Print label')}</span>
+                            </Button>
+                            <button type="button" onClick={() => handleRemovePrescription(idx)} aria-label={`${tx('Remove')}: ${p.medicationName}`} className={iconBtnCls}>
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Panel>
+
+                {modes.rx === 'server-orders' && (
+                  <Panel title={`${tx('Prescription orders for this patient')} (${rxOrders.length})`} data-testid="rx-orders">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <FormField label={tx('Prescriber licence number')}>
+                        {(p) => <input {...p} value={licence} onChange={(e) => setLicence(e.target.value)} className={inputCls} />}
+                      </FormField>
+                      <FormField label={tx('Signature reference')}>
+                        {(p) => <input {...p} value={signatureRef} onChange={(e) => setSignatureRef(e.target.value)} className={inputCls} />}
+                      </FormField>
+                    </div>
+                    {rxOrders.length > 0 && (
+                      <ul className="mt-4 border-t border-slate-200/70 divide-y divide-slate-200/70 text-sm">
+                        {rxOrders.map((o) => (
+                          <li key={o.id} className="py-2 min-h-11 flex flex-wrap items-center gap-2" data-testid="rx-order-row">
+                            <Badge>{String(o.state).replace(/_/g, ' ')}</Badge>
+                            <span className="text-slate-800 break-words">{o.lines.map((l) => `${l.medicationName} x${l.quantityOrdered}`).join(', ')}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Panel>
+                )}
+
+                {/* Plan */}
+                <Panel title={t.scheduleFollowUpPrompt}>
+                  <label className="flex items-center gap-2 min-h-10 text-sm text-slate-800 cursor-pointer">
+                    <input type="checkbox" checked={followUpRequired} onChange={(e) => setFollowUpRequired(e.target.checked)} className="w-4 h-4 rounded accent-teal-700" />
+                    <span>{tx('Follow-up required')}</span>
+                  </label>
+                  {followUpRequired && (
+                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <FormField label={t.followUpDate} required>
+                        {(p) => <input type="date" required {...p} value={followUpDate} onChange={(e) => setFollowUpDate(e.target.value)} className={`${inputCls} tabular-nums`} />}
+                      </FormField>
+                      <FormField label={t.followUpReason}>
+                        {(p) => <input type="text" {...p} value={followUpReason} onChange={(e) => setFollowUpReason(e.target.value)} placeholder="e.g. Check temperature and fever resolution, BP check" className={inputCls} />}
+                      </FormField>
+                    </div>
+                  )}
+                </Panel>
+
+                {/* Sign and save */}
+                <Panel title={tx('Sign and save')}>
+                  <p className="text-sm text-slate-600">
+                    {tx('Clinician')}: <span className="font-semibold text-slate-900">{clinicianName || '—'}</span> · {new Date().toLocaleDateString()}
+                  </p>
+                  {encounterSink.mode === 'api' ? (
+                    <p className="mt-2 text-sm text-slate-600" data-testid="server-billing">{tx('Charges are posted by the server (consultation, lab results, dispensing). No invoice is built on this device.')}</p>
+                  ) : (
+                    <>
+                      <label className="mt-2 flex items-center gap-2 min-h-10 text-sm text-slate-800 cursor-pointer">
+                        <input type="checkbox" checked={autoGenerateInvoice} onChange={(e) => setAutoGenerateInvoice(e.target.checked)} className="w-4 h-4 rounded accent-teal-700" />
+                        <span>
+                          {tx('Create the invoice when saving')} ({invoiceEstimate.unpriced > 0 ? `${invoiceEstimate.unpriced} ${tx('without a price')}` : formatXaf(invoiceEstimate.total)})
+                        </span>
+                      </label>
+                      {autoGenerateInvoice && invoiceEstimate.unpriced > 0 && (
+                        <UnpricedNotice item={`${invoiceEstimate.unpriced} item(s)`} category={consultLookup.status === 'unpriced' ? 'consultation' : undefined} language={language} />
+                      )}
+                    </>
+                  )}
+                  <div className="mt-4 flex flex-wrap justify-end gap-2">
+                    <Button type="submit" className="w-full sm:w-auto">{t.completeEncounter}</Button>
+                  </div>
+                </Panel>
+              </form>
+
+              {/* Server-backed tools: each renders nothing (and sends nothing) unless it is switched on for the facility */}
+              <div className="space-y-6">
+                <ClinicalScoresPanel language={language} />
+                <MedicationSafetyCheckPanel language={language} />
+                <ReferralsPanel language={language} patientId={activePatient?.id} />
+              </div>
+            </>
           )}
         </div>
       </div>
 
-      {/* Quick Queued Patients Switcher Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
-          Waiting Queue:
-        </span>
-        {preconsultQueue.length === 0 ? (
-          <span className="text-slate-400 text-xs italic">No patients in triage queue</span>
-        ) : (
-          preconsultQueue.map((item) => {
-            const isSelected = item.patientId === selectedPatientId;
-            return (
-              <button
-                key={item.patientId}
-                type="button"
-                onClick={() => selectPatient(item.patientId)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer border ${
-                  isSelected
-                    ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-teal-400'
-                }`}
-              >
-                <span>{item.patientName}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-xs font-bold uppercase ${
-                    isSelected
-                      ? 'bg-white/20 text-white'
-                      : item.triageAcuity === 'emergency'
-                      ? 'bg-rose-100 text-rose-700'
-                      : item.triageAcuity === 'urgent'
-                      ? 'bg-amber-100 text-amber-700'
-                      : 'bg-emerald-100 text-emerald-700'
-                  }`}
-                >
-                  {item.triageAcuity}
-                </span>
-              </button>
-            );
-          })
-        )}
-      </div>
-
-      {stockLoadError && (
-        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-          Server stock unavailable ({stockLoadError}). Showing the offline formulary on this device.
-        </div>
-      )}
-      {(modes.encounter === 'server' || modes.labs !== 'offline' || modes.rx !== 'offline') && (
-        <div className="p-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-800" data-testid="consult-modes">
-          <span className="font-semibold">{tx('Where each part is saved')}:</span>{' '}
-          {([['Encounter', modes.encounter], ['Lab orders', modes.labs], ['Prescriptions', modes.rx]] as const).map(([k, m], i) => (
-            <span key={k}>{i > 0 ? ' · ' : ''}{tx(k)}: <strong className={m === 'refused' ? 'text-rose-700' : ''}>{tx(m === 'offline' ? 'this device' : m === 'refused' ? 'refused' : 'server')}</strong></span>
-          ))}
-          {modes.labs === 'refused' && <p className="mt-1 text-rose-700">{tx('Lab orders are refused: the encounter is saved on the server but lab orders would stay on this device. Ask an administrator to turn on the diagnostics module too.')}</p>}
-          {modes.rx === 'refused' && <p className="mt-1 text-rose-700">{tx('Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on the outpatient module too.')}</p>}
-        </div>
-      )}
-      {!clinicianName && (
-        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm">{tx('Sign in so the record names the clinician who did it.')}</div>
-      )}
-      {pendingRx && orderingApi && (
-        <button type="button" onClick={() => void sendRxOrder(pendingRx)} className="px-3 py-2 rounded-lg border border-rose-300 text-rose-800 text-sm font-semibold">{tx('Retry sending the prescription order')}</button>
-      )}
-      {apiWriteError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3">
-          <span>{apiWriteError}</span>
-          <button type="button" onClick={() => setApiWriteError(null)} className="font-semibold underline">Dismiss</button>
-        </div>
-      )}
-      {queueSource.mode === 'api' && queueSource.loadError && (
-        <div role="alert" className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
-          Could not load the pre-consult queue from the server ({queueSource.loadError}). Showing the offline copy on this device.
-        </div>
-      )}
-      {notification && (
-        <div className="p-4 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 flex items-center gap-3 text-sm">
-          <CheckCircle className="w-5 h-5 text-teal-600 shrink-0" />
-          <span>{notification}</span>
-        </div>
-      )}
-
-      {!activePatient ? (
-        <div className="py-12 bg-white rounded-2xl border border-slate-200 p-8 space-y-6 max-w-2xl mx-auto shadow-xs text-center">
-          <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center mx-auto">
-            <Stethoscope className="w-6 h-6" />
-          </div>
-
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              {t.selectPatientPrompt}
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Search by patient name, clinic number, or ID in the local SQLite storage to open their clinical encounter chart.
-            </p>
-          </div>
-
-          {/* Embedded Large Search Field */}
-          <div className="relative max-w-md mx-auto">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={patientSearchQuery}
-              onChange={(e) => setPatientSearchQuery(e.target.value)}
-              placeholder="Type patient name or ID (e.g. Maria, p-101, MC-2026-081)..."
-              className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
-            />
-          </div>
-
-          {/* Instant Search Results Grid */}
-          <div className="text-left space-y-2 max-h-64 overflow-y-auto">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">
-              Found {searchResults.length} {t.patientsFoundInDb}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {searchResults.slice(0, 6).map((p) => {
-                const queued = preconsultQueue.find((q) => q.patientId === p.id);
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => selectPatient(p.id)}
-                    className="p-3 rounded-xl border border-slate-200 hover:border-teal-500 hover:bg-teal-50/40 transition text-left cursor-pointer flex items-start justify-between gap-2"
-                  >
-                    <div>
-                      <span className="font-bold text-xs text-slate-900 block">
-                        {p.fullName}
-                      </span>
-                      <span className="font-mono text-xs text-teal-600">
-                        {p.clinicNumber} · {p.id}
-                      </span>
-                      <span className="block text-xs text-slate-500 mt-0.5">
-                        {p.age}y, {p.village}
-                      </span>
-                    </div>
-
-                    {queued ? (
-                      <span
-                        className={`text-xs font-bold uppercase px-2 py-0.5 rounded-full ${
-                          queued.triageAcuity === 'emergency'
-                            ? 'bg-rose-100 text-rose-800'
-                            : queued.triageAcuity === 'urgent'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}
-                      >
-                        {queued.triageAcuity}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
-                        Registry
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {/* Patient Overview & Pre-Consultation Summary Banner */}
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-slate-900">
-                    {activePatient.fullName}
-                  </h2>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                    {activePatient.clinicNumber}
-                  </span>
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  <span>{activePatient.age} years old</span>
-                  <span className="mx-1.5">·</span>
-                  <span className="capitalize">{activePatient.gender}</span>
-                  <span className="mx-1.5">·</span>
-                  <span>Village: {activePatient.village}</span>
-                  <span className="mx-1.5">·</span>
-                  <span>{activePatient.phone}</span>
-                </div>
-              </div>
-
-              {/* Triage Acuity Badge */}
-              {activePreconsult && (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-500 font-medium">Triage Acuity:</span>
-                  <span
-                    className={`font-semibold uppercase tracking-wider text-xs px-2.5 py-1 rounded-md ${
-                      activePreconsult.triageAcuity === 'emergency'
-                        ? 'bg-rose-100 text-rose-800'
-                        : activePreconsult.triageAcuity === 'urgent'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-emerald-100 text-emerald-800'
-                    }`}
-                  >
-                    {t[activePreconsult.triageAcuity]}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Structured Pre-Consult Highlights */}
-            {activePreconsult ? (
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  <Activity className="w-4 h-4 text-teal-600" />
-                  <span>{t.preconsultSummary}</span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <span className="font-semibold text-slate-500 block mb-0.5">
-                      Chief Complaint / Reason:
-                    </span>
-                    <span className="text-slate-900 font-medium">
-                      {activePreconsult.reasonForVisit}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="font-semibold text-slate-500 block mb-0.5">
-                      Symptoms & Duration:
-                    </span>
-                    <span className="text-slate-900 font-medium">
-                      {activePreconsult.symptoms.join(', ')} ({activePreconsult.durationValue} {activePreconsult.durationUnit})
-                    </span>
-                    {activePreconsult.symptomNotes && (
-                      <p className="text-xs text-slate-500 mt-0.5 italic">
-                        "{activePreconsult.symptomNotes}"
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <span className="font-semibold text-slate-500 block mb-0.5">
-                      Prior Medication & Pain:
-                    </span>
-                    <div className="text-slate-900 font-medium">
-                      {activePreconsult.tookPriorMedication ? (
-                        <span className="text-amber-600">
-                          Yes: {activePreconsult.priorMedicationDetails || 'Self-medicated'}
-                        </span>
-                      ) : (
-                        <span>None taken before clinic</span>
-                      )}
-                      <span className="mx-1">·</span>
-                      <span className="font-bold text-teal-600">Pain {activePreconsult.painScore}/10</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Vitals Ribbon */}
-                {activePreconsult.vitals && (
-                  <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-4 text-xs font-mono tabular-nums text-slate-700">
-                    {activePreconsult.vitals.systolicBp && activePreconsult.vitals.diastolicBp && (
-                      <span className="font-semibold">
-                        BP: {activePreconsult.vitals.systolicBp}/{activePreconsult.vitals.diastolicBp} mmHg
-                      </span>
-                    )}
-                    {activePreconsult.vitals.heartRate && (
-                      <span>HR: {activePreconsult.vitals.heartRate} bpm</span>
-                    )}
-                    {activePreconsult.vitals.temperatureC && (
-                      <span
-                        className={
-                          activePreconsult.vitals.temperatureC >= 38.3
-                            ? 'font-bold text-rose-600'
-                            : ''
-                        }
-                      >
-                        Temp: {activePreconsult.vitals.temperatureC}°C
-                      </span>
-                    )}
-                    {activePreconsult.vitals.spO2Percent && (
-                      <span>SpO2: {activePreconsult.vitals.spO2Percent}%</span>
-                    )}
-                    {activePreconsult.vitals.bloodGlucoseMgDl && (
-                      <span>Glucose: {activePreconsult.vitals.bloodGlucoseMgDl} mg/dL</span>
-                    )}
-                  </div>
-                )}
-
-                {/* Real-time CDS Alerts Layer */}
-                {cdsAlerts.length > 0 && (
-                  <div className="pt-3 border-t border-slate-200 space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-black text-rose-600 uppercase tracking-widest">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>Critical Decision Alerts Triggered</span>
-                    </div>
-                    {cdsAlerts.map((alert) => (
-                      <div
-                        key={alert.id}
-                        className={`p-3 rounded-xl border ${
-                          alert.severity === 'critical'
-                            ? 'bg-rose-50/50 border-rose-200 text-rose-900'
-                            : 'bg-amber-50/50 border-amber-200 text-amber-900'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-bold text-xs">{alert.title}</h3>
-                          <span className={`text-xs font-black uppercase px-1.5 py-0.5 rounded ${
-                            alert.severity === 'critical' ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
-                          }`}>
-                            {alert.severity}
-                          </span>
-                        </div>
-                        <p className="text-xs leading-relaxed mb-2 opacity-80 italic">
-                          {alert.message}
-                        </p>
-                        <div className="p-2 rounded-lg bg-white/40 border border-white/50 text-xs">
-                          <strong className="block mb-0.5 text-slate-500 uppercase tracking-tighter">Clinical Recommendation:</strong>
-                          <span>{alert.recommendation}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-500">
-                Direct chart consultation (Pre-consult questionnaire was skipped or not required).
-              </div>
-            )}
-
-            {/* Historical Vitals Trend Visualization (Recharts) */}
-            <div className="pt-2 border-t border-slate-100">
-              <div className="flex items-center justify-between pb-2">
-                <button
-                  type="button"
-                  onClick={() => setShowVitalsChart(!showVitalsChart)}
-                  className="flex items-center gap-2 text-xs font-bold text-teal-700 hover:text-teal-800 cursor-pointer"
-                >
-                  <TrendingUp className="w-4 h-4 text-teal-600" />
-                  <span>
-                    {showVitalsChart
-                      ? 'Collapse Longitudinal Vitals Visualization'
-                      : 'Show Longitudinal Vitals Visualization (Heart Rate, Blood Pressure, Weight Over Time)'}
-                  </span>
-                </button>
-                <span className="text-xs font-mono text-slate-400">
-                  SQLite Longitudinal Record
-                </span>
-              </div>
-
-              {showVitalsChart && (
-                <div className="pt-1">
-                  <VitalsTrendChart
-                    patientId={activePatient.id}
-                    patientName={activePatient.fullName}
-                    language={language}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-
-          <form onSubmit={handleSaveEncounter} className="space-y-6">
-            {/* 1. Clinical Examination & Diagnosis */}
-            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-              <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                <Stethoscope className="w-5 h-5 text-teal-600" />
-                <span>Clinical Examination & Diagnosis</span>
-              </h2>
-
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700">
-                  {t.examNotesTitle}
-                </label>
-                <textarea
-                  rows={3}
-                  value={examNotes}
-                  onChange={(e) => setExamNotes(e.target.value)}
-                  placeholder={t.examNotesPlaceholder}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 leading-relaxed"
-                />
-              </div>
-
-              {/* Diagnosis Inputs */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    {t.primaryDiagnosis} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={primaryDiagnosis}
-                    onChange={(e) => setPrimaryDiagnosis(e.target.value)}
-                    placeholder="e.g. Malaria (Uncomplicated)"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
-                  {/* Quick Select Common Diagnoses */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {commonDiagnoses.map((diag) => (
-                      <button
-                        key={diag}
-                        type="button"
-                        onClick={() => setPrimaryDiagnosis(diag)}
-                        className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-700 transition-colors"
-                      >
-                        + {diag}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    {t.secondaryDiagnosis}
-                  </label>
-                  <input
-                    type="text"
-                    value={secondaryDiagnosis}
-                    onChange={(e) => setSecondaryDiagnosis(e.target.value)}
-                    placeholder="e.g. Mild dehydration, Nutritional deficiency"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* 2. Rapid Diagnostic Tests & Central LIS Queue */}
-            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                  <TestTube2 className="w-5 h-5 text-teal-600" />
-                  <span>{t.labTestsTitle} & Central LIS Integration</span>
-                </h2>
-                <span className="text-xs font-mono text-slate-500">
-                  {patientLisOrders.length} Central LIS Accession(s)
-                </span>
-              </div>
-
-              {/* Order Test Form */}
-              <div className="flex flex-col sm:flex-row items-center gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                <select
-                  value={newTestName}
-                  onChange={(e) => setNewTestName(e.target.value)}
-                  className="w-full sm:w-2/5 px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
-                >
-                  {LAB_TEST_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
-                </select>
-
-                <input
-                  type="text"
-                  value={newTestResult}
-                  onChange={(e) => setNewTestResult(e.target.value)}
-                  aria-label={tx('Point-of-care test (bedside, not a laboratory-released result)')}
-                  placeholder={tx('Point-of-care test (bedside, not a laboratory-released result)')}
-                  className="w-full sm:w-1/4 px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
-                />
-
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={handleAddLabTest}
-                    className="flex-1 sm:flex-initial px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
-                  >
-                    + {tx('Log point-of-care test')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDispatchToCentralLis}
-                    className="flex-1 sm:flex-initial px-3 py-2 rounded-lg border border-teal-600 text-teal-700 hover:bg-teal-50 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
-                  >
-                    Send to Central LIS
-                  </button>
-                </div>
-              </div>
-
-              {/* Recorded Bedside Tests Table */}
-              {labTests.length > 0 && (
-                <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
-                  {labTests.map((lt) => (
-                    <div
-                      key={lt.id}
-                      className="px-4 py-2.5 flex items-center justify-between text-xs bg-white"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="font-semibold text-slate-900">
-                          {lt.testName}
-                        </span>
-                        <span className="px-2 py-0.5 rounded font-mono text-xs bg-slate-100 text-slate-700">
-                          {lt.result}
-                        </span>
-                        <span className="text-[12px] font-semibold text-slate-600">{tx('Point-of-care')}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveLabTest(lt.id)}
-                        className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {labLoadError && <div role="alert" className="text-sm text-amber-900">{tx('Could not load the lab orders from the server')}: {labLoadError}</div>}
-              {releasedError && <div role="alert" className="text-sm text-amber-900">{tx('Could not load the released results')}: {releasedError}</div>}
-              {releasedResults && releasedResults.length > 0 && (
-                <div className="space-y-2 pt-2" data-testid="released-results">
-                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    {tx('Released results')} ({releasedResults.length})
-                  </div>
-                  {releasedResults.map((r) => (
-                    <div key={r.order.id} className="bg-white border border-slate-200 rounded-lg p-3 text-sm">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="font-semibold text-slate-800">{r.order.testName} · {r.order.accessionNumber}</span>
-                        {r.critical && (
-                          <span className="text-xs font-bold text-rose-700 border border-rose-300 rounded px-1.5 py-0.5">{tx('Critical result')}</span>
-                        )}
-                      </div>
-                      <ul className="mt-1 space-y-0.5">
-                        {r.version.results.map((res, i) => (
-                          <li key={i} className={res.flag === 'critical' ? 'font-bold text-rose-700' : 'text-slate-700'}>
-                            {res.parameter}: {res.value} {res.unit} <span className="text-slate-500">({res.referenceRange})</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <div className="text-xs text-slate-500 mt-1">{tx('Signed by')} {r.version.signedBy} · {new Date(r.version.signedAt).toLocaleString()}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {/* Active Patient's Central LIS Lab Orders & Verified Results */}
-              {patientLisOrders.length > 0 && (
-                <div className="space-y-2 pt-2">
-                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    {tx('Lab orders and results for this patient')} ({patientLisOrders.length})
-                  </div>
-                  <div className="divide-y divide-slate-200/70 border border-slate-200 rounded-xl overflow-hidden">
-                    {patientLisOrders.map((ord) => {
-                      const hasCrit = ord.hasCriticalResult ?? ord.results?.some((r) => r.flag === 'critical');
-                      return (
-                        <div
-                          key={ord.id}
-                          className="p-3 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                        >
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-mono font-bold text-teal-700">
-                                {ord.accessionNumber}
-                              </span>
-                              <span className="font-bold text-slate-900">
-                                {ord.testName}
-                              </span>
-                              {hasCrit && (
-                                <span className="text-xs font-bold uppercase text-rose-600">
-                                  · CRITICAL ABNORMAL
-                                </span>
-                              )}
-                            </div>
-                            {ord.results && ord.results.length > 0 ? (
-                              <div className="text-xs font-mono text-slate-600">
-                                {ord.results
-                                  .map((r) => `${r.parameter}: ${r.value} ${r.unit}`)
-                                  .join(' · ')}
-                              </div>
-                            ) : (
-                              <div className="text-xs text-slate-500">
-                                Status: {ord.specimenStatus.replace('_', ' ')} ({ord.urgency})
-                              </div>
-                            )}
-                          </div>
-                          <span className="text-xs font-mono font-semibold text-slate-500 shrink-0 uppercase">
-                            {ord.status}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* 3. Pharmacy Dispensing & Prescription */}
-            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                  <Pill className="w-5 h-5 text-teal-600" />
-                  <span>{t.rxTitle}</span>
-                </h2>
-                <span className="text-xs text-slate-500">
-                  Deducts automatically from onboard van inventory
-                </span>
-              </div>
-
-              {/* Prescription Helper Component (Weight & Age Dosing) */}
-              <PrescriptionHelper
-                patientAge={activePatient.age}
-                patientGender={activePatient.gender}
-                initialWeight={activePreconsult?.vitals?.weightKg}
-                inventory={inventory}
-                language={language}
-                onApplyPrescription={(data) => {
-                  setSelectedMedId(data.medicationId);
-                  setDosage(data.dosage);
-                  setFrequency(data.frequency);
-                  setDurationDays(data.durationDays);
-                  setQuantityDispensed(data.quantityDispensed);
-                  setInstructions(data.instructions);
-                  setNotification(`Prescription Helper loaded: ${data.medicationName} (${data.dosage})`);
-                }}
-                onDispenseDirectly={(data) => {
-                  if (modes.rx === 'refused') { setApiWriteError(tx('Prescribing is refused: pharmacy orders are on the server but the encounter would stay on this device, so the pharmacy would not see them. Ask an administrator to turn on the outpatient module too.')); return; }
-                  const item: PrescribedItem = {
-                    medicationId: data.medicationId,
-                    medicationName: data.medicationName,
-                    dosage: data.dosage,
-                    frequency: data.frequency,
-                    durationDays: data.durationDays,
-                    quantityDispensed: data.quantityDispensed,
-                    instructions: data.instructions,
-                  };
-                  setPrescriptions((prev) => [...prev, item]);
-                  setNotification(
-                    `Prescription Helper added: ${data.medicationName} (${data.dosage}) directly to prescription chart.`
-                  );
-                }}
-              />
-
-              {/* Dispense Row Form */}
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {t.selectMedication}
-                    </label>
-                    <select
-                      value={selectedMedId}
-                      onChange={(e) => setSelectedMedId(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
-                    >
-                      {inventory.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name} ({item.stockQuantity} {item.unit} {t.stockAvailable})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {t.dosage}
-                    </label>
-                    <input
-                      type="text"
-                      value={dosage}
-                      onChange={(e) => setDosage(e.target.value)}
-                      placeholder="e.g. 500mg or 1 strip"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {t.frequency}
-                    </label>
-                    <select
-                      value={frequency}
-                      onChange={(e) => setFrequency(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
-                    >
-                      <option value={t.freqTDS}>{t.freqTDS}</option>
-                      <option value={t.freqBD}>{t.freqBD}</option>
-                      <option value={t.freqOD}>{t.freqOD}</option>
-                      <option value={t.freqQDS}>{t.freqQDS}</option>
-                      <option value={t.freqPRN}>{t.freqPRN}</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {t.rxDurationDays || t.durationDays}
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="90"
-                      value={durationDays}
-                      onChange={(e) => setDurationDays(parseInt(e.target.value, 10))}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {t.quantity}
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="200"
-                      value={quantityDispensed}
-                      onChange={(e) => setQuantityDispensed(parseInt(e.target.value, 10))}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900 font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Patient Instructions
-                    </label>
-                    <input
-                      type="text"
-                      value={instructions}
-                      onChange={(e) => setInstructions(e.target.value)}
-                      placeholder="e.g. Take with food, finish course"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white text-slate-900"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end pt-1">
-                  <button
-                    type="button"
-                    onClick={handleAddPrescription}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{t.addPrescription}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Prescription Items Table */}
-              {prescriptions.length > 0 && (
-                <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
-                  {prescriptions.map((p, idx) => (
-                    <div
-                      key={idx}
-                      className="px-4 py-3 flex items-center justify-between text-xs bg-white"
-                    >
-                      <div>
-                        <div className="font-bold text-slate-900">
-                          {p.medicationName} — <span className="font-normal">{p.dosage}</span>
-                        </div>
-                        <div className="text-slate-500 mt-0.5">
-                          <span>{p.frequency}</span>
-                          <span className="mx-1.5">·</span>
-                          <span>{p.durationDays} days</span>
-                          <span className="mx-1.5">·</span>
-                          <span className="font-mono font-medium">Qty: {p.quantityDispensed}</span>
-                          <span className="mx-1.5">·</span>
-                          <span className="italic">{p.instructions}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setLabelModalPrescription(p)}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-semibold transition-colors"
-                        >
-                          <Printer className="w-3 h-3" />
-                          <span>Packet Label</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemovePrescription(idx)}
-                          className="text-slate-400 hover:text-rose-600 p-1"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {modes.rx === 'server-orders' && (
-              <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-3" data-testid="rx-orders">
-                <div className="grid sm:grid-cols-2 gap-3 text-sm">
-                  <label className="block">{tx('Prescriber licence number')}
-                    <input value={licence} onChange={(e) => setLicence(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></label>
-                  <label className="block">{tx('Signature reference')}
-                    <input value={signatureRef} onChange={(e) => setSignatureRef(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" /></label>
-                </div>
-                <h3 className="text-sm font-semibold">{tx('Prescription orders for this patient')} ({rxOrders.length})</h3>
-                {rxOrders.length > 0 && (
-                  <ul className="text-sm divide-y border rounded-lg">
-                    {rxOrders.map((o) => <li key={o.id} className="px-3 py-2" data-testid="rx-order-row"><strong>{o.state}</strong> · {o.lines.map((l) => `${l.medicationName} x${l.quantityOrdered}`).join(', ')}</li>)}
-                  </ul>
-                )}
-              </div>
-            )}
-
-            {/* 4. Follow-Up Revisit Scheduling */}
-            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                  <CalendarPlus className="w-5 h-5 text-teal-600" />
-                  <span>{t.scheduleFollowUpPrompt}</span>
-                </h2>
-                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={followUpRequired}
-                    onChange={(e) => setFollowUpRequired(e.target.checked)}
-                    className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
-                  />
-                  <span>Require Follow-Up</span>
-                </label>
-              </div>
-
-              {followUpRequired && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      {t.followUpDate} *
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={followUpDate}
-                      onChange={(e) => setFollowUpDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      {t.followUpReason}
-                    </label>
-                    <input
-                      type="text"
-                      value={followUpReason}
-                      onChange={(e) => setFollowUpReason(e.target.value)}
-                      placeholder="e.g. Check temperature and fever resolution, BP check"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-900"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Complete Encounter Action Bar */}
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="text-xs text-slate-500">
-                  <span>Clinician: <strong>{clinicianName || '—'}</strong></span>
-                  <span className="mx-2">·</span>
-                  <span>Date: {new Date().toLocaleDateString()}</span>
-                </div>
-                {encounterSink.mode === 'api' ? (
-                  <p className="text-sm text-slate-700" data-testid="server-billing">{tx('Charges are posted by the server (consultation, lab results, dispensing). No invoice is built on this device.')}</p>
-                ) : (<>
-                <label className="flex items-center gap-2 text-xs font-semibold text-teal-800 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoGenerateInvoice}
-                    onChange={(e) => setAutoGenerateInvoice(e.target.checked)}
-                    className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
-                  />
-                  <Wallet className="w-3.5 h-3.5 text-teal-600" />
-                  <span>
-                    Auto-Generate Hospital Invoice ({invoiceEstimate.unpriced > 0 ? `${invoiceEstimate.unpriced} UNPRICED` : formatXaf(invoiceEstimate.total)} gross · CNPS Co-Pay Auto-Applied)
-                  </span>
-                </label>
-                {autoGenerateInvoice && invoiceEstimate.unpriced > 0 && (
-                  <UnpricedNotice item={`${invoiceEstimate.unpriced} item(s)`} category={consultLookup.status === 'unpriced' ? 'consultation' : undefined} language={language} />
-                )}
-                </>)}
-              </div>
-
-              <button
-                type="submit"
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Printer className="w-4 h-4" />
-                <span>{t.completeEncounter}</span>
-              </button>
-            </div>
-          </form>
-          {/* Server-backed tools: each renders nothing (and sends nothing) unless its tenant flag is ON */}
-          <div className="mt-6 space-y-4">
-            <ClinicalScoresPanel language={language} />
-            <MedicationSafetyCheckPanel language={language} />
-            <ReferralsPanel language={language} patientId={activePatient?.id} />
-          </div>
-        </div>
-      )}
-
-      {/* Pharmacy Label Print Modal */}
       {labelModalPrescription && activePatient && (
         <PharmacyLabelModal
           prescription={labelModalPrescription}
@@ -1568,6 +1083,6 @@ export const DoctorConsultation: React.FC<DoctorConsultationProps> = ({
           onClose={() => setLabelModalPrescription(null)}
         />
       )}
-    </div>
+    </Page>
   );
 };

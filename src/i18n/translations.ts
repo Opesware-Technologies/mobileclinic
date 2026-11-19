@@ -148,10 +148,10 @@ const en = {
     triageCompleted: 'Patient prioritized and moved to Doctor Queue.',
 
     // Consultation
-    consultTitle: 'Clinical Consultation Workstation',
-    consultSubtitle: 'Review pre-consultation findings, perform physical examination, order rapid tests, and dispense prescriptions.',
+    consultTitle: 'Consultation',
+    consultSubtitle: 'Review the triage findings, examine, diagnose, order and prescribe.',
     selectPatientPrompt: 'Select a patient from the queue to begin clinical encounter.',
-    preconsultSummary: 'Pre-Consultation Intake Findings',
+    preconsultSummary: 'Triage findings',
     examNotesTitle: 'Physical Examination & Clinical Notes',
     examNotesPlaceholder: 'Observations on general appearance, chest sounds, abdominal palpation, throat, skin lesions...',
     primaryDiagnosis: 'Primary Diagnosis',
@@ -172,7 +172,7 @@ const en = {
     normal: 'Normal',
 
     // Prescriptions & Pharmacy
-    rxTitle: 'Prescriptions & Pharmacy Dispensing',
+    rxTitle: 'Prescription',
     addPrescription: 'Add Medication to Dispense',
     selectMedication: 'Select from Van Inventory',
     stockAvailable: 'in stock',
@@ -229,7 +229,7 @@ const en = {
     callPatient: 'Call Phone',
     smsPatient: 'SMS',
     whatsAppPatient: 'WhatsApp',
-    scheduleFollowUpPrompt: 'Schedule Follow-Up Revisit',
+    scheduleFollowUpPrompt: 'Follow-up visit',
     followUpDate: 'Follow-Up Due Date',
     followUpReason: 'Reason for Revisit / Call',
 

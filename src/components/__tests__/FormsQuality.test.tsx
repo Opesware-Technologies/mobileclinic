@@ -42,7 +42,7 @@ describe('TriageStation', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Select →/i })[0]);
     const reason = await screen.findByPlaceholderText(t.qReasonPlaceholder);
     fireEvent.change(reason, { target: { value: 'Cough' } });
-    fireEvent.click(screen.getByText('Change Patient'));
+    fireEvent.click(screen.getByText('Change patient'));
     expect(confirm).toHaveBeenCalledTimes(1);
     expect((screen.getByPlaceholderText(t.qReasonPlaceholder) as HTMLInputElement).value).toBe('Cough');
   });

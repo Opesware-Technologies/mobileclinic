@@ -97,7 +97,7 @@ describe('DoctorConsultation', () => {
     expect(screen.getByText(/Hb: 11 g\/dL/)).toBeInTheDocument();
     expect(reqs.some((r) => r.method === 'GET' && r.path.includes(`patientId=${p.id}`))).toBe(true);
     expect(screen.getByTestId('consult-modes')).toHaveTextContent(/Lab orders: server/);
-    fireEvent.click(screen.getByText('Send to Central LIS'));
+    fireEvent.click(screen.getByText('Send to laboratory'));
     await waitFor(() => expect(reqs.some((r) => r.method === 'POST' && r.path === '/api/v1/diagnostics/lab-orders')).toBe(true));
     expect(reqs.find((r) => r.method === 'POST' && r.path === '/api/v1/diagnostics/lab-orders')!.body.requestedBy).toBe('Synthetic Clinician');
   });
