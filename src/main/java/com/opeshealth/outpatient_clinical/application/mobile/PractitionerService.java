@@ -79,7 +79,7 @@ public class PractitionerService {
                             put(tiles, ok("emar_doses_due", role, read.scheduledDoses(t, scope, edge, now.plus(window, ChronoUnit.MINUTES))));
                             put(tiles, ok("emar_doses_overdue", role, read.scheduledDoses(t, scope, null, edge)));
                         }
-                        put(tiles, new Tile("early_warning_alerts", role, null, TileStatus.NOT_AVAILABLE, "NEWS2 is computed on request and no evaluation is stored, so there is no alert count"));
+                        put(tiles, new Tile("early_warning_alerts", role, null, TileStatus.NOT_AVAILABLE, "NEWS2 is stored with each triage vitals set, but the clinic has not defined the window an alert stays open, so there is no alert count"));
                     }
                     case "clinician" -> {
                         put(tiles, ok("queue_waiting", role, read.queueTickets(t, scope, "waiting")));
