@@ -66,7 +66,7 @@ export const PharmacyLabelModal: React.FC<PharmacyLabelModalProps> = ({
             <div className="flex items-center gap-1.5">
               <HeartPulse className="w-4 h-4 text-teal-600" />
               <span className="font-bold text-xs uppercase tracking-tight">
-                Mobileclinic · Opes Health
+                Medicabria
               </span>
             </div>
             <span className="font-mono text-[10px] text-slate-500">
