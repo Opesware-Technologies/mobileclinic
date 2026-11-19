@@ -118,7 +118,7 @@ export const HospitalAcuteCareAndJavaHub: React.FC = () => {
     { code: 'Domain J', pkg: 'operations_supply', modules: '58–69', title: 'CENAME Supply Chain, CSSD, Mortuary & Oxygen Manifold', endpoint: '/api/v1/domain-j/inventory' },
     { code: 'Domain K', pkg: 'workforce', modules: '70–74', title: 'HR Credentialing & Cameroon CNPS/DIPE Statutory Payroll (#71)', endpoint: '/api/v1/domain-k/payslips' },
     { code: 'Domain L', pkg: 'quality_governance', modules: '75–80, 99', title: 'IPC, Pharmacovigilance (#99) & Change Requests (2.37)', endpoint: '/api/v1/domain-l/pharmacovigilance' },
-    { code: 'Domain M', pkg: 'research_ctms', modules: '81', title: 'CTMS, HIPAA Safe Harbor 18-Identifier Scrubber & Salt Rotation', endpoint: '/api/exports/generate' },
+    { code: 'Domain M', pkg: 'research_ctms', modules: '81', title: 'CTMS, HIPAA Safe Harbor 18-Identifier Scrubber & Salt Rotation', endpoint: '/api/v1/research-ctms/export-jobs' },
     { code: 'Domain N', pkg: 'analytics_ai', modules: '82–84', title: 'Executive BI, Data Warehouse & AI Coding Assistant', endpoint: '/api/v1/domain-n/executive-kpis' },
     { code: 'Domain O', pkg: 'platform_saas', modules: '85–95', title: 'Multi-Tenant SaaS, FHIR R4 DLQ, Terminology (#90), Forms (#91)', endpoint: '/api/v1/domain-o/outbox-events' },
   ];

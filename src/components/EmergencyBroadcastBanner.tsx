@@ -31,9 +31,11 @@ import { EmergencyBroadcast, EmergencyCode } from '../types/index.ts';
 import { emergencyBroadcastService } from '../services/emergencyBroadcastService.ts';
 import { audioAlarmService } from '../services/audioAlarmService.ts';
 import { useAuth } from '../context/AuthContext.tsx';
+import { useEmergencyBroadcastServerSync } from '../api/emergencyBroadcastSync';
 
 export const EmergencyBroadcastBanner: React.FC = () => {
   const { currentUser } = useAuth();
+  useEmergencyBroadcastServerSync();
   const [broadcast, setBroadcast] = useState<EmergencyBroadcast | null>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
