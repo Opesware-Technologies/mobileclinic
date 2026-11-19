@@ -61,7 +61,7 @@ export function Precautions({ patientId }: { patientId: string }) {
       }}</QueryView>
       {canWrite ? (
         <View style={{ paddingVertical: space.m, gap: space.m }}>
-          <Segmented label={t('startPrecaution')} value={type} onChange={setType} options={TYPES.map((x) => ({ value: x, label: label(x) }))} />
+          <Segmented label={t('startPrecaution')} value={type} onChange={setType} options={TYPES.map((x) => ({ value: x, label: t(`ps_${x}` as StringKey) }))} />
           <Field label={t('notes')} value={note} onChangeText={setNote} />
           {start.error ? <ProblemView error={start.error} /> : null}
           {end.error ? <ProblemView error={end.error} onRetry={refresh} /> : null}
