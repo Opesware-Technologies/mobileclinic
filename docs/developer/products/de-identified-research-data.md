@@ -752,11 +752,12 @@ Tag: research_ctms
 Operation: `updateDeidPipeline`  
 Tag: research_ctms
 
-Full replacement of the editable fields; the origin never changes and an omitted salt keeps the stored one.
+Admin or research officer (role checked before the body). Full replacement of the editable fields in place; the origin never changes and an omitted salt keeps the stored one. If-Match (the pipeline version) is required: 428 without it, 412 when it is stale. Audited.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `id` | path | yes | string |
+| `If-Match` | header | yes | string |
 
 Request body: `DeidPipelineRequest`
 
@@ -780,6 +781,8 @@ Request body: `DeidPipelineRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | Stale If-Match |  |
+| 428 | If-Match missing |  |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `POST /api/v1/research-ctms/pipelines/{id}/retirement`

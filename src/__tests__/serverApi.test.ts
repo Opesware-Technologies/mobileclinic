@@ -219,28 +219,19 @@ describe('Express Server API (/api/exports/*, /api/fhir/ingest, /api/admin/rotat
     const blockedJson = await blockedRes.json();
     expect(blockedJson.code).toBe('STEP_UP_MFA_REQUIRED');
 
-    // Acquire Step-Up MFA token
+    // The Node step-up route is removed (it accepted any 4-8 digit code): no token can be minted, identified stays refused
     const mfaRes = await fetch(`${baseUrl}/api/auth/step-up`, {
       method: 'POST',
       headers: adminHeaders,
       body: JSON.stringify({ mfaCode: '482910' }),
     });
-    expect(mfaRes.status).toBe(200);
-    const mfaJson = await mfaRes.json();
-    expect(mfaJson.token).toBeTruthy();
-
-    // Retry Identified export with Step-Up token
-    const allowedRes = await fetch(`${baseUrl}/api/exports/generate`, {
+    expect(mfaRes.status).not.toBe(200);
+    const stillBlocked = await fetch(`${baseUrl}/api/exports/generate`, {
       method: 'POST',
-      headers: {
-        ...adminHeaders,
-        'x-opes-stepup-token': mfaJson.token,
-      },
+      headers: adminHeaders,
       body: JSON.stringify({ mode: 'identified', format: 'json' }),
     });
-    expect(allowedRes.status).toBe(200);
-    const allowedJson = await allowedRes.json();
-    expect(allowedJson.recordCount).toBeGreaterThan(0);
+    expect(stillBlocked.status).toBe(403);
 
     // Zero-PHI preview-stream returns scrubbed tokens for clinician
     const previewRes = await fetch(`${baseUrl}/api/exports/preview-stream?mode=deidentified`, {

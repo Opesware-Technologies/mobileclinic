@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Official Health Document Templates Module
+ * Medicabria Official Health Document Templates Module
  * Standardized for Cameroon National Health System (MINSANTE)
  * Developed by Opes Health Systems
  */
@@ -14,7 +14,6 @@ import {
   Calendar,
   Building2,
   Stethoscope,
-  QrCode,
   ShieldCheck,
   Search,
   Filter,
@@ -44,6 +43,17 @@ import {
   GeneratedDocument,
 } from '../types/index.ts';
 import { offlineDb, INITIAL_DOCUMENTS } from '../db/offlineSqlEngine.ts';
+import {
+  PrintableDocument,
+  PrintActions,
+  printStateOf,
+  documentsApi,
+  fetchDischargeSummary,
+  DOCUMENT_TYPE_LABELS,
+  type DocumentType,
+  type IssuedDocument,
+  type Letterhead,
+} from './documents';
 
 interface DocumentTemplatesProps {
   language: Language;
@@ -62,7 +72,25 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
   );
 
   const [activeTab, setActiveTab] = useState<'editor' | 'archive'>('editor');
-  const [selectedTemplateType, setSelectedTemplateType] = useState<DocumentTemplateType>('medical_certificate');
+  const [selectedTemplateType, setSelectedTemplateType] = useState<DocumentType>('medical_certificate');
+  // Server state of the document on screen: null = not issued (DRAFT, no verification claim).
+  const [issued, setIssued] = useState<IssuedDocument | null>(null);
+  const [serverDocs, setServerDocs] = useState<Record<string, IssuedDocument>>({});
+  const [letterhead, setLetterhead] = useState<Letterhead | null>(null);
+  const [serverOn, setServerOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [admissionId, setAdmissionId] = useState('');
+  React.useEffect(() => {
+    let live = true;
+    void documentsApi.available().then(async (on) => {
+      if (!live) return;
+      setServerOn(on);
+      if (on) {
+        try { const lh = await documentsApi.letterhead(); if (live) { setLetterhead(lh); if (lh.facilityName) setFacilityName(lh.facilityName); } } catch { /* letterhead stays unconfigured */ }
+      }
+    });
+    return () => { live = false; };
+  }, []);
   const [selectedPatientId, setSelectedPatientId] = useState<string>(
     preselectedPatientId || patients[0]?.id || ''
   );
@@ -78,9 +106,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
   );
   const [clinicianName, setClinicianName] = useState<string>('Dr. Kwame Mensah, MD');
   const [minSanteId, setMinSanteId] = useState<string>('CM-ONMC-4821');
-  const [facilityName, setFacilityName] = useState<string>(
-    'Hôpital de District de Bonassama (Antenne Mobile #MC-04)'
-  );
+  const [facilityName, setFacilityName] = useState<string>('');
 
   // Template 1: Medical Certificate Fields
   const [certPurpose, setCertPurpose] = useState(
@@ -116,7 +142,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
   const [nextAppointment, setNextAppointment] = useState('2027-02-15 (Supplémentation Vitamine A)');
 
   // Template 4: Counter-Referral Fields
-  const [referringFacility, setReferringFacility] = useState('Mobile Clinic Outreach Van #04');
+  const [referringFacility, setReferringFacility] = useState('');
   const [receivingFacility, setReceivingFacility] = useState('Hôpital Régional de Douala / Buea');
   const [referralReason, setReferralReason] = useState('HTA Grade 2 non contrôlée + Céphalées occipitales avec anomalies de la vision');
   const [treatmentInitiated, setTreatmentInitiated] = useState('Amlodipine 10mg PO OD + Repos strict');
@@ -126,7 +152,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
   const [suspectedDisease, setSuspectedDisease] = useState('Fièvre Jaune / Syndrome Ictérique Fébrile Aigu');
   const [epiWeek, setEpiWeek] = useState('Semaine Épi 45 (Année 2026)');
   const [onsetDate, setOnsetDate] = useState('2026-11-06');
-  const [gpsCoordinates, setGpsCoordinates] = useState('Lat 4.0511° N, Lng 9.7679° E (Bonassama, Douala)');
+  const [gpsCoordinates, setGpsCoordinates] = useState('');
   const [containmentMeasures, setContainmentMeasures] = useState('Isolement sous MILD, sensibilisation communautaire, 14 contacts identifiés.');
 
   // Additional Universal Clinical / Civil Dossier Fields (for the remaining 13 MINSANTE templates)
@@ -181,8 +207,27 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
     window.print();
   };
 
-  const handleSaveDocument = () => {
-    if (!selectedPatient) return;
+  const handleLoadDischargeSummary = async () => {
+    if (!admissionId.trim()) return;
+    setBusy(true);
+    try {
+      const d = await fetchDischargeSummary(admissionId.trim());
+      setCustomDossierNote(
+        [`Diagnosis: ${d.diagnosis}`, `Course: ${d.course}`, `Procedures: ${d.procedures}`, `Medication reconciliation: ${d.medicationReconciliation}`,
+          `Condition at discharge: ${d.condition}`, `Follow-up: ${d.followUp}`, `Referrals: ${d.referrals}`, `Alerts: ${d.alerts}`,
+          `Signed by ${d.signedBy} at ${d.signedAt}`].join('\n')
+      );
+      setNotification('Signed discharge summary loaded from the server.');
+    } catch (e) {
+      setNotification(`Discharge summary not available: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+      setTimeout(() => setNotification(null), 4000);
+    }
+  };
+
+  const handleSaveDocument = async (): Promise<boolean> => {
+    if (!selectedPatient) return false;
 
     let title = '';
     let contentData: Record<string, any> = {};
@@ -251,7 +296,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
         inventory_requisition: 'Bon de Commande & Réquisition de Médicaments Essentiels (CENAME)',
         staff_schedule_official: 'Tableau Officiel de Garde & Planning Médical 24h/24',
       };
-      title = templateTitles[selectedTemplateType] || `Document Officiel MINSANTE (${selectedTemplateType})`;
+      title = (templateTitles as Record<string, string>)[selectedTemplateType] || DOCUMENT_TYPE_LABELS[selectedTemplateType];
       contentData = {
         templateType: selectedTemplateType,
         clinicalSummary: customDossierNote,
@@ -265,7 +310,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
 
     const newDoc: GeneratedDocument = {
       id: `doc-${Date.now()}`,
-      templateType: selectedTemplateType,
+      templateType: selectedTemplateType as DocumentTemplateType,   // the offline archive type (src/types) predates the server vocabulary
       title,
       patientId: selectedPatient.id,
       patientName: selectedPatient.fullName,
@@ -275,16 +320,64 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
       minSanteId,
       issuedDate,
       contentData,
-      verificationCode: `CM-${selectedTemplateType.slice(0, 3).toUpperCase()}-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
+      // The verification code is issued by the server only. Offline, the document is a DRAFT without any verification claim.
+      verificationCode: '',
     };
 
-    offlineDb.saveGeneratedDocument(newDoc);
-    setDocuments(offlineDb.getGeneratedDocuments());
-    setActiveArchiveDocId(newDoc.id);
+    if (!serverOn) {
+      offlineDb.saveGeneratedDocument(newDoc);
+      setDocuments(offlineDb.getGeneratedDocuments());
+      setActiveArchiveDocId(newDoc.id);
+      setIssued(null);
+      setNotification('Saved locally as a DRAFT. Connect to the server to issue a verifiable document.');
+      setTimeout(() => setNotification(null), 4000);
+      onDataMutated?.();
+      return false;
+    }
+    setBusy(true);
+    try {
+      const doc = await documentsApi.issue({
+        templateType: selectedTemplateType, title, patientId: selectedPatient.id, nationalHealthId: selectedPatient.nationalHealthId ?? null,
+        facilityName: facilityName || letterhead?.facilityName || letterhead?.organisationName || 'Facility', clinicianName, minSanteId: minSanteId || null, issuedDate, contentData,
+      });
+      const local: GeneratedDocument = { ...newDoc, id: doc.id, verificationCode: doc.verificationCode, patientName: doc.patientName ?? newDoc.patientName };
+      offlineDb.saveGeneratedDocument(local);
+      setDocuments(offlineDb.getGeneratedDocuments());
+      setServerDocs((m) => ({ ...m, [doc.id]: doc }));
+      setActiveArchiveDocId(doc.id);
+      setIssued(doc);
+      setNotification(`Document issued by the server: ${doc.verificationCode}`);
+      onDataMutated?.();
+      return true;
+    } catch (e) {
+      setNotification(`The server did not issue the document: ${(e as Error).message}`);
+      return false;
+    } finally {
+      setBusy(false);
+      setTimeout(() => setNotification(null), 4000);
+    }
+  };
 
-    setNotification(`Official document saved & archived in SQLite: ${newDoc.verificationCode}`);
+  /** Print / PDF of the editor preview: the document is issued on the server first (once), so the print carries a real code. */
+  const issueBeforePrint = async (): Promise<boolean> => {
+    if (issued && issued.templateType === selectedTemplateType) return true;
+    if (!serverOn) return true;   // prints as DRAFT, with no verification claim
+    return handleSaveDocument();
+  };
+
+  const handleVoidArchiveDoc = async (id: string) => {
+    const doc = serverDocs[id] ?? (serverOn ? await documentsApi.get(id).catch(() => null) : null);
+    if (!doc) { setNotification('Only documents issued by the server can be voided.'); setTimeout(() => setNotification(null), 3000); return; }
+    const reason = window.prompt('Reason for voiding this document?');
+    if (!reason) return;
+    try {
+      const v = await documentsApi.void(id, reason, doc.version);
+      setServerDocs((m) => ({ ...m, [id]: v }));
+      setNotification('Document voided on the server. Its verification page now shows VOID.');
+    } catch (e) {
+      setNotification(`Void refused: ${(e as Error).message}`);
+    }
     setTimeout(() => setNotification(null), 4000);
-    onDataMutated?.();
   };
 
   const handleDeleteArchiveDoc = (id: string, e: React.MouseEvent) => {
@@ -362,14 +455,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold transition shadow-xs cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print Formatted A4</span>
-          </button>
+          {activeTab === 'editor' ? <PrintActions onBeforePrint={issueBeforePrint} disabled={busy} /> : null}
         </div>
       </div>
 
@@ -378,6 +464,17 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Form Configuration Column (no-print) */}
           <div className="no-print lg:col-span-5 space-y-5">
+            {selectedTemplateType === 'discharge_summary' && serverOn ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+                <label className="block text-sm font-semibold text-slate-800" htmlFor="dt-admission">Admission ID (loads the signed discharge summary)</label>
+                <div className="flex gap-2">
+                  <input id="dt-admission" value={admissionId} onChange={(e) => setAdmissionId(e.target.value)} className="flex-1 min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  <button type="button" disabled={busy || !admissionId.trim()} aria-busy={busy} onClick={() => void handleLoadDischargeSummary()} className="px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold disabled:opacity-60">
+                    {busy ? 'Loading…' : 'Load'}
+                  </button>
+                </div>
+              </div>
+            ) : null}
             {/* Template Selector Card */}
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xs">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
@@ -495,6 +592,13 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                     desc: 'Official facility-wide staff shift roster',
                     icon: Users,
                   },
+                  ...(['referral_letter', 'sick_leave_certificate', 'consent_form', 'invoice', 'payment_receipt', 'credit_note', 'refund_note', 'insurance_claim'] as DocumentType[]).map((t) => ({
+                    type: t,
+                    title: DOCUMENT_TYPE_LABELS[t],
+                    desc: 'Issued on the server with a verification code and QR code',
+                    icon: FileText,
+                  })),
+                
                 ].map((tmpl) => {
                   const Icon = tmpl.icon;
                   const isSelected = selectedTemplateType === tmpl.type;
@@ -864,11 +968,11 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={handleSaveDocument}
+                    onClick={() => void handleSaveDocument()}
                     className="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
                   >
                     <FileCheck className="w-4 h-4" />
-                    <span>Generate & Save to Local SQLite Store</span>
+                    <span>{serverOn ? 'Issue on server (verification code + QR)' : 'Save local draft (not verifiable offline)'}</span>
                   </button>
                 </div>
               </div>
@@ -882,44 +986,21 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
               <span className="font-bold text-slate-500 uppercase tracking-wider text-[11px]">
                 Live Standardized Document Sheet (Cameroon MINSANTE Specification)
               </span>
-              <button
-                type="button"
-                onClick={handlePrint}
-                className="no-print inline-flex items-center gap-1.5 font-bold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print Document</span>
-              </button>
+              <PrintActions onBeforePrint={issueBeforePrint} disabled={busy} />
             </div>
 
-            {/* Official MINSANTE Certificate Paper Container */}
-            <div className="mt-4 p-6 sm:p-8 bg-white text-slate-950 rounded-xl border border-slate-300 shadow-xs space-y-6 font-serif">
-              {/* Cameroon Official Header */}
-              <div className="grid grid-cols-2 text-center text-[10px] leading-tight uppercase font-sans border-b-2 border-slate-900 pb-4">
-                <div className="space-y-0.5">
-                  <p className="font-bold">RÉPUBLIQUE DU CAMEROUN</p>
-                  <p className="text-[9px] italic">Paix – Travail – Patrie</p>
-                  <div className="w-12 h-0.5 bg-slate-900 mx-auto my-0.5"></div>
-                  <p className="font-semibold">MINISTÈRE DE LA SANTÉ PUBLIQUE</p>
-                  <p className="text-[9px]">Délégation Régionale du Littoral</p>
-                  <p className="text-[9px] font-mono">District de Santé de Bonassama</p>
-                </div>
-
-                <div className="space-y-0.5">
-                  <p className="font-bold">REPUBLIC OF CAMEROON</p>
-                  <p className="text-[9px] italic">Peace – Work – Fatherland</p>
-                  <div className="w-12 h-0.5 bg-slate-900 mx-auto my-0.5"></div>
-                  <p className="font-semibold">MINISTRY OF PUBLIC HEALTH</p>
-                  <p className="text-[9px]">Regional Delegation of Public Health</p>
-                  <p className="text-[9px] font-mono">Mobile Clinic Outreach Unit #04</p>
-                </div>
-              </div>
-
+            {/* Branded, server-verifiable document frame (letterhead, watermark, overlays, QR footer) */}
+            <div className="mt-4">
+            <PrintableDocument
+              letterhead={letterhead}
+              title=""
+              state={printStateOf(issued && issued.templateType === selectedTemplateType ? issued : null, false)}
+              verificationCode={issued && issued.templateType === selectedTemplateType ? issued.verificationCode : null}
+              documentNumber={issued && issued.templateType === selectedTemplateType ? issued.id : null}
+            >
+            <div className="space-y-6 font-serif">
               {/* Document Title Banner */}
               <div className="text-center space-y-1 font-sans">
-                <span className="text-[10px] font-mono font-bold text-slate-600 block">
-                  FORMULAIRE OFFICIEL MINSANTE / DPS-CAMEROON
-                </span>
                 <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight text-slate-950 border-b border-t border-slate-900 py-1 inline-block px-4">
                   {selectedTemplateType === 'medical_certificate' && "CERTIFICAT MÉDICAL D'APTITUDE PHYSIQUE"}
                   {selectedTemplateType === 'birth_notification' && 'DÉCLARATION OFFICIELLE DE NAISSANCE (ÉTAT CIVIL)'}
@@ -1025,7 +1106,7 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                       Au Responsable du Laboratoire d’Analyses Médicales de: <strong>{targetLab}</strong>.
                     </p>
                     <p>
-                      Prière de réaliser en urgence les investigations biologiques suivantes pour le patient ci-dessus identifié, suivi sous l’Unité Mobile de Bonassama.
+                      Prière de réaliser en urgence les investigations biologiques suivantes pour le patient ci-dessus identifié, suivi par {letterhead?.facilityName || facilityName || 'notre établissement'}.
                     </p>
                     <div className="p-3 bg-slate-50 border border-slate-300 rounded font-sans text-xs space-y-2">
                       <strong className="block text-[11px] uppercase text-slate-800">
@@ -1332,33 +1413,19 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                 )}
               </div>
 
-              {/* Official Seal and Signatures Footer */}
-              <div className="pt-6 border-t border-slate-900 font-sans text-xs flex items-end justify-between">
-                {/* QR Verification Box */}
-                <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 border border-slate-900 p-1 flex items-center justify-center bg-white">
-                    <QrCode className="w-14 h-14 text-slate-900" />
-                  </div>
-                  <div className="text-[9px] leading-tight text-slate-600 font-mono">
-                    <div>CODE MINSANTE AUTH:</div>
-                    <strong className="text-slate-900 text-[10px]">
-                      CM-AUTH-{selectedPatient?.id.toUpperCase()}-2026
-                    </strong>
-                    <div className="text-teal-700">✓ Signé numériquement</div>
-                    <div>Vérifiable via portail national</div>
-                  </div>
-                </div>
-
-                {/* Signer Box */}
+              {/* Signature block (the verification code and QR code are in the shared footer, issued by the server) */}
+              <div className="pt-6 font-sans text-sm flex items-end justify-end">
                 <div className="text-right space-y-1">
-                  <p className="text-[11px]">Fait à Bonassama, le {issuedDate}</p>
-                  <p className="font-bold text-xs uppercase">{clinicianName}</p>
-                  <p className="text-[10px] text-slate-600">Matricule ONMC: {minSanteId}</p>
-                  <div className="mt-2 w-32 h-14 border border-dashed border-slate-400 mx-auto rounded flex items-center justify-center text-[9px] text-slate-400">
-                    [Signature & Cachet Officiel]
+                  <p>{letterhead?.address ? `${letterhead.address}, ` : ''}{issuedDate}</p>
+                  <p className="font-bold uppercase">{clinicianName}</p>
+                  {minSanteId ? <p className="text-slate-700">Professional reg. no: {minSanteId}</p> : null}
+                  <div className="mt-2 w-40 h-14 border border-dashed border-slate-400 ml-auto rounded flex items-center justify-center text-xs text-slate-600">
+                    Signature and stamp
                   </div>
                 </div>
               </div>
+            </div>
+            </PrintableDocument>
             </div>
           </div>
         </div>
@@ -1400,13 +1467,13 @@ export const DocumentTemplates: React.FC<DocumentTemplatesProps> = ({
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        {doc.verificationCode}
+                        {doc.verificationCode || 'DRAFT'}
                       </span>
                       <button
                         type="button"
-                        onClick={(e) => handleDeleteArchiveDoc(doc.id, e)}
+                        onClick={(e) => (doc.verificationCode ? (e.stopPropagation(), void handleVoidArchiveDoc(doc.id)) : handleDeleteArchiveDoc(doc.id, e))}
                         className="text-slate-400 hover:text-rose-600 transition p-1"
-                        title="Delete from local archive"
+                        title={doc.verificationCode ? 'Void on the server' : 'Delete local draft'}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

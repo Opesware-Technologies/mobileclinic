@@ -83,7 +83,7 @@ opes:
     version: "2.5.0"
     country: "CM"
     currency: "XAF"
-    hmac-master-secret: "${EXPORT_HMAC_MASTER_SECRET:OPES-SERVER-KMS-SECRET-2026}"
+    hmac-master-secret: "${EXPORT_HMAC_MASTER_SECRET:}"   # no default: required in production (startup refuses blank under prod/staging profiles)
     strict-firebase-auth: "${STRICT_FIREBASE_AUTH:false}"
   control-plane:
     master-records:

@@ -1,4 +1,4 @@
-# MobileEMR: quick reference for clinic staff
+# Medicabria: quick reference for clinic staff
 
 This guide describes what the screens do **today**. It contains no clinical rules: triage scores, doses, prices and diagnoses come from your clinic's own protocols and from the people named in `docs/LAUNCH_BLOCKERS.md`. Screenshots in `docs/img/` were produced from **synthetic** test data.
 

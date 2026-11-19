@@ -92,7 +92,7 @@ public class OpesModularArchitectureAndIntegrationTest {
         mockMvc.perform(get("/v3/api-docs"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.openapi").exists())
-            .andExpect(jsonPath("$.info.title").value("OPES Health Platform — Enterprise API (v1 & v2)"));
+            .andExpect(jsonPath("$.info.title").value("Medicabria — Enterprise API (v1 & v2)"));
     }
 
     @Test

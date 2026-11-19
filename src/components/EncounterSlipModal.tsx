@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Printable Clinical Discharge Slip
+ * Medicabria Printable Clinical Discharge Slip
  * Opes Health Systems
  */
 
@@ -71,7 +71,7 @@ export const EncounterSlipModal: React.FC<EncounterSlipModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                Mobileclinic Outreach Health Slip
+                Medicabria Health Slip
               </h2>
               <span className="text-xs text-slate-500 block">
                 Opes Health Systems · Mobile Medical Van Unit #MC-04

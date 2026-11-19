@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Trigger Emergency Broadcast Modal
+ * Medicabria Trigger Emergency Broadcast Modal
  * Developed by Opes Health Systems
  */
 

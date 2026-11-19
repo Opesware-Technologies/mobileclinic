@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Production-Hardened Express API & Vite Server for Opes MobileEMR Data Engine
+ * Production-Hardened Express API & Vite Server for Medicabria Data Engine
  * Runs server-side HMAC-SHA256 de-identification, Step-Up MFA gating, k-anonymity gating,
  * Gemini Hybrid NER, FHIR R4 Bundle idempotent ingestion + Dead-Letter Queue, Async Export Jobs,
  * and Firebase Firestore hydration/persistence.
@@ -18,7 +18,6 @@ import {
   requireAuth,
   requirePermission,
   requireFhirWebhookAuth,
-  issueStepUpMfaToken,
   verifyStepUpMfaToken,
 } from './src/middleware/auth.ts';
 import { clinicalDeidentifier } from './src/services/clinicalDeidentifierService.ts';
@@ -228,41 +227,9 @@ export function createApp() {
     });
   });
 
-  /**
-   * POST /api/auth/step-up
-   * Issues a short-lived HMAC-SHA256 Step-Up MFA token required for raw Identified PHI access.
-   */
-  // @deprecated Node route (POST /api/auth/step-up); Java replacement: NO /api/v1 replacement by design (owner decision): accepts any 4-8 digit code; real step-up must come from the IdP (Keycloak acr/amr) and Java never serves identified PHI exports. See docs/MIGRATION_STATUS.md.
-  app.post(
-    '/api/auth/step-up',
-    requireAuth,
-    requirePermission('CLINICAL_PHI_EXPORT'),
-    (req: AuthRequest, res: Response) => {
-      const mfaCode = String(req.body?.mfaCode || '').trim();
-      if (!mfaCode || mfaCode.length < 4) {
-        res.status(400).json({
-          error: 'Valid 6-digit MFA / Authenticator verification code is required for Step-Up PHI access.',
-        });
-        return;
-      }
-
-      // Accept registered authenticator PIN (4-8 digits)
-      if (!/^\d{4,8}$/.test(mfaCode)) {
-        res.status(401).json({
-          error: 'Invalid MFA verification code format. Provide a 4 to 8 digit numeric OTP.',
-        });
-        return;
-      }
-
-      const issued = issueStepUpMfaToken(req.actor!, 900);
-      res.json({
-        ...issued,
-        actorEmail: req.actor!.email,
-        actorRole: req.actor!.role,
-        scope: 'CLINICAL_PHI_EXPORT',
-      });
-    }
-  );
+  // POST /api/auth/step-up was REMOVED (owner decision 2026-11-18, docs/DECISIONS_LOG.md): it accepted any 4-8 digit code, so it was not a
+  // second factor. Identified-PHI mode now relies on the identity provider's MFA (Keycloak amr otp/mfa). Identified Node routes below
+  // therefore always answer 403 STEP_UP_MFA_REQUIRED (fail closed).
 
   /**
    * GET /api/exports/preview-stream
@@ -1024,7 +991,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Opes MobileEMR server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Medicabria server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

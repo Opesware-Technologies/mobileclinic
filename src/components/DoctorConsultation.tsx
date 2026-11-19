@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Doctor Consultation Workstation
+ * Medicabria Doctor Consultation Workstation
  * Opes Health Systems
  */
 

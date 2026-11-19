@@ -13,6 +13,7 @@ import com.opeshealth.research_ctms.domain.CategoryExports.Status;
 import com.opeshealth.research_ctms.domain.ExportJobs;
 import com.opeshealth.research_ctms.domain.KAnonymity;
 import com.opeshealth.research_ctms.domain.ResearchExportPolicy;
+import com.opeshealth.research_ctms.domain.ResearchFhirBundle;
 import com.opeshealth.research_ctms.domain.StudySalts;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -89,7 +90,7 @@ public class CategoryExportService {
         if (category == null || !CategoryExports.CATEGORIES.contains(category)) throw invalid("exportCategory is required and must be one of " + new TreeSet<>(CategoryExports.CATEGORIES));
         if (domain == null || !CategoryExports.DOMAINS.contains(domain)) throw invalid("domain is required and must be one of " + new TreeSet<>(CategoryExports.DOMAINS));
         String f = format == null ? "json" : format;
-        if (!CategoryExports.FORMATS.contains(f)) throw invalid("format must be json or csv");
+        if (!CategoryExports.FORMATS.contains(f)) throw invalid("format must be json, csv or fhir");
         if (irbProtocol == null || irbProtocol.isBlank() || irbProtocol.length() > 120) throw invalid("irbProtocol is required (at most 120 characters); there is no default protocol");
         if (intendedUse == null || intendedUse.isBlank() || intendedUse.length() > 300) throw invalid("intendedUse is required (at most 300 characters)");
         if (facilityIds == null || facilityIds.isEmpty()) throw invalid("facilityIds is required (at least one facility)");
@@ -126,7 +127,7 @@ public class CategoryExportService {
         for (String f : req.facilityIds()) if (!ctx.canAccessFacility(f)) throw new ExportEngineException(Kind.FORBIDDEN, "FACILITY_FORBIDDEN", "facility not allowed");
         boolean cross = req.facilityIds().size() > 1;
         if (cross && !ResearchExportPolicy.mayExportCrossFacility(ctx.roles())) throw new ExportEngineException(Kind.FORBIDDEN, "FORBIDDEN", "a cross-facility export needs a research role");
-        datasets.resolve(req.category(), req.domain());   // 409 for a category with no Java source: nothing is stored
+        producer(req.category(), req.domain(), req.format());   // 409 for a category with no Java source: nothing is stored
         return tx.execute(ctx, () -> {
             String material = "category-export|" + req.category() + "|" + req.domain() + "|" + req.format() + "|" + req.irbProtocol() + "|" + req.intendedUse() + "|" + new TreeSet<>(req.facilityIds());
             if (key != null) {
@@ -263,7 +264,7 @@ public class CategoryExportService {
         TenantContext as = new TenantContext(tenantId, Set.copyOf(j.facilityIds()), j.requestedBy(), Set.copyOf(j.requesterRoles()), false);
         try {
             CategoryDatasets.Producer producer;
-            try { producer = datasets.resolve(j.category(), j.domain()); } catch (ExportEngineException e) { fail(as, j, Failure.SOURCE_REFUSED, "the dataset has no source"); return; }
+            try { producer = producer(j.category(), j.domain(), j.format()); } catch (ExportEngineException e) { fail(as, j, Failure.SOURCE_REFUSED, "the dataset has no source"); return; }
             var salt = tx.execute(as, () -> research.findSalt(tenantId, StudySalts.cleanProtocol(j.irbProtocol()), false));
             if (salt.isEmpty()) { fail(as, j, Failure.STUDY_SALT_MISSING, "no study salt exists for this protocol"); return; }
             CategoryDatasets.Dataset ds;
@@ -293,7 +294,10 @@ public class CategoryExportService {
             privacy.put("residualIdentifierHits", 0);
             privacy.put("studySaltKeyVersion", salt.get().keyVersion());
             String payload;
-            if ("csv".equals(j.format())) {
+            if ("fhir".equals(j.format())) {
+                payload = JSON.writeValueAsString(ResearchFhirBundle.render(j.id(), now, k.records()));
+                if (ExportJobs.residualPhiHits(List.of(Map.of("bundle", payload)), ds.needles()) > 0) { fail(as, j, Failure.PHI_RESIDUAL_DETECTED, "identifiers were found in the payload; nothing was stored"); return; }
+            } else if ("csv".equals(j.format())) {
                 payload = CategoryExports.csv(ds.csvColumns(), k.records());
             } else {
                 Map<String, Object> meta = new LinkedHashMap<>();
@@ -325,6 +329,10 @@ public class CategoryExportService {
         } catch (RuntimeException e) {
             fail(as, j, "INTERNAL", "the export job failed");   // the message never carries the exception text (it could quote data)
         }
+    }
+
+    private CategoryDatasets.Producer producer(String category, String domain, String format) {
+        return "fhir".equals(format) ? datasets.resolveFhir(category, domain) : datasets.resolve(category, domain);
     }
 
     private void fail(TenantContext as, JobRow j, String code, String message) {

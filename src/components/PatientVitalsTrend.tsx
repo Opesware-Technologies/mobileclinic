@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Patient Vitals Trend Visualization
+ * Medicabria Patient Vitals Trend Visualization
  * Developed by Opes Health Systems
  */
 

@@ -3667,7 +3667,7 @@ Request body: `CategoryExportJobRequest`
 | `domain` | string (all_combined, clinical_encounters, patients_cohort, pharmacy_dispensations) | yes |
 | `exportCategory` | string (clinical_medicine_research, ai_machine_learning_training, drug_betterment_pharmacology, epidemiological_surveillance, health_economics_supply_chain) | yes |
 | `facilityIds` | array of string | yes |
-| `format` | string (json, csv) | no |
+| `format` | string (json, csv, fhir) | no |
 | `intendedUse` | string | yes |
 | `irbProtocol` | string | yes |
 

@@ -1068,6 +1068,65 @@ def typed_tariff_ledger(paths, schemas):
         "parameters": [pid, ifm], "requestBody": jbody("GlDecisionRequest"), "responses": {**jok("200", "Rejected", ref("GlEntry")), **bad, **forb, **nf, **err}}}
 
 
+def typed_finance_reports(paths, schemas):
+    """Finance reports (audit fix F): read-only, role first (admin | saas_admin; payroll summary admin | hr_payroll), forced RLS, whole XAF, format=csv for text/csv export."""
+    S = lambda t, **k: {"type": t, **k}
+    I = S("integer", format="int64")
+    N = {"type": ["integer", "null"], "format": "int64"}
+    T = S("string")
+    NT = {"type": ["string", "null"]}
+    D = S("string", format="date")
+    arr = lambda r: {"type": "array", "items": r}
+    def obj(name, props, req=None):
+        schemas[name] = {"type": "object", "required": req if req is not None else list(props), "properties": props}
+    obj("ArAgeingRow", {"payer": T, "buckets": {**arr(I), "description": "0-30, 31-60, 61-90, 91-120, 120+ days from the invoice date"}, "total": I, "invoices": S("integer")})
+    obj("ArAgeingReport", {"asOf": D, "total": ref("ArAgeingRow"), "byPayer": arr(ref("ArAgeingRow"))})
+    obj("CashCollectionRow", {"day": D, "method": T, "payments": S("integer"), "amount": I})
+    obj("RefundDayRow", {"day": D, "refunds": S("integer"), "amount": I})
+    obj("DailyCashReport", {"from": D, "to": D, "collections": arr(ref("CashCollectionRow")), "refunds": arr(ref("RefundDayRow")), "totalCollected": I, "totalRefunded": I, "net": I})
+    obj("ShiftReconciliationRow", {"id": T, "shiftCode": T, "cashierName": T, "deskName": T, "openedAt": S("string", format="date-time"), "closedAt": NT, "status": T, "openingFloat": I, "cashCollected": I,
+        "mtnMomo": I, "orangeMoney": I, "insuranceVouchers": I, "refunds": I, "expectedCash": I, "countedCash": N, "variance": {**N, "description": "counted - expected"}, "supervisorSignOff": NT},
+        ["id", "shiftCode", "openedAt", "status", "expectedCash"])
+    obj("ShiftReconciliationPage", {"items": arr(ref("ShiftReconciliationRow")), "nextCursor": NT, "shifts": S("integer"), "totalExpected": I, "totalCounted": I, "totalVariance": I, "withVariance": S("integer"), "open": S("integer")}, ["items"])
+    obj("ClaimDenialRow", {"insurer": T, "claims": S("integer"), "answered": S("integer"), "paidInFull": S("integer"), "partial": S("integer"), "denied": S("integer"), "claimed": I, "paid": I, "shortfall": I})
+    obj("DenialReasonRow", {"reason": T, "claims": S("integer")})
+    obj("ClaimsDenialReport", {"from": D, "to": D, "byInsurer": arr(ref("ClaimDenialRow")), "total": ref("ClaimDenialRow"), "topReasons": arr(ref("DenialReasonRow"))})
+    obj("AdjustmentRow", {"id": T, "at": S("string", format="date-time"), "kind": S("string", enum=["discount", "price_override", "credit", "void"]), "invoiceId": T, "invoiceNumber": T, "amount": I,
+        "reason": NT, "requestedBy": NT, "approvedBy": NT, "status": T}, ["id", "at", "kind", "amount", "status"])
+    obj("AdjustmentPage", {"items": arr(ref("AdjustmentRow")), "nextCursor": NT}, ["items"])
+    obj("TaxSummaryRow", {"month": T, "invoices": S("integer"), "subtotal": I, "discount": I, "tax": I, "total": I})
+    obj("TaxSummaryReport", {"from": D, "to": D, "months": arr(ref("TaxSummaryRow")), "total": ref("TaxSummaryRow"), "creditNotesApproved": I})
+    obj("TrialBalanceRow", {"code": T, "name": T, "type": T, "debit": I, "credit": I, "balanceDebit": I, "balanceCredit": I})
+    obj("TrialBalanceReport", {"asOf": D, "rows": arr(ref("TrialBalanceRow")), "totalDebit": I, "totalCredit": I, "balanced": S("boolean")})
+    obj("StatementAmountRow", {"code": T, "name": T, "amount": I})
+    obj("ProfitLossReport", {"from": D, "to": D, "revenue": arr(ref("StatementAmountRow")), "totalRevenue": I, "expenses": arr(ref("StatementAmountRow")), "totalExpenses": I, "netResult": I})
+    obj("BalanceSheetReport", {"asOf": D, "assets": arr(ref("StatementAmountRow")), "totalAssets": I, "liabilities": arr(ref("StatementAmountRow")), "totalLiabilities": I, "equity": arr(ref("StatementAmountRow")),
+        "totalEquity": I, "currentEarnings": {**I, "description": "cumulative revenue - expenses to the as-of date"}, "totalLiabilitiesAndEquity": I, "balanced": S("boolean")})
+    obj("PayrollSummaryRow", {"periodMonth": T, "status": T, "payslips": S("integer"), "gross": I, "employeeDeductions": I, "employerCnps": I, "netPayable": I, "dipeDeclared": S("integer")})
+    obj("PayrollSummary", {"fromMonth": T, "toMonth": T, "rows": arr(ref("PayrollSummaryRow")), "total": ref("PayrollSummaryRow")})
+    q = lambda n, **k: {"name": n, "in": "query", "schema": S("string", **k)}
+    fmt = q("format", enum=["json", "csv"])
+    tz = q("tz", description="IANA zone for local dates; default Africa/Douala")
+    rng = [q("from", format="date"), q("to", format="date")]
+    cl = [{"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}]
+    pr = {"$ref": "#/components/responses/Problem"}
+    def rep(path, op, desc, params, schema, tag="revenue_cycle", prod="billing-payments", roles="Admin or saas_admin"):
+        paths[path] = {"get": {"tags": [tag], "operationId": op, "x-opes-product": prod, "description": roles + " (role checked before any parameter). Read-only. " + desc + " format=csv exports RFC 4180 CSV (formula-injection safe).",
+            "parameters": params + [fmt], "responses": {"200": {"description": "Report", "content": {"application/json": {"schema": ref(schema)}, "text/csv": {"schema": S("string")}}}, "400": pr, "403": pr, "default": pr}}}
+    b = "/api/v1/revenue-cycle/reports"
+    rep(b + "/ar-ageing", "getArAgeingReport", "Open invoice balances aged from the invoice date into 0-30/31-60/61-90/91-120/120+ days, overall and by payer (latest claim insurer, else Self-pay or Insurance (no claim)). Balances are current balances.", [q("asOf", format="date"), tz], "ArAgeingReport")
+    rep(b + "/daily-cash", "getDailyCashReport", "Payments collected per local day and method, approved refunds per day, and net. Default range: last 30 days; at most 400 days.", rng + [tz], "DailyCashReport")
+    rep(b + "/cashier-shifts", "getCashierShiftReconciliation", "Cashier shifts opened in the range, newest first: expected vs counted cash and variance, with totals over the whole range.", rng + [q("status", enum=["open", "closed_balanced", "closed_variance"]), tz] + cl, "ShiftReconciliationPage")
+    rep(b + "/claims-denials", "getClaimsDenialReport", "Submitted claims created in the range by insurer, classified by their latest response (denied = error outcome or nothing paid), with top denial reasons. Default range: last 90 days.", rng + [tz], "ClaimsDenialReport")
+    rep(b + "/adjustments", "getAdjustmentsReport", "Discounts, price overrides and credit/void notes (waivers and write-offs) with who requested and who approved them, newest first.", rng + [q("kind", enum=["discount", "price_override", "credit", "void"]), tz] + cl, "AdjustmentPage")
+    rep(b + "/tax-summary", "getTaxSummaryReport", "Issued invoices per month: subtotal, discount, tax and total as invoiced (no tax rate is assumed), plus credit notes approved in the range.", rng + [tz], "TaxSummaryReport")
+    rep(b + "/trial-balance", "getTrialBalanceReport", "Posted (approved) general-ledger lines to the as-of date per clinic-entered account.", [q("asOf", format="date")], "TrialBalanceReport")
+    rep(b + "/profit-loss", "getProfitLossReport", "Revenue and expense account movements in the range from posted ledger lines. Not by cost centre: the ledger has no cost centres.", rng, "ProfitLossReport")
+    rep(b + "/balance-sheet", "getBalanceSheetReport", "Assets, liabilities and equity from posted ledger lines to the as-of date, with current earnings; balanced = assets equal liabilities + equity + earnings.", [q("asOf", format="date")], "BalanceSheetReport")
+    rep("/api/v1/workforce/payroll-summary", "getPayrollSummary", "Payslip totals per month and status (what the payroll rule computed; nothing recalculated). Totals only.", [q("fromMonth", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$"), q("toMonth", pattern="^[0-9]{4}-(0[1-9]|1[0-2])$")], "PayrollSummary",
+        tag="workforce", prod="hr-payroll", roles="Admin or hr_payroll")
+
+
 def typed_patient_engagement(paths, schemas):
     """Typed staff chat, notification templates and dispatch log (Pass 3D-1). Flag api.patient_engagement (default OFF)."""
     s_ = lambda t, **k: {"type": t, **k}
@@ -1435,18 +1494,22 @@ def typed_governance(paths, schemas):
     # generated clinical documents (D593): port of the TypeScript save/get/deleteGeneratedDocument; delete is a VOID (retention)
     tpl = ["medical_certificate", "lab_referral", "immunization_record", "counter_referral", "epidemic_notification", "birth_notification", "death_certificate", "surgical_consent",
            "admission_form", "discharge_summary", "prescription_official", "anc_followup_detailed", "lab_results_report", "radiology_report", "treatment_sheet", "consultation_form",
-           "inventory_requisition", "staff_schedule_official"]
+           "inventory_requisition", "staff_schedule_official", "invoice", "payment_receipt", "credit_note", "refund_note", "salary_payslip", "payroll_summary",
+           "insurance_claim", "referral_letter", "sick_leave_certificate", "consent_form"]
     nl = lambda t: {"type": [t, "null"]}
-    schemas["GeneratedDocumentRequest"] = {"type": "object", "required": ["templateType", "title", "patientId", "facilityName", "clinicianName", "issuedDate", "contentData"],
-        "properties": {"templateType": s_("string", enum=tpl), "title": s_("string", minLength=1, maxLength=300), "patientId": s_("string"), "nationalHealthId": nl("string"),
+    schemas["GeneratedDocumentRequest"] = {"type": "object", "required": ["templateType", "title", "facilityName", "clinicianName", "issuedDate", "contentData"],
+        "properties": {"templateType": s_("string", enum=tpl), "title": s_("string", minLength=1, maxLength=300),
+                       "patientId": {"type": ["string", "null"], "description": "Required except for salary_payslip, payroll_summary, inventory_requisition, staff_schedule_official"},
+                       "facilityId": {"type": ["string", "null"], "description": "Required (and only used) for the patient-less types"}, "nationalHealthId": nl("string"),
                        "facilityName": s_("string", minLength=1, maxLength=300), "clinicianName": s_("string", minLength=1, maxLength=200), "minSanteId": nl("string"),
                        "issuedDate": s_("string", minLength=1), "contentData": {"type": "object", "additionalProperties": True, "description": "Template fields as entered (max 64 KiB)"}}}
     schemas["GeneratedDocumentVoidRequest"] = {"type": "object", "required": ["reason", "expectedVersion"], "properties": {"reason": s_("string", minLength=1, maxLength=500), "expectedVersion": s_("integer", format="int64")}}
-    schemas["GeneratedDocument"] = {"type": "object", "required": ["id", "templateType", "title", "patientId", "patientName", "facilityName", "clinicianName", "issuedDate", "contentData", "verificationCode", "createdAt", "version"],
-        "properties": {"id": s_("string"), "facilityId": nl("string"), "templateType": s_("string", enum=tpl), "title": s_("string"), "patientId": s_("string"),
-                       "patientName": s_("string", description="From the patient record"), "nationalHealthId": nl("string"), "facilityName": s_("string"), "clinicianName": s_("string"),
+    schemas["GeneratedDocument"] = {"type": "object", "required": ["id", "templateType", "title", "facilityName", "clinicianName", "issuedDate", "contentData", "verificationCode", "createdAt", "version"],
+        "properties": {"id": s_("string"), "facilityId": nl("string"), "templateType": s_("string", enum=tpl), "title": s_("string"), "patientId": nl("string"),
+                       "patientName": {"type": ["string", "null"], "description": "From the patient record"}, "nationalHealthId": nl("string"), "facilityName": s_("string"), "clinicianName": s_("string"),
                        "minSanteId": nl("string"), "issuedDate": s_("string"), "contentData": {"type": "object", "additionalProperties": True},
-                       "verificationCode": s_("string", description="CM-<TPL>-<year>-<5 base-36 chars>, generated by the server"), "createdAt": s_("string", format="date-time"),
+                       "verificationCode": s_("string", description="CM-<TPL>-<year>-<10 base-36 chars>, generated by the server; public check at verificationUrl"),
+                       "verificationUrl": s_("string", description="https://medicabria.com/verify/<code>, the QR target"), "contentSha256": {"type": ["string", "null"], "description": "SHA-256 computed by the database at issue"}, "createdAt": s_("string", format="date-time"),
                        "createdBy": s_("string"), "voidedAt": {"type": ["string", "null"], "format": "date-time"}, "voidedBy": nl("string"), "voidReason": nl("string"), "version": s_("integer", format="int64")}}
     schemas["GeneratedDocumentPage"] = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "items": ref("GeneratedDocument")}, "nextCursor": nl("string")}}
     paths[base + "/generated-documents"] = {
@@ -1460,6 +1523,19 @@ def typed_governance(paths, schemas):
     paths[base + "/generated-documents/{id}/void"] = {"post": {"tags": tag, "operationId": "voidGeneratedDocument", "x-opes-product": prod,
         "description": "The TypeScript delete, as a void (D593): the document is kept with voidedAt/voidedBy/voidReason for retention. 409 if already voided or stale.",
         "parameters": [pid], "requestBody": jbody("GeneratedDocumentVoidRequest"), "responses": {**jok("200", "Voided", ref("GeneratedDocument")), **bad, **forb, **nf, **err}}}
+    # Document letterhead (audit fix E): read by every printed document, admin-written, If-Match (0 creates)
+    bprops = {k: nl("string") for k in ["organisationName", "facilityName", "address", "phone", "email", "taxId", "registrationId", "logoDataUrl", "watermarkText"]}
+    bprops["logoDataUrl"] = {"type": ["string", "null"], "description": "data:image/png|jpeg;base64,... (max 300000 chars)"}
+    schemas["DocumentBrandingRequest"] = {"type": "object", "properties": dict(bprops)}
+    schemas["DocumentBranding"] = {"type": "object", "required": ["facilityId", "version"], "properties": {"facilityId": s_("string"), **bprops, "updatedAt": {"type": ["string", "null"], "format": "date-time"},
+                                   "updatedBy": nl("string"), "version": s_("integer", format="int64")}}
+    paths[base + "/document-branding"] = {"get": {"tags": tag, "operationId": "getDocumentBranding", "x-opes-product": prod,
+        "description": "Effective letterhead: facility row over organisation row ('*') over the tenant / facility record names. Any staff role.",
+        "parameters": [{"name": "facilityId", "in": "query", "schema": s_("string")}], "responses": {**jok("200", "OK", ref("DocumentBranding")), **bad, **forb, **err}}}
+    paths[base + "/document-branding/{facilityId}"] = {"put": {"tags": tag, "operationId": "putDocumentBranding", "x-opes-product": prod,
+        "description": "Admin only. facilityId '*' is the organisation default. If-Match: 0 creates, otherwise the current version.",
+        "parameters": [{"name": "facilityId", "in": "path", "required": True, "schema": s_("string")}, {"name": "If-Match", "in": "header", "required": True, "schema": s_("string")}],
+        "requestBody": jbody("DocumentBrandingRequest"), "responses": {**jok("200", "Saved", ref("DocumentBranding")), **bad, **forb, **err}}}
     # Module 90 terminology catalogue (D1630-D1639): no licensed content is shipped; tenants register their own systems and concepts.
     tb = base + "/terminology"
     obj = lambda req, props: {"type": "object", "required": req, "properties": props}
@@ -2607,8 +2683,9 @@ def typed_research(paths, schemas):
                  "responses": {**jok("201", "Created", ref("DeidPipeline")), **bad, **forb, **err}}}
     paths[pl + "/{id}"] = {
         "get": {"tags": tag, "operationId": "getDeidPipeline", "x-opes-product": prod, "parameters": [pid], "responses": {**jok("200", "OK", ref("DeidPipeline")), **nf, **err}},
-        "put": {"tags": tag, "operationId": "updateDeidPipeline", "x-opes-product": prod, "description": "Full replacement of the editable fields; the origin never changes and an omitted salt keeps the stored one.", "parameters": [pid],
-                "requestBody": jbody("DeidPipelineRequest"), "responses": {**jok("200", "Updated", ref("DeidPipeline")), **bad, **forb, **nf, **err}}}
+        "put": {"tags": tag, "operationId": "updateDeidPipeline", "x-opes-product": prod, "description": "Admin or research officer (role checked before the body). Full replacement of the editable fields in place; the origin never changes and an omitted salt keeps the stored one. If-Match (the pipeline version) is required: 428 without it, 412 when it is stale. Audited.",
+                "parameters": [pid, {"name": "If-Match", "in": "header", "required": True, "schema": s_("string"), "description": "The pipeline version"}],
+                "requestBody": jbody("DeidPipelineRequest"), "responses": {**jok("200", "Updated", ref("DeidPipeline")), **bad, **forb, **nf, "412": {"description": "Stale If-Match"}, "428": {"description": "If-Match missing"}, **err}}}
     paths[pl + "/{id}/retirement"] = {"post": {"tags": tag, "operationId": "retireDeidPipeline", "x-opes-product": prod, "description": "Replaces the TypeScript hard delete. Only custom pipelines can be retired.", "parameters": [pid],
         "responses": {**jok("200", "Retired", ref("DeidPipeline")), **bad, **forb, **nf, **err}}}
 
@@ -4297,6 +4374,63 @@ def typed_g5_population(paths, schemas):
         "put": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "putReportingConfig", "description": "Flag api.analytics_bi. Admin only. Sets the minimum cell size; reason required; audited (UPDATE_SYSTEM_CONFIG).",
                 "parameters": [ifm], "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReportingConfigRequest"}}}},
                 "responses": {**jok("200", "OK", ref("ReportingConfig")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+
+
+CLINICAL_REPORTS = [
+    # (id, operationId suffix, roles, has data source)
+    ("opd-morbidity", "OpdMorbidity", ["admin", "clinician"], True),
+    ("lab-turnaround", "LabTurnaround", ["admin", "clinician", "lab_technician"], True),
+    ("lab-critical-notification", "LabCriticalNotification", ["admin", "clinician", "lab_technician"], True),
+    ("radiology-turnaround", "RadiologyTurnaround", ["admin", "clinician", "radiographer"], True),
+    ("inpatient-census", "InpatientCensus", ["admin", "clinician", "triage_nurse"], True),
+    ("appointment-no-show", "AppointmentNoShow", ["admin", "triage_nurse"], True),
+    ("queue-waiting-time", "QueueWaitingTime", ["admin", "triage_nurse"], True),
+    ("stock-expiry", "StockExpiry", ["admin", "pharmacist"], True),
+    ("births-deaths", "BirthsDeaths", ["admin", "clinician"], True),
+    ("ed-door-to-doctor", "EdDoorToDoctor", ["admin", "clinician", "triage_nurse"], False),
+    ("theatre-utilisation", "TheatreUtilisation", ["admin", "clinician"], False),
+    ("controlled-substance-register", "ControlledSubstanceRegister", ["admin", "pharmacist"], False),
+    ("stock-valuation", "StockValuation", ["admin", "pharmacist"], False),
+    ("stock-abc-ven", "StockAbcVen", ["admin", "pharmacist"], False),
+    ("immunisation-coverage", "ImmunisationCoverage", ["admin", "clinician"], False),
+]
+
+
+def typed_clinical_reports(paths, schemas):
+    """Clinical and operational reports (flag api.analytics_bi, default OFF => 404). Read-only aggregates with small-cell suppression (platform minimum 5); definitions pending verification."""
+    s_ = lambda t, **k: {"type": t, **k}
+    nul = lambda t, **k: {"type": [t, "null"], **k}
+    arr = lambda items: {"type": "array", "items": items}
+    pr = {"$ref": "#/components/responses/Problem"}
+    schemas["ClinicalReportParam"] = {"type": "object", "required": ["name", "type", "required"], "properties": {"name": s_("string"), "type": s_("string"), "required": s_("boolean"),
+        "descriptionEn": s_("string"), "descriptionFr": s_("string")}}
+    schemas["ClinicalReportColumn"] = {"type": "object", "required": ["key", "labelEn", "labelFr", "suppressible"], "properties": {"key": s_("string"), "labelEn": s_("string"), "labelFr": s_("string"),
+        "suppressible": s_("boolean", description="patient counts: 1 to minCellSize-1 are returned as null and listed in the row's suppressed keys")}}
+    schemas["ClinicalReportDefinition"] = {"type": "object", "required": ["id", "titleEn", "titleFr", "roles", "parameters", "columns", "dataSource"], "properties": {"id": s_("string"), "titleEn": s_("string"),
+        "titleFr": s_("string"), "roles": arr(s_("string")), "parameters": arr({"$ref": "#/components/schemas/ClinicalReportParam"}), "columns": arr({"$ref": "#/components/schemas/ClinicalReportColumn"}),
+        "dataSource": s_("boolean"), "noDataSourceReason": nul("string")}}
+    schemas["ClinicalReportCatalogue"] = {"type": "object", "required": ["minCellSizeFloor", "maxRows", "maxRangeDays", "reports"], "properties": {"minCellSizeFloor": s_("integer"), "maxRows": s_("integer"),
+        "maxRangeDays": s_("integer"), "reports": arr({"$ref": "#/components/schemas/ClinicalReportDefinition"})}}
+    schemas["ClinicalReportRow"] = {"type": "object", "required": ["values", "suppressed"], "properties": {"values": {"type": "object", "additionalProperties": True}, "suppressed": arr(s_("string"))}}
+    schemas["ClinicalReportResult"] = {"type": "object", "required": ["reportId", "titleEn", "titleFr", "from", "to", "minCellSize", "columns", "rows", "truncated", "notes"], "properties": {
+        "reportId": s_("string"), "titleEn": s_("string"), "titleFr": s_("string"), "from": s_("string", format="date"), "to": s_("string", format="date"), "facilityId": nul("string"),
+        "minCellSize": s_("integer"), "columns": arr({"$ref": "#/components/schemas/ClinicalReportColumn"}), "rows": arr({"$ref": "#/components/schemas/ClinicalReportRow"}),
+        "truncated": s_("boolean", description="true when more than 500 rows matched; narrow the range"), "notes": arr(s_("string"))}}
+    paths["/api/v1/clinical-reports"] = {"get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "listClinicalReports",
+        "description": "Flag api.analytics_bi (default OFF => 404). The clinical and operational reports the caller's role may run (id, EN/FR titles, roles, parameters, columns, and whether a data source exists). A role that may run none is 403. Fixed catalogue, not a list.",
+        "responses": {**jok("200", "OK", ref("ClinicalReportCatalogue")), "403": pr, "404": pr, "default": pr}}}
+    params = [{"name": "from", "in": "query", "required": True, "schema": s_("string", format="date")}, {"name": "to", "in": "query", "required": True, "schema": s_("string", format="date"), "description": "Inclusive; at most 366 days after from"},
+              {"name": "facilityId", "in": "query", "schema": s_("string"), "description": "One facility within the caller's scope (403 otherwise); default all of them"},
+              {"name": "format", "in": "query", "schema": s_("string", enum=["json", "csv"])}, {"name": "lang", "in": "query", "schema": s_("string", enum=["en", "fr"]), "description": "CSV header language"}]
+    for rid, op, roles, has in CLINICAL_REPORTS:
+        desc = "Flag api.analytics_bi (default OFF => 404). Roles (placeholder): " + ", ".join(roles) + ". The role is checked before any parameter. "
+        resp = {**jok("200", "OK", ref("ClinicalReportResult")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}
+        if has:
+            desc += "Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification."
+            resp["200"]["content"]["text/csv"] = {"schema": s_("string")}
+        else:
+            desc += "No data source: always 409 with the reason (no number is invented)."
+        paths["/api/v1/clinical-reports/" + rid] = {"get": {"tags": ["analytics_bi"], "x-opes-product": "analytics-ai", "operationId": "getClinicalReport" + op, "description": desc, "parameters": params, "responses": resp}}
 
 
 SPECIALTY_PACK_MODULES = [
@@ -7075,11 +7209,11 @@ def typed_export_jobs(paths, schemas, tags):
     roles = "Roles: saas_admin, admin, clinician or research_officer (RESEARCH_DEID_EXPORT); more than one facility needs saas_admin or research_officer and an active licensing agreement for every facility. "
     schemas["CategoryExportJobRequest"] = {"type": "object", "required": ["exportCategory", "domain", "irbProtocol", "intendedUse", "facilityIds"], "properties": {
         "exportCategory": s_("string", enum=cats), "domain": s_("string", enum=doms, description="Only clinical_medicine_research + patients_cohort has a Java source today; every other combination is refused with 409 SOURCE_NOT_MODELLED or PRODUCER_NOT_WIRED"),
-        "format": s_("string", enum=["json", "csv"], default="json"), "irbProtocol": s_("string", minLength=1, maxLength=120, description="No default; a study salt must exist for it"),
+        "format": s_("string", enum=["json", "csv", "fhir"], default="json", description="fhir: a de-identified FHIR R4 Bundle (type collection); only clinical_medicine_research/patients_cohort (Patient) and pharmacy_dispensations (Patient + MedicationDispense) accept it, anything else is 409 SOURCE_NOT_MODELLED"), "irbProtocol": s_("string", minLength=1, maxLength=120, description="No default; a study salt must exist for it"),
         "intendedUse": s_("string", minLength=1, maxLength=300), "facilityIds": {**arr(s_("string", maxLength=64)), "minItems": 1, "maxItems": 100}}}
     schemas["CategoryExportJob"] = {"type": "object", "required": ["id", "status", "exportCategory", "domain", "format", "facilityIds", "kThreshold", "smallCellThreshold", "requestedBy", "requestedAt", "version"], "properties": {
         "id": s_("string"), "status": s_("string", enum=["queued", "running", "succeeded", "failed", "expired", "cancelled"]), "exportCategory": s_("string", enum=cats), "domain": s_("string", enum=doms),
-        "format": s_("string", enum=["json", "csv"]), "irbProtocol": s_("string"), "intendedUse": s_("string"), "facilityIds": arr(s_("string")), "kThreshold": s_("integer"), "smallCellThreshold": s_("integer"),
+        "format": s_("string", enum=["json", "csv", "fhir"]), "irbProtocol": s_("string"), "intendedUse": s_("string"), "facilityIds": arr(s_("string")), "kThreshold": s_("integer"), "smallCellThreshold": s_("integer"),
         "maxRows": s_("integer"), "maxBytes": s_("integer", format="int64"), "requestedBy": s_("string"), "requestedAt": s_("string", format="date-time"), "startedAt": nul("string", format="date-time"),
         "finishedAt": nul("string", format="date-time"), "expiresAt": nul("string", format="date-time", description="After this the payload is deleted and the job becomes expired"), "cancelledBy": nul("string"),
         "errorCode": nul("string"), "errorMessage": nul("string"), "studySaltKeyVersion": nul("integer"), "recordCount": nul("integer", format="int64"), "sourceRecordCount": nul("integer", format="int64"),
@@ -7111,7 +7245,7 @@ def typed_export_jobs(paths, schemas, tags):
                                                        [pid], ok=("201", "Reference", ref("ExportDownloadLink")), codes=("400", "403", "404", "409", "410"))}
     dl = op("downloadCategoryExport", roles + "Requester only, with a valid unexpired reference. Returns the de-identified payload as an attachment. Audited EXPORT_DATA.",
             [pid, {"name": "ref", "in": "query", "required": False, "schema": s_("string")}], ok=("200", "Payload", None), codes=("400", "403", "404", "409", "410"))
-    dl["responses"]["200"] = {"description": "The payload", "content": {"application/json": {"schema": {"type": "object"}}, "text/csv": {"schema": s_("string")}}}
+    dl["responses"]["200"] = {"description": "The payload", "content": {"application/json": {"schema": {"type": "object"}}, "application/fhir+json": {"schema": {"type": "object"}}, "text/csv": {"schema": s_("string")}}}
     paths[base + "/{id}/download"] = {"get": dl}
     cfg = "/api/v1/research-ctms/export-jobs/privacy-config"
     paths[cfg] = {"get": op("getExportPrivacyConfig", roles + "404 PRIVACY_CONFIG_UNSET while unset.", ok=("200", "OK", ref("ExportPrivacyConfig"))),
@@ -7285,6 +7419,7 @@ def build():
     typed_patient_engagement(paths, schemas)
     typed_governance(paths, schemas)
     typed_staff_payslips(paths, schemas)
+    typed_finance_reports(paths, schemas)
     typed_hospital_operations(paths, schemas)
     typed_care_workflow(paths, schemas)
     typed_payment_gateways(paths, schemas)
@@ -7361,6 +7496,7 @@ def build():
     typed_g5_vig(paths, schemas)
     typed_g5_mdm(paths, schemas)
     typed_g5_population(paths, schemas)
+    typed_clinical_reports(paths, schemas)
     typed_std_charity_donor_grants(paths, schemas)
     typed_std_budgeting_treasury_assets(paths, schemas)
     typed_std_clinical_coding_cdi(paths, schemas)
@@ -7429,7 +7565,7 @@ def build():
         "responses": {"200": {"description": "Flags", "content": {"application/json": {"schema": ref("ApiFlags")}}}, "default": {"$ref": "#/components/responses/Problem"}}}}
     spec = {
         "openapi": "3.1.0",
-        "info": {"title": "OPES Health Platform API", "version": "1.0.0",
+        "info": {"title": "Medicabria API", "version": "1.0.0",
                  "description": "Contract-first API (v1). Errors are RFC 9457 problem details; lists use cursor pagination; "
                                 "create/payment endpoints take an Idempotency-Key. Generated by scripts/generate-openapi.py."},
         "servers": [{"url": "/"}],

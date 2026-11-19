@@ -1588,3 +1588,29 @@ Owner requirement: a clinic edits salaries and pays what it decides; nothing is 
 - **D6030 Default minimum cell size 5 (owner decision).** `GET /api/v1/population-health/coverage-clusters` (#305) no longer refuses with 409 when the clinic has no
   `analytics_ai.reporting_config` row: it suppresses clusters below the owner-decided default of 5 (`PopulationReadModelService.DEFAULT_MIN_CELL_SIZE`). A clinic may still set its
   own value (1-1000) with `PUT /api/v1/population-health/reporting-config` (If-Match, reason and audit unchanged); `GET .../reporting-config` still returns `minCellSize: null` until then.
+
+## Owner decisions 2026-11-18: Node-retirement migration gaps (branch feat/fill-migration-gaps, Flyway block V60320-V60329)
+
+- **D6040 Step-up MFA comes from the identity provider (owner decision).** The Node `POST /api/auth/step-up` route is NOT ported and is removed from
+  `server.ts`: it accepted any 4-8 digit code, so it was not a second factor. Identified-PHI mode in the React app asks the server whether the sign-in used
+  a second factor (`GET /api/v1/platform/identity/me` -> `mfaVerified`, set by `KeycloakJwtConverter.mfaVerified` when the token's `amr` contains `otp`/`mfa`).
+  Without it the app says "Sign in again with two-factor authentication" (EN/FR) and shows no code box; an unreadable answer is treated as "MFA required"
+  (fail closed). A server refusal that names MFA (403) shows the same message. Java still serves no identified export; if one is added it must use
+  `ResearchExportPolicy.decideIdentified(roles, ctx.mfaVerified())`. Offline build (no Java runtime): the local behaviour is unchanged and nothing is sent.
+  The deprecated identified Node routes now always answer 403 STEP_UP_MFA_REQUIRED (no token can be minted).
+- **D6041 Research FHIR R4 bundle in the Java export-job engine.** `format: "fhir"` on `POST /api/v1/research-ctms/export-jobs` (flag `api.export_jobs`)
+  renders the RELEASED records (same study salt, k-anonymity, small-cell suppression, residual-identifier scan of records AND of the rendered bundle, row and
+  byte limits, audit, signed short-lived download) as a Bundle of type `collection`. Patient: pseudonym id only, no name/address/telecom/identifier/birthDate;
+  5-year age band and generalised region as extensions. MedicationDispense only from the stored FHIR-ingested dispensations (ATC code, generic name,
+  quantity, days supply; quarter as an extension; no exact date, no free text). Sources: `clinical_medicine_research/patients_cohort` (Patient) and
+  `pharmacy_dispensations` of the clinical, pharmacology and surveillance categories (Patient + MedicationDispense). Everything else (encounters,
+  observations, conditions, costs, AI training) is refused at submission with 409 SOURCE_NOT_MODELLED; nothing is approximated. `research_ctms/V60320`
+  widens the format check. The React FHIR export uses it when `api.export_jobs` is ON (flag OFF: offline builder unchanged).
+- **D6042 Pipeline save updates in place.** `PUT /api/v1/research-ctms/pipelines/{id}` now checks the role before the body, requires `If-Match` (the
+  pipeline version: 428 without it, 412 when stale) and writes `UPDATE_SYSTEM_CONFIG` to the tenant audit trail. The React app remembers the server id and
+  version of each local pipeline and updates it instead of creating a new pipeline on every save.
+- **D6043 "All facilities" asks for one facility.** With the facility scope "all", a Java export job, FHIR bundle, FHIR ingest or privacy audit first asks
+  the user to pick one facility (EN/FR; choices from the local list plus the server's `identity/me` facility ids) instead of silently staying offline.
+- **D6044 Pharmacy export studio on Java.** With `api.research_ctms` ON the export studio shows a server panel over
+  `/api/v1/research-ctms/pharmacy-exports` (aggregate preview with suppressed cells, privacy audit, dataset records; the payload is never returned, D139).
+  k is entered by the user (server minimum 5); there are no defaults in the panel.

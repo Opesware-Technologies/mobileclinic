@@ -737,7 +737,7 @@ export const FacilityManagementHub: React.FC<FacilityManagementHubProps> = ({
                 Facility Successfully Onboarded!
               </h3>
               <p className="text-sm text-slate-600">
-                {onboardingForm.facilityName} is now fully provisioned on the Opes Health Systems
+                {onboardingForm.facilityName} is now fully provisioned on the Medicabria
                 edge network. MINSANTE DHIS2 unit code registered.
               </p>
               <button

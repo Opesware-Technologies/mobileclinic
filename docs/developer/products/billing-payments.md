@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 84 operations.
+Product slug: `billing-payments`. 93 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -78,6 +78,15 @@ Product slug: `billing-payments`. 84 operations.
 | POST | `/api/v1/revenue-cycle/refunds` | requestRefund |
 | GET | `/api/v1/revenue-cycle/refunds/{id}` | getRefund |
 | POST | `/api/v1/revenue-cycle/refunds/{id}/decision` | decideRefund |
+| GET | `/api/v1/revenue-cycle/reports/adjustments` | getAdjustmentsReport |
+| GET | `/api/v1/revenue-cycle/reports/ar-ageing` | getArAgeingReport |
+| GET | `/api/v1/revenue-cycle/reports/balance-sheet` | getBalanceSheetReport |
+| GET | `/api/v1/revenue-cycle/reports/cashier-shifts` | getCashierShiftReconciliation |
+| GET | `/api/v1/revenue-cycle/reports/claims-denials` | getClaimsDenialReport |
+| GET | `/api/v1/revenue-cycle/reports/daily-cash` | getDailyCashReport |
+| GET | `/api/v1/revenue-cycle/reports/profit-loss` | getProfitLossReport |
+| GET | `/api/v1/revenue-cycle/reports/tax-summary` | getTaxSummaryReport |
+| GET | `/api/v1/revenue-cycle/reports/trial-balance` | getTrialBalanceReport |
 | GET | `/api/v1/revenue-cycle/tariff-changes` | listTariffChanges |
 | GET | `/api/v1/revenue-cycle/tariff-changes/{id}` | getTariffChange |
 | POST | `/api/v1/revenue-cycle/tariff-changes/{id}/approve` | approveTariffChange |
@@ -1782,6 +1791,195 @@ Request body: `RefundDecisionRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reports/adjustments`
+
+Operation: `getAdjustmentsReport`  
+Tag: revenue_cycle
+
+Admin or saas_admin (role checked before any parameter). Read-only. Discounts, price overrides and credit/void notes (waivers and write-offs) with who requested and who approved them, newest first. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date) |
+| `to` | query | no | string (date) |
+| `kind` | query | no | string (discount, price_override, credit, void) |
+| `tz` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reports/ar-ageing`
+
+Operation: `getArAgeingReport`  
+Tag: revenue_cycle
+
+Admin or saas_admin (role checked before any parameter). Read-only. Open invoice balances aged from the invoice date into 0-30/31-60/61-90/91-120/120+ days, overall and by payer (latest claim insurer, else Self-pay or Insurance (no claim)). Balances are current balances. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+| `tz` | query | no | string |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reports/balance-sheet`
+
+Operation: `getBalanceSheetReport`  
+Tag: revenue_cycle
+
+Admin or saas_admin (role checked before any parameter). Read-only. Assets, liabilities and equity from posted ledger lines to the as-of date, with current earnings; balanced = assets equal liabilities + equity + earnings. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reports/cashier-shifts`
+
+Operation: `getCashierShiftReconciliation`  
+Tag: revenue_cycle
+
+Admin or saas_admin (role checked before any parameter). Read-only. Cashier shifts opened in the range, newest first: expected vs counted cash and variance, with totals over the whole range. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date) |
+| `to` | query | no | string (date) |
+| `status` | query | no | string (open, closed_balanced, closed_variance) |
+| `tz` | query | no | string |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reports/claims-denials`
+
+Operation: `getClaimsDenialReport`  
+Tag: revenue_cycle
+
+Admin or saas_admin (role checked before any parameter). Read-only. Submitted claims created in the range by insurer, classified by their latest response (denied = error outcome or nothing paid), with top denial reasons. Default range: last 90 days. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date) |
+| `to` | query | no | string (date) |
+| `tz` | query | no | string |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reports/daily-cash`
+
+Operation: `getDailyCashReport`  
+Tag: revenue_cycle
+
+Admin or saas_admin (role checked before any parameter). Read-only. Payments collected per local day and method, approved refunds per day, and net. Default range: last 30 days; at most 400 days. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date) |
+| `to` | query | no | string (date) |
+| `tz` | query | no | string |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reports/profit-loss`
+
+Operation: `getProfitLossReport`  
+Tag: revenue_cycle
+
+Admin or saas_admin (role checked before any parameter). Read-only. Revenue and expense account movements in the range from posted ledger lines. Not by cost centre: the ledger has no cost centres. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date) |
+| `to` | query | no | string (date) |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reports/tax-summary`
+
+Operation: `getTaxSummaryReport`  
+Tag: revenue_cycle
+
+Admin or saas_admin (role checked before any parameter). Read-only. Issued invoices per month: subtotal, discount, tax and total as invoiced (no tax rate is assumed), plus credit notes approved in the range. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | no | string (date) |
+| `to` | query | no | string (date) |
+| `tz` | query | no | string |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/reports/trial-balance`
+
+Operation: `getTrialBalanceReport`  
+Tag: revenue_cycle
+
+Admin or saas_admin (role checked before any parameter). Read-only. Posted (approved) general-ledger lines to the as-of date per clinic-entered account. format=csv exports RFC 4180 CSV (formula-injection safe).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `asOf` | query | no | string (date) |
+| `format` | query | no | string (json, csv) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Report | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/revenue-cycle/tariff-changes`

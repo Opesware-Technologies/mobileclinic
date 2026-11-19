@@ -42,6 +42,10 @@ public class RevenueConfig {
         return new com.opeshealth.revenue_cycle.application.TariffLedgerMigrationService(tx, repo, events, runs, clock);
     }
 
+    @Bean com.opeshealth.revenue_cycle.application.FinanceReportsService financeReportsService(TenantScopedTransactions tx, JdbcTemplate jdbc) {
+        return new com.opeshealth.revenue_cycle.application.FinanceReportsService(tx, new JdbcFinanceReportsRepository(jdbc));
+    }
+
     @Bean RevenueRepository revenueRepository(JdbcTemplate jdbc) { return new JdbcRevenueRepository(jdbc); }
     @Bean RevenueEvents revenueEvents(JdbcTemplate jdbc) { return new OutboxRevenueEvents(jdbc); }
     @Bean(name = "revenuePatientDirectory") PatientDirectory revenuePatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }

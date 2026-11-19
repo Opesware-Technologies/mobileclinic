@@ -194,7 +194,7 @@ def package_json(spec):
         "name": "@opeshealth/opes-api-sdk",
         "version": spec["info"]["version"],
         "private": True,
-        "description": "TypeScript SDK for the OPES Health Platform API, generated from openapi/opes-v1.json. NOT published (owner decision).",
+        "description": "TypeScript SDK for the Medicabria API, generated from openapi/opes-v1.json. NOT published (owner decision).",
         "type": "module",
         "main": "src/index.ts",
         "types": "src/index.ts",

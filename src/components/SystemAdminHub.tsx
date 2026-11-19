@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR System Administration, WebAuthn Security & SaaS Multi-Tenancy Hub
+ * Medicabria System Administration, WebAuthn Security & SaaS Multi-Tenancy Hub
  * Developed by Opes Health Systems
  */
 

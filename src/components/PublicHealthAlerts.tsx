@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Public Health Alerts & National Surveillance Module
+ * Medicabria Public Health Alerts & National Surveillance Module
  * Standardized for MINSANTE COUSP (Centre des Opérations d'Urgences de Santé Publique)
  * Developed by Opes Health Systems
  */

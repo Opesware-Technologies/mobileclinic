@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Triage & Pre-Consultation Station
+ * Medicabria Triage & Pre-Consultation Station
  * Opes Health Systems
  */
 

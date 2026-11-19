@@ -380,7 +380,10 @@ class ResearchServiceTest {
         var json = JSON.writeValueAsString(ResearchDtos.view(p));
         assertThat(json).doesNotContain("s3cret-salt").doesNotContain("pseudonymSalt\":\"");                        // write-only
         assertThat(JSON.readTree(json).get("hasPseudonymSalt").asBoolean()).isTrue();
-        var u = svc.updatePipeline(a, p.id(), pipe("Ward names v2", Origin.HIPAA_SAFE_HARBOR, null, List.of()));
+        assertThat(fail(() -> svc.updatePipeline(a, p.id(), pipe("Ward names v2", Origin.CUSTOM, null, List.of()), null)).kind()).isEqualTo(Kind.PRECONDITION_REQUIRED);   // If-Match required
+        assertThat(fail(() -> svc.updatePipeline(a, p.id(), pipe("Ward names v2", Origin.CUSTOM, null, List.of()), 7L)).kind()).isEqualTo(Kind.PRECONDITION_FAILED);      // stale version
+        var u = svc.updatePipeline(a, p.id(), pipe("Ward names v2", Origin.HIPAA_SAFE_HARBOR, null, List.of()), p.version());
+        assertThat(u.id()).isEqualTo(p.id());                                                                       // updated in place, not a new pipeline
         assertThat(u.name()).isEqualTo("Ward names v2");
         assertThat(u.origin()).isEqualTo(Origin.CUSTOM);                                                            // origin is fixed at creation
         assertThat(u.pseudonymSalt()).isEqualTo("s3cret-salt");                                                     // omitted salt keeps the stored one
@@ -390,7 +393,7 @@ class ResearchServiceTest {
         var retired = svc.retirePipeline(a, p.id());
         assertThat(retired.retired()).isTrue();
         assertThat(fail(() -> svc.retirePipeline(a, p.id())).kind()).isEqualTo(Kind.INVALID);
-        assertThat(fail(() -> svc.updatePipeline(a, p.id(), pipe("again", Origin.CUSTOM, null, null))).kind()).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> svc.updatePipeline(a, p.id(), pipe("again", Origin.CUSTOM, null, null), retired.version())).kind()).isEqualTo(Kind.INVALID);
         assertThat(svc.pipelines(a, null, false, null, 50).items()).extracting(Pipeline::id).doesNotContain(p.id());
         assertThat(svc.pipelines(a, null, true, null, 50).items()).extracting(Pipeline::id).contains(p.id());
         svc.savePipeline(a, pipe("Ward names v2", Origin.CUSTOM, "x", null), "pp8");                                // a retired pipeline frees its name

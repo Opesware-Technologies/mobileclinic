@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Prescription Helper & Weight-Based Dosing Engine
+ * Medicabria Prescription Helper & Weight-Based Dosing Engine
  * Opes Health Systems
  */
 

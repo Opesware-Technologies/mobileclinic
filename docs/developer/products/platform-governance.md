@@ -1,6 +1,6 @@
 # Platform governance
 
-Product slug: `platform-governance`. 163 operations.
+Product slug: `platform-governance`. 165 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -71,6 +71,8 @@ Product slug: `platform-governance`. 163 operations.
 | POST | `/api/v1/governance/change-requests` | logChangeRequest |
 | GET | `/api/v1/governance/change-requests/{id}` | getChangeRequest |
 | POST | `/api/v1/governance/change-requests/{id}/transitions` | transitionChangeRequest |
+| GET | `/api/v1/governance/document-branding` | getDocumentBranding |
+| PUT | `/api/v1/governance/document-branding/{facilityId}` | putDocumentBranding |
 | GET | `/api/v1/governance/document-templates` | listDocumentTemplates |
 | POST | `/api/v1/governance/document-templates` | createDocumentTemplate |
 | GET | `/api/v1/governance/document-templates/{id}` | getDocumentTemplate |
@@ -1672,6 +1674,59 @@ Request body: `ChangeRequestTransition`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/governance/document-branding`
+
+Operation: `getDocumentBranding`  
+Tag: governance
+
+Effective letterhead: facility row over organisation row ('*') over the tenant / facility record names. Any staff role.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | no | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | DocumentBranding |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `PUT /api/v1/governance/document-branding/{facilityId}`
+
+Operation: `putDocumentBranding`  
+Tag: governance
+
+Admin only. facilityId '*' is the organisation default. If-Match: 0 creates, otherwise the current version.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | path | yes | string |
+| `If-Match` | header | yes | string |
+
+Request body: `DocumentBrandingRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `address` | string or null | no |
+| `email` | string or null | no |
+| `facilityName` | string or null | no |
+| `logoDataUrl` | string or null | no |
+| `organisationName` | string or null | no |
+| `phone` | string or null | no |
+| `registrationId` | string or null | no |
+| `taxId` | string or null | no |
+| `watermarkText` | string or null | no |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Saved | DocumentBranding |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/governance/document-templates`
 
 Operation: `listDocumentTemplates`  
@@ -2098,12 +2153,13 @@ Request body: `GeneratedDocumentRequest`
 |---|---|---|
 | `clinicianName` | string | yes |
 | `contentData` | object | yes |
+| `facilityId` | string or null | no |
 | `facilityName` | string | yes |
 | `issuedDate` | string | yes |
 | `minSanteId` | string or null | no |
 | `nationalHealthId` | string or null | no |
-| `patientId` | string | yes |
-| `templateType` | string (medical_certificate, lab_referral, immunization_record, counter_referral, epidemic_notification, birth_notification, death_certificate, surgical_consent, admission_form, discharge_summary, prescription_official, anc_followup_detailed, lab_results_report, radiology_report, treatment_sheet, consultation_form, inventory_requisition, staff_schedule_official) | yes |
+| `patientId` | string or null | no |
+| `templateType` | string (medical_certificate, lab_referral, immunization_record, counter_referral, epidemic_notification, birth_notification, death_certificate, surgical_consent, admission_form, discharge_summary, prescription_official, anc_followup_detailed, lab_results_report, radiology_report, treatment_sheet, consultation_form, inventory_requisition, staff_schedule_official, invoice, payment_receipt, credit_note, refund_note, salary_payslip, payroll_summary, insurance_claim, referral_letter, sick_leave_certificate, consent_form) | yes |
 | `title` | string | yes |
 
 | Response | Meaning | Schema |

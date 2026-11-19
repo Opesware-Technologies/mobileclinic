@@ -50,10 +50,18 @@ public class ResearchService {
     private final IdempotencyKeys idempotency;
     private final InKindCatalog catalog;
     private final Clock clock;
+    private final com.opeshealth.platform.application.AuditRecorder audit;
 
     public ResearchService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idempotency, InKindCatalog catalog, Clock clock) {
-        this.tx = tx; this.repo = repo; this.events = events; this.idempotency = idempotency; this.catalog = catalog; this.clock = clock;
+        this(tx, repo, events, idempotency, catalog, clock, com.opeshealth.platform.application.AuditRecorder.NONE);
     }
+
+    public ResearchService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idempotency, InKindCatalog catalog, Clock clock, com.opeshealth.platform.application.AuditRecorder audit) {
+        this.tx = tx; this.repo = repo; this.events = events; this.idempotency = idempotency; this.catalog = catalog; this.clock = clock; this.audit = audit;
+    }
+
+    /** For the controller: the pipeline-manage role check runs BEFORE the body is validated. */
+    public static void requirePipelineManager(TenantContext ctx) { requireRole(ctx, PIPELINE_MANAGE); }
 
     public InKindCatalog catalog(TenantContext ctx) {
         requireRole(ctx, AGREEMENT_READ);
@@ -232,16 +240,20 @@ public class ResearchService {
         });
     }
 
-    public Pipeline updatePipeline(TenantContext ctx, String id, PipelineInput in) {
+    /** Updates the pipeline in place. {@code expectedVersion} (If-Match) is required: 428 without it, 412 when the stored version differs. Audited. */
+    public Pipeline updatePipeline(TenantContext ctx, String id, PipelineInput in, Long expectedVersion) {
         requireRole(ctx, PIPELINE_MANAGE);
+        if (expectedVersion == null) throw new ResearchException(Kind.PRECONDITION_REQUIRED, "If-Match with the pipeline version is required");
         return tx.execute(ctx, () -> {
             Pipeline before = pipeline(ctx, id, true);
+            if (before.version() != expectedVersion) throw new ResearchException(Kind.PRECONDITION_FAILED, "the pipeline changed; reload it");
             if (before.retired()) throw new ResearchException(Kind.INVALID, "a retired pipeline cannot be changed");
             Pipeline after = valid(() -> new Pipeline(id, in.name(), in.description(), before.origin(), in.pseudonymSalt() == null || in.pseudonymSalt().isBlank() ? before.pseudonymSalt() : in.pseudonymSalt(), in.pseudonymPrefix(), in.age(),
                     in.temporal(), in.geo(), in.standardRules(), rules(in.customRules()), before.createdByActor(), before.createdAt(), now(), null, before.version()));
             if (repo.liveNameTaken(ctx.tenantId(), after.name(), id)) throw new ResearchException(Kind.INVALID, "a pipeline with this name already exists");
             if (!repo.savePipeline(ctx.tenantId(), before, after)) throw new ResearchException(Kind.VERSION_CONFLICT, "pipeline changed concurrently");
             events.publish(ctx, null, id, "deid_pipeline", "research_ctms.pipeline.saved", "{\"pipelineId\":\"" + id + "\"}");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", id, "De-identification pipeline " + id + " updated (version " + before.version() + ")");
             return pipeline(ctx, id, false);
         });
     }

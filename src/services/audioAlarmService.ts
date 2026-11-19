@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Emergency Audio Alarm Service (Web Audio API)
+ * Medicabria Emergency Audio Alarm Service (Web Audio API)
  * Developed by Opes Health Systems
  */
 

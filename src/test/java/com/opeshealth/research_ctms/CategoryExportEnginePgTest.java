@@ -10,7 +10,10 @@ import com.opeshealth.platform.infrastructure.persistence.RlsTenantScopedTransac
 import com.opeshealth.research_ctms.api.CategoryExportJobsController;
 import com.opeshealth.research_ctms.application.CategoryExportService;
 import com.opeshealth.research_ctms.application.ExportEngineException;
+import com.opeshealth.research_ctms.application.DispensationDataset;
 import com.opeshealth.research_ctms.application.ExportService;
+import com.opeshealth.research_ctms.application.PharmacyExportRepository;
+import com.opeshealth.research_ctms.domain.PharmacyExports.Source;
 import com.opeshealth.research_ctms.application.ResearchCategoryDatasets;
 import com.opeshealth.research_ctms.domain.CategoryExports.Status;
 import com.opeshealth.research_ctms.domain.DeidEngine.SourcePatient;
@@ -98,9 +101,11 @@ class CategoryExportEnginePgTest {
 
     private static CategoryExportService svc(String secret) { return svc(secret, 50_000); }
 
-    private static CategoryExportService svc(String secret, int maxRows) {
+    private static CategoryExportService svc(String secret, int maxRows) { return svc(secret, maxRows, new ResearchCategoryDatasets(SOURCE, Map.of())); }
+
+    private static CategoryExportService svc(String secret, int maxRows, ResearchCategoryDatasets datasets) {
         AuditRecorder audit = (ctx, f, action, id, details) -> AUDIT.add(ctx.tenantId() + "|" + action + "|" + details);
-        return new CategoryExportService(tx, new JdbcCategoryExportRepository(app), new JdbcResearchRepository(app), new ResearchCategoryDatasets(SOURCE, Map.of()), new JdbcIdempotencyKeys(app), audit, CLOCK,
+        return new CategoryExportService(tx, new JdbcCategoryExportRepository(app), new JdbcResearchRepository(app), datasets, new JdbcIdempotencyKeys(app), audit, CLOCK,
                 new CategoryExportService.Settings(secret, Duration.ofMinutes(5), Duration.ofHours(24), maxRows, 10_000_000));
     }
 
@@ -239,6 +244,90 @@ class CategoryExportEnginePgTest {
         assertThatThrownBy(() -> owner.update("update research_ctms.category_export_job set status = 'running' where id = ?", cancelled.id())).rootCause().hasMessageContaining("illegal export job transition");
         assertThatThrownBy(() -> owner.update("delete from research_ctms.category_export_job where id = ?", ok.id())).rootCause().hasMessageContaining("cannot be deleted");
         assertThatThrownBy(() -> owner.update("update research_ctms.category_export_job set irb_protocol = 'X' where id = ?", ok.id())).isInstanceOf(Exception.class);
+    }
+
+    /** 6 synthetic dispensations of 6 synthetic patients sharing one quasi-identifier class, plus 1 rare one (removed by k = 5). */
+    static final class StubDispensations implements PharmacyExportRepository {
+        @Override public java.util.Optional<Salt> studySalt(String tenantId, String protocolId) { return java.util.Optional.empty(); }
+        @Override public List<Source> dispensations(String tenantId, Set<String> facilityIds, int maxRows) {
+            List<Source> out = new ArrayList<>();
+            for (int i = 0; i < 6; i++)
+                out.add(new Source("disp-" + i, "fac-a", "Centre", "PTREF-SYN-00" + i, "1990-03-01", "female", "Synthbrand Amox", "amoxicillin", "J01CA04", "antibiotic", "Synthdose text", 21, "capsule", 7, "J18",
+                        "Synthfree indication text", Instant.parse("2026-08-14T09:00:00Z")));
+            out.add(new Source("disp-r", "fac-a", "Nord", "PTREF-SYN-RARE", "1931-01-01", "male", "Synthbrand Met", "metformin", "A10BA02", "antidiabetic", null, 60, "tablet", 30, "E11", null,
+                    Instant.parse("2026-08-14T09:00:00Z")));
+            return out.stream().filter(x -> facilityIds.contains(x.facilityId())).limit(maxRows).toList();
+        }
+        @Override public long countDispensations(String tenantId, Set<String> facilityIds) { return 7; }
+        @Override public void insertJob(String tenantId, JobRow job, String payload) { throw new UnsupportedOperationException(); }
+        @Override public java.util.Optional<JobRow> findJob(String tenantId, String id) { return java.util.Optional.empty(); }
+        @Override public List<JobRow> jobs(String tenantId, String afterId, int limit) { return List.of(); }
+    }
+
+    @Test
+    void fhirBundleExportCarriesPseudonymsOnlyAndRefusesUnmodelledResources() throws Exception {
+        String t = "ten_c5";
+        var s = svc(GOOD_SECRET, 50_000, new ResearchCategoryDatasets(SOURCE, Map.of(), new DispensationDataset(tx, new StubDispensations(), CLOCK)));
+        s.savePrivacyConfig(ctx(t, "admin-5", "admin"), 5, 3, null, null);
+        var officer = ctx(t, "officer-5", "research_officer");
+        // no Java source for encounters / AI training / costs: 409, nothing stored
+        for (String[] c : new String[][] {{"clinical_medicine_research", "clinical_encounters"}, {"ai_machine_learning_training", "all_combined"}, {"health_economics_supply_chain", "pharmacy_dispensations"},
+                {"drug_betterment_pharmacology", "all_combined"}}) {
+            var req = CategoryExportService.request(c[0], c[1], "fhir", "IRB-SYN-1", "x", Set.of("fac-a"));
+            assertThatThrownBy(() -> s.submit(officer, req, "f-" + c[0] + c[1])).isInstanceOfSatisfying(ExportEngineException.class, e -> {
+                assertThat(e.code()).isEqualTo("SOURCE_NOT_MODELLED");
+                assertThat(e.kind()).isEqualTo(ExportEngineException.Kind.CONFLICT);
+            });
+        }
+        assertThat(jobs(t)).isZero();
+        // without the dispensation producer the dispensation bundle is not wired
+        assertThatThrownBy(() -> svc(GOOD_SECRET).submit(officer, CategoryExportService.request("drug_betterment_pharmacology", "pharmacy_dispensations", "fhir", "IRB-SYN-1", "x", Set.of("fac-a")), "f-nw"))
+                .satisfies(e -> assertThat(code(e)).isEqualTo("PRODUCER_NOT_WIRED"));
+
+        // cohort -> Patient resources only
+        var cohortJob = s.submit(officer, cohort("fhir"), "f-cohort");
+        s.runQueued(system(t), 5);
+        var cdone = s.get(officer, cohortJob.id());
+        assertThat(cdone.status()).isEqualTo(Status.SUCCEEDED);
+        assertThat(cdone.mimeType()).startsWith("application/fhir+json");
+        assertThat(cdone.filename()).endsWith(".fhir.json");
+        var cd = s.download(officer, cohortJob.id(), s.issueDownload(officer, cohortJob.id()).ref());
+        JsonNode cb = JSON.readTree(cd.payload());
+        assertThat(cb.at("/resourceType").asString()).isEqualTo("Bundle");
+        assertThat(cb.at("/type").asString()).isEqualTo("collection");
+        assertThat(cb.at("/entry")).hasSize(10);
+        for (JsonNode e : cb.at("/entry")) {
+            JsonNode r = e.get("resource");
+            assertThat(r.get("resourceType").asString()).isEqualTo("Patient");
+            assertThat(r.get("id").asString()).startsWith("SUBJ-");
+            assertThat(r.has("name") || r.has("address") || r.has("birthDate") || r.has("telecom") || r.has("identifier")).isFalse();
+        }
+        for (String phi : new String[] {"Synthname", "Testperson", "Synthvillage", "Synthdistrict", "CLN-90", "INS-CMR", "699000", "pt-0"}) assertThat(cd.payload()).doesNotContain(phi);
+
+        // dispensations -> Patient + MedicationDispense, k-anonymised (the rare record is removed), no dates, no free text
+        var dj = s.submit(officer, CategoryExportService.request("drug_betterment_pharmacology", "pharmacy_dispensations", "fhir", "IRB-SYN-1", "Synthetic FHIR test", Set.of("fac-a")), "f-disp");
+        s.runQueued(system(t), 5);
+        var ddone = s.get(officer, dj.id());
+        assertThat(ddone.status()).isEqualTo(Status.SUCCEEDED);
+        assertThat(ddone.recordCount()).isEqualTo(6L);
+        assertThat(ddone.removedByKAnonymity()).isEqualTo(1L);
+        String payload = s.download(officer, dj.id(), s.issueDownload(officer, dj.id()).ref()).payload();
+        JsonNode db = JSON.readTree(payload);
+        long patients = 0, dispenses = 0;
+        for (JsonNode e : db.at("/entry")) {
+            String type = e.at("/resource/resourceType").asString();
+            assertThat(type).isIn("Patient", "MedicationDispense");
+            if (type.equals("Patient")) patients++; else {
+                dispenses++;
+                assertThat(e.at("/resource/subject/reference").asString()).startsWith("Patient/PT-SH-");
+                assertThat(e.at("/resource/medicationCodeableConcept/coding/0/code").asString()).isEqualTo("J01CA04");
+                assertThat(e.at("/resource/whenHandedOver").isMissingNode()).isTrue();
+            }
+        }
+        assertThat(patients).isEqualTo(6);
+        assertThat(dispenses).isEqualTo(6);
+        for (String phi : new String[] {"PTREF-SYN", "1990-03-01", "Synthfree", "Synthdose", "disp-", "2026-08-14", "metformin"}) assertThat(payload).doesNotContain(phi);
+        assertThat(AUDIT.stream().filter(a -> a.startsWith(t + "|EXPORT_DATA|")).count()).isGreaterThanOrEqualTo(6);
     }
 
     @Test

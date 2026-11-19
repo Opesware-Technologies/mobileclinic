@@ -34,8 +34,25 @@ import java.util.regex.Pattern;
 @Tag(name = "Domain M — Research, CTMS (#81) & HIPAA Safe Harbor De-Identification Engine")
 public class ResearchCtmsDomainController {
 
-    @Value("${opes.platform.hmac-master-secret:OPES-SERVER-KMS-SECRET-2026}")
+    /** EXPORT_HMAC_MASTER_SECRET: no default in source. Blank (or the old shipped placeholder) refuses to start under a production-like profile; elsewhere a random per-boot key is used. */
+    @Value("${opes.platform.hmac-master-secret:}")
     private String masterSecret;
+
+    @Value("${spring.profiles.active:}")
+    private String activeProfiles;
+
+    static final String RETIRED_PLACEHOLDER = "OPES-SERVER-KMS-SECRET-2026";
+
+    static String requireMasterSecret(String secret, String profiles) {
+        boolean unset = secret == null || secret.isBlank() || RETIRED_PLACEHOLDER.equals(secret.strip());
+        if (!unset) return secret;
+        boolean strict = profiles != null && java.util.Arrays.stream(profiles.split(",")).map(p -> p.strip().toLowerCase(java.util.Locale.ROOT))
+                .anyMatch(com.opeshealth.platform.infrastructure.security.ProductionSecurityGuard.STRICT_PROFILES::contains);
+        if (strict) throw new IllegalStateException("EXPORT_HMAC_MASTER_SECRET (opes.platform.hmac-master-secret) must be set to a real secret under a production-like profile");
+        byte[] r = new byte[32];
+        new java.security.SecureRandom().nextBytes(r);
+        return java.util.HexFormat.of().formatHex(r);   // dev/demo only: per-boot key, nothing signed with it survives a restart
+    }
 
     @Value("${opes.platform.strict-firebase-auth:false}")
     private boolean strictFirebaseAuth;
@@ -197,8 +214,9 @@ public class ResearchCtmsDomainController {
 
     @PostConstruct
     public void seedData() {
+        masterSecret = requireMasterSecret(masterSecret, activeProfiles);
         if (saltRepository.count() == 0) {
-            String initialHash = hmacSha256("OPES-SERVER-KMS-SECRET-2026", "IRB-2026-MINSANTE-084::V1").substring(0, 32);
+            String initialHash = hmacSha256(masterSecret, "IRB-2026-MINSANTE-084::V1").substring(0, 32);
             saltRepository.save(new StudyProtocolSaltEntity(
                 "IRB-2026-MINSANTE-084",
                 "OPES-SRV-HMAC-IRB-2026-MINSANTE-084-V1-" + initialHash,

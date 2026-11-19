@@ -1,6 +1,6 @@
 # analytics-ai
 
-Product slug: `analytics-ai`. 22 operations.
+Product slug: `analytics-ai`. 38 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -22,6 +22,22 @@ Product slug: `analytics-ai`. 22 operations.
 | GET | `/api/v1/analytics-bi/records/{id}` | getAnalyticsBiRecord |
 | PATCH | `/api/v1/analytics-bi/records/{id}` | updateAnalyticsBiRecord |
 | GET | `/api/v1/analytics-bi/reports/counts` | getAnalyticsBiCounts |
+| GET | `/api/v1/clinical-reports` | listClinicalReports |
+| GET | `/api/v1/clinical-reports/appointment-no-show` | getClinicalReportAppointmentNoShow |
+| GET | `/api/v1/clinical-reports/births-deaths` | getClinicalReportBirthsDeaths |
+| GET | `/api/v1/clinical-reports/controlled-substance-register` | getClinicalReportControlledSubstanceRegister |
+| GET | `/api/v1/clinical-reports/ed-door-to-doctor` | getClinicalReportEdDoorToDoctor |
+| GET | `/api/v1/clinical-reports/immunisation-coverage` | getClinicalReportImmunisationCoverage |
+| GET | `/api/v1/clinical-reports/inpatient-census` | getClinicalReportInpatientCensus |
+| GET | `/api/v1/clinical-reports/lab-critical-notification` | getClinicalReportLabCriticalNotification |
+| GET | `/api/v1/clinical-reports/lab-turnaround` | getClinicalReportLabTurnaround |
+| GET | `/api/v1/clinical-reports/opd-morbidity` | getClinicalReportOpdMorbidity |
+| GET | `/api/v1/clinical-reports/queue-waiting-time` | getClinicalReportQueueWaitingTime |
+| GET | `/api/v1/clinical-reports/radiology-turnaround` | getClinicalReportRadiologyTurnaround |
+| GET | `/api/v1/clinical-reports/stock-abc-ven` | getClinicalReportStockAbcVen |
+| GET | `/api/v1/clinical-reports/stock-expiry` | getClinicalReportStockExpiry |
+| GET | `/api/v1/clinical-reports/stock-valuation` | getClinicalReportStockValuation |
+| GET | `/api/v1/clinical-reports/theatre-utilisation` | getClinicalReportTheatreUtilisation |
 | GET | `/api/v1/population-health/coverage-clusters` | getCoverageClusters |
 | GET | `/api/v1/population-health/registrations` | getPopulationRegistrations |
 | GET | `/api/v1/population-health/reporting-config` | getReportingConfig |
@@ -431,6 +447,380 @@ Record counts per form and status (plain counts, no formulas).
 | Response | Meaning | Schema |
 |---|---|---|
 | 200 | Counts | AnalyticsBiCounts |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports`
+
+Operation: `listClinicalReports`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). The clinical and operational reports the caller's role may run (id, EN/FR titles, roles, parameters, columns, and whether a data source exists). A role that may run none is 403. Fixed catalogue, not a list.
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalReportCatalogue |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/appointment-no-show`
+
+Operation: `getClinicalReportAppointmentNoShow`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, triage_nurse. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/births-deaths`
+
+Operation: `getClinicalReportBirthsDeaths`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/controlled-substance-register`
+
+Operation: `getClinicalReportControlledSubstanceRegister`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalReportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/ed-door-to-doctor`
+
+Operation: `getClinicalReportEdDoorToDoctor`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, triage_nurse. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalReportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/immunisation-coverage`
+
+Operation: `getClinicalReportImmunisationCoverage`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalReportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/inpatient-census`
+
+Operation: `getClinicalReportInpatientCensus`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, triage_nurse. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/lab-critical-notification`
+
+Operation: `getClinicalReportLabCriticalNotification`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, lab_technician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/lab-turnaround`
+
+Operation: `getClinicalReportLabTurnaround`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, lab_technician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/opd-morbidity`
+
+Operation: `getClinicalReportOpdMorbidity`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/queue-waiting-time`
+
+Operation: `getClinicalReportQueueWaitingTime`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, triage_nurse. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/radiology-turnaround`
+
+Operation: `getClinicalReportRadiologyTurnaround`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician, radiographer. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/stock-abc-ven`
+
+Operation: `getClinicalReportStockAbcVen`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalReportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/stock-expiry`
+
+Operation: `getClinicalReportStockExpiry`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. Aggregates only; patient counts below max(5, the clinic's minimum cell size) are suppressed. format=csv returns RFC 4180 CSV (formula-injection safe). Definitions pending verification.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | string |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/stock-valuation`
+
+Operation: `getClinicalReportStockValuation`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, pharmacist. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalReportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/clinical-reports/theatre-utilisation`
+
+Operation: `getClinicalReportTheatreUtilisation`  
+Tag: analytics_bi
+
+Flag api.analytics_bi (default OFF => 404). Roles (placeholder): admin, clinician. The role is checked before any parameter. No data source: always 409 with the reason (no number is invented).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `from` | query | yes | string (date) |
+| `to` | query | yes | string (date) |
+| `facilityId` | query | no | string |
+| `format` | query | no | string (json, csv) |
+| `lang` | query | no | string (en, fr) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | ClinicalReportResult |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/population-health/coverage-clusters`

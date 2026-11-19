@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Field Coverage Map & Geographic Clusters
+ * Medicabria Field Coverage Map & Geographic Clusters
  * 100% Offline Static SVG Coordinate Visualization for Cameroon Health Districts
  * Developed by Opes Health Systems
  */

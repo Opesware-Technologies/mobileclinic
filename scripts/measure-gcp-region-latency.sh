@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OPES Health Platform — GCP Regional Latency Probe (Run from Douala / Yaoundé)
+# Medicabria — GCP Regional Latency Probe (Run from Douala / Yaoundé)
 # Measures TCP connect, TLS handshake, and HTTP TTFB across candidate GCP regions
 # so Cloud Run, Cloud SQL, and Artifact Registry are co-located in the lowest-
 # latency region for Cameroon clinical sites.
@@ -16,7 +16,7 @@ declare -A REGION_ENDPOINTS=(
 )
 
 echo "=============================================================================="
-echo " OPES Health Platform — GCP Region Latency Benchmark (${SAMPLES} samples/region)"
+echo " Medicabria — GCP Region Latency Benchmark (${SAMPLES} samples/region)"
 echo " Timestamp (UTC): $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 echo "=============================================================================="
 echo ""

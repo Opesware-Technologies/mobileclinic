@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Hospital Revenue & Billing Hub
+ * Medicabria Hospital Revenue & Billing Hub
  * Supports Dual-Channel Billing: Hospital Patient Collections & Platform SaaS Subscriptions
  * Multi-Line MINSANTE Tariff Invoicing, Insurance Co-Pay Auto-Deduction & Printable Receipts
  * With Recharts Volume Visualizations & PaymentGatewayManager Integration
@@ -63,6 +63,8 @@ import { usePlanPrices } from '../pricing/usePlanPrices.ts';
 import { prT } from '../i18n/pricingScreens';
 import { PaymentGatewayManager } from './PaymentGatewayManager.tsx';
 import { GeneralLedgerPanel } from './GeneralLedgerPanel.tsx';
+import { FinanceReportsPanel } from './finance/FinanceReportsPanel';
+import { PayrollRunPanel } from './finance/PayrollRunPanel';
 import { ClaimsRegisterPanel, CreditNotesPanel } from './ClaimsCreditNotesPanels.tsx';
 
 interface HospitalRevenueHubProps {
@@ -499,6 +501,8 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Server-backed registers: each renders nothing (and sends nothing) unless its own tenant flag is ON */}
       <GeneralLedgerPanel language={language} />
+      <FinanceReportsPanel language={language} />
+      <PayrollRunPanel language={language} />
       <ClaimsRegisterPanel language={language} />
       <CreditNotesPanel language={language} />
       {apiMode && rev.loadError && (

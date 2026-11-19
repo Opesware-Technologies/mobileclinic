@@ -53,6 +53,11 @@ public class GovernanceConfig {
         return new com.opeshealth.governance.application.GeneratedDocumentService(tx, repo, dir, events, idem, clock).withAudit(auditRecorder);
     }
 
+    @Bean
+    com.opeshealth.governance.application.DocumentBrandingService documentBrandingService(TenantScopedTransactions tx, JdbcTemplate jdbc, Clock clock, com.opeshealth.platform.application.AuditRecorder auditRecorder) {
+        return new com.opeshealth.governance.application.DocumentBrandingService(tx, new JdbcDocumentBrandingRepository(jdbc), clock).withAudit(auditRecorder);
+    }
+
     @Bean com.opeshealth.governance.application.SignatureRepository signatureRepository(JdbcTemplate jdbc) { return new JdbcSignatureRepository(jdbc); }
 
     @Bean

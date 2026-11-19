@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Emergency Broadcast Service (Local Network & Multi-Session Real-Time Sync)
+ * Medicabria Emergency Broadcast Service (Local Network & Multi-Session Real-Time Sync)
  * Developed by Opes Health Systems
  */
 

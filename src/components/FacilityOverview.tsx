@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * MobileEMR Facility Overview - Admin Command Center
+ * Medicabria Facility Overview - Admin Command Center
  * Opes Health Systems
  */
 

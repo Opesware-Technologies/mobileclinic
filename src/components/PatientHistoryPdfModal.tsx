@@ -1,7 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * Mobileclinic Patient History PDF & Comprehensive Medical Summary
+ * Medicabria Patient History PDF & Comprehensive Medical Summary
  * Developed by Opes Health Systems
  */
 
@@ -108,7 +108,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
   <div class="header">
     <div>
       <h1 class="title">Mobileclinic Longitudinal Clinical Summary</h1>
-      <div class="subtitle">Opes Health Systems · Mobile Medical Outreach Unit #MC-04</div>
+      <div class="subtitle">Medicabria · Developed by Opes Health Systems</div>
       <div class="subtitle">Official Patient Encounter History & Field Record · Date: ${todayStr}</div>
     </div>
     <div style="text-align: right; font-family: monospace;">
@@ -191,11 +191,11 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
   <div class="signature-area">
     <div>
       <div>Attending Medical Officer: __________________________</div>
-      <div style="font-size: 8pt; color: #64748b; margin-top: 4px;">Opes Health Systems Mobile Medical Service</div>
+      <div style="font-size: 8pt; color: #64748b; margin-top: 4px;">Medicabria</div>
     </div>
     <div style="text-align: right;">
       <div>Verification Stamp & Signature: __________________________</div>
-      <div style="font-size: 8pt; color: #64748b; margin-top: 4px;">Edge Relational SQLite Database Verification</div>
+      <div style="font-size: 8pt; color: #64748b; margin-top: 4px;">Not a verifiable document: summary printed from this device</div>
     </div>
   </div>
 </body>
@@ -296,7 +296,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5">
-                  Mobile Medical Outreach Unit #MC-04 · Field Primary Care Network
+                  Medicabria
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Comprehensive Longitudinal Patient Encounter & Clinical History Summary
@@ -313,7 +313,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
                   Generated: {todayStr}
                 </div>
                 <div className="text-[10px] text-teal-600 dark:text-teal-400 font-medium">
-                  Verified Local SQLite Record
+                  Device copy (not server-verified)
                 </div>
               </div>
               <div className="p-1.5 bg-white border border-slate-200 rounded-lg shadow-2xs">
@@ -626,7 +626,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
                 Signature & License #
               </div>
               <span className="text-[10px] text-slate-400 mt-0.5 block">
-                Opes Health Systems Medical Outreach Network
+                Developed by Opes Health Systems
               </span>
             </div>
 
@@ -635,7 +635,7 @@ export const PatientHistoryPdfModal: React.FC<PatientHistoryPdfModalProps> = ({
                 [ CLINICAL FIELD VERIFICATION STAMP ]
               </div>
               <div className="text-[11px] text-slate-400 font-mono">
-                Generated from SQLite Relational Engine · 100% Offline Integrity
+                Printed from this device; not server-verified
               </div>
               <div className="text-[10px] text-slate-400">
                 Confidential Medical Document — Intended for Clinical Care Continuity Only

@@ -230,7 +230,7 @@ export const MobileAppSimulator: React.FC<MobileAppSimulatorProps> = ({
           <div className="p-3.5 bg-teal-800 text-white flex items-center justify-between border-b border-teal-700 shadow-xs">
             <div>
               <div className="text-xs text-teal-200 uppercase tracking-wider font-semibold">
-                Mobileclinic &bull; Opes Health
+                Medicabria
               </div>
               <h1 className="text-sm font-bold">Unité Mobile N°4 (Centre)</h1>
             </div>
