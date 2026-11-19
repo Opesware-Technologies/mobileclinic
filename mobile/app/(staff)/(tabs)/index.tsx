@@ -5,7 +5,7 @@ import { useApp } from '../../../src/AppProvider';
 import { canOpen, ROLE_LABELS, primaryRole, workQueuesFor } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
 import { Avatar, Grid, Hero, HeroPill, Row, Screen, Section, Stat } from '../../../src/ui/components';
-import { tileRoute, TileStat } from '../../../src/ui/DashboardTiles';
+import { tileRoute, TileStat, UnavailableTiles } from '../../../src/ui/DashboardTiles';
 import { SyncBanner } from '../../../src/ui/SyncBanner';
 
 const count = (n: number | undefined, more?: boolean) => (n === undefined ? '–' : `${n}${more ? '+' : ''}`);
@@ -53,6 +53,7 @@ export default function Dashboard() {
         {inv.data ? <Stat icon="cash-outline" label={t('invoicesOpen')} value={count(inv.data.items.length, !!inv.data.nextCursor)} /> : null}
         </> : null}
       </Grid>
+      {dash.data ? <UnavailableTiles tiles={dash.data.tiles} /> : null}
       <Section title={t('quickActions')}>
         {canOpen(roles, 'queue') ? <Row leading={<Avatar icon="pulse-outline" tone="teal" />} title={t('triage')} subtitle={t('queueTitle')} onPress={() => router.push('/(staff)/queue')} /> : null}
         {canOpen(roles, 'emar') ? <Row leading={<Avatar icon="medkit-outline" tone="teal" />} title={t('emarDue')} onPress={() => router.push('/(staff)/emar')} /> : null}

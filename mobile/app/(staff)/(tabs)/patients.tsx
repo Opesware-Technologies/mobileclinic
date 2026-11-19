@@ -5,7 +5,8 @@ import { View } from 'react-native';
 import { useApp } from '../../../src/AppProvider';
 import { canOpen } from '../../../src/auth/roles';
 import { useI18n } from '../../../src/i18n';
-import { Avatar, Badge, Button, Card, Empty, Field, QueryView, Row, Screen, Section, useWide } from '../../../src/ui/components';
+import { Avatar, Badge, Button, Empty, Field, QueryView, Row, Screen, Section, useWide } from '../../../src/ui/components';
+import { SelectPrompt, SplitView } from '../../../src/ui/patterns';
 import { RequireScreen } from '../../../src/ui/nav';
 import { PatientDetail } from '../../../src/ui/PatientDetail';
 import { space } from '../../../src/ui/theme';
@@ -46,7 +47,7 @@ export default function Patients() {
       <Section>
         <QueryView q={res}>{(d) => d.length === 0 ? <Empty text={t('noResults')} icon="search-outline" /> : <>{d.map((p, i) => (
           <Row key={p.id} last={i === d.length - 1} leading={<Avatar name={p.fullName} />} title={p.fullName} subtitle={`${p.mrn} · ${p.age} · ${p.sex}`}
-            right={p.allergy ? <Badge text={t('allergyLabel')} tone="danger" /> : (wide && selected === p.id ? <Badge text="●" tone="info" /> : undefined)}
+            right={p.allergy ? <Badge text={t('allergyLabel')} tone="danger" /> : (wide && selected === p.id ? <Badge text={t('selected')} tone="info" /> : undefined)}
             onPress={() => (wide ? setSel(p.id) : router.push(`/(staff)/patient/${p.id}`))} />
         ))}</>}</QueryView>
       </Section>
@@ -57,12 +58,8 @@ export default function Patients() {
   return (
     <RequireScreen id={['patients', 'patientLookup']}>
       <Screen title={t('patients')}>
-        {wide ? (
-          <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' }}>
-            <View style={{ flex: 2 }}>{list}</View>
-            <View style={{ flex: 3 }}>{selected ? <PatientDetail id={selected} /> : <Card><Empty text={t('searchPatients')} /></Card>}</View>
-          </View>
-        ) : list}
+        {/* iPad: sidebar (tab bar) + list + chart = 3 columns, via the shared SplitView (D-14) */}
+        <SplitView ratio={[2, 3]} list={list} detail={selected ? <PatientDetail id={selected} /> : <SelectPrompt text={t('searchPatients')} />} />
       </Screen>
     </RequireScreen>
   );

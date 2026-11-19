@@ -55,7 +55,7 @@ export const pfr: Record<PKey, string> = {
   nextVisit: 'Prochain rendez-vous', noUpcoming: 'Aucun rendez-vous à venir. Demandez-en un quand vous devez voir un soignant.',
   newResults: 'Nouveaux résultats', amountDue: 'Montant dû', allPaid: 'Tout est réglé', unread: 'non lus',
   quickActions: 'Actions rapides', requestVisit: 'Demander un rendez-vous', payBill: 'Payer une facture', myResults: 'Mes résultats', myDocuments: 'Mes documents', messages: 'Messages',
-  viewAll: 'Tout voir', upcoming: 'À venir', past: 'Passés', visits: 'Rendez-vous', records: 'Dossier', bills: 'Factures', me: 'Moi', home: 'Accueil',
+  viewAll: 'Tout voir', upcoming: 'À venir', past: 'Passés', visits: 'Visites', records: 'Dossier', bills: 'Factures', me: 'Moi', home: 'Accueil',
   appointment: 'Rendez-vous', when: 'Date', clinician: 'Soignant', location: 'Lieu', visitType: 'Type de visite', reasonForVisit: 'Motif', status: 'Statut',
   st_requested: 'Demandé', st_booked: 'Confirmé', st_checked_in: 'Enregistré', st_completed: 'Terminé', st_cancelled: 'Annulé', st_no_show: 'Manqué', st_rescheduled: 'Reporté',
   village: 'Ville / village', region: 'Région', emergencyContact: 'Contact d’urgence', imaging: 'Imagerie', findings: 'Constatations', interpretation: 'Conclusion',

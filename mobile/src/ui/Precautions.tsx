@@ -9,6 +9,7 @@ import { useI18n, type StringKey } from '../i18n';
 import { Badge, Button, Empty, Field, ProblemView, QueryView, Row, Section, Segmented } from './components';
 import { ConfirmSheet } from './ConfirmSheet';
 import { space } from './theme';
+import { formatDate } from './format';
 
 const TYPES: PrecautionType[] = ['contact', 'droplet', 'airborne', 'protective'];
 
@@ -17,7 +18,7 @@ const TYPES: PrecautionType[] = ['contact', 'droplet', 'airborne', 'protective']
  * each behind a confirm sheet. Start/end: clinician and triage_nurse (server role set).
  */
 export function Precautions({ patientId }: { patientId: string }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { ep, user } = useApp();
   const qc = useQueryClient();
   const canWrite = canOpen(user?.roles ?? [], 'precautionWrite');
@@ -36,7 +37,7 @@ export function Precautions({ patientId }: { patientId: string }) {
     onSuccess: () => { setConfirm(null); refresh(); },
   });
   const label = (x: string) => t(`prec_${x}` as StringKey) ?? x;
-  const when = (s: string) => new Date(s).toLocaleString();
+  const when = (s: string) => formatDate(s, lang, 'dateTime');
 
   return (
     <Section title={t('precautions')}>

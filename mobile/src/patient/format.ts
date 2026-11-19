@@ -1,22 +1,15 @@
 import type { Lang } from '../i18n';
 import type { Flag, Observation } from './types';
 
-const loc = (l: Lang) => (l === 'fr' ? 'fr-CM' : 'en-GB');
-/** XAF has no minor unit; tabular digits and a narrow no-break space group thousands in both languages. */
-export function money(n: number, lang: Lang, currency = 'XAF') {
-  const s = Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return `${s} ${currency === 'XAF' ? 'FCFA' : currency}`;
-}
-export function date(iso: string, lang: Lang) {
-  return new Date(iso).toLocaleDateString(loc(lang), { day: 'numeric', month: 'short', year: 'numeric' });
-}
-export function dateTime(iso: string, lang: Lang) {
-  const d = new Date(iso);
-  return `${d.toLocaleDateString(loc(lang), { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString(loc(lang), { hour: '2-digit', minute: '2-digit' })}`;
-}
+import { formatDate, formatMoney, formatTime, localeOf } from '../ui/format';
+
+/** Thin aliases of the app-wide formatter (src/ui/format.ts) kept for the patient screens. */
+export function money(n: number, lang: Lang, currency = 'XAF') { return formatMoney(n, lang, currency); }
+export function date(iso: string, lang: Lang) { return formatDate(iso, lang, 'date'); }
+export function dateTime(iso: string, lang: Lang) { return formatDate(iso, lang, 'dateTime'); }
 export function dayParts(iso: string, lang: Lang) {
   const d = new Date(iso);
-  return { day: String(d.getDate()), month: d.toLocaleDateString(loc(lang), { month: 'short' }).replace('.', '').toUpperCase(), time: d.toLocaleTimeString(loc(lang), { hour: '2-digit', minute: '2-digit' }) };
+  return { day: String(d.getDate()), month: d.toLocaleDateString(localeOf(lang), { month: 'short' }).replace('.', '').toUpperCase(), time: formatTime(d, lang) };
 }
 /** Server flag wins; otherwise derived from the numeric reference range. */
 export function flagOf(o: Observation): Flag {
