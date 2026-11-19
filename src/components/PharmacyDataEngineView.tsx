@@ -57,10 +57,12 @@ import {
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { problemMessage } from '../api/moduleSource';
 import { auth } from '../lib/firebase.ts';
+import { useModuleApi } from '../api/dataSourceCommon';
 import {
   createResearchExportsApi, createExportJobsApi, createNerScrubApi, facilityIdsFor, javaExportFormat,
   type CategoryExportJob, type ScrubbingLogRequest, type DeidPipelineRequest,
 } from '../api/researchExportsApi';
+import { createResearchOpsApi } from '../api/researchOpsApi';
 import {
   IngestedPharmacyRecord,
   DeidentifiedPharmacyRecord,
@@ -1670,42 +1672,42 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     <div className="space-y-6 pb-20">
       {/* Toast Notification */}
       {(copiedNotification || licensingNotification) && (
-        <div className="fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-lg shadow-sm bg-emerald-900 text-white border border-emerald-700 text-xs font-semibold animate-in fade-in slide-in-from-top-2">
+        <div className="fixed top-20 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-lg shadow-lg bg-emerald-900 text-white border border-emerald-700 text-xs font-semibold animate-in fade-in slide-in-from-top-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{copiedNotification || licensingNotification}</span>
         </div>
       )}
 
       {/* TOP HEADER */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
                 <Pill className="w-3.5 h-3.5 text-teal-600" />
                 Multi-Tenant Pharmacy Data Stream
               </span>
-              <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+              <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 HIPAA Safe Harbor De-identifier (§ 164.514)
               </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
               Pharmacy Data Engine & Value-Exchange Licensing
             </h1>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Cross-hospital dispensation ingestion, certified Safe Harbor de-identification engine, and hospital monetization with cash or in-kind medication & equipment partnerships.
             </p>
           </div>
 
           {/* Quick tab switcher */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-lg shrink-0">
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg shrink-0">
             <button
               onClick={() => setActiveTab('engine')}
               className={`px-3 py-2 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'engine'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
               }`}
             >
               <Pill className="w-3.5 h-3.5 text-teal-600" />
@@ -1715,8 +1717,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               onClick={() => setActiveTab('scrubber')}
               className={`px-3 py-2 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'scrubber'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -1726,8 +1728,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               onClick={() => setActiveTab('licensing')}
               className={`px-3 py-2 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'licensing'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
               }`}
             >
               <Coins className="w-3.5 h-3.5 text-amber-600" />
@@ -1737,8 +1739,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               onClick={() => setActiveTab('export')}
               className={`px-3 py-2 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 activeTab === 'export'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
               }`}
             >
               <Download className="w-3.5 h-3.5 text-indigo-600" />
@@ -1750,8 +1752,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               onClick={() => setActiveTab('pipelines')}
               className={`px-3 py-2 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 activeTab === 'pipelines'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
               }`}
             >
               <Layers className="w-3.5 h-3.5 text-purple-600" />
@@ -1761,53 +1763,53 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
         </div>
 
         {/* Aggregate KPI Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mt-6 pt-5 border-t border-slate-100">
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs uppercase font-bold text-slate-500 font-mono">Ingested Dispensations</div>
-            <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+            <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">Ingested Dispensations</div>
+            <div className="text-lg font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
               {stats.totalRecords.toLocaleString()}
             </div>
-            <div className="text-xs text-teal-700 font-medium">Across {stats.totalFacilities} hospitals</div>
+            <div className="text-[10px] text-teal-700 dark:text-teal-400 font-medium">Across {stats.totalFacilities} hospitals</div>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs uppercase font-bold text-slate-500 font-mono">HIPAA Safe Harbor</div>
-            <div className="text-lg font-bold text-emerald-700 tabular-nums mt-0.5 flex items-center gap-1">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+            <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">HIPAA Safe Harbor</div>
+            <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5 flex items-center gap-1">
               <ShieldCheck className="w-4 h-4" /> 18 / 18
             </div>
-            <div className="text-xs text-slate-500">Identifiers scrubbed</div>
+            <div className="text-[10px] text-slate-500">Identifiers scrubbed</div>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs uppercase font-bold text-slate-500 font-mono">Age &gt;89 Rule</div>
-            <div className="text-lg font-bold text-indigo-700 font-mono mt-0.5">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+            <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">Age &gt;89 Rule</div>
+            <div className="text-lg font-bold text-indigo-700 dark:text-indigo-400 font-mono mt-0.5">
               "90+" Clamp
             </div>
-            <div className="text-xs text-slate-500">HIPAA Rule 18 Certified</div>
+            <div className="text-[10px] text-slate-500">HIPAA Rule 18 Certified</div>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs uppercase font-bold text-slate-500 font-mono">Pharmacovigilance (ADR)</div>
-            <div className="text-lg font-bold text-amber-700 tabular-nums mt-0.5">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+            <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">Pharmacovigilance (ADR)</div>
+            <div className="text-lg font-bold text-amber-700 dark:text-amber-400 tabular-nums mt-0.5">
               {stats.adverseEventsCount} events
             </div>
-            <div className="text-xs text-slate-500">AMR & safety tracking</div>
+            <div className="text-[10px] text-slate-500">AMR & safety tracking</div>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs uppercase font-bold text-slate-500 font-mono">Accrued Compensation</div>
-            <div className="text-lg font-bold text-teal-800 tabular-nums mt-0.5">
-              {stats.totalAccruedCompensation.toLocaleString()} <span className="text-xs font-normal">XAF</span>
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+            <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">Accrued Compensation</div>
+            <div className="text-lg font-bold text-teal-800 dark:text-teal-300 tabular-nums mt-0.5">
+              {stats.totalAccruedCompensation.toLocaleString()} <span className="text-[10px] font-normal">XAF</span>
             </div>
-            <div className="text-xs text-slate-500">Available hospital credit</div>
+            <div className="text-[10px] text-slate-500">Available hospital credit</div>
           </div>
 
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <div className="text-xs uppercase font-bold text-slate-500 font-mono">In-Kind Delivered</div>
-            <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">
-              {stats.totalInKindClaimed.toLocaleString()} <span className="text-xs font-normal">XAF</span>
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+            <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">In-Kind Delivered</div>
+            <div className="text-lg font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+              {stats.totalInKindClaimed.toLocaleString()} <span className="text-[10px] font-normal">XAF</span>
             </div>
-            <div className="text-xs text-emerald-600 font-medium">Beds, Meds & Equipment</div>
+            <div className="text-[10px] text-emerald-600 font-medium">Beds, Meds & Equipment</div>
           </div>
         </div>
       </div>
@@ -1818,17 +1820,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       {activeTab === 'engine' && (
         <div className="space-y-6">
           {/* Controls Bar */}
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               {/* Facility & Category Filter */}
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white shadow-xs">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs">
                   <Building2 className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-                  <span className="text-xs font-semibold text-slate-600">Facility:</span>
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Facility:</span>
                   <select
                     value={selectedFacilityId}
                     onChange={(e) => setSelectedFacilityId(e.target.value)}
-                    className="text-xs font-bold text-slate-900 bg-transparent border-none outline-none cursor-pointer"
+                    className="text-xs font-bold text-slate-900 dark:text-white bg-transparent border-none outline-none cursor-pointer"
                   >
                     <option value="all">🌐 All 10 Institutional Pharmacies</option>
                     {tenantHospitals.map((th) => (
@@ -1839,13 +1841,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   </select>
                 </div>
 
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white shadow-xs">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs">
                   <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span className="text-xs font-semibold text-slate-600">Drug Class:</span>
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Drug Class:</span>
                   <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="text-xs font-bold text-slate-900 bg-transparent border-none outline-none cursor-pointer"
+                    className="text-xs font-bold text-slate-900 dark:text-white bg-transparent border-none outline-none cursor-pointer"
                   >
                     <option value="all">All Drug Classes</option>
                     <option value="antimalarial">Antimalarials (ACTs / Artesunate)</option>
@@ -1865,7 +1867,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search medication, patient, token, ICD-10..."
-                    className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 outline-none w-56 focus:border-teal-700"
+                    className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none w-56 focus:border-teal-700"
                   />
                 </div>
               </div>
@@ -1881,7 +1883,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
                     zeroPhiIsolationMode
                       ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
@@ -1889,13 +1891,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </button>
 
                 {/* De-identified vs Identified Toggle */}
-                <div className="flex items-center p-1 rounded-lg bg-slate-100 border border-slate-200">
+                <div className="flex items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                   <button
                     onClick={() => setExportMode('deidentified')}
                     className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                       exportMode === 'deidentified'
                         ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
@@ -1923,10 +1925,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     }}
                     className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                       !canExportIdentifiedPhi || zeroPhiIsolationMode
-                        ? 'opacity-45 cursor-not-allowed text-slate-400'
+                        ? 'opacity-45 cursor-not-allowed text-slate-400 dark:text-slate-500'
                         : exportMode === 'identified'
                         ? 'bg-amber-600 text-white shadow-xs cursor-pointer'
-                        : 'text-slate-600 hover:text-slate-900 cursor-pointer'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
                     <Lock className="w-3.5 h-3.5" />
@@ -1945,7 +1947,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 {hasValidStepUpSession && !zeroPhiIsolationMode && (
                   <span
                     data-testid="stepup-mfa-verified-badge"
-                    className="px-2 py-1 rounded-md text-xs font-mono font-bold bg-amber-100 text-amber-800 border border-amber-200"
+                    className="px-2 py-1 rounded-md text-[10px] font-mono font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
                   >
                     MFA Active
                   </span>
@@ -1954,14 +1956,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 {/* Export Buttons */}
                 <button
                   onClick={() => handleDownload('json')}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5 text-teal-700" />
                   JSON
                 </button>
                 <button
                   onClick={() => handleDownload('csv')}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5 text-emerald-700" />
                   CSV
@@ -1980,14 +1982,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     setFhirIngestError(null);
                     setFhirIngestModalOpen(true);
                   }}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <Upload className="w-3.5 h-3.5 text-indigo-600" />
                   <span>Ingest FHIR R4 Bundle</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('export')}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
                   Secure Research Export Studio &rarr;
@@ -1995,7 +1997,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 <button
                   onClick={handleSimulateIngestion}
                   title="Simulate new live dispensation"
-                  className="p-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer shadow-xs"
+                  className="p-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer shadow-xs"
                 >
                   <RefreshCw className="w-3.5 h-3.5 text-indigo-600" />
                 </button>
@@ -2007,8 +2009,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           <div
             className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs ${
               exportMode === 'deidentified'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                : 'bg-amber-50 border-amber-200 text-amber-900'
+                ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
             }`}
           >
             <div className="flex items-start gap-3">
@@ -2023,7 +2025,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     ? 'Active Mode: HIPAA Safe Harbor De-identified (18 Direct Identifiers Scrubbed)'
                     : 'Active Mode: Identified Clinical Audit (Protected Health Information Active)'}
                 </div>
-                <div className="mt-0.5 text-xs opacity-90">
+                <div className="mt-0.5 text-[11px] opacity-90">
                   {exportMode === 'deidentified'
                     ? 'Patient names, phone numbers, exact addresses, and national IDs are scrubbed. Dates of birth are mapped to 5-year age bands with HIPAA Rule 18 "90+" clamp. Pseudonymous salted tokens preserve longitudinal analysis without re-identification risk.'
                     : 'Full patient demographics and prescriber credentials visible. Every access and export event is logged with SHA-256 integrity hashes in the Global Platform Audit Trail.'}
@@ -2031,20 +2033,20 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </div>
             </div>
             <div className="shrink-0 flex items-center gap-2">
-              <span className="font-mono font-bold text-xs px-2.5 py-1 rounded bg-white/80 border border-current">
+              <span className="font-mono font-bold text-[11px] px-2.5 py-1 rounded bg-white/80 dark:bg-slate-900/80 border border-current">
                 {displayedRecords.length} records ready
               </span>
             </div>
           </div>
 
           {/* Live Data Records Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Pill className="w-4 h-4 text-teal-700" />
                 Live Ingested Pharmacy Records ({displayedRecords.length})
               </h2>
-              <span className="text-xs text-slate-500 font-mono">
+              <span className="text-[11px] text-slate-500 font-mono">
                 Showing {exportMode === 'deidentified' ? 'Anonymized Research Tokens' : 'Identified Clinical PHI'}
               </span>
             </div>
@@ -2052,7 +2054,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-semibold font-mono text-xs">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-500 font-semibold font-mono text-[11px]">
                     <th className="py-3 px-4">Record Identifier</th>
                     <th className="py-3 px-4">Institution / Tier</th>
                     <th className="py-3 px-4">
@@ -2070,19 +2072,19 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {displayedRecords.map((r, idx) => {
                     const deid = deidentifyPharmacyRecord(r);
 
                     return (
                       <tr
                         key={r.id}
-                        className="hover:bg-slate-50/70 transition-colors"
+                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
                       >
                         {/* Identifier */}
-                        <td className="py-3 px-4 font-mono font-medium text-slate-900">
+                        <td className="py-3 px-4 font-mono font-medium text-slate-900 dark:text-white">
                           {exportMode === 'deidentified' ? (
-                            <span className="inline-flex items-center gap-1 text-teal-800">
+                            <span className="inline-flex items-center gap-1 text-teal-800 dark:text-teal-300">
                               <ShieldCheck className="w-3 h-3 text-emerald-600" />
                               {deid.recordToken}
                             </span>
@@ -2093,10 +2095,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
                         {/* Facility */}
                         <td className="py-3 px-4">
-                          <div className="font-semibold text-slate-900 truncate max-w-[160px]">
+                          <div className="font-semibold text-slate-900 dark:text-white truncate max-w-[160px]">
                             {exportMode === 'deidentified' ? deid.facilityGeneralTier : r.facilityName}
                           </div>
-                          <div className="text-xs text-slate-500 font-mono">
+                          <div className="text-[10px] text-slate-500 font-mono">
                             Region: {r.facilityRegion}
                           </div>
                         </td>
@@ -2105,17 +2107,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <td className="py-3 px-4">
                           {exportMode === 'deidentified' ? (
                             <div>
-                              <span className="font-mono text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-xs">
+                              <span className="font-mono text-emerald-800 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 text-[11px]">
                                 {deid.pseudonymPatientToken}
                               </span>
-                              <div className="text-xs text-slate-400 mt-0.5">
+                              <div className="text-[10px] text-slate-400 mt-0.5">
                                 [Address & Contact Scrubbed]
                               </div>
                             </div>
                           ) : (
                             <div>
-                              <div className="font-bold text-slate-900">{r.patientName}</div>
-                              <div className="text-xs text-slate-500 font-mono">
+                              <div className="font-bold text-slate-900 dark:text-white">{r.patientName}</div>
+                              <div className="text-[10px] text-slate-500 font-mono">
                                 {r.phone} &bull; {r.nationalHealthId}
                               </div>
                             </div>
@@ -2127,66 +2129,66 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           {exportMode === 'deidentified' ? (
                             <div className="space-y-0.5">
                               <span
-                                className={`inline-block px-2 py-0.5 rounded text-xs font-bold font-mono ${
+                                className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
                                   deid.ageBand === '90+'
-                                    ? 'bg-purple-100 text-purple-900 border border-purple-300'
-                                    : 'bg-slate-100 text-slate-800'
+                                    ? 'bg-purple-100 text-purple-900 dark:bg-purple-950 dark:text-purple-300 border border-purple-300'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-300'
                                 }`}
                               >
                                 Age: {deid.ageBand}
                               </span>
-                              <div className="text-xs text-slate-500 capitalize">{deid.gender}</div>
+                              <div className="text-[10px] text-slate-500 capitalize">{deid.gender}</div>
                             </div>
                           ) : (
                             <div>
-                              <div className="font-mono text-slate-900">{r.dateOfBirth}</div>
-                              <div className="text-xs text-slate-500 capitalize">{r.gender}</div>
+                              <div className="font-mono text-slate-900 dark:text-white">{r.dateOfBirth}</div>
+                              <div className="text-[10px] text-slate-500 capitalize">{r.gender}</div>
                             </div>
                           )}
                         </td>
 
                         {/* Medication & Dosage */}
                         <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">{r.medicationName}</div>
-                          <div className="text-xs text-slate-500">
+                          <div className="font-bold text-slate-900 dark:text-white">{r.medicationName}</div>
+                          <div className="text-[10px] text-slate-500">
                             {r.dosage} &bull; Qty: {r.quantityDispensed} {r.unit}
                           </div>
                         </td>
 
                         {/* ATC Category */}
                         <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-slate-100 text-slate-700">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                             {r.drugCategory}
                           </span>
-                          <div className="text-xs text-slate-400 font-mono mt-0.5">{r.atcCode}</div>
+                          <div className="text-[10px] text-slate-400 font-mono mt-0.5">{r.atcCode}</div>
                         </td>
 
                         {/* Indication */}
                         <td className="py-3 px-4">
-                          <div className="text-slate-900 truncate max-w-[150px]">
+                          <div className="text-slate-900 dark:text-white truncate max-w-[150px]">
                             {r.indicationDescription}
                           </div>
-                          <div className="text-xs font-mono text-teal-700 font-semibold">
+                          <div className="text-[10px] font-mono text-teal-700 dark:text-teal-400 font-semibold">
                             ICD-10: {r.indicationIcd10}
                           </div>
                           {r.adverseReactionObserved && (
-                            <span className="inline-block mt-0.5 text-xs font-bold text-amber-700 bg-amber-50 px-1.5 rounded">
+                            <span className="inline-block mt-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 rounded">
                               ADR Flagged
                             </span>
                           )}
                         </td>
 
                         {/* Timestamp */}
-                        <td className="py-3 px-4 font-mono text-slate-600">
+                        <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-400">
                           {exportMode === 'deidentified' ? (
                             <div>
-                              <div className="font-bold text-slate-900">{deid.dispensationQuarter}</div>
-                              <div className="text-xs text-slate-400">Day +{deid.relativeDayOffset} offset</div>
+                              <div className="font-bold text-slate-900 dark:text-white">{deid.dispensationQuarter}</div>
+                              <div className="text-[10px] text-slate-400">Day +{deid.relativeDayOffset} offset</div>
                             </div>
                           ) : (
                             <div>
                               <div>{r.dispensedAt.replace('T', ' ').slice(0, 16)}</div>
-                              <div className="text-xs text-slate-400 uppercase">{r.paymentMethod}</div>
+                              <div className="text-[10px] text-slate-400 uppercase">{r.paymentMethod}</div>
                             </div>
                           )}
                         </td>
@@ -2202,7 +2204,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                                 : 'Inspect field-by-field Safe Harbor diff'
                             }
                             onClick={() => !zeroPhiIsolationMode && setInspectorRecord(r)}
-                            className="px-2.5 py-1 text-xs font-semibold rounded border border-slate-300 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-semibold rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-300 inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5 text-teal-700" />
                             Diff
@@ -2224,16 +2226,16 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       {activeTab === 'scrubber' && (
         <div className="space-y-6">
           {/* Header Card */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1">
-                <span className="text-xs font-mono font-bold uppercase text-emerald-700 flex items-center gap-1.5">
+                <span className="text-xs font-mono font-bold uppercase text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4" /> HIPAA Safe Harbor 45 CFR § 164.514(b)(2) Engine
                 </span>
-                <h2 className="text-xl font-bold text-slate-900 mt-0.5">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">
                   Clinical Data Records &amp; Unstructured Note PII Scrubber
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Processes raw clinical records by scrubbing Personally Identifiable Information (PII) including names, birth dates, phone numbers, addresses, and national IDs to produce zero-PHI research cohorts.
                 </p>
               </div>
@@ -2243,7 +2245,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('pipelines')}
-                  className="px-3.5 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Layers className="w-4 h-4 text-purple-600" />
                   <span>Configure Custom Pipeline</span>
@@ -2275,21 +2277,21 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           />
 
           {/* Interactive Free-Text Doctor Consultation Note Scrubber Workbench */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <FileText className="w-4 h-4 text-teal-700" />
                   Interactive Free-Text Clinical Note Scrubber Workbench
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] text-slate-500">
                   Test the regex and NLP PII scrubbing engine against raw doctor examination notes, triage complaints, or discharge summaries.
                 </p>
               </div>
 
               {/* Sample note pre-fill buttons */}
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                <span className="text-slate-400 text-xs uppercase font-mono">Presets:</span>
+                <span className="text-slate-400 text-[10px] uppercase font-mono">Presets:</span>
                 <button
                   onClick={() => {
                     setRawNoteInput(
@@ -2297,7 +2299,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     );
                     setPatientNameHint('Mbarga Jean-Luc');
                   }}
-                  className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs cursor-pointer"
+                  className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-[10px] cursor-pointer"
                 >
                   Pneumonia &amp; Referral
                 </button>
@@ -2308,7 +2310,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     );
                     setPatientNameHint('Samuel Etoo Junior');
                   }}
-                  className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs cursor-pointer"
+                  className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-[10px] cursor-pointer"
                 >
                   Pediatric Intake
                 </button>
@@ -2319,7 +2321,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     );
                     setPatientNameHint('Pauline Mballa');
                   }}
-                  className="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs cursor-pointer font-bold"
+                  className="px-2 py-1 rounded bg-purple-50 dark:bg-purple-950/60 hover:bg-purple-100 text-purple-800 dark:text-purple-300 text-[10px] cursor-pointer font-bold"
                 >
                   Geriatric (&gt;89 Clamp)
                 </button>
@@ -2330,10 +2332,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               {/* Left Column: Raw Input */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-red-700 flex items-center gap-1.5">
+                  <span className="font-bold text-red-700 dark:text-red-400 flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5" /> Raw Unstructured Clinical Note (Contains PII)
                   </span>
-                  <span className="text-xs text-slate-400 font-mono">
+                  <span className="text-[10px] text-slate-400 font-mono">
                     {rawNoteInput.length} chars
                   </span>
                 </div>
@@ -2342,10 +2344,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   value={rawNoteInput}
                   onChange={(e) => setRawNoteInput(e.target.value)}
                   placeholder="Paste or type raw clinical encounter notes..."
-                  className="w-full p-3 text-xs font-mono rounded-xl border border-red-200 bg-red-50/20 text-slate-900 outline-none focus:border-red-500 leading-relaxed"
+                  className="w-full p-3 text-xs font-mono rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/20 dark:bg-red-950/20 text-slate-900 dark:text-white outline-none focus:border-red-500 leading-relaxed"
                 />
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase block mb-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
                     Patient Name Hint (Optional Context Match)
                   </label>
                   <input
@@ -2353,7 +2355,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     value={patientNameHint}
                     onChange={(e) => setPatientNameHint(e.target.value)}
                     placeholder="e.g. Mbarga Jean-Luc"
-                    className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-slate-300 bg-white text-slate-900 outline-none"
+                    className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none"
                   />
                 </div>
               </div>
@@ -2370,7 +2372,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 return (
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-emerald-700 flex items-center gap-1.5">
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         <span>
                           {nerResult
@@ -2384,12 +2386,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           data-testid="run-hybrid-ner-btn"
                           disabled={nerLoading || !rawNoteInput.trim()}
                           onClick={handleRunHybridNerScrub}
-                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white cursor-pointer flex items-center gap-1 whitespace-nowrap"
                         >
                           <Sparkles className="w-3 h-3" />
                           <span>{nerLoading ? 'Scanning...' : 'Run Hybrid AI NER Redaction'}</span>
                         </button>
-                        <span className="px-2 py-0.5 rounded text-xs font-bold font-mono bg-emerald-100 text-emerald-800">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                           {displayedRedactionCount} PII Tokens Scrubbed
                         </span>
                       </div>
@@ -2397,17 +2399,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
                     <div
                       data-testid="hybrid-ner-output"
-                      className="w-full p-3 text-xs font-mono rounded-xl border border-emerald-200 bg-emerald-50/20 text-slate-900 leading-relaxed h-[168px] overflow-y-auto whitespace-pre-wrap"
+                      className="w-full p-3 text-xs font-mono rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/20 dark:bg-emerald-950/20 text-slate-900 dark:text-white leading-relaxed h-[168px] overflow-y-auto whitespace-pre-wrap"
                     >
                       {displayedText}
                     </div>
 
                     {/* Detected Entities Badges */}
-                    <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-mono">
+                    <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-[10px] font-mono">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-slate-400 font-bold">DETECTED &amp; PURGED ENTITIES:</span>
                         {nerResult && (
-                          <span className="text-xs font-bold text-indigo-700">
+                          <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
                             Mode: {nerResult.engineMode} ({nerResult.nerRedactionCount} AI NER hits)
                           </span>
                         )}
@@ -2420,7 +2422,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                             ? nerResult.detectedEntities.map((ent, idx) => (
                                 <span
                                   key={idx}
-                                  className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700"
+                                  className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                                 >
                                   <strong
                                     className={
@@ -2437,9 +2439,9 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                             : scrub.detectedEntities.map((ent, idx) => (
                                 <span
                                   key={idx}
-                                  className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700"
+                                  className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                                 >
-                                  <strong className="text-emerald-700">{ent.type}:</strong>{' '}
+                                  <strong className="text-emerald-700 dark:text-emerald-400">{ent.type}:</strong>{' '}
                                   <span className="line-through opacity-70">{ent.token}</span>
                                 </span>
                               ))}
@@ -2454,15 +2456,15 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
           {/* Cryptographic Compliance Report Banner */}
           {cohortReport && (
-            <div className="p-5 rounded-2xl border border-emerald-300 bg-emerald-50/60 shadow-xs space-y-4">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-emerald-200 pb-3">
+            <div className="p-5 rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/40 shadow-xs space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-emerald-200 dark:border-emerald-800 pb-3">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
                   <div>
-                    <h4 className="font-bold text-sm text-emerald-950">
+                    <h4 className="font-bold text-sm text-emerald-950 dark:text-emerald-200">
                       Cryptographic HIPAA Safe Harbor Compliance Certificate
                     </h4>
-                    <span className="font-mono text-xs text-emerald-700">
+                    <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
                       Certificate ID: {cohortReport.certificateId} &bull; Issued: {cohortReport.timestamp.replace('T', ' ').slice(0, 19)} UTC
                     </span>
                   </div>
@@ -2471,7 +2473,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white font-mono">
                     {cohortReport.status}
                   </span>
-                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-white text-emerald-800 border border-emerald-400 font-mono">
+                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border border-emerald-400 font-mono">
                     Re-id Risk: {cohortReport.reidentificationRiskEstimate}
                   </span>
                 </div>
@@ -2479,45 +2481,45 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
               {/* Redaction Metrics Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 font-mono text-center">
-                <div className="p-2.5 rounded-lg bg-white border border-emerald-200">
-                  <span className="text-xs text-slate-500 uppercase block">Total Entities</span>
-                  <span className="text-sm font-bold text-slate-900 tabular-nums">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80">
+                  <span className="text-[10px] text-slate-500 uppercase block">Total Entities</span>
+                  <span className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">
                     {cohortReport.totalEntitiesProcessed}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-white border border-emerald-200">
-                  <span className="text-xs text-slate-500 uppercase block">Names Scrubbed</span>
-                  <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80">
+                  <span className="text-[10px] text-slate-500 uppercase block">Names Scrubbed</span>
+                  <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {cohortReport.redactionBreakdown.namesScrubbed}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-white border border-emerald-200">
-                  <span className="text-xs text-slate-500 uppercase block">Dates General</span>
-                  <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80">
+                  <span className="text-[10px] text-slate-500 uppercase block">Dates General</span>
+                  <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {cohortReport.redactionBreakdown.datesGeneralized}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-white border border-emerald-200">
-                  <span className="text-xs text-slate-500 uppercase block">Phones Purged</span>
-                  <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80">
+                  <span className="text-[10px] text-slate-500 uppercase block">Phones Purged</span>
+                  <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {cohortReport.redactionBreakdown.phoneNumbersPurged}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-white border border-emerald-200">
-                  <span className="text-xs text-slate-500 uppercase block">National IDs</span>
-                  <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80">
+                  <span className="text-[10px] text-slate-500 uppercase block">National IDs</span>
+                  <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {cohortReport.redactionBreakdown.nationalIdsPurged}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-white border border-emerald-200">
-                  <span className="text-xs text-slate-500 uppercase block">Addresses Purged</span>
-                  <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80">
+                  <span className="text-[10px] text-slate-500 uppercase block">Addresses Purged</span>
+                  <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {cohortReport.redactionBreakdown.addressesPurged}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-white border border-emerald-200">
-                  <span className="text-xs text-slate-500 uppercase block">&gt;89 Age Clamped</span>
-                  <span className="text-sm font-bold text-purple-700 tabular-nums">
+                <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/80">
+                  <span className="text-[10px] text-slate-500 uppercase block">&gt;89 Age Clamped</span>
+                  <span className="text-sm font-bold text-purple-700 dark:text-purple-400 tabular-nums">
                     {cohortReport.redactionBreakdown.agesOver89Clamped}
                   </span>
                 </div>
@@ -2525,7 +2527,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
               {/* Actions & Cryptographic Seal */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs pt-1">
-                <span className="font-mono text-xs text-slate-500 truncate max-w-md">
+                <span className="font-mono text-[10px] text-slate-500 truncate max-w-md">
                   Validation Seal: {cohortReport.sha256CertificateHash}
                 </span>
 
@@ -2542,7 +2544,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       a.click();
                       document.body.removeChild(a);
                     }}
-                    className="px-3 py-1.5 text-xs font-bold rounded-lg border border-emerald-700 text-emerald-900 bg-white hover:bg-emerald-50 cursor-pointer shadow-xs flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-xs font-bold rounded-lg border border-emerald-700 text-emerald-900 dark:text-emerald-200 bg-white dark:bg-slate-900 hover:bg-emerald-50 cursor-pointer shadow-xs flex items-center gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-700" />
                     Download Cohort JSON
@@ -2570,13 +2572,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           )}
 
           {/* Structured Clinical Patient Records Safe Harbor Transformation Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-700" />
                 Patient Dossiers: Raw PII vs. HIPAA Safe Harbor Research Tokens ({offlineDb.getPatients().length})
               </h3>
-              <span className="text-xs font-mono text-slate-500">
+              <span className="text-[11px] font-mono text-slate-500">
                 Deterministic Pseudonym Mapping: PT-RES-[SHA256-HEX]
               </span>
             </div>
@@ -2584,7 +2586,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-semibold font-mono text-xs">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-500 font-semibold font-mono text-[11px]">
                     <th className="py-3 px-4">Raw Patient Name (PII)</th>
                     <th className="py-3 px-4">Raw Contact &amp; IDs (PII)</th>
                     <th className="py-3 px-4">Raw Location (PII)</th>
@@ -2594,35 +2596,35 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     <th className="py-3 px-4">Clinical Cohort Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 font-mono text-xs">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-[11px]">
                   {offlineDb.getPatients().map((pt) => {
                     const deid = clinicalDeidentifier.deidentifyPatient(pt).deidentified;
 
                     return (
-                      <tr key={pt.id} className="hover:bg-slate-50/70">
+                      <tr key={pt.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
                         {/* Raw Name */}
-                        <td className="py-3 px-4 text-red-700 font-bold font-sans">
+                        <td className="py-3 px-4 text-red-700 dark:text-red-400 font-bold font-sans">
                           {pt.fullName}
-                          <span className="block text-xs text-slate-400 font-mono">
+                          <span className="block text-[10px] text-slate-400 font-mono">
                             Clinic #{pt.clinicNumber}
                           </span>
                         </td>
 
                         {/* Raw Contact */}
-                        <td className="py-3 px-4 text-red-600">
+                        <td className="py-3 px-4 text-red-600 dark:text-red-400">
                           <div>{pt.phone}</div>
-                          <div className="text-xs text-slate-400">{pt.nationalHealthId || 'No INS'}</div>
+                          <div className="text-[10px] text-slate-400">{pt.nationalHealthId || 'No INS'}</div>
                         </td>
 
                         {/* Raw Location */}
-                        <td className="py-3 px-4 text-red-600 font-sans">
+                        <td className="py-3 px-4 text-red-600 dark:text-red-400 font-sans">
                           <div>{pt.village}</div>
-                          <div className="text-xs text-slate-400">{pt.healthDistrict}</div>
+                          <div className="text-[10px] text-slate-400">{pt.healthDistrict}</div>
                         </td>
 
                         {/* Research Token */}
-                        <td className="py-3 px-4 font-bold text-emerald-800">
-                          <span className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200">
+                        <td className="py-3 px-4 font-bold text-emerald-800 dark:text-emerald-300">
+                          <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800">
                             {deid.researchSubjectToken}
                           </span>
                         </td>
@@ -2632,8 +2634,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           <span
                             className={`px-2 py-0.5 rounded font-bold ${
                               deid.ageBand === '90+'
-                                ? 'bg-purple-100 text-purple-900 border border-purple-300'
-                                : 'bg-slate-100 text-slate-800'
+                                ? 'bg-purple-100 text-purple-900 dark:bg-purple-950 dark:text-purple-300 border border-purple-300'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
                             }`}
                           >
                             Age: {deid.ageBand}
@@ -2641,13 +2643,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         </td>
 
                         {/* Preserved Region */}
-                        <td className="py-3 px-4 font-sans font-medium text-slate-800">
+                        <td className="py-3 px-4 font-sans font-medium text-slate-800 dark:text-slate-200">
                           {deid.region}
                         </td>
 
                         {/* Cohort Status */}
                         <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-emerald-100 text-emerald-800">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                             Safe Harbor Cleared
                           </span>
                         </td>
@@ -2667,28 +2669,28 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       {activeTab === 'licensing' && (
         <div className="space-y-6">
           {/* Facility Selection & Participation Overview */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <span className="text-xs font-mono font-bold uppercase text-amber-700">
+                <span className="text-xs font-mono font-bold uppercase text-amber-700 dark:text-amber-400">
                   Hospital Owner / Executive Portal
                 </span>
-                <h2 className="text-xl font-bold text-slate-900 mt-0.5">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">
                   Facility Data Licensing Agreement & In-Kind Marketplace
                 </h2>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                   License your facility's de-identified clinical pharmacy streams for certified public health research and receive direct cash compensation or vital hospital supplies from verified pharmaceutical and medical equipment distribution partners.
                 </p>
               </div>
 
               {/* Facility Selector */}
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 bg-white shadow-xs shrink-0">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs shrink-0">
                 <Building2 className="w-4 h-4 text-amber-600" />
-                <span className="text-xs font-semibold text-slate-600">Institution:</span>
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Institution:</span>
                 <select
                   value={activeFacilityAgreementId}
                   onChange={(e) => setActiveFacilityAgreementId(e.target.value)}
-                  className="text-xs font-bold text-slate-900 bg-transparent border-none outline-none cursor-pointer"
+                  className="text-xs font-bold text-slate-900 dark:text-white bg-transparent border-none outline-none cursor-pointer"
                 >
                   {tenantHospitals.map((th) => (
                     <option key={th.id} value={th.id}>
@@ -2700,54 +2702,54 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
 
             {/* Active Facility Agreement Summary Card */}
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3 mt-6 pt-5 border-t border-slate-100">
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <div className="text-xs uppercase font-bold text-slate-500 font-mono">Agreement Status</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
+              <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">Agreement Status</div>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span
                     className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
                       currentAgreement.status === 'active'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
                     }`}
                   >
                     {currentAgreement.status}
                   </span>
                 </div>
-                <div className="text-xs text-slate-500 font-mono mt-1">
+                <div className="text-[10px] text-slate-500 font-mono mt-1">
                   Signed: {currentAgreement.signedDate.slice(0, 10)}
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <div className="text-xs uppercase font-bold text-slate-500 font-mono">Contributed Records</div>
-                <div className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">
+              <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">Contributed Records</div>
+                <div className="text-lg font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
                   {currentAgreement.totalRecordsContributed.toLocaleString()}
                 </div>
-                <div className="text-xs text-teal-700 font-medium">Safe Harbor compliant</div>
+                <div className="text-[10px] text-teal-700 dark:text-teal-400 font-medium">Safe Harbor compliant</div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <div className="text-xs uppercase font-bold text-slate-500 font-mono">Available Credit Balance</div>
-                <div className="text-lg font-bold text-emerald-700 tabular-nums mt-0.5">
+              <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">Available Credit Balance</div>
+                <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
                   {currentAgreement.accruedCompensationBalanceXaf.toLocaleString()}{' '}
-                  <span className="text-xs font-normal text-slate-500">XAF</span>
+                  <span className="text-[10px] font-normal text-slate-500">XAF</span>
                 </div>
-                <div className="text-xs text-slate-500">Ready for claim/dispatch</div>
+                <div className="text-[10px] text-slate-500">Ready for claim/dispatch</div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <div className="text-xs uppercase font-bold text-slate-500 font-mono">Compensation Choice</div>
-                <div className="text-sm font-bold text-slate-900 capitalize mt-0.5">
+              <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">Compensation Choice</div>
+                <div className="text-sm font-bold text-slate-900 dark:text-white capitalize mt-0.5">
                   {currentAgreement.compensationModel.replace('_', ' ')}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-[10px] text-slate-500">
                   Partner: {currentAgreement.preferredPartnerName?.split(' ')[0] || 'Direct'}
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-col justify-between">
-                <div className="text-xs uppercase font-bold text-slate-500 font-mono">Quick Actions</div>
+              <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+                <div className="text-[10px] uppercase font-bold text-slate-500 font-mono">Quick Actions</div>
                 <div className="flex items-center gap-1.5 mt-1">
                   <button
                     onClick={() => setContractModalOpen(true)}
@@ -2769,12 +2771,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           </div>
 
           {/* Model Selection & Value-Exchange Options */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-2">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-2">
               <Coins className="w-4 h-4 text-amber-600" />
               Configure Hospital Compensation & Value-Exchange Model
             </h3>
-            <p className="text-xs text-slate-600 mb-5">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-5">
               Select how your facility wants to be compensated for providing certified de-identified clinical streams. Hospital owners can choose direct financial remittances or tangible clinical capital such as medicines and equipment.
             </p>
 
@@ -2784,23 +2786,23 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 onClick={() => handleUpdateCompensationModel('cash_xaf')}
                 className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
                   currentAgreement.compensationModel === 'cash_xaf'
-                    ? 'border-emerald-600 bg-emerald-50/50 ring-2 ring-slate-200'
-                    : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-600/20'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
                 }`}
               >
                 {currentAgreement.compensationModel === 'cash_xaf' && (
-                  <span className="absolute top-3 right-3 text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="absolute top-3 right-3 text-[10px] font-bold text-emerald-700 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full flex items-center gap-1">
                     <Check className="w-3 h-3" /> Selected
                   </span>
                 )}
-                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 mb-3">
+                <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-800 dark:text-emerald-300 mb-3">
                   <Coins className="w-5 h-5" />
                 </div>
-                <div className="font-bold text-sm text-slate-900">Direct Cash Settlement</div>
-                <div className="text-xs text-slate-500 mt-1">
+                <div className="font-bold text-sm text-slate-900 dark:text-white">Direct Cash Settlement</div>
+                <div className="text-[11px] text-slate-500 mt-1">
                   Regular disbursements in XAF via MTN MoMo, Orange Money, or Commercial Bank Wire into hospital operational treasury accounts.
                 </div>
-                <div className="mt-3 text-xs font-mono font-bold text-emerald-700">
+                <div className="mt-3 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
                   Rate: not configured (UNCONFIGURED)
                 </div>
               </div>
@@ -2810,23 +2812,23 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 onClick={() => handleUpdateCompensationModel('medication_shipment')}
                 className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
                   currentAgreement.compensationModel === 'medication_shipment'
-                    ? 'border-teal-600 bg-teal-50/50 ring-2 ring-slate-200'
-                    : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-teal-600 bg-teal-50/50 dark:bg-teal-950/30 ring-2 ring-teal-600/20'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
                 }`}
               >
                 {currentAgreement.compensationModel === 'medication_shipment' && (
-                  <span className="absolute top-3 right-3 text-xs font-bold text-teal-700 bg-teal-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="absolute top-3 right-3 text-[10px] font-bold text-teal-700 bg-teal-100 dark:bg-teal-900/60 px-2 py-0.5 rounded-full flex items-center gap-1">
                     <Check className="w-3 h-3" /> Selected
                   </span>
                 )}
-                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 mb-3">
+                <div className="w-9 h-9 rounded-lg bg-teal-100 dark:bg-teal-950 flex items-center justify-center text-teal-800 dark:text-teal-300 mb-3">
                   <Pill className="w-5 h-5" />
                 </div>
-                <div className="font-bold text-sm text-slate-900">Medication Shipments</div>
-                <div className="text-xs text-slate-500 mt-1">
+                <div className="font-bold text-sm text-slate-900 dark:text-white">Medication Shipments</div>
+                <div className="text-[11px] text-slate-500 mt-1">
                   Receive essential pharmaceuticals (ACT Antimalarials, Amoxicillin, IV bags, Maternal Oxytocin) directly delivered from Laborex or CENAME.
                 </div>
-                <div className="mt-3 text-xs font-mono font-bold text-teal-700">
+                <div className="mt-3 text-xs font-mono font-bold text-teal-700 dark:text-teal-400">
                   Zero Stockout Guarantee
                 </div>
               </div>
@@ -2836,23 +2838,23 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 onClick={() => handleUpdateCompensationModel('hospital_beds')}
                 className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
                   currentAgreement.compensationModel === 'hospital_beds'
-                    ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-slate-200'
-                    : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30 ring-2 ring-indigo-600/20'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
                 }`}
               >
                 {currentAgreement.compensationModel === 'hospital_beds' && (
-                  <span className="absolute top-3 right-3 text-xs font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="absolute top-3 right-3 text-[10px] font-bold text-indigo-700 bg-indigo-100 dark:bg-indigo-900/60 px-2 py-0.5 rounded-full flex items-center gap-1">
                     <Check className="w-3 h-3" /> Selected
                   </span>
                 )}
-                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 mb-3">
+                <div className="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-950 flex items-center justify-center text-indigo-800 dark:text-indigo-300 mb-3">
                   <Bed className="w-5 h-5" />
                 </div>
-                <div className="font-bold text-sm text-slate-900">Hospital Beds & Ward Furniture</div>
-                <div className="text-xs text-slate-500 mt-1">
+                <div className="font-bold text-sm text-slate-900 dark:text-white">Hospital Beds & Ward Furniture</div>
+                <div className="text-[11px] text-slate-500 mt-1">
                   Upgrade your wards with 3-crank orthopedic beds, multi-position obstetric delivery tables, crash trolleys, and pediatric cribs.
                 </div>
-                <div className="mt-3 text-xs font-mono font-bold text-indigo-700">
+                <div className="mt-3 text-xs font-mono font-bold text-indigo-700 dark:text-indigo-400">
                   Equip Entire Wards
                 </div>
               </div>
@@ -2862,31 +2864,31 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 onClick={() => handleUpdateCompensationModel('diagnostic_equipment')}
                 className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
                   currentAgreement.compensationModel === 'diagnostic_equipment'
-                    ? 'border-purple-600 bg-purple-50/50 ring-2 ring-slate-200'
-                    : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-purple-600 bg-purple-50/50 dark:bg-purple-950/30 ring-2 ring-purple-600/20'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
                 }`}
               >
                 {currentAgreement.compensationModel === 'diagnostic_equipment' && (
-                  <span className="absolute top-3 right-3 text-xs font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="absolute top-3 right-3 text-[10px] font-bold text-purple-700 bg-purple-100 dark:bg-purple-900/60 px-2 py-0.5 rounded-full flex items-center gap-1">
                     <Check className="w-3 h-3" /> Selected
                   </span>
                 )}
-                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 mb-3">
+                <div className="w-9 h-9 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center text-purple-800 dark:text-purple-300 mb-3">
                   <Stethoscope className="w-5 h-5" />
                 </div>
-                <div className="font-bold text-sm text-slate-900">Diagnostic & Lab Equipment</div>
-                <div className="text-xs text-slate-500 mt-1">
+                <div className="font-bold text-sm text-slate-900 dark:text-white">Diagnostic & Lab Equipment</div>
+                <div className="text-[11px] text-slate-500 mt-1">
                   Automated 3-part CBC hematology analyzers, solar-powered vaccine refrigerators (WHO PQS), digital portable ultrasound machines.
                 </div>
-                <div className="mt-3 text-xs font-mono font-bold text-purple-700">
+                <div className="mt-3 text-xs font-mono font-bold text-purple-700 dark:text-purple-400">
                   Laboratory Modernization
                 </div>
               </div>
             </div>
 
             {/* Distribution Partners Strip */}
-            <div className="mt-6 pt-5 border-t border-slate-100">
-              <div className="text-xs font-bold text-slate-900 mb-2">
+            <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-xs font-bold text-slate-900 dark:text-white mb-2">
                 Authorized Distribution Partners & Supply Chains:
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -2896,20 +2898,20 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     onClick={() => handleSelectPartner(partner.id)}
                     className={`p-3 rounded-lg border text-xs cursor-pointer transition-all ${
                       currentAgreement.preferredPartnerId === partner.id
-                        ? 'border-teal-600 bg-teal-50/50'
-                        : 'border-slate-200 hover:bg-slate-50'
+                        ? 'border-teal-600 bg-teal-50/50 dark:bg-teal-950/40'
+                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900 truncate">
+                      <span className="font-bold text-slate-900 dark:text-white truncate">
                         {partner.name}
                       </span>
-                      <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-200">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700">
                         {partner.logoBadge}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500 mt-1">{partner.country}</div>
-                    <div className="text-xs text-teal-700 mt-1">
+                    <div className="text-[11px] text-slate-500 mt-1">{partner.country}</div>
+                    <div className="text-[10px] text-teal-700 dark:text-teal-400 mt-1">
                       Lead Time: {partner.deliveryLeadDays} days &bull; Rep: {partner.contactRepresentative.split(' ')[0]}
                     </div>
                   </div>
@@ -2919,31 +2921,31 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           </div>
 
           {/* In-Kind Product Catalog for Redemption */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
               <div>
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Package className="w-4 h-4 text-teal-700" />
                   In-Kind Product Catalog & Redemption Portal
                 </h3>
                 <p className="text-xs text-slate-500">
                   Select physical equipment or medicine bundles to claim against your accumulated licensing balance of{' '}
-                  <strong className="text-slate-900 font-mono">
+                  <strong className="text-slate-900 dark:text-white font-mono">
                     {currentAgreement.accruedCompensationBalanceXaf.toLocaleString()} XAF
                   </strong>.
                 </p>
               </div>
 
               {/* Category tabs */}
-              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg text-xs font-semibold">
+              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-semibold">
                 {(['all', 'Medications', 'Beds & Furniture', 'Diagnostic Equipment'] as const).map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setSelectedInKindCategory(cat)}
                     className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                       selectedInKindCategory === cat
-                        ? 'bg-white text-teal-800 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
                     }`}
                   >
                     {cat === 'all' ? 'All Products' : cat}
@@ -2961,32 +2963,32 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   return (
                     <div
                       key={product.id}
-                      className="p-4 rounded-xl border border-slate-200 bg-white shadow-xs flex flex-col justify-between space-y-3"
+                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs flex flex-col justify-between space-y-3"
                     >
                       <div>
-                        <div className="flex items-center justify-between text-xs font-mono">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 uppercase">
+                        <div className="flex items-center justify-between text-[10px] font-mono">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 uppercase">
                             {product.category}
                           </span>
-                          <span className="text-teal-700 font-bold truncate max-w-[130px]">
+                          <span className="text-teal-700 dark:text-teal-400 font-bold truncate max-w-[130px]">
                             {product.partnerName.split(' ')[0]}
                           </span>
                         </div>
 
-                        <div className="font-bold text-sm text-slate-900 mt-2">
+                        <div className="font-bold text-sm text-slate-900 dark:text-white mt-2">
                           {product.name}
                         </div>
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                        <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
                           {product.specifications}
                         </p>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                         <div>
-                          <div className="text-xs font-mono font-bold text-slate-900 tabular-nums">
+                          <div className="text-xs font-mono font-bold text-slate-900 dark:text-white tabular-nums">
                             {product.unitValueXaf.toLocaleString()} XAF
                           </div>
-                          <div className="text-xs text-slate-400 font-mono">
+                          <div className="text-[10px] text-slate-400 font-mono">
                             Req: {product.equivalentRecordVolume} records
                           </div>
                         </div>
@@ -2997,7 +2999,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                             canAfford
                               ? 'bg-teal-800 text-white hover:bg-teal-900 cursor-pointer shadow-xs'
-                              : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
                           }`}
                         >
                           <Truck className="w-3.5 h-3.5" />
@@ -3011,13 +3013,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           </div>
 
           {/* Active Deliveries & Tracking Ledger */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Truck className="w-4 h-4 text-emerald-700" />
                 Physical In-Kind Shipments & Dispatch Tracking ({currentAgreement.deliveries.length})
               </h3>
-              <span className="text-xs text-slate-500 font-mono">
+              <span className="text-[11px] text-slate-500 font-mono">
                 Logistics powered by Laborex, CENAME & Biomed Africa
               </span>
             </div>
@@ -3030,7 +3032,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-semibold font-mono text-xs">
+                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-500 font-semibold font-mono text-[11px]">
                       <th className="py-3 px-4">Tracking Number</th>
                       <th className="py-3 px-4">Product Claimed</th>
                       <th className="py-3 px-4">Fulfillment Partner</th>
@@ -3040,22 +3042,22 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       <th className="py-3 px-4">Status & ETA</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 font-mono">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-mono">
                     {currentAgreement.deliveries.map((del) => (
-                      <tr key={del.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-4 font-bold text-slate-900">
-                          <span className="inline-flex items-center gap-1.5 text-teal-800">
+                      <tr key={del.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50">
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
+                          <span className="inline-flex items-center gap-1.5 text-teal-800 dark:text-teal-300">
                             <Truck className="w-3.5 h-3.5 text-teal-600" />
                             {del.trackingNumber}
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-sans font-medium text-slate-900">
+                        <td className="py-3 px-4 font-sans font-medium text-slate-900 dark:text-white">
                           {del.quantity}x {del.productName}
                         </td>
-                        <td className="py-3 px-4 text-slate-600">
+                        <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
                           {del.partnerName}
                         </td>
-                        <td className="py-3 px-4 font-bold text-emerald-700">
+                        <td className="py-3 px-4 font-bold text-emerald-700 dark:text-emerald-400">
                           {del.totalEquivalentValueXaf.toLocaleString()} XAF
                         </td>
                         <td className="py-3 px-4 text-slate-500">
@@ -3066,15 +3068,15 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         </td>
                         <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded text-xs font-bold uppercase ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                               del.status === 'delivered'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
                             }`}
                           >
                             {del.status}
                           </span>
-                          <div className="text-xs text-slate-400 mt-0.5">
+                          <div className="text-[10px] text-slate-400 mt-0.5">
                             ETA: {del.estimatedArrival.slice(0, 10)}
                           </div>
                         </td>
@@ -3096,26 +3098,26 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       {activeTab === 'export' && (
         <div className="space-y-6">
           {/* Security & Authorization Clearance Header Banner */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                     <Lock className="w-3.5 h-3.5 text-indigo-600" />
                     Authorized Research Administrator Mode
                   </span>
-                  <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     HIPAA Safe Harbor Title 45 CFR § 164.514(b)(2)
                   </span>
-                  <span className="px-2 py-0.5 text-xs font-mono font-bold rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+                  <span className="px-2 py-0.5 text-xs font-mono font-bold rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
                     Zero-PHI Guarantee
                   </span>
                 </div>
-                <h2 className="text-xl font-bold text-slate-900 mt-1.5">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-1.5">
                   Secure Research Data Export Studio
                 </h2>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Export certified de-identified clinical encounters, patient cohorts, and pharmacy dispensations in CSV or JSON formats. All 18 statutory personal identifiers are automatically purged into peer-review-grade research datasets.
                 </p>
               </div>
@@ -3126,20 +3128,20 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   type="button"
                   data-testid="privacy-audit-btn"
                   onClick={handleRunPrivacyAudit}
-                  className="px-4 py-2.5 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-800 text-white cursor-pointer flex items-center gap-2 shadow-xs whitespace-nowrap"
+                  className="px-4 py-2.5 text-xs font-bold rounded-xl bg-slate-900 dark:bg-teal-700 hover:bg-slate-800 dark:hover:bg-teal-800 text-white cursor-pointer flex items-center gap-2 shadow-xs whitespace-nowrap"
                 >
                   <ShieldCheck className="w-4 h-4 text-emerald-300" />
                   <span>Privacy Audit</span>
                 </button>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-right">
-                  <div className="text-xs uppercase font-mono font-bold text-slate-500">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-right">
+                  <div className="text-[10px] uppercase font-mono font-bold text-slate-500">
                     Data Controller Clearance
                   </div>
-                  <div className="font-bold text-slate-900 flex items-center gap-1.5 justify-end" data-testid="export-active-actor-name">
+                  <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 justify-end" data-testid="export-active-actor-name">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                     <span>{activeActorName}</span>
                   </div>
-                  <div className="text-xs text-slate-400 font-mono">
+                  <div className="text-[10px] text-slate-400 font-mono">
                     Role: {currentUser?.role || 'clinician'} &bull;{' '}
                     {canExportIdentifiedPhi ? 'PHI + Research Export' : 'De-identified Only'}
                   </div>
@@ -3149,42 +3151,42 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
             {/* Live Export Metrics Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-xs uppercase font-bold text-slate-500 block">De-identified In Scope</span>
-                <span className="text-lg font-bold font-mono text-slate-900 tabular-nums">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                <span className="text-[10px] uppercase font-bold text-slate-500 block">De-identified In Scope</span>
+                <span className="text-lg font-bold font-mono text-slate-900 dark:text-white tabular-nums">
                   {exportPreviewData.totalRecordCount.toLocaleString()} Records
                 </span>
-                <span className="text-xs text-teal-700 block mt-0.5">
+                <span className="text-[10px] text-teal-700 dark:text-teal-400 block mt-0.5">
                   Across {exportFacilityScope === 'all' ? 'All 10 Facilities' : 'Selected Facility'}
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-xs uppercase font-bold text-slate-500 block">Direct Identifiers Purged</span>
-                <span className="text-lg font-bold font-mono text-emerald-700 flex items-center gap-1 tabular-nums">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                <span className="text-[10px] uppercase font-bold text-slate-500 block">Direct Identifiers Purged</span>
+                <span className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 flex items-center gap-1 tabular-nums">
                   <ShieldCheck className="w-4 h-4" /> 18 / 18 Statutories
                 </span>
-                <span className="text-xs text-slate-500 block mt-0.5">
+                <span className="text-[10px] text-slate-500 block mt-0.5">
                   100% Automated PII Scrubbing
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-xs uppercase font-bold text-slate-500 block">Geriatric Age &gt;89 Rule</span>
-                <span className="text-lg font-bold font-mono text-indigo-700 block tabular-nums">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                <span className="text-[10px] uppercase font-bold text-slate-500 block">Geriatric Age &gt;89 Rule</span>
+                <span className="text-lg font-bold font-mono text-indigo-700 dark:text-indigo-400 block tabular-nums">
                   &quot;90+&quot; Clamped
                 </span>
-                <span className="text-xs text-slate-500 block mt-0.5">
+                <span className="text-[10px] text-slate-500 block mt-0.5">
                   HIPAA Standard § 164.514(b)(2)(vii)
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-xs uppercase font-bold text-slate-500 block">Re-identification Risk</span>
-                <span className="text-lg font-bold font-mono text-emerald-700 block tabular-nums">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                <span className="text-[10px] uppercase font-bold text-slate-500 block">Re-identification Risk</span>
+                <span className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 block tabular-nums">
                   0.00%
                 </span>
-                <span className="text-xs text-slate-500 block mt-0.5">
+                <span className="text-[10px] text-slate-500 block mt-0.5">
                   Cryptographically Certified
                 </span>
               </div>
@@ -3196,31 +3198,31 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
              =================================================================== */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Panel 1: Tailored Research Discipline & Use Case Categorization */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4 flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
                   <div className="flex items-center gap-2">
                     <Layers className="w-4 h-4 text-indigo-600" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                       1. Tailored Export Categorization
                     </h3>
                   </div>
-                  <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800">
                     Auto-Adjusting
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] text-slate-500">
                   Select your exact operational or scientific objective. Scrubbing parameters, demographic granularity, and schemas automatically adjust based on category.
                 </p>
 
                 {/* Dropdown Quick Selector */}
-                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                <div className="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/60 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <span className="flex items-center gap-1.5">
                       <Sliders className="w-3.5 h-3.5 text-teal-600" />
                       <span>Category Selector</span>
                     </span>
-                    <span className="text-xs text-teal-700 font-mono font-bold uppercase">
+                    <span className="text-[10px] text-teal-700 dark:text-teal-400 font-mono font-bold uppercase">
                       Active: {activeScrubbingParameters.categoryName}
                     </span>
                   </div>
@@ -3233,7 +3235,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       const cat = e.target.value as ResearchExportCategory;
                       handleSelectExportCategory(cat, true);
                     }}
-                    className="w-full px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-900 shadow-2xs focus:ring-2 focus:ring-teal-500 focus:outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs focus:ring-2 focus:ring-teal-500 focus:outline-none cursor-pointer"
                   >
                     <option value="clinical_medicine_research">Medical Research</option>
                     <option value="ai_machine_learning_training">AI Model Training</option>
@@ -3249,14 +3251,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     onClick={() => handleSelectExportCategory('clinical_medicine_research', true)}
                     className={`p-3 rounded-xl border transition-all cursor-pointer ${
                       selectedExportCategory === 'clinical_medicine_research'
-                        ? 'bg-teal-50/50 border-teal-600 ring-2 ring-slate-200'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
+                        ? 'bg-teal-50/50 dark:bg-teal-950/30 border-teal-600 ring-2 ring-teal-500/20'
+                        : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <Microscope className="w-3.5 h-3.5 text-teal-600" />
-                        <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
                           CDISC / Tidy Longitudinal
                         </span>
                       </div>
@@ -3264,18 +3266,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <CheckCircle2 className="w-4 h-4 text-teal-600" />
                       )}
                     </div>
-                    <div className="text-xs font-bold text-slate-900 mt-1.5 flex items-center justify-between">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white mt-1.5 flex items-center justify-between">
                       <span>Medical Research</span>
-                      <span className="text-xs text-teal-700 font-semibold bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200">
+                      <span className="text-[10px] text-teal-700 dark:text-teal-300 font-semibold bg-teal-50 dark:bg-teal-950/60 px-1.5 py-0.5 rounded border border-teal-200 dark:border-teal-800">
                         Higher Granularity
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
                       Subject trajectories, relative study day offsets, vitals time-series, diagnosis progression, and outcome markers for biostatistics &amp; survival analysis.
                     </div>
-                    <div className="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-mono">
+                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500 font-mono">
                       <span>Auto-Scrubbing:</span>
-                      <span className="text-teal-700 font-semibold">5-Yr Age Band &bull; Relative Day Offsets &bull; Raw Vitals</span>
+                      <span className="text-teal-700 dark:text-teal-300 font-semibold">5-Yr Age Band &bull; Relative Day Offsets &bull; Raw Vitals</span>
                     </div>
                   </div>
 
@@ -3284,14 +3286,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     onClick={() => handleSelectExportCategory('ai_machine_learning_training', true)}
                     className={`p-3 rounded-xl border transition-all cursor-pointer ${
                       selectedExportCategory === 'ai_machine_learning_training'
-                        ? 'bg-indigo-50/50 border-indigo-600 ring-2 ring-slate-200'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
+                        ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-600 ring-2 ring-indigo-500/20'
+                        : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <Brain className="w-3.5 h-3.5 text-indigo-600" />
-                        <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                           JSONL &bull; 80/10/10 Split
                         </span>
                       </div>
@@ -3299,18 +3301,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <CheckCircle2 className="w-4 h-4 text-indigo-600" />
                       )}
                     </div>
-                    <div className="text-xs font-bold text-slate-900 mt-1.5 flex items-center justify-between">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white mt-1.5 flex items-center justify-between">
                       <span>AI Model Training</span>
-                      <span className="text-xs text-indigo-700 font-semibold bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">
+                      <span className="text-[10px] text-indigo-700 dark:text-indigo-300 font-semibold bg-indigo-50 dark:bg-indigo-950/60 px-1.5 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
                         Anonymized Aggregation
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
                       Supervised prompt-completion pairs (JSONL), normalized numerical feature tensors (z-scores), one-hot drug encodings, and token metrics for LLMs.
                     </div>
-                    <div className="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-mono">
+                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500 font-mono">
                       <span>Auto-Scrubbing:</span>
-                      <span className="text-indigo-700 font-semibold">Normalized Continuous Tensors (0-1) &bull; Token Masking</span>
+                      <span className="text-indigo-700 dark:text-indigo-300 font-semibold">Normalized Continuous Tensors (0-1) &bull; Token Masking</span>
                     </div>
                   </div>
 
@@ -3319,14 +3321,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     onClick={() => handleSelectExportCategory('drug_betterment_pharmacology', true)}
                     className={`p-3 rounded-xl border transition-all cursor-pointer ${
                       selectedExportCategory === 'drug_betterment_pharmacology'
-                        ? 'bg-amber-50/50 border-amber-600 ring-2 ring-slate-200'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
+                        ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-600 ring-2 ring-amber-500/20'
+                        : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <FlaskConical className="w-3.5 h-3.5 text-amber-600" />
-                        <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                           WHO ATC 5-Level &bull; MedDRA
                         </span>
                       </div>
@@ -3334,18 +3336,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <CheckCircle2 className="w-4 h-4 text-amber-600" />
                       )}
                     </div>
-                    <div className="text-xs font-bold text-slate-900 mt-1.5 flex items-center justify-between">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white mt-1.5 flex items-center justify-between">
                       <span>Drug Betterment/Efficacy Analysis</span>
-                      <span className="text-xs text-amber-700 font-semibold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                      <span className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">
                         Chemical Taxonomy
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
                       Full 5-level chemical hierarchy (L1-L5), API dosage, tropical bioavailability stability, ADR severity grades, and enteric reformulation recommendations.
                     </div>
-                    <div className="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-mono">
+                    <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500 font-mono">
                       <span>Auto-Scrubbing:</span>
-                      <span className="text-amber-700 font-semibold">ATC Chemical Hierarchy &bull; MedDRA Grades 0-4</span>
+                      <span className="text-amber-700 dark:text-amber-300 font-semibold">ATC Chemical Hierarchy &bull; MedDRA Grades 0-4</span>
                     </div>
                   </div>
 
@@ -3354,14 +3356,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     onClick={() => handleSelectExportCategory('epidemiological_surveillance', true)}
                     className={`p-3 rounded-xl border transition-all cursor-pointer ${
                       selectedExportCategory === 'epidemiological_surveillance'
-                        ? 'bg-red-50/50 border-red-600 ring-2 ring-slate-200'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
+                        ? 'bg-red-50/50 dark:bg-red-950/30 border-red-600 ring-2 ring-red-500/20'
+                        : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <Globe className="w-3.5 h-3.5 text-red-600" />
-                        <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-200">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">
                           MINSANTE &bull; Epi-Weeks
                         </span>
                       </div>
@@ -3369,10 +3371,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <CheckCircle2 className="w-4 h-4 text-red-600" />
                       )}
                     </div>
-                    <div className="text-xs font-bold text-slate-900 mt-1.5">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white mt-1.5">
                       Public Health &amp; Epidemiological Surveillance
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
                       Syndromic outbreak clusters (Malaria, SARI, Cholera), Epi-week time-series, regional attack rates, and antimicrobial stewardship ratios for WHO AFRO.
                     </div>
                   </div>
@@ -3382,14 +3384,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     onClick={() => handleSelectExportCategory('health_economics_supply_chain', true)}
                     className={`p-3 rounded-xl border transition-all cursor-pointer ${
                       selectedExportCategory === 'health_economics_supply_chain'
-                        ? 'bg-emerald-50/50 border-emerald-600 ring-2 ring-slate-200'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
+                        ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-600 ring-2 ring-emerald-500/20'
+                        : 'bg-white dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                           Velocity &bull; Stockout Risk
                         </span>
                       </div>
@@ -3397,10 +3399,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       )}
                     </div>
-                    <div className="text-xs font-bold text-slate-900 mt-1.5">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white mt-1.5">
                       Health Economics &amp; Supply Chain
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
                       Weekly medication velocity, stockout buffer days remaining, unit cost in XAF, and multi-tier reimbursement channels (MoMo, CNPS, Cash).
                     </div>
                   </div>
@@ -3409,23 +3411,23 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
 
             {/* Panel 2: Institutional Scope & Research Governance */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-              <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
                 <Building2 className="w-4 h-4 text-teal-600" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                   2. Institutional Scope &amp; Governance
                 </h3>
               </div>
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold mb-1 text-slate-700">
+                  <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
                     Institutional Pharmacy / Facility Scope
                   </label>
                   <select
                     value={exportFacilityScope}
                     onChange={(e) => setExportFacilityScope(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium"
                   >
                     <option value="all">🌐 All 10 Facilities (National Federated Research Corpus)</option>
                     {tenantHospitals.map((th) => (
@@ -3437,7 +3439,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1 text-slate-700">
+                  <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
                     Research Protocol / IRB Approval Code
                   </label>
                   <input
@@ -3445,12 +3447,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     value={exportIrbProtocol}
                     onChange={(e) => setExportIrbProtocol(e.target.value)}
                     placeholder="e.g. IRB-2026-MINSANTE-084"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
                   />
-                  <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <span
                       data-testid="study-salt-version-badge"
-                      className="text-xs font-mono font-bold text-teal-800"
+                      className="text-[10px] font-mono font-bold text-teal-800 dark:text-teal-300"
                     >
                       HMAC-SHA256 Study Salt Key v{activeStudySaltRecord.keyVersion}
                     </span>
@@ -3463,7 +3465,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           ? 'Rotate per-protocol HMAC-SHA256 study salt'
                           : 'Rotates local protocol key; server KMS rotation requires SaaS Admin privilege'
                       }
-                      className="px-2 py-1 rounded text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                      className="px-2 py-1 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 cursor-pointer flex items-center gap-1 whitespace-nowrap"
                     >
                       <KeyRound className="w-3 h-3" />
                       <span>Rotate Study Salt</span>
@@ -3473,21 +3475,21 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setExportIrbProtocol('IRB-2026-MINSANTE-084')}
-                      className="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 hover:text-slate-900"
+                      className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900"
                     >
                       MINSANTE-084
                     </button>
                     <button
                       type="button"
                       onClick={() => setExportIrbProtocol('WHO-AFRO-SURVEILLANCE-2026')}
-                      className="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 hover:text-slate-900"
+                      className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900"
                     >
                       WHO-AFRO-2026
                     </button>
                     <button
                       type="button"
                       onClick={() => setExportIrbProtocol('AI-HEALTH-CMR-TRAIN')}
-                      className="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 hover:text-slate-900"
+                      className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900"
                     >
                       AI-TRAIN-01
                     </button>
@@ -3495,7 +3497,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1 text-slate-700">
+                  <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
                     Authorized Research Purpose
                   </label>
                   <input
@@ -3503,17 +3505,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     value={exportIntendedUse}
                     onChange={(e) => setExportIntendedUse(e.target.value)}
                     placeholder="e.g. Academic Clinical Research & Epidemiological Modeling"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                   />
                 </div>
 
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-xs text-slate-600">
-                  <div className="font-bold text-slate-900">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1 text-[11px] text-slate-600 dark:text-slate-400">
+                  <div className="font-bold text-slate-900 dark:text-white">
                     Regulatory Alignment &amp; Active Protections:
                   </div>
                   <div>&bull; HIPAA Safe Harbor 45 CFR § 164.514(b)(2) + k-Anonymity (k &ge; 5)</div>
                   <div>&bull; HMAC-SHA256 Study Salt Rotation &amp; WHO ATC / FHIR R4</div>
-                  <div data-testid="unified-custom-rules-status" className="text-teal-700 font-semibold">
+                  <div data-testid="unified-custom-rules-status" className="text-teal-700 dark:text-teal-400 font-semibold">
                     &bull; Unified Pipeline Custom Rules Active:{' '}
                     {activePipelineConfig.customRules.filter((r) => r.enabled).length} rule(s)
                   </div>
@@ -3522,18 +3524,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
 
             {/* Panel 3: Format Selection & Direct Downloads */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4 flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+                <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
                   <Download className="w-4 h-4 text-emerald-600" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                     3. Tailored Formats &amp; Execution
                   </h3>
                 </div>
 
                 <p className="text-xs text-slate-500">
                   Export formats are tailored specifically for{' '}
-                  <span className="font-bold text-slate-900">
+                  <span className="font-bold text-slate-900 dark:text-white">
                     {selectedExportCategory.replace(/_/g, ' ').toUpperCase()}
                   </span>
                   .
@@ -3541,12 +3543,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
                 {/* Output File Format Selector (CSV, JSON, SQL, FHIR R4) */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <label htmlFor="exportFormatSelect" className="flex items-center gap-1.5">
                       <Database className="w-3.5 h-3.5 text-teal-600" />
                       <span>Output File Format (CSV / JSON / SQL / FHIR R4)</span>
                     </label>
-                    <span className="text-xs font-mono text-teal-700 uppercase font-bold">
+                    <span className="text-[10px] font-mono text-teal-700 dark:text-teal-400 uppercase font-bold">
                       .{selectedExportFormat === 'fhir_json' ? 'fhir.json' : selectedExportFormat}
                     </span>
                   </div>
@@ -3557,7 +3559,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       aria-label="Output File Format Selector"
                       value={selectedExportFormat}
                       onChange={(e) => setSelectedExportFormat(e.target.value as ResearchExportFileFormat)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-900 shadow-2xs focus:ring-2 focus:ring-teal-500 focus:outline-none cursor-pointer"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs focus:ring-2 focus:ring-teal-500 focus:outline-none cursor-pointer"
                     >
                       <option value="csv">CSV (.csv) — Tabular / R / Python / Pandas</option>
                       <option value="json">JSON (.json) — Structured / Metadata-Rich</option>
@@ -3565,7 +3567,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       <option value="fhir_json">FHIR R4 Bundle (.fhir.json) — HL7 Patient + MedDispense + Condition</option>
                     </select>
                   </div>
-                  <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-lg text-xs font-bold">
+                  <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] font-bold">
                     {(['csv', 'json', 'sql', 'fhir_json'] as const).map((fmt) => (
                       <button
                         key={fmt}
@@ -3574,21 +3576,21 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         onClick={() => setSelectedExportFormat(fmt)}
                         className={`py-1 px-1.5 rounded-md uppercase transition-colors cursor-pointer whitespace-nowrap ${
                           selectedExportFormat === fmt
-                            ? 'bg-white text-teal-800 shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-2xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         {fmt === 'fhir_json' ? 'FHIR R4' : fmt}
                       </button>
                     ))}
                   </div>
-                  <p className="text-xs text-slate-500 leading-snug">
-                    Active <strong className="text-slate-700">{activeScrubbingParameters.categoryName}</strong> scrubbing + unified custom pipeline rules are enforced identically in {selectedExportFormat === 'fhir_json' ? 'FHIR R4' : selectedExportFormat.toUpperCase()}.
+                  <p className="text-[11px] text-slate-500 leading-snug">
+                    Active <strong className="text-slate-700 dark:text-slate-300">{activeScrubbingParameters.categoryName}</strong> scrubbing + unified custom pipeline rules are enforced identically in {selectedExportFormat === 'fhir_json' ? 'FHIR R4' : selectedExportFormat.toUpperCase()}.
                   </p>
                 </div>
 
                 {/* DUA Acknowledgment Checkbox */}
-                <div className="p-3 rounded-xl bg-teal-50/50 border border-teal-200 text-xs">
+                <div className="p-3 rounded-xl bg-teal-50/50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/50 text-xs">
                   <div className="flex items-start gap-2">
                     <input
                       type="checkbox"
@@ -3599,7 +3601,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     />
                     <label
                       htmlFor="exportDuaCheckbox"
-                      className="text-xs text-slate-700 cursor-pointer select-none leading-relaxed"
+                      className="text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer select-none leading-relaxed"
                     >
                       I confirm that this dataset will be utilized solely for approved secondary research in compliance with the Data Use Agreement (DUA). Attempted re-identification is strictly prohibited.
                     </label>
@@ -3613,7 +3615,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     data-testid="primary-format-download-btn"
                     onClick={() => handleSecureResearchDownload(selectedExportFormat)}
                     disabled={!exportDuaAcknowledged}
-                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-slate-900 dark:bg-teal-700 hover:bg-slate-800 dark:hover:bg-teal-800 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                   >
                     <Download className="w-4 h-4 text-teal-300" />
                     <span>Export Scrubbed {activeScrubbingParameters.categoryName} (.{selectedExportFormat})</span>
@@ -3624,7 +3626,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     data-testid="run-schema-validation-btn"
                     onClick={() => handleSecureResearchDownload(selectedExportFormat)}
                     disabled={!exportDuaAcknowledged}
-                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-indigo-900 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
                     <span>Validate Schema Integrity Before Download</span>
@@ -3635,7 +3637,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     data-testid="queue-async-export-btn"
                     onClick={() => void handleQueueAsyncExportJob()}
                     disabled={!exportDuaAcknowledged || asyncJobLoading}
-                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-teal-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-teal-900 dark:text-teal-200 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Clock className="w-3.5 h-3.5 text-emerald-600" />
                     <span>{asyncJobLoading ? 'Running Background Job...' : 'Queue Async Background Export Job'}</span>
@@ -3644,23 +3646,23 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   {activeExportJob && (
                     <div
                       data-testid="async-export-job-card"
-                      className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono space-y-1"
+                      className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] font-mono space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-slate-900">{activeExportJob.jobId}</span>
+                        <span className="font-bold text-slate-900 dark:text-white">{activeExportJob.jobId}</span>
                         <span
-                          className={`px-1.5 py-0.5 rounded uppercase text-xs font-bold ${
+                          className={`px-1.5 py-0.5 rounded uppercase text-[10px] font-bold ${
                             activeExportJob.status === 'completed'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                               : activeExportJob.status === 'failed'
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-amber-100 text-amber-800'
+                              ? 'bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300'
+                              : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
                           }`}
                         >
                           {activeExportJob.status}
                         </span>
                       </div>
-                      <div className="text-slate-600">
+                      <div className="text-slate-600 dark:text-slate-400">
                         {activeExportJob.recordCount !== undefined
                           ? `${activeExportJob.recordCount} scrubbed records · k-Anon: ${activeExportJob.kAnonymitySatisfied ? 'PASS' : 'CHECK'}`
                           : 'Processing anonymized dataset on server worker...'}
@@ -3669,7 +3671,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <a
                           href={activeExportJob.downloadUrl}
                           download={`opes-${activeExportJob.jobId}.${activeExportJob.format === 'fhir_json' ? 'fhir.json' : activeExportJob.format}`}
-                          className="inline-flex items-center gap-1 text-teal-700 font-bold hover:underline"
+                          className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400 font-bold hover:underline"
                         >
                           <Download className="w-3 h-3" />
                           <span>Download Signed Job Artifact</span>
@@ -3684,7 +3686,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       setPreviewModalViewMode('structured');
                       setExportPreviewModalOpen(true);
                     }}
-                    className="w-full py-2 px-4 rounded-xl text-xs font-bold text-teal-900 bg-teal-50 hover:bg-teal-100 border border-teal-300 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2 px-4 rounded-xl text-xs font-bold text-teal-900 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-950 border border-teal-300 dark:border-teal-800 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5 text-teal-600" />
                     <span>Preview Scrubbed Sample &amp; Verify Anonymization</span>
@@ -3804,7 +3806,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   <button
                     onClick={() => handleSecureResearchDownload('sql')}
                     disabled={!exportDuaAcknowledged}
-                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                   >
                     <Database className="w-3.5 h-3.5 text-teal-600" />
                     <span>Download Scrubbed SQL Dump (.sql)</span>
@@ -3815,7 +3817,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     data-testid="download-fhir-bundle-btn"
                     onClick={() => handleSecureResearchDownload('fhir_json')}
                     disabled={!exportDuaAcknowledged}
-                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-indigo-900 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                   >
                     <FileText className="w-3.5 h-3.5 text-indigo-600" />
                     <span>Download Anonymized FHIR R4 Bundle (.json)</span>
@@ -3824,7 +3826,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   <button
                     onClick={handleCopyResearchJson}
                     disabled={!exportDuaAcknowledged}
-                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                    className="w-full py-2 px-4 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                   >
                     <Copy className="w-3.5 h-3.5 text-slate-500" />
                     <span>Copy Formatted {selectedExportFormat === 'fhir_json' ? 'FHIR R4' : selectedExportFormat.toUpperCase()} to Clipboard</span>
@@ -3833,7 +3835,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </div>
 
               {/* Cryptographic Trace Footnote */}
-              <div className="text-xs font-mono text-slate-500 pt-2 border-t border-slate-200 flex items-center gap-1.5">
+              <div className="text-[11px] font-mono text-slate-500 pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center gap-1.5">
                 <Lock className="w-3 h-3 text-slate-400 shrink-0" />
                 <span>Audit trail automatically logged to GlobalDataAuditLog</span>
               </div>
@@ -3843,19 +3845,19 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           {/* ===================================================================
               SECTION 2: AUTOMATED SCRUBBING & GRANULARITY PARAMETERS ENGINE
              =================================================================== */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
                 <div className="flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-teal-600" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                     Automated Scrubbing &amp; Granularity Parameters Engine
                   </h3>
-                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
                     Auto-Adjusted: {activeScrubbingParameters.categoryName}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 mt-1">
                   Scrubbing parameters dynamically reconfigure based on the chosen export category (higher granularity for Medical Research, anonymized aggregation for AI Model Training, and WHO ATC chemical taxonomy for Drug Betterment/Efficacy Analysis) while strictly enforcing HIPAA Safe Harbor (&sect; 164.514(b)(2)).
                 </p>
               </div>
@@ -3864,12 +3866,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowParametersMatrix(!showParametersMatrix)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <TableProperties className="w-3.5 h-3.5 text-teal-600" />
                   <span>{showParametersMatrix ? 'Hide' : 'Compare'} Parameters Matrix</span>
                 </button>
-                <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
+                <span className="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-800">
                   Zero PHI &bull; Safe Harbor &sect; 164.514(b)(2)
                 </span>
               </div>
@@ -3878,20 +3880,20 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             {/* Dynamic Parameter Cards for the Chosen Category */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {/* Parameter 1: Granularity Strategy */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-900">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-white">
                   <span className="flex items-center gap-1.5">
                     <Activity className="w-3.5 h-3.5 text-teal-600" />
                     <span>Granularity Strategy</span>
                   </span>
-                  <span className="text-xs font-mono text-teal-700 font-bold uppercase">
+                  <span className="text-[10px] font-mono text-teal-700 dark:text-teal-400 font-bold uppercase">
                     Auto-Tuned
                   </span>
                 </div>
-                <div className="text-xs font-bold text-slate-800">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   {activeScrubbingParameters.granularityLevel}
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-slate-500 leading-relaxed">
                   {selectedExportCategory === 'clinical_medicine_research'
                     ? 'Individual patient trajectories preserved with discrete numerical vitals and longitudinal study day markers for statistical power.'
                     : selectedExportCategory === 'ai_machine_learning_training'
@@ -3901,96 +3903,96 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </div>
 
               {/* Parameter 2: Demographic & Age Scrubbing */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-900">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-white">
                   <span className="flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
                     <span>Age &amp; Demographic Scrubbing</span>
                   </span>
-                  <span className="text-xs font-mono text-indigo-700 font-bold uppercase">
+                  <span className="text-[10px] font-mono text-indigo-700 dark:text-indigo-400 font-bold uppercase">
                     Rule 18 Enforced
                   </span>
                 </div>
-                <div className="text-xs font-bold text-slate-800">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   {activeScrubbingParameters.ageGranularity}
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-slate-500 leading-relaxed">
                   Exact birth dates purged. Centenarians and patients &gt;89 clamped to unstratified &quot;90+&quot; per HIPAA Privacy Rule 18.
                 </p>
               </div>
 
               {/* Parameter 3: Temporal Resolution & Offsetting */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-900">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-white">
                   <span className="flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-amber-600" />
                     <span>Temporal Resolution &amp; Offsetting</span>
                   </span>
-                  <span className="text-xs font-mono text-amber-700 font-bold uppercase">
+                  <span className="text-[10px] font-mono text-amber-700 dark:text-amber-400 font-bold uppercase">
                     Zero Exact Dates
                   </span>
                 </div>
-                <div className="text-xs font-bold text-slate-800">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   {activeScrubbingParameters.temporalResolution}
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-slate-500 leading-relaxed">
                   Calendar dates converted to study-day offsets (+Day n) or coarse calendar quarters to eliminate re-identification vectors.
                 </p>
               </div>
 
               {/* Parameter 4: Clinical & Vital Metrics Encoding */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-900">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-white">
                   <span className="flex items-center gap-1.5">
                     <Stethoscope className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Clinical &amp; Vital Metrics</span>
                   </span>
-                  <span className="text-xs font-mono text-emerald-700 font-bold uppercase">
+                  <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 font-bold uppercase">
                     Format Specific
                   </span>
                 </div>
-                <div className="text-xs font-bold text-slate-800">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   {activeScrubbingParameters.clinicalMetricsEncoding}
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-slate-500 leading-relaxed">
                   Tailored for target analysis: raw physiological units for biostatistics vs scaled continuous tensors for machine learning.
                 </p>
               </div>
 
               {/* Parameter 5: Diagnostic & Chemical Taxonomy */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-900">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-white">
                   <span className="flex items-center gap-1.5">
                     <FlaskConical className="w-3.5 h-3.5 text-purple-600" />
                     <span>Diagnostic &amp; Substance Taxonomy</span>
                   </span>
-                  <span className="text-xs font-mono text-purple-700 font-bold uppercase">
+                  <span className="text-[10px] font-mono text-purple-700 dark:text-purple-400 font-bold uppercase">
                     Harmonized
                   </span>
                 </div>
-                <div className="text-xs font-bold text-slate-800">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   {activeScrubbingParameters.diagnosticTaxonomy}
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-slate-500 leading-relaxed">
                   Standardized on WHO ATC 5-level chemical breakdown, ICD-10 clinical diagnoses, and MedDRA toxicity grade classifications.
                 </p>
               </div>
 
               {/* Parameter 6: Entity Masking & Split Scheme */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-900">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-white">
                   <span className="flex items-center gap-1.5">
                     <Binary className="w-3.5 h-3.5 text-rose-600" />
                     <span>Entity Masking &amp; Partitioning</span>
                   </span>
-                  <span className="text-xs font-mono text-rose-700 font-bold uppercase">
+                  <span className="text-[10px] font-mono text-rose-700 dark:text-rose-400 font-bold uppercase">
                     Anti-Memorization
                   </span>
                 </div>
-                <div className="text-xs font-bold text-slate-800">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   {activeScrubbingParameters.entityMaskingStrategy}
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-[11px] text-slate-500 leading-relaxed">
                   {activeScrubbingParameters.partitioningScheme}. Re-identification risk: <span className="font-bold text-emerald-600">{activeScrubbingParameters.reidentificationRisk}</span>.
                 </p>
               </div>
@@ -3998,71 +4000,71 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
             {/* Expandable Parameters Comparison Matrix */}
             {showParametersMatrix && (
-              <div className="mt-3 p-4 rounded-xl bg-slate-50 border border-slate-200 overflow-x-auto space-y-3">
+              <div className="mt-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 overflow-x-auto space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
                     <TableProperties className="w-4 h-4 text-teal-600" />
                     <span>Automated Scrubbing Parameters Comparison Matrix</span>
                   </div>
-                  <span className="text-xs text-slate-500 font-medium">
+                  <span className="text-[11px] text-slate-500 font-medium">
                     Parameters adapt automatically upon category selection
                   </span>
                 </div>
 
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-white border-b border-slate-200 text-slate-600 font-semibold">
+                  <thead className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-semibold">
                     <tr>
                       <th className="py-2 px-3">Scrubbing Dimension</th>
-                      <th className={`py-2 px-3 ${selectedExportCategory === 'clinical_medicine_research' ? 'bg-teal-50 text-teal-900 font-bold' : ''}`}>
+                      <th className={`py-2 px-3 ${selectedExportCategory === 'clinical_medicine_research' ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 font-bold' : ''}`}>
                         Medical Research
                       </th>
-                      <th className={`py-2 px-3 ${selectedExportCategory === 'ai_machine_learning_training' ? 'bg-indigo-50 text-indigo-900 font-bold' : ''}`}>
+                      <th className={`py-2 px-3 ${selectedExportCategory === 'ai_machine_learning_training' ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 font-bold' : ''}`}>
                         AI Model Training
                       </th>
-                      <th className={`py-2 px-3 ${selectedExportCategory === 'drug_betterment_pharmacology' ? 'bg-amber-50 text-amber-900 font-bold' : ''}`}>
+                      <th className={`py-2 px-3 ${selectedExportCategory === 'drug_betterment_pharmacology' ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 font-bold' : ''}`}>
                         Drug Betterment/Efficacy Analysis
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 text-xs">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60 text-[11px]">
                     <tr>
-                      <td className="py-2 px-3 font-semibold text-slate-900">Granularity Level</td>
-                      <td className="py-2 px-3 text-teal-700 font-medium">Higher Granularity Longitudinal Cohort</td>
-                      <td className="py-2 px-3 text-indigo-700 font-medium">Anonymized Aggregation &amp; Normalized Tensors</td>
-                      <td className="py-2 px-3 text-amber-700 font-medium">Chemical Taxonomy &amp; Pharmacovigilance</td>
+                      <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">Granularity Level</td>
+                      <td className="py-2 px-3 text-teal-700 dark:text-teal-300 font-medium">Higher Granularity Longitudinal Cohort</td>
+                      <td className="py-2 px-3 text-indigo-700 dark:text-indigo-300 font-medium">Anonymized Aggregation &amp; Normalized Tensors</td>
+                      <td className="py-2 px-3 text-amber-700 dark:text-amber-300 font-medium">Chemical Taxonomy &amp; Pharmacovigilance</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 font-semibold text-slate-900">Age / DOB Scrubbing</td>
+                      <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">Age / DOB Scrubbing</td>
                       <td className="py-2 px-3">5-Year Stratified Age Bands [0-4...85-89, 90+]</td>
                       <td className="py-2 px-3">Continuous Normalized Scalar [0.00 - 1.00]</td>
                       <td className="py-2 px-3">Broad Cohort Strata (Pediatric / Adult / Geriatric 90+)</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 font-semibold text-slate-900">Temporal Offsetting</td>
+                      <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">Temporal Offsetting</td>
                       <td className="py-2 px-3">Exact Relative Study Day Offset (+Day n)</td>
                       <td className="py-2 px-3">Generalized Epoch / Quarterly Timeline (2026-Q4)</td>
                       <td className="py-2 px-3">Treatment Course Window (Days Dispensed)</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 font-semibold text-slate-900">Vital Signs &amp; Labs</td>
+                      <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">Vital Signs &amp; Labs</td>
                       <td className="py-2 px-3">Discrete Physiological Units (SBP/DBP mmHg, bpm, &deg;C)</td>
                       <td className="py-2 px-3">Min-Max Scaled Continuous Feature Tensors [0.0 - 1.0]</td>
                       <td className="py-2 px-3">MedDRA ADR Toxicity Severity Grading (Grade 0 - 4)</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 font-semibold text-slate-900">Diagnostic &amp; Rx Encodings</td>
+                      <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">Diagnostic &amp; Rx Encodings</td>
                       <td className="py-2 px-3">Specific ICD-10 Sub-codes, Doses, Routes</td>
                       <td className="py-2 px-3">One-Hot Drug Vectors &amp; Supervised Pairs</td>
                       <td className="py-2 px-3">5-Level WHO ATC Chemical Breakdown (L1-L5)</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 font-semibold text-slate-900">Safeguard Strategy</td>
+                      <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">Safeguard Strategy</td>
                       <td className="py-2 px-3">Deterministic USUBJID Pseudonyms &bull; Safe Harbor</td>
                       <td className="py-2 px-3">Token Masking &bull; 80/10/10 Train/Val/Test Split</td>
                       <td className="py-2 px-3">Zero-Patient Chemical Payload &bull; Tropical Reformulation</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 font-semibold text-slate-900">Primary File Formats</td>
+                      <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">Primary File Formats</td>
                       <td className="py-2 px-3 font-mono">CSV (CDISC SDTM), JSON</td>
                       <td className="py-2 px-3 font-mono">JSONL (Supervised), CSV (Tensors)</td>
                       <td className="py-2 px-3 font-mono">CSV (WHO ATC Hierarchy), JSON</td>
@@ -4073,62 +4075,62 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             )}
 
             {/* 18 Direct Identifiers Purged Guarantee Strip */}
-            <div className="pt-2 border-t border-slate-200">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2 flex items-center justify-between">
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2 flex items-center justify-between">
                 <span>HIPAA Safe Harbor 18-Point Personal Identifiers Purge Status:</span>
                 <span className="text-emerald-600 font-mono">18 / 18 Direct Identifiers 100% Purged</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
-                <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="font-semibold text-slate-900 flex items-center gap-1">
+                <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1">
                     <Check className="w-3 h-3 text-emerald-600 shrink-0" /> Names
                   </div>
-                  <div className="text-xs text-emerald-700 font-mono">
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono">
                     SUBJ-xxxx / DOC-xxxx
                   </div>
                 </div>
 
-                <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="font-semibold text-slate-900 flex items-center gap-1">
+                <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1">
                     <Check className="w-3 h-3 text-emerald-600 shrink-0" /> Geographies
                   </div>
-                  <div className="text-xs text-emerald-700 font-mono">
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono">
                     Region Only
                   </div>
                 </div>
 
-                <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="font-semibold text-slate-900 flex items-center gap-1">
+                <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1">
                     <Check className="w-3 h-3 text-emerald-600 shrink-0" /> Dates / DOB
                   </div>
-                  <div className="text-xs text-emerald-700 font-mono">
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono">
                     Relative / Strata
                   </div>
                 </div>
 
-                <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="font-semibold text-slate-900 flex items-center gap-1">
+                <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1">
                     <Check className="w-3 h-3 text-emerald-600 shrink-0" /> Age &gt;89
                   </div>
-                  <div className="text-xs text-indigo-700 font-mono">
+                  <div className="text-[10px] text-indigo-700 dark:text-indigo-400 font-mono">
                     Rule 18 &quot;90+&quot; Clamp
                   </div>
                 </div>
 
-                <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="font-semibold text-slate-900 flex items-center gap-1">
+                <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1">
                     <Check className="w-3 h-3 text-emerald-600 shrink-0" /> Contacts
                   </div>
-                  <div className="text-xs text-emerald-700 font-mono">
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono">
                     Phone / Email Purged
                   </div>
                 </div>
 
-                <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="font-semibold text-slate-900 flex items-center gap-1">
+                <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1">
                     <Check className="w-3 h-3 text-emerald-600 shrink-0" /> National IDs
                   </div>
-                  <div className="text-xs text-emerald-700 font-mono">
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono">
                     INS Purged
                   </div>
                 </div>
@@ -4153,27 +4155,27 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           {/* ===================================================================
               SECTION 3: INTERACTIVE LIVE DATA PREVIEW & INSPECTION WORKBENCH
              =================================================================== */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
                   <Eye className="w-4 h-4 text-teal-600" />
                   <span>Live De-identified Dataset Inspection Workbench</span>
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] text-slate-500">
                   Inspect the scrubbed dataset before downloading. Verify zero names, dates, or contact details are exposed.
                 </p>
               </div>
 
               {/* Sub-view switcher */}
-              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg text-xs font-semibold">
+              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setExportPreviewMode('preview')}
                   className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
                     exportPreviewMode === 'preview'
-                      ? 'bg-white text-teal-800 shadow-xs'
-                      : 'text-slate-600'
+                      ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   Tabular Preview
@@ -4183,8 +4185,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   onClick={() => setExportPreviewMode('json')}
                   className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
                     exportPreviewMode === 'json'
-                      ? 'bg-white text-teal-800 shadow-xs'
-                      : 'text-slate-600'
+                      ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   {selectedExportFormat.toUpperCase()} Payload
@@ -4194,8 +4196,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   onClick={() => setExportPreviewMode('safeguards')}
                   className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
                     exportPreviewMode === 'safeguards'
-                      ? 'bg-white text-teal-800 shadow-xs'
-                      : 'text-slate-600'
+                      ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   Compliance Certificate
@@ -4209,7 +4211,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 {selectedExportCategory === 'ai_machine_learning_training' ? (
                   /* AI & Machine Learning Model Training Workbench */
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-sans font-semibold">
                       <tr>
                         <th className="py-2.5 px-3">Sample ID</th>
                         <th className="py-2.5 px-3">Dataset Split</th>
@@ -4220,38 +4222,38 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <th className="py-2.5 px-3">Est. Tokens</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
                       {exportPreviewData.aiRecords.slice(0, 10).map((r) => (
-                        <tr key={r.id} className="hover:bg-slate-50/50">
-                          <td className="py-2.5 px-3 font-bold text-indigo-700">
+                        <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                          <td className="py-2.5 px-3 font-bold text-indigo-700 dark:text-indigo-400">
                             {r.id}
                           </td>
                           <td className="py-2.5 px-3">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                                 r.split === 'train'
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                                   : r.split === 'validation'
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                  : 'bg-purple-100 text-purple-800 border border-purple-200'
+                                  ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                                  : 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
                               }`}
                             >
                               {r.split}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
                             {r.normalizedFeatures.targetIcd10Label}
                           </td>
-                          <td className="py-2.5 px-3 font-sans text-slate-700 max-w-xs truncate" title={r.input}>
+                          <td className="py-2.5 px-3 font-sans text-slate-700 dark:text-slate-300 max-w-xs truncate" title={r.input}>
                             {r.input.slice(0, 75)}...
                           </td>
-                          <td className="py-2.5 px-3 font-sans text-slate-700 max-w-xs truncate" title={r.output}>
+                          <td className="py-2.5 px-3 font-sans text-slate-700 dark:text-slate-300 max-w-xs truncate" title={r.output}>
                             {r.output.slice(0, 75)}...
                           </td>
-                          <td className="py-2.5 px-3 text-xs text-slate-500">
+                          <td className="py-2.5 px-3 text-[10px] text-slate-500">
                             [{r.normalizedFeatures.ageNormalized.toFixed(2)}, {r.normalizedFeatures.systolicBpNormalized.toFixed(2)}, {r.normalizedFeatures.heartRateNormalized.toFixed(2)}, {r.normalizedFeatures.temperatureNormalized.toFixed(2)}]
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
                             {r.tokenCountEstimate}
                           </td>
                         </tr>
@@ -4261,7 +4263,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 ) : selectedExportCategory === 'drug_betterment_pharmacology' ? (
                   /* Drug Betterment & Pharmacovigilance Workbench */
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-sans font-semibold">
                       <tr>
                         <th className="py-2.5 px-3">Substance Token</th>
                         <th className="py-2.5 px-3">Active Ingredient (API)</th>
@@ -4272,38 +4274,38 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <th className="py-2.5 px-3">Tropical Reformulation Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
                       {exportPreviewData.bettermentRecords.slice(0, 10).map((r) => (
-                        <tr key={r.substanceId} className="hover:bg-slate-50/50">
-                          <td className="py-2.5 px-3 font-bold text-amber-700">
+                        <tr key={r.substanceId} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                          <td className="py-2.5 px-3 font-bold text-amber-700 dark:text-amber-400">
                             {r.substanceId}
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900 font-sans">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white font-sans">
                             {r.activePharmaceuticalIngredient}
                           </td>
-                          <td className="py-2.5 px-3 text-xs text-slate-600 max-w-xs truncate" title={`${r.atcHierarchy.level1_anatomical} > ${r.atcHierarchy.level4_chemical} > ${r.atcHierarchy.level5_substance}`}>
+                          <td className="py-2.5 px-3 text-[10px] text-slate-600 dark:text-slate-400 max-w-xs truncate" title={`${r.atcHierarchy.level1_anatomical} > ${r.atcHierarchy.level4_chemical} > ${r.atcHierarchy.level5_substance}`}>
                             {r.atcHierarchy.level4_chemical} &rarr; {r.atcHierarchy.level5_substance}
                           </td>
-                          <td className="py-2.5 px-3 font-sans text-slate-700">
+                          <td className="py-2.5 px-3 font-sans text-slate-700 dark:text-slate-300">
                             <span className="font-semibold">{r.formulationBio.dosageForm}</span> ({r.formulationBio.standardStrength}) &bull; {r.formulationBio.bioavailabilityTier.split(' ')[0]}
                           </td>
                           <td className="py-2.5 px-3">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 r.safetyAndBettermentSignals.toxicitySeverityGrade === 'Grade 0 (None)'
-                                  ? 'bg-slate-100 text-slate-600'
+                                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                                   : r.safetyAndBettermentSignals.toxicitySeverityGrade === 'Grade 1 (Mild)'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-red-100 text-red-800'
+                                  ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                                  : 'bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300'
                               }`}
                             >
                               {r.safetyAndBettermentSignals.toxicitySeverityGrade}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-emerald-700">
+                          <td className="py-2.5 px-3 font-bold text-emerald-700 dark:text-emerald-400">
                             {r.safetyAndBettermentSignals.therapeuticResponseRate}
                           </td>
-                          <td className="py-2.5 px-3 font-sans text-slate-700 max-w-xs truncate" title={r.safetyAndBettermentSignals.reformulationRecommendation}>
+                          <td className="py-2.5 px-3 font-sans text-slate-700 dark:text-slate-300 max-w-xs truncate" title={r.safetyAndBettermentSignals.reformulationRecommendation}>
                             {r.safetyAndBettermentSignals.reformulationRecommendation}
                           </td>
                         </tr>
@@ -4313,7 +4315,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 ) : selectedExportCategory === 'epidemiological_surveillance' ? (
                   /* Public Health & Epidemiological Surveillance Workbench */
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-sans font-semibold">
                       <tr>
                         <th className="py-2.5 px-3">Syndrome Cluster</th>
                         <th className="py-2.5 px-3">Epi-Week</th>
@@ -4326,42 +4328,42 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <th className="py-2.5 px-3">Attack Rate / 1k</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
                       {exportPreviewData.epiRecords.map((r, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/50">
-                          <td className="py-2.5 px-3 font-bold text-slate-900 font-sans">
+                        <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white font-sans">
                             {r.syndromeCluster}
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-red-700">
+                          <td className="py-2.5 px-3 font-bold text-red-700 dark:text-red-400">
                             Week {r.epiWeek}
                           </td>
                           <td className="py-2.5 px-3 text-slate-500">{r.epiQuarter}</td>
-                          <td className="py-2.5 px-3 font-sans text-slate-800">
+                          <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">
                             {r.reportingRegion}
                           </td>
-                          <td className="py-2.5 px-3 font-sans text-slate-600">
+                          <td className="py-2.5 px-3 font-sans text-slate-600 dark:text-slate-400">
                             {r.facilityGeneralTier}
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
                             {r.casesDetectedCount} cases
                           </td>
-                          <td className="py-2.5 px-3 text-teal-700 font-bold">
+                          <td className="py-2.5 px-3 text-teal-700 dark:text-teal-400 font-bold">
                             {r.firstLineAntibioticPrescriptionRate}%
                           </td>
                           <td className="py-2.5 px-3">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 r.alertLevel === 'GREEN_NORMAL'
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                                   : r.alertLevel === 'AMBER_WATCH'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-red-100 text-red-800'
+                                  ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                                  : 'bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300'
                               }`}
                             >
                               {r.alertLevel}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
                             {r.attackRatePerThousand} / 1k
                           </td>
                         </tr>
@@ -4371,7 +4373,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 ) : selectedExportCategory === 'health_economics_supply_chain' ? (
                   /* Health Economics & Supply Chain Workbench */
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-sans font-semibold">
                       <tr>
                         <th className="py-2.5 px-3">Medication Name</th>
                         <th className="py-2.5 px-3">Category</th>
@@ -4384,42 +4386,42 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <th className="py-2.5 px-3">Buffer Days Remaining</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
                       {exportPreviewData.econRecords.map((r, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/50">
-                          <td className="py-2.5 px-3 font-bold text-slate-900 font-sans">
+                        <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white font-sans">
                             {r.medicationName}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600 font-sans uppercase text-xs">
+                          <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 font-sans uppercase text-[10px]">
                             {r.drugCategory}
                           </td>
                           <td className="py-2.5 px-3 text-slate-500">{r.atcCode}</td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
                             {r.dispensationsCount}
                           </td>
-                          <td className="py-2.5 px-3 text-teal-700 font-bold">
+                          <td className="py-2.5 px-3 text-teal-700 dark:text-teal-400 font-bold">
                             {r.weeklyConsumptionVelocity} units/wk
                           </td>
-                          <td className="py-2.5 px-3 font-semibold text-slate-800">
+                          <td className="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">
                             {r.averageUnitCostXaf.toLocaleString()} XAF
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
                             {r.totalExpenditureXaf.toLocaleString()} XAF
                           </td>
                           <td className="py-2.5 px-3">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 r.stockoutRiskIndex === 'LOW_STABLE'
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                                   : r.stockoutRiskIndex === 'MODERATE_RESTOCK'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-red-100 text-red-800'
+                                  ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                                  : 'bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300'
                               }`}
                             >
                               {r.stockoutRiskIndex}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
                             {r.bufferDaysRemaining} days
                           </td>
                         </tr>
@@ -4429,7 +4431,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 ) : (
                   /* Standard / Medicine Research & Clinical Studies (CDISC Longitudinal) */
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-sans font-semibold">
                       <tr>
                         <th className="py-2.5 px-3">USUBJID (Subject Token)</th>
                         <th className="py-2.5 px-3">Visit #</th>
@@ -4443,42 +4445,42 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <th className="py-2.5 px-3">Outcome</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
                       {exportPreviewData.medicineRecords.slice(0, 10).map((r, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/50">
-                          <td className="py-2.5 px-3 font-bold text-teal-700">
+                        <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                          <td className="py-2.5 px-3 font-bold text-teal-700 dark:text-teal-400">
                             {r.usubjid}
                           </td>
-                          <td className="py-2.5 px-3 font-semibold text-slate-800">
+                          <td className="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">
                             Visit {r.studyVisitIndex}
                           </td>
                           <td className="py-2.5 px-3 text-slate-500">Day +{r.studyDayOffset}</td>
-                          <td className="py-2.5 px-3 font-bold text-slate-900">
+                          <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
                             {r.ageBand}
                           </td>
-                          <td className="py-2.5 px-3 uppercase text-slate-600">
+                          <td className="py-2.5 px-3 uppercase text-slate-600 dark:text-slate-400">
                             {r.sexAtBirth}
                           </td>
-                          <td className="py-2.5 px-3 font-sans text-slate-800">
+                          <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">
                             {r.cohortRegion}
                           </td>
-                          <td className="py-2.5 px-3 text-xs text-slate-600 font-mono">
+                          <td className="py-2.5 px-3 text-[10px] text-slate-600 dark:text-slate-400 font-mono">
                             {r.vitalsObserved.systolicBpMmHg}/{r.vitalsObserved.diastolicBpMmHg} mmHg &bull; {r.vitalsObserved.heartRateBpm} bpm &bull; {r.vitalsObserved.temperatureCelsius.toFixed(1)}°C &bull; {r.vitalsObserved.spO2Percent}%
                           </td>
-                          <td className="py-2.5 px-3 font-bold text-indigo-700">
+                          <td className="py-2.5 px-3 font-bold text-indigo-700 dark:text-indigo-400">
                             {r.primaryDiagnosisIcd10}
                           </td>
-                          <td className="py-2.5 px-3 font-sans text-slate-700 max-w-xs truncate">
-                            {r.medicationGeneric} <span className="font-mono text-xs text-slate-400">({r.medicationAtcCode})</span>
+                          <td className="py-2.5 px-3 font-sans text-slate-700 dark:text-slate-300 max-w-xs truncate">
+                            {r.medicationGeneric} <span className="font-mono text-[10px] text-slate-400">({r.medicationAtcCode})</span>
                           </td>
                           <td className="py-2.5 px-3">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                                 r.clinicalOutcome === 'recovered'
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                                   : r.clinicalOutcome === 'improving'
-                                  ? 'bg-teal-100 text-teal-800'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300'
+                                  : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
                               }`}
                             >
                               {r.clinicalOutcome}
@@ -4500,13 +4502,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyResearchJson}
-                    className="text-xs font-bold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>Copy Full JSON String</span>
                   </button>
                 </div>
-                <pre className="p-4 rounded-xl bg-slate-900 text-slate-200 font-mono text-xs overflow-x-auto max-h-96 leading-relaxed border border-slate-800">
+                <pre className="p-4 rounded-xl bg-slate-900 text-slate-200 font-mono text-[11px] overflow-x-auto max-h-96 leading-relaxed border border-slate-800">
                   {exportPreviewJson.slice(0, 2400)}
                   {exportPreviewJson.length > 2400 ? '\n\n... [Truncated for preview: Full dataset contains all records] ...' : ''}
                 </pre>
@@ -4515,17 +4517,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
             {/* COMPLIANCE CERTIFICATE INSPECTOR */}
             {exportPreviewMode === 'safeguards' && (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
                   <div>
-                    <span className="text-xs font-mono font-bold uppercase text-emerald-700">
+                    <span className="text-[10px] font-mono font-bold uppercase text-emerald-700 dark:text-emerald-400">
                       Cryptographic Compliance Certificate
                     </span>
-                    <h4 className="text-sm font-bold text-slate-900">
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                       HIPAA Safe Harbor Title 45 CFR § 164.514(b)(2) Certification Report
                     </h4>
                   </div>
-                  <span className="font-mono text-xs font-bold text-slate-900 bg-white px-3 py-1 rounded-lg border border-slate-200">
+                  <span className="font-mono text-xs font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
                     {exportPreviewData.batch.report.certificateId}
                   </span>
                 </div>
@@ -4533,20 +4535,20 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
                   <div className="space-y-2">
                     <div>
-                      <span className="text-slate-400 block text-xs">CERTIFICATE ISSUED TO:</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="text-slate-400 block text-[10px]">CERTIFICATE ISSUED TO:</span>
+                      <span className="font-bold text-slate-800 dark:text-slate-200">
                         {exportFacilityScope === 'all' ? 'All 10 Federated Facilities' : exportFacilityScope}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-xs">TOTAL ENTITIES AUDITED:</span>
-                      <span className="font-bold text-emerald-700">
+                      <span className="text-slate-400 block text-[10px]">TOTAL ENTITIES AUDITED:</span>
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400">
                         {exportPreviewData.batch.report.totalEntitiesProcessed} Records Evaluated
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-xs">TOTAL PII FIELDS PURGED:</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="text-slate-400 block text-[10px]">TOTAL PII FIELDS PURGED:</span>
+                      <span className="font-bold text-slate-800 dark:text-slate-200">
                         {exportPreviewData.batch.report.totalPiiFieldsScrubbed} Fields Irreversibly Redacted
                       </span>
                     </div>
@@ -4554,20 +4556,20 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
                   <div className="space-y-2">
                     <div>
-                      <span className="text-slate-400 block text-xs">RE-IDENTIFICATION RISK:</span>
-                      <span className="font-bold text-emerald-700">
+                      <span className="text-slate-400 block text-[10px]">RE-IDENTIFICATION RISK:</span>
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400">
                         {exportPreviewData.batch.report.reidentificationRiskEstimate}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-xs">VALIDATOR DAEMON:</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="text-slate-400 block text-[10px]">VALIDATOR DAEMON:</span>
+                      <span className="font-bold text-slate-800 dark:text-slate-200">
                         {exportPreviewData.batch.report.validatorName}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-xs">CRYPTOGRAPHIC INTEGRITY DIGEST:</span>
-                      <span className="font-mono text-xs text-slate-900 break-all bg-white p-1 rounded border border-slate-200 block">
+                      <span className="text-slate-400 block text-[10px]">CRYPTOGRAPHIC INTEGRITY DIGEST:</span>
+                      <span className="font-mono text-[10px] text-slate-900 dark:text-slate-300 break-all bg-white dark:bg-slate-900 p-1 rounded border border-slate-200 dark:border-slate-700 block">
                         {exportPreviewData.batch.report.sha256CertificateHash}
                       </span>
                     </div>
@@ -4592,17 +4594,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       {activeTab === 'pipelines' && (
         <div className="space-y-6">
           {/* Header & Pipeline Switcher */}
-          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-5">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="text-xs font-semibold text-teal-700 flex items-center gap-1.5">
+                <div className="text-xs font-semibold text-teal-700 dark:text-teal-400 flex items-center gap-1.5">
                   <Layers className="w-4 h-4" />
                   <span>Configurable Batch De-identification &middot; Custom PII Rule Engine</span>
                 </div>
-                <h2 className="text-xl font-bold text-slate-900">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                   Batch Dataset Pipelines &amp; Custom PII Removal Studio
                 </h2>
-                <p className="text-xs text-slate-600 max-w-3xl">
+                <p className="text-xs text-slate-600 dark:text-slate-400 max-w-3xl">
                   Configure multi-stage anonymization pipelines, define custom regex, keyword, or field-suppression PII rules beyond standard HIPAA Safe Harbor presets, and batch-process entire facility datasets at once.
                 </p>
               </div>
@@ -4612,7 +4614,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   type="button"
                   data-testid="new-pipeline-btn"
                   onClick={handleCreateNewCustomPipeline}
-                  className="px-3.5 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5 text-teal-600" />
                   <span>New Custom Pipeline</span>
@@ -4621,7 +4623,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   type="button"
                   data-testid="save-pipeline-btn"
                   onClick={handleSaveActivePipeline}
-                  className="px-3.5 py-2 text-xs font-bold rounded-lg border border-teal-700 bg-teal-50 text-teal-900 hover:bg-teal-100 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-bold rounded-lg border border-teal-700 dark:border-teal-600 bg-teal-50 dark:bg-teal-950/50 text-teal-900 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-900/60 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 text-teal-600" />
                   <span>Save Pipeline Config</span>
@@ -4630,7 +4632,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   type="button"
                   data-testid="run-batch-pipeline-btn"
                   onClick={handleExecuteBatchPipeline}
-                  className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap"
+                  className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 dark:bg-teal-700 text-white hover:bg-slate-800 dark:hover:bg-teal-800 cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap"
                 >
                   <Play className="w-3.5 h-3.5 text-teal-300" />
                   <span>Execute Batch Pipeline on Datasets</span>
@@ -4639,9 +4641,9 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
 
             {/* Saved Presets / Pipeline Selector Strip */}
-            <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs">
-                <label htmlFor="pipelinePresetSelect" className="font-semibold text-slate-700 whitespace-nowrap">
+                <label htmlFor="pipelinePresetSelect" className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                   Active Pipeline Template:
                 </label>
                 <select
@@ -4653,7 +4655,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       : ''
                   }
                   onChange={(e) => handleSelectSavedPipeline(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-semibold text-xs cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold text-xs cursor-pointer"
                 >
                   {!savedPipelines.some((p) => p.id === activePipelineConfig.id) && (
                     <option value="">[Unsaved Draft] {activePipelineConfig.name}</option>
@@ -4667,7 +4669,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </select>
               </div>
 
-              <div className="text-xs text-slate-500 font-mono tabular-nums">
+              <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 Active Rules: {Object.values(activePipelineConfig.standardRules).filter(Boolean).length} Standard &middot;{' '}
                 {activePipelineConfig.customRules.filter((r) => r.enabled).length} Custom
               </div>
@@ -4677,20 +4679,20 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           {/* Two-Column Pipeline Studio: Left = Strategy & Scope | Right = Custom PII Rule Builder */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* LEFT COLUMN (5 cols): Generalization Strategy, Standard Presets & Dataset Scope */}
-            <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-teal-600" />
                   1. Pipeline Strategy &amp; Dataset Scope
                 </h3>
-                <span className="text-xs font-mono text-slate-500">
+                <span className="text-[11px] font-mono text-slate-500">
                   {activePipelineConfig.presetOrigin === 'custom' ? 'Custom Profile' : 'Preset Base'}
                 </span>
               </div>
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <label htmlFor="pipelineNameInput" className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="pipelineNameInput" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Pipeline Name
                   </label>
                   <input
@@ -4701,13 +4703,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     onChange={(e) =>
                       setActivePipelineConfig((prev) => ({ ...prev, name: e.target.value }))
                     }
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-semibold"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="pipelineSaltInput" className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="pipelineSaltInput" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Pseudonym Salt
                     </label>
                     <input
@@ -4717,11 +4719,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       onChange={(e) =>
                         setActivePipelineConfig((prev) => ({ ...prev, pseudonymSalt: e.target.value }))
                       }
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono text-xs"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-[11px]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="pipelinePrefixInput" className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="pipelinePrefixInput" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Token Prefix
                     </label>
                     <input
@@ -4731,14 +4733,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       onChange={(e) =>
                         setActivePipelineConfig((prev) => ({ ...prev, pseudonymPrefix: e.target.value }))
                       }
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono text-xs"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-[11px]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label htmlFor="ageStrategySelect" className="block font-semibold text-slate-700 mb-1 text-xs">
+                    <label htmlFor="ageStrategySelect" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-[11px]">
                       Age Strategy
                     </label>
                     <select
@@ -4751,7 +4753,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           ageStrategy: e.target.value as DeidentificationPipelineConfig['ageStrategy'],
                         }))
                       }
-                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-medium"
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[11px] font-medium"
                     >
                       <option value="safe_harbor_5yr_90plus">5-Yr Bands (90+ Clamp)</option>
                       <option value="decade_10yr_90plus">10-Yr Decade Bands</option>
@@ -4761,7 +4763,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   </div>
 
                   <div>
-                    <label htmlFor="temporalStrategySelect" className="block font-semibold text-slate-700 mb-1 text-xs">
+                    <label htmlFor="temporalStrategySelect" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-[11px]">
                       Date Handling
                     </label>
                     <select
@@ -4774,7 +4776,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           temporalStrategy: e.target.value as DeidentificationPipelineConfig['temporalStrategy'],
                         }))
                       }
-                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-medium"
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[11px] font-medium"
                     >
                       <option value="year_quarter_offset">Year + Quarter + Offset</option>
                       <option value="year_only">Year Only (Strict)</option>
@@ -4784,7 +4786,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   </div>
 
                   <div>
-                    <label htmlFor="geoStrategySelect" className="block font-semibold text-slate-700 mb-1 text-xs">
+                    <label htmlFor="geoStrategySelect" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-[11px]">
                       Geography Scope
                     </label>
                     <select
@@ -4797,7 +4799,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           geoStrategy: e.target.value as DeidentificationPipelineConfig['geoStrategy'],
                         }))
                       }
-                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs font-medium"
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[11px] font-medium"
                     >
                       <option value="region_only">Region Level Only</option>
                       <option value="country_only">National Aggregate</option>
@@ -4807,11 +4809,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </div>
 
                 {/* Standard Baseline Detectors */}
-                <div className="pt-2 border-t border-slate-200 space-y-2">
-                  <div className="font-semibold text-slate-700">
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="font-semibold text-slate-700 dark:text-slate-300">
                     Standard Safe Harbor Presets
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 text-xs">
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                     {(
                       [
                         ['scrubNames', 'Patient & Clinician Names'],
@@ -4825,7 +4827,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     ).map(([key, label]) => (
                       <label
                         key={key}
-                        className="flex items-center gap-2 p-1.5 rounded-md bg-slate-50 border border-slate-200 cursor-pointer"
+                        className="flex items-center gap-2 p-1.5 rounded-md bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 cursor-pointer"
                       >
                         <input
                           type="checkbox"
@@ -4841,23 +4843,23 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           }
                           className="rounded border-slate-300 text-teal-700 focus:ring-0 cursor-pointer"
                         />
-                        <span className="text-slate-700 truncate">{label}</span>
+                        <span className="text-slate-700 dark:text-slate-300 truncate">{label}</span>
                       </label>
                     ))}
                   </div>
                 </div>
 
                 {/* Target Batch Datasets & Facility Scope */}
-                <div className="pt-2 border-t border-slate-200 space-y-2">
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-700">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">
                       Target Datasets to Batch-Process
                     </span>
-                    <span className="text-xs font-mono text-slate-500">
+                    <span className="text-[10px] font-mono text-slate-500">
                       {batchDatasetScopes.length} selected
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 text-xs">
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                     {(
                       [
                         ['patients', `Patients Cohort (${offlineDb.getPatients().length})`],
@@ -4868,7 +4870,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     ).map(([dsKey, dsLabel]) => (
                       <label
                         key={dsKey}
-                        className="flex items-center gap-2 p-1.5 rounded-md bg-slate-50 border border-slate-200 cursor-pointer"
+                        className="flex items-center gap-2 p-1.5 rounded-md bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 cursor-pointer"
                       >
                         <input
                           type="checkbox"
@@ -4877,20 +4879,20 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           onChange={() => handleToggleBatchDatasetScope(dsKey)}
                           className="rounded border-slate-300 text-teal-700 focus:ring-0 cursor-pointer"
                         />
-                        <span className="text-slate-700 truncate">{dsLabel}</span>
+                        <span className="text-slate-700 dark:text-slate-300 truncate">{dsLabel}</span>
                       </label>
                     ))}
                   </div>
 
                   <div className="pt-1">
-                    <label htmlFor="batchFacilityScopeSelect" className="block font-semibold text-slate-700 mb-1 text-xs">
+                    <label htmlFor="batchFacilityScopeSelect" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-[11px]">
                       Facility Tenant Scope (Pharmacy Batch)
                     </label>
                     <select
                       id="batchFacilityScopeSelect"
                       value={batchFacilityScope}
                       onChange={(e) => setBatchFacilityScope(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs"
                     >
                       <option value="all">All Multi-Tenant Facilities ({tenantHospitals.length} Clinics)</option>
                       {tenantHospitals.map((th) => (
@@ -4905,24 +4907,24 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
 
             {/* RIGHT COLUMN (7 cols): Custom PII Removal Rule Builder & Registry */}
-            <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-purple-600" />
                     2. Custom PII Removal Rules (Beyond Standard Presets)
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Define custom regex patterns, sensitive keyword blocklists, attribute suppressions, or deterministic hashes.
                   </p>
                 </div>
-                <span className="text-xs font-mono font-bold text-purple-700 tabular-nums shrink-0">
+                <span className="text-[11px] font-mono font-bold text-purple-700 dark:text-purple-400 tabular-nums shrink-0">
                   {activePipelineConfig.customRules.length} Rules Configured
                 </span>
               </div>
 
               {/* Quick One-Click Custom Rule Templates */}
-              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 <span className="text-slate-500 font-semibold mr-1">Quick Add Rule:</span>
                 <button
                   type="button"
@@ -4935,7 +4937,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       scope: 'free_text',
                     })
                   }
-                  className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer"
+                  className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
                 >
                   + Kinship / Family Mentions
                 </button>
@@ -4950,7 +4952,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       scope: 'all',
                     })
                   }
-                  className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer"
+                  className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
                 >
                   + Employer / Corporate Tokens
                 </button>
@@ -4965,7 +4967,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       scope: 'structured_fields',
                     })
                   }
-                  className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer"
+                  className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
                 >
                   + Suppress Unit Cost Field
                 </button>
@@ -4980,7 +4982,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       scope: 'structured_fields',
                     })
                   }
-                  className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer"
+                  className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
                 >
                   + Re-Hash Clinician Token
                 </button>
@@ -4990,11 +4992,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               <form
                 data-testid="custom-rule-form"
                 onSubmit={handleAddCustomPiiRule}
-                className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs"
+                className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3 text-xs"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="customRuleName" className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="customRuleName" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Rule Name
                     </label>
                     <input
@@ -5004,11 +5006,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       value={newRuleName}
                       onChange={(e) => setNewRuleName(e.target.value)}
                       placeholder="e.g. Internal Ward & Badge Scrub"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
-                    <label htmlFor="customRuleType" className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="customRuleType" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Rule Mechanism
                     </label>
                     <select
@@ -5016,7 +5018,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       data-testid="custom-rule-type-select"
                       value={newRuleType}
                       onChange={(e) => setNewRuleType(e.target.value as CustomPiiRuleType)}
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-semibold"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-semibold"
                     >
                       <option value="regex">Regex Pattern Match &amp; Mask</option>
                       <option value="keyword_list">Sensitive Keyword Blocklist (Comma-separated)</option>
@@ -5029,7 +5031,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label htmlFor="customRulePattern" className="font-semibold text-slate-700">
+                      <label htmlFor="customRulePattern" className="font-semibold text-slate-700 dark:text-slate-300">
                         {newRuleType === 'regex'
                           ? 'Regular Expression'
                           : newRuleType === 'keyword_list'
@@ -5038,10 +5040,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       </label>
                       {newRuleType === 'regex' && newRulePattern.trim() && (
                         <span
-                          className={`text-xs font-mono font-bold ${
+                          className={`text-[10px] font-mono font-bold ${
                             clinicalDeidentifier.validateCustomRegex(newRulePattern).valid
-                              ? 'text-emerald-700'
-                              : 'text-red-600'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-red-600 dark:text-red-400'
                           }`}
                         >
                           {clinicalDeidentifier.validateCustomRegex(newRulePattern).valid
@@ -5063,11 +5065,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           ? 'Douala General, Room 204,VIP Wing'
                           : 'paymentMethod'
                       }
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono text-xs"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-[11px]"
                     />
                   </div>
                   <div>
-                    <label htmlFor="customRuleReplacement" className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="customRuleReplacement" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Replacement / Mask Token
                     </label>
                     <input
@@ -5077,7 +5079,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       value={newRuleReplacement}
                       onChange={(e) => setNewRuleReplacement(e.target.value)}
                       placeholder="[CUSTOM_PII_REDACTED]"
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono text-xs"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-[11px]"
                     />
                   </div>
                 </div>
@@ -5085,21 +5087,21 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-2">
-                      <label htmlFor="customRuleScope" className="text-xs font-semibold text-slate-600">
+                      <label htmlFor="customRuleScope" className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Scope:
                       </label>
                       <select
                         id="customRuleScope"
                         value={newRuleScope}
                         onChange={(e) => setNewRuleScope(e.target.value as CustomPiiRuleScope)}
-                        className="px-2 py-1 rounded border border-slate-300 bg-white text-slate-900 text-xs"
+                        className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[11px]"
                       >
                         <option value="all">All Text &amp; Structured Fields</option>
                         <option value="free_text">Clinical Free-Text Notes Only</option>
                         <option value="structured_fields">Structured Record Fields Only</option>
                       </select>
                     </div>
-                    <label className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={newRuleCaseSensitive}
@@ -5123,27 +5125,27 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </form>
 
               {/* Configured Custom Rules Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-800">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-800 dark:text-slate-200">
                     Active Custom PII Removal Rules Registry
                   </span>
-                  <span className="text-xs font-mono text-slate-500">
+                  <span className="text-[11px] font-mono text-slate-500">
                     Executed sequentially after HIPAA baseline
                   </span>
                 </div>
 
                 {activePipelineConfig.customRules.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500">
+                  <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                     No custom PII removal rules attached to this pipeline yet. Add a regex, keyword list, or field suppression rule above.
                   </div>
                 ) : (
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
                     {activePipelineConfig.customRules.map((rule) => (
                       <div
                         key={rule.id}
                         data-testid={`custom-rule-row-${rule.id}`}
-                        className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70"
+                        className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/30"
                       >
                         <div className="space-y-0.5 min-w-0">
                           <div className="flex items-center gap-2">
@@ -5156,27 +5158,27 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                             <span
                               className={`font-bold ${
                                 rule.enabled
-                                  ? 'text-slate-900'
+                                  ? 'text-slate-900 dark:text-white'
                                   : 'text-slate-400 line-through'
                               }`}
                             >
                               {rule.name}
                             </span>
-                            <span className="text-xs font-mono text-purple-700 font-semibold">
+                            <span className="text-[10px] font-mono text-purple-700 dark:text-purple-400 font-semibold">
                               {rule.ruleType.replace('_', ' ')}
                             </span>
-                            <span className="text-xs text-slate-400">&middot; {rule.scope}</span>
+                            <span className="text-[10px] text-slate-400">&middot; {rule.scope}</span>
                           </div>
-                          <div className="pl-6 font-mono text-xs text-slate-600 truncate">
-                            Pattern: <span className="text-slate-800">{rule.pattern}</span> &rarr;{' '}
-                            <span className="text-emerald-700 font-semibold">{rule.replacement}</span>
+                          <div className="pl-6 font-mono text-[11px] text-slate-600 dark:text-slate-400 truncate">
+                            Pattern: <span className="text-slate-800 dark:text-slate-200">{rule.pattern}</span> &rarr;{' '}
+                            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{rule.replacement}</span>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleDeleteCustomRule(rule.id)}
                           aria-label={`Delete rule ${rule.name}`}
-                          className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer self-end sm:self-center shrink-0"
+                          className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer self-end sm:self-center shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -5194,12 +5196,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 );
                 const liveCustomTotal = Object.values(liveRes.customMatches).reduce((a, b) => a + b, 0);
                 return (
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">
                         Live Pipeline Rule Sandbox Test
                       </span>
-                      <span className="text-xs font-mono font-bold text-emerald-700 tabular-nums">
+                      <span className="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                         {liveCustomTotal} Custom Hits Detected
                       </span>
                     </div>
@@ -5208,11 +5210,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       data-testid="pipeline-live-sandbox-input"
                       value={batchLiveTestInput}
                       onChange={(e) => setBatchLiveTestInput(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono text-xs"
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-[11px]"
                     />
                     <div
                       data-testid="pipeline-live-sandbox-output"
-                      className="p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-xs leading-relaxed break-words"
+                      className="p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed break-words"
                     >
                       {liveRes.scrubbedText}
                     </div>
@@ -5233,17 +5235,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
           {/* Batch Execution Results & Verified Diff Inspector */}
           {!batchExecutionResult ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3 shadow-xs">
-              <div className="text-sm font-bold text-slate-900">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3 shadow-xs">
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
                 Ready to Batch-Process Selected Clinical &amp; Pharmacy Datasets
               </div>
-              <p className="text-xs text-slate-500 max-w-xl mx-auto">
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
                 Click &ldquo;Execute Batch Pipeline on Datasets&rdquo; above to process all patient cohorts, clinical encounters, triage vitals, and multi-facility dispensations through &ldquo;{activePipelineConfig.name}&rdquo;.
               </p>
               <button
                 type="button"
                 onClick={handleExecuteBatchPipeline}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 text-xs font-bold rounded-lg bg-slate-900 dark:bg-teal-700 text-white hover:bg-slate-800 dark:hover:bg-teal-800 cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Play className="w-3.5 h-3.5 text-teal-300" />
                 <span>Run Batch Processing Now</span>
@@ -5252,18 +5254,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           ) : (
             <div
               data-testid="batch-execution-results"
-              className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-6"
+              className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-6"
             >
               {/* Execution Summary Header + Export Buttons */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
                 <div>
-                  <div className="text-xs font-mono font-bold text-emerald-700">
+                  <div className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
                     BATCH EXECUTION COMPLETED &middot; {batchExecutionResult.executionId} &middot; {batchExecutionResult.certificate.certificateId}
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900 mt-0.5">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
                     Pipeline Results: {batchExecutionResult.pipelineName}
                   </h3>
-                  <div className="text-xs font-mono text-slate-500 mt-0.5">
+                  <div className="text-[11px] font-mono text-slate-500 mt-0.5">
                     SHA-256 Digest: {batchExecutionResult.certificate.sha256CertificateHash}
                   </div>
                 </div>
@@ -5273,7 +5275,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     type="button"
                     data-testid="batch-export-csv"
                     onClick={() => handleDownloadBatchOutput('csv')}
-                    className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                    className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Download className="w-3.5 h-3.5 text-teal-600" />
                     <span>Export Batch CSV</span>
@@ -5282,7 +5284,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     type="button"
                     data-testid="batch-export-json"
                     onClick={() => handleDownloadBatchOutput('json')}
-                    className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+                    className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Code className="w-3.5 h-3.5 text-indigo-600" />
                     <span>Export Batch JSON</span>
@@ -5301,43 +5303,43 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
               {/* 4-Column Tabular KPI Strip */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="text-xs font-semibold text-slate-500">Total Records Processed</div>
-                  <div className="text-xl font-bold text-slate-900 tabular-nums mt-0.5">
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] font-semibold text-slate-500">Total Records Processed</div>
+                  <div className="text-xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
                     {batchExecutionResult.totalRecordsProcessed.toLocaleString()}
                   </div>
-                  <div className="text-xs font-mono text-slate-500 mt-0.5">
+                  <div className="text-[10px] font-mono text-slate-500 mt-0.5">
                     {batchExecutionResult.datasetScopes.length} dataset tables
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="text-xs font-semibold text-slate-500">Standard PII Scrubbed</div>
-                  <div className="text-xl font-bold text-emerald-700 tabular-nums mt-0.5">
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] font-semibold text-slate-500">Standard PII Scrubbed</div>
+                  <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
                     {batchExecutionResult.totalStandardPiiScrubbed.toLocaleString()}
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5">HIPAA Safe Harbor tokens</div>
+                  <div className="text-[10px] text-slate-500 mt-0.5">HIPAA Safe Harbor tokens</div>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="text-xs font-semibold text-slate-500">Custom Rule Matches</div>
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] font-semibold text-slate-500">Custom Rule Matches</div>
                   <div
                     data-testid="batch-custom-matches-count"
-                    className="text-xl font-bold text-purple-700 tabular-nums mt-0.5"
+                    className="text-xl font-bold text-purple-700 dark:text-purple-400 tabular-nums mt-0.5"
                   >
                     {batchExecutionResult.totalCustomMatchesScrubbed.toLocaleString()}
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5">
+                  <div className="text-[10px] text-slate-500 mt-0.5">
                     Across user-defined rules
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="text-xs font-semibold text-slate-500">Suppressed / Re-Hashed Fields</div>
-                  <div className="text-xl font-bold text-indigo-700 tabular-nums mt-0.5">
+                <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+                  <div className="text-[11px] font-semibold text-slate-500">Suppressed / Re-Hashed Fields</div>
+                  <div className="text-xl font-bold text-indigo-700 dark:text-indigo-400 tabular-nums mt-0.5">
                     {batchExecutionResult.totalFieldsSuppressedOrHashed.toLocaleString()}
                   </div>
-                  <div className="text-xs text-emerald-700 font-semibold mt-0.5">
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
                     {batchExecutionResult.certificate.reidentificationRiskEstimate}
                   </div>
                 </div>
@@ -5346,25 +5348,25 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               {/* Rule Hit Telemetry Table + Sample Diffs */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Rule Hits */}
-                <div className="lg:col-span-5 border border-slate-200 rounded-xl overflow-hidden">
-                  <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-900">
+                <div className="lg:col-span-5 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-900 dark:text-white">
                     Pipeline Rule Hit Breakdown
                   </div>
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-200 text-slate-500 text-xs">
+                    <thead className="border-b border-slate-200 dark:border-slate-800 text-slate-500 text-[11px]">
                       <tr>
                         <th className="py-2 px-3 font-semibold">Rule</th>
                         <th className="py-2 px-3 font-semibold">Type</th>
                         <th className="py-2 px-3 font-semibold text-right">Hits</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-[11px]">
                       {batchExecutionResult.ruleHits.map((hit) => (
                         <tr key={hit.ruleId}>
-                          <td className="py-2 px-3 font-medium text-slate-800">
+                          <td className="py-2 px-3 font-medium text-slate-800 dark:text-slate-200">
                             {hit.ruleName}
                           </td>
-                          <td className="py-2 px-3 font-mono text-xs">
+                          <td className="py-2 px-3 font-mono text-[10px]">
                             <span
                               className={
                                 hit.ruleKind === 'custom'
@@ -5375,7 +5377,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                               {hit.ruleKind.toUpperCase()}
                             </span>
                           </td>
-                          <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-slate-900">
+                          <td className="py-2 px-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
                             {hit.matchCount}
                           </td>
                         </tr>
@@ -5385,12 +5387,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </div>
 
                 {/* Before vs. After Batch Record Diff Inspector */}
-                <div className="lg:col-span-7 border border-slate-200 rounded-xl overflow-hidden">
-                  <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900">
+                <div className="lg:col-span-7 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
                       Before vs. After Batch Transformation Samples
                     </span>
-                    <div className="flex items-center gap-1 text-xs">
+                    <div className="flex items-center gap-1 text-[11px]">
                       {(
                         [
                           ['all', 'All'],
@@ -5405,8 +5407,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           onClick={() => setBatchDiffDatasetFilter(fKey)}
                           className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
                             batchDiffDatasetFilter === fKey
-                              ? 'bg-white text-teal-800 shadow-2xs'
-                              : 'text-slate-500 hover:text-slate-900'
+                              ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-2xs'
+                              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
                           {fLabel}
@@ -5415,7 +5417,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="divide-y divide-slate-200 max-h-[420px] overflow-y-auto">
+                  <div className="divide-y divide-slate-200 dark:divide-slate-800 max-h-[420px] overflow-y-auto">
                     {batchExecutionResult.beforeAfterSamples
                       .filter(
                         (s) => batchDiffDatasetFilter === 'all' || s.dataset === batchDiffDatasetFilter
@@ -5423,18 +5425,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       .map((sample, idx) => (
                         <div key={`${sample.dataset}-${sample.recordId}-${idx}`} className="p-3.5 space-y-2 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono font-bold text-teal-700">
+                            <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
                               {sample.dataset.toUpperCase()} &middot; {sample.recordId}
                             </span>
-                            <span className="text-xs text-slate-500">
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400">
                               Rules Triggered: {sample.rulesTriggered.join(', ') || 'Baseline Scrubbing'}
                             </span>
                           </div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 font-mono text-xs">
-                            <pre className="p-2.5 rounded-lg bg-red-50/40 border border-red-200 text-red-900 overflow-x-auto max-h-40">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 font-mono text-[10px]">
+                            <pre className="p-2.5 rounded-lg bg-red-50/40 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 text-red-900 dark:text-red-200 overflow-x-auto max-h-40">
                               {JSON.stringify(sample.beforeSummary, null, 2)}
                             </pre>
-                            <pre className="p-2.5 rounded-lg bg-emerald-50/40 border border-emerald-200 text-emerald-900 overflow-x-auto max-h-40">
+                            <pre className="p-2.5 rounded-lg bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 text-emerald-900 dark:text-emerald-200 overflow-x-auto max-h-40">
                               {JSON.stringify(sample.afterSummary, null, 2)}
                             </pre>
                           </div>
@@ -5460,19 +5462,19 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
          ===================================================================== */}
       {inspectorRecord && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6">
+            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
               <div>
-                <span className="text-xs font-mono font-bold uppercase text-teal-700">
+                <span className="text-xs font-mono font-bold uppercase text-teal-700 dark:text-teal-400">
                   HIPAA Safe Harbor § 164.514(b) Transformation Audit
                 </span>
-                <h3 className="text-lg font-bold text-slate-900 mt-1">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
                   De-identification Field Transformation & Zero-PHI Inspector
                 </h3>
               </div>
               <button
                 onClick={() => setInspectorRecord(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
               >
                 &times;
               </button>
@@ -5481,39 +5483,39 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             {/* Side-by-Side Comparison */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Left Column: Raw Identified Data */}
-              <div className="p-4 rounded-xl border border-red-200 bg-red-50/30 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-red-800">
+              <div className="p-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/30 dark:bg-red-950/20 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-red-800 dark:text-red-300">
                   <Lock className="w-4 h-4 text-red-600" />
                   RAW IDENTIFIED SOURCE (Protected Health Information)
                 </div>
                 <div className="space-y-2 text-xs font-mono">
-                  <div className="p-2 rounded bg-white border border-red-100">
-                    <span className="text-slate-400 text-xs block">PATIENT NAME:</span>
-                    <span className="text-red-700 font-bold">{inspectorRecord.patientName}</span>
+                  <div className="p-2 rounded bg-white dark:bg-slate-900 border border-red-100 dark:border-red-900/40">
+                    <span className="text-slate-400 text-[10px] block">PATIENT NAME:</span>
+                    <span className="text-red-700 dark:text-red-400 font-bold">{inspectorRecord.patientName}</span>
                   </div>
-                  <div className="p-2 rounded bg-white border border-red-100">
-                    <span className="text-slate-400 text-xs block">DATE OF BIRTH (EXACT):</span>
-                    <span className="text-red-700 font-bold">{inspectorRecord.dateOfBirth}</span>
+                  <div className="p-2 rounded bg-white dark:bg-slate-900 border border-red-100 dark:border-red-900/40">
+                    <span className="text-slate-400 text-[10px] block">DATE OF BIRTH (EXACT):</span>
+                    <span className="text-red-700 dark:text-red-400 font-bold">{inspectorRecord.dateOfBirth}</span>
                   </div>
-                  <div className="p-2 rounded bg-white border border-red-100">
-                    <span className="text-slate-400 text-xs block">PHONE & NATIONAL HEALTH ID:</span>
-                    <span className="text-red-700 font-bold">
+                  <div className="p-2 rounded bg-white dark:bg-slate-900 border border-red-100 dark:border-red-900/40">
+                    <span className="text-slate-400 text-[10px] block">PHONE & NATIONAL HEALTH ID:</span>
+                    <span className="text-red-700 dark:text-red-400 font-bold">
                       {inspectorRecord.phone} / {inspectorRecord.nationalHealthId}
                     </span>
                   </div>
-                  <div className="p-2 rounded bg-white border border-red-100">
-                    <span className="text-slate-400 text-xs block">GEOGRAPHIC SUBDIVISION:</span>
-                    <span className="text-red-700 font-bold">
+                  <div className="p-2 rounded bg-white dark:bg-slate-900 border border-red-100 dark:border-red-900/40">
+                    <span className="text-slate-400 text-[10px] block">GEOGRAPHIC SUBDIVISION:</span>
+                    <span className="text-red-700 dark:text-red-400 font-bold">
                       {inspectorRecord.village}, {inspectorRecord.healthDistrict}
                     </span>
                   </div>
-                  <div className="p-2 rounded bg-white border border-red-100">
-                    <span className="text-slate-400 text-xs block">PRESCRIBER SIGNATURE:</span>
-                    <span className="text-red-700 font-bold">{inspectorRecord.prescriberName}</span>
+                  <div className="p-2 rounded bg-white dark:bg-slate-900 border border-red-100 dark:border-red-900/40">
+                    <span className="text-slate-400 text-[10px] block">PRESCRIBER SIGNATURE:</span>
+                    <span className="text-red-700 dark:text-red-400 font-bold">{inspectorRecord.prescriberName}</span>
                   </div>
-                  <div className="p-2 rounded bg-white border border-red-100">
-                    <span className="text-slate-400 text-xs block">EXACT DISPENSATION TIMESTAMP:</span>
-                    <span className="text-red-700 font-bold">{inspectorRecord.dispensedAt}</span>
+                  <div className="p-2 rounded bg-white dark:bg-slate-900 border border-red-100 dark:border-red-900/40">
+                    <span className="text-slate-400 text-[10px] block">EXACT DISPENSATION TIMESTAMP:</span>
+                    <span className="text-red-700 dark:text-red-400 font-bold">{inspectorRecord.dispensedAt}</span>
                   </div>
                 </div>
               </div>
@@ -5522,46 +5524,46 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               {(() => {
                 const deid = deidentifyPharmacyRecord(inspectorRecord);
                 return (
-                  <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/30 space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+                  <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/20 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                       <ShieldCheck className="w-4 h-4 text-emerald-600" />
                       SAFE HARBOR DE-IDENTIFIED EXPORT (Zero Direct Identifiers)
                     </div>
                     <div className="space-y-2 text-xs font-mono">
-                      <div className="p-2 rounded bg-white border border-emerald-100">
-                        <span className="text-slate-400 text-xs block">NAME TRANSFORMATION:</span>
-                        <span className="text-emerald-700 font-bold">
+                      <div className="p-2 rounded bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40">
+                        <span className="text-slate-400 text-[10px] block">NAME TRANSFORMATION:</span>
+                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                           [REDACTED] &rarr; Pseudonym: {deid.pseudonymPatientToken}
                         </span>
                       </div>
-                      <div className="p-2 rounded bg-white border border-emerald-100">
-                        <span className="text-slate-400 text-xs block">DOB TRANSFORMATION:</span>
-                        <span className="text-emerald-700 font-bold">
+                      <div className="p-2 rounded bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40">
+                        <span className="text-slate-400 text-[10px] block">DOB TRANSFORMATION:</span>
+                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                           [STRIPPED] &rarr; Age Band: {deid.ageBand}{' '}
                           {deid.ageBand === '90+' ? '(HIPAA Rule 18 Clamped)' : ''}
                         </span>
                       </div>
-                      <div className="p-2 rounded bg-white border border-emerald-100">
-                        <span className="text-slate-400 text-xs block">PHONE & NATIONAL ID:</span>
-                        <span className="text-emerald-700 font-bold">
+                      <div className="p-2 rounded bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40">
+                        <span className="text-slate-400 text-[10px] block">PHONE & NATIONAL ID:</span>
+                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                           [PERMANENTLY PURGED]
                         </span>
                       </div>
-                      <div className="p-2 rounded bg-white border border-emerald-100">
-                        <span className="text-slate-400 text-xs block">GEOGRAPHIC LEVEL:</span>
-                        <span className="text-emerald-700 font-bold">
+                      <div className="p-2 rounded bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40">
+                        <span className="text-slate-400 text-[10px] block">GEOGRAPHIC LEVEL:</span>
+                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                           Region: {deid.patientRegion} (Village/District purged)
                         </span>
                       </div>
-                      <div className="p-2 rounded bg-white border border-emerald-100">
-                        <span className="text-slate-400 text-xs block">PRESCRIBER ATTRIBUTION:</span>
-                        <span className="text-emerald-700 font-bold">
+                      <div className="p-2 rounded bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40">
+                        <span className="text-slate-400 text-[10px] block">PRESCRIBER ATTRIBUTION:</span>
+                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                           {deid.pseudonymPrescriberToken} ({deid.prescriberSpecialty})
                         </span>
                       </div>
-                      <div className="p-2 rounded bg-white border border-emerald-100">
-                        <span className="text-slate-400 text-xs block">TIME GENERALIZATION:</span>
-                        <span className="text-emerald-700 font-bold">
+                      <div className="p-2 rounded bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40">
+                        <span className="text-slate-400 text-[10px] block">TIME GENERALIZATION:</span>
+                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                           {deid.dispensationQuarter} &bull; Rel Offset: +{deid.relativeDayOffset} days
                         </span>
                       </div>
@@ -5572,29 +5574,29 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
 
             {/* Preserved Clinical Signals */}
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
-              <div className="font-bold text-slate-900 flex items-center gap-1.5">
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 space-y-2 text-xs">
+              <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-teal-700" />
                 Preserved Pharmacological & Epidemiological Signal:
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 font-mono text-xs">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 font-mono text-[11px]">
                 <div>
-                  <span className="text-slate-400 block text-xs">MEDICATION:</span>
-                  <span className="font-bold text-slate-800">{inspectorRecord.medicationName}</span>
+                  <span className="text-slate-400 block text-[10px]">MEDICATION:</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">{inspectorRecord.medicationName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-xs">ATC CODE:</span>
-                  <span className="font-bold text-slate-800">{inspectorRecord.atcCode}</span>
+                  <span className="text-slate-400 block text-[10px]">ATC CODE:</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">{inspectorRecord.atcCode}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-xs">INDICATION ICD-10:</span>
-                  <span className="font-bold text-teal-700">
+                  <span className="text-slate-400 block text-[10px]">INDICATION ICD-10:</span>
+                  <span className="font-bold text-teal-700 dark:text-teal-400">
                     {inspectorRecord.indicationIcd10} ({inspectorRecord.indicationDescription})
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-xs">TOTAL DISPENSED:</span>
-                  <span className="font-bold text-slate-800">
+                  <span className="text-slate-400 block text-[10px]">TOTAL DISPENSED:</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">
                     {inspectorRecord.quantityDispensed} {inspectorRecord.unit}
                   </span>
                 </div>
@@ -5618,13 +5620,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
          ===================================================================== */}
       {contractModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6">
+            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
               <div>
-                <span className="text-xs font-mono font-bold uppercase text-amber-700">
+                <span className="text-xs font-mono font-bold uppercase text-amber-700 dark:text-amber-400">
                   Legal Instrument & Data Use Agreement (DUA)
                 </span>
-                <h3 className="text-lg font-bold text-slate-900 mt-1">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
                   Master Data Licensing Agreement & Compensation Covenant
                 </h3>
                 <div className="text-xs text-slate-500 font-mono mt-0.5">
@@ -5633,35 +5635,35 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </div>
               <button
                 onClick={() => setContractModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
               >
                 &times;
               </button>
             </div>
 
-            <div className="space-y-4 text-xs text-slate-600 leading-relaxed font-sans max-h-96 overflow-y-auto p-4 rounded-xl border border-slate-200 bg-slate-50/50">
-              <h4 className="font-bold text-slate-900 uppercase text-xs">
+            <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-sans max-h-96 overflow-y-auto p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+              <h4 className="font-bold text-slate-900 dark:text-white uppercase text-[11px]">
                 1. Purpose and Permitted Research Scopes
               </h4>
               <p>
                 The Institution grants Opes Health Systems and its research consortia a non-exclusive license to ingest, normalize, and process de-identified pharmacy dispensation streams exclusively for Epidemiological Disease Surveillance, Pharmacovigilance & Antimicrobial Resistance (AMR) tracking, and Academic Biomedical Research. Commercial re-identification or targeting of patients is strictly and criminally prohibited under African Union Data Protection Conventions and international treaties.
               </p>
 
-              <h4 className="font-bold text-slate-900 uppercase text-xs">
+              <h4 className="font-bold text-slate-900 dark:text-white uppercase text-[11px]">
                 2. HIPAA Safe Harbor § 164.514(b)(2) Compliance Guarantee
               </h4>
               <p>
                 The Data Engine enforces an immutable 18-point redaction pipeline: names, contacts, identifiers, and geographic subdivisions smaller than state/region are purged before export. Dates of birth are strictly transformed into 5-year brackets with an unstratified '90+' cap for all individuals over age 89.
               </p>
 
-              <h4 className="font-bold text-slate-900 uppercase text-xs">
+              <h4 className="font-bold text-slate-900 dark:text-white uppercase text-[11px]">
                 3. Value-Exchange Compensation Schedule
               </h4>
               <p>
                 The Institution is entitled to accrued value of 500 XAF per 100 de-identified records contributed. The Institution retains the exclusive right to choose compensation in the form of Direct Cash Settlement (MoMo/Wire), or In-Kind Medical Supplies (Beds, Essential Medicines from Laborex/CENAME, Diagnostic Analyzers) with scheduled delivery logistics guaranteed by accredited distribution partners.
               </p>
 
-              <h4 className="font-bold text-slate-900 uppercase text-xs">
+              <h4 className="font-bold text-slate-900 dark:text-white uppercase text-[11px]">
                 4. Facility Ownership & Right of Revocation
               </h4>
               <p>
@@ -5670,13 +5672,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
 
             {/* Signature Form */}
-            <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3">
-              <div className="font-bold text-xs text-slate-900">
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+              <div className="font-bold text-xs text-slate-900 dark:text-white">
                 Executive Digital Signature & Ratification:
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase block mb-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
                     Director Full Legal Name
                   </label>
                   <input
@@ -5684,11 +5686,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     value={directorSignatureName}
                     onChange={(e) => setDirectorSignatureName(e.target.value)}
                     placeholder="e.g. Prof. Noël Emmanuel Essomba"
-                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-teal-700 font-medium"
+                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-teal-700 font-medium"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase block mb-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
                     Official Institutional Title
                   </label>
                   <input
@@ -5696,20 +5698,20 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     value={directorSignatureTitle}
                     onChange={(e) => setDirectorSignatureTitle(e.target.value)}
                     placeholder="e.g. Directeur Général / Médecin Chef"
-                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-teal-700 font-medium"
+                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-teal-700 font-medium"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-200">
-              <div className="text-xs font-mono text-slate-400">
+            <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="text-[10px] font-mono text-slate-400">
                 Integrity Seal: {currentAgreement.legalContractHash.slice(0, 24)}...
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setContractModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -5731,13 +5733,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
          ===================================================================== */}
       {cashPayoutModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm max-w-md w-full p-6 space-y-5">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-6 space-y-5">
+            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <span className="text-xs font-mono font-bold uppercase text-emerald-700">
+                <span className="text-xs font-mono font-bold uppercase text-emerald-700 dark:text-emerald-400">
                   Financial Settlement Portal
                 </span>
-                <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
                   Claim Cash Licensing Payout
                 </h3>
               </div>
@@ -5749,16 +5751,16 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </button>
             </div>
 
-            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs">
-              <span className="text-slate-500 block text-xs">AVAILABLE ACCRUED BALANCE:</span>
-              <span className="text-lg font-bold text-emerald-800 font-mono">
+            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs">
+              <span className="text-slate-500 block text-[10px]">AVAILABLE ACCRUED BALANCE:</span>
+              <span className="text-lg font-bold text-emerald-800 dark:text-emerald-300 font-mono">
                 {currentAgreement.accruedCompensationBalanceXaf.toLocaleString()} XAF
               </span>
             </div>
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase block mb-1">
+                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
                   Payout Amount (XAF)
                 </label>
                 <input
@@ -5767,18 +5769,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   max={currentAgreement.accruedCompensationBalanceXaf}
                   value={payoutAmount}
                   onChange={(e) => setPayoutAmount(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-emerald-700 font-mono font-bold"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-emerald-700 font-mono font-bold"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase block mb-1">
+                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
                   Disbursement Channel
                 </label>
                 <select
                   value={payoutMethod}
                   onChange={(e) => setPayoutMethod(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 outline-none"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none"
                 >
                   <option value="mtn_momo">MTN Mobile Money Cameroon</option>
                   <option value="orange_money">Orange Money Cameroun</option>
@@ -5787,7 +5789,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase block mb-1">
+                <label className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
                   Recipient Account / Phone Number
                 </label>
                 <input
@@ -5795,15 +5797,15 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   value={payoutAccount}
                   onChange={(e) => setPayoutAccount(e.target.value)}
                   placeholder="+237 670 00 11 22 or IBAN"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-emerald-700 font-mono"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-emerald-700 font-mono"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <button
                 onClick={() => setCashPayoutModalOpen(false)}
-                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-600 cursor-pointer"
+                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 cursor-pointer"
               >
                 Cancel
               </button>
@@ -5830,23 +5832,23 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           data-testid="scrubbed-preview-modal"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
         >
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-start justify-between p-5 border-b border-slate-200 shrink-0">
+            <div className="flex items-start justify-between p-5 border-b border-slate-200 dark:border-slate-800 shrink-0">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span className="font-mono font-bold text-emerald-700">
+                  <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
                     HIPAA Safe Harbor &sect; 164.514(b)(2)
                   </span>
                   <span aria-hidden="true">&middot;</span>
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">
                     {activeScrubbingParameters.categoryName}
                   </span>
                 </div>
                 <h3
                   id="anonymization-preview-modal-title"
-                  className="text-lg font-bold text-slate-900"
+                  className="text-lg font-bold text-slate-900 dark:text-white"
                 >
                   Scrubbed Data Sample &amp; Anonymization Verification
                 </h3>
@@ -5858,7 +5860,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 type="button"
                 aria-label="Close anonymization preview"
                 onClick={() => setExportPreviewModalOpen(false)}
-                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer text-lg leading-none"
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer text-lg leading-none"
               >
                 &times;
               </button>
@@ -5868,57 +5870,57 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             <div className="p-5 overflow-y-auto space-y-5 text-xs">
               {/* Verification Summary Strip */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     Active Granularity Mode
                   </span>
-                  <span className="font-bold text-slate-900 block mt-0.5">
+                  <span className="font-bold text-slate-900 dark:text-white block mt-0.5">
                     {activeScrubbingParameters.granularityLevel}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     Age &amp; Temporal Scrubbing
                   </span>
-                  <span className="font-bold text-slate-900 block mt-0.5">
+                  <span className="font-bold text-slate-900 dark:text-white block mt-0.5">
                     {activeScrubbingParameters.ageGranularity.split('[')[0].trim()}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-                  <span className="text-xs font-semibold text-emerald-700 block">
+                <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 block">
                     Verified Privacy Assurance
                   </span>
-                  <span className="font-mono font-bold text-emerald-800 block mt-0.5 tabular-nums">
+                  <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300 block mt-0.5 tabular-nums">
                     18 / 18 PII Purged &middot; {activeScrubbingParameters.reidentificationRisk}
                   </span>
                 </div>
               </div>
 
               {/* Field Transformation Audit Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                  <span className="font-bold text-slate-900 uppercase tracking-wider text-xs">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <span className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
                     Identifier Transformation Audit ({activeScrubbingParameters.categoryName})
                   </span>
-                  <span className="text-xs font-mono text-emerald-700 font-semibold">
+                  <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
                     Zero Raw PHI Exposed
                   </span>
                 </div>
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-200 text-slate-500 bg-white">
+                  <thead className="border-b border-slate-200 dark:border-slate-800 text-slate-500 bg-white dark:bg-slate-900">
                     <tr>
                       <th className="py-2 px-4 font-semibold">Source Clinical Attribute</th>
                       <th className="py-2 px-4 font-semibold">Scrubbing Action Applied</th>
                       <th className="py-2 px-4 font-semibold">Verified Output Value</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono text-xs">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 font-mono text-[11px]">
                     <tr>
-                      <td className="py-2 px-4 text-slate-700 font-sans font-medium">
+                      <td className="py-2 px-4 text-slate-700 dark:text-slate-300 font-sans font-medium">
                         Patient &amp; Prescriber Names
                       </td>
                       <td className="py-2 px-4 text-slate-500 font-sans">Salted Pseudonym Hash / Removed</td>
-                      <td className="py-2 px-4 text-emerald-700">
+                      <td className="py-2 px-4 text-emerald-700 dark:text-emerald-400">
                         {selectedExportCategory === 'clinical_medicine_research'
                           ? exportPreviewData.medicineRecords[0]?.usubjid || 'SUBJ-SH-4491'
                           : selectedExportCategory === 'ai_machine_learning_training'
@@ -5927,7 +5929,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-4 text-slate-700 font-sans font-medium">
+                      <td className="py-2 px-4 text-slate-700 dark:text-slate-300 font-sans font-medium">
                         Date of Birth / Exact Age
                       </td>
                       <td className="py-2 px-4 text-slate-500 font-sans">
@@ -5937,7 +5939,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                           ? 'Continuous Normalized Scalar [0-1]'
                           : 'Broad Cohort Demographic Grouping'}
                       </td>
-                      <td className="py-2 px-4 text-indigo-700 tabular-nums">
+                      <td className="py-2 px-4 text-indigo-700 dark:text-indigo-400 tabular-nums">
                         {selectedExportCategory === 'clinical_medicine_research'
                           ? exportPreviewData.medicineRecords[0]?.ageBand || '35-39'
                           : selectedExportCategory === 'ai_machine_learning_training'
@@ -5946,11 +5948,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-4 text-slate-700 font-sans font-medium">
+                      <td className="py-2 px-4 text-slate-700 dark:text-slate-300 font-sans font-medium">
                         Encounter &amp; Dispensation Dates
                       </td>
                       <td className="py-2 px-4 text-slate-500 font-sans">Temporal Offsetting / Coarsening</td>
-                      <td className="py-2 px-4 text-amber-700">
+                      <td className="py-2 px-4 text-amber-700 dark:text-amber-400">
                         {selectedExportCategory === 'clinical_medicine_research'
                           ? `STUDYDAY +${exportPreviewData.medicineRecords[0]?.studyDayOffset ?? 14}`
                           : selectedExportCategory === 'ai_machine_learning_training'
@@ -5959,11 +5961,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-4 text-slate-700 font-sans font-medium">
+                      <td className="py-2 px-4 text-slate-700 dark:text-slate-300 font-sans font-medium">
                         Phone, Email &amp; National ID
                       </td>
                       <td className="py-2 px-4 text-slate-500 font-sans">Permanent Cryptographic Purge</td>
-                      <td className="py-2 px-4 text-emerald-700">
+                      <td className="py-2 px-4 text-emerald-700 dark:text-emerald-400">
                         NULL (100% Stripped Before Serialization)
                       </td>
                     </tr>
@@ -5974,17 +5976,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               {/* Sample Scrubbed Output Records Viewer */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="font-bold text-slate-900 uppercase tracking-wider text-xs">
+                  <div className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
                     Sample Scrubbed Output Payload (First 3 Records)
                   </div>
-                  <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg text-xs font-semibold">
+                  <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] font-semibold">
                     <button
                       type="button"
                       onClick={() => setPreviewModalViewMode('structured')}
                       className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
                         previewModalViewMode === 'structured'
-                          ? 'bg-white text-teal-800 shadow-2xs'
-                          : 'text-slate-500 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-2xs'
+                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       Structured Table
@@ -5994,8 +5996,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       onClick={() => setPreviewModalViewMode('raw')}
                       className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
                         previewModalViewMode === 'raw'
-                          ? 'bg-white text-teal-800 shadow-2xs'
-                          : 'text-slate-500 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-2xs'
+                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       Raw Export Sample
@@ -6004,10 +6006,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </div>
 
                 {previewModalViewMode === 'structured' ? (
-                  <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
                     {selectedExportCategory === 'ai_machine_learning_training' ? (
-                      <table className="w-full text-left text-xs font-mono">
-                        <thead className="bg-slate-50 border-b border-slate-200 font-sans text-slate-600">
+                      <table className="w-full text-left text-[11px] font-mono">
+                        <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 font-sans text-slate-600 dark:text-slate-400">
                           <tr>
                             <th className="py-2 px-3">Sample ID</th>
                             <th className="py-2 px-3">Split</th>
@@ -6017,17 +6019,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                             <th className="py-2 px-3">Masked Prompt Excerpt</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                           {exportPreviewData.aiRecords.slice(0, 3).map((rec) => (
                             <tr key={rec.id}>
-                              <td className="py-2 px-3 font-bold text-indigo-700">{rec.id}</td>
+                              <td className="py-2 px-3 font-bold text-indigo-700 dark:text-indigo-400">{rec.id}</td>
                               <td className="py-2 px-3 uppercase">{rec.split}</td>
                               <td className="py-2 px-3 tabular-nums">{rec.normalizedFeatures.ageNormalized.toFixed(2)}</td>
                               <td className="py-2 px-3 tabular-nums">
                                 {rec.normalizedFeatures.systolicBpNormalized.toFixed(2)} / {rec.normalizedFeatures.heartRateNormalized.toFixed(2)}
                               </td>
                               <td className="py-2 px-3 font-bold">{rec.normalizedFeatures.targetIcd10Label}</td>
-                              <td className="py-2 px-3 font-sans text-slate-600 max-w-xs truncate">
+                              <td className="py-2 px-3 font-sans text-slate-600 dark:text-slate-400 max-w-xs truncate">
                                 {rec.input.slice(0, 85)}…
                               </td>
                             </tr>
@@ -6035,8 +6037,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         </tbody>
                       </table>
                     ) : selectedExportCategory === 'drug_betterment_pharmacology' ? (
-                      <table className="w-full text-left text-xs font-mono">
-                        <thead className="bg-slate-50 border-b border-slate-200 font-sans text-slate-600">
+                      <table className="w-full text-left text-[11px] font-mono">
+                        <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 font-sans text-slate-600 dark:text-slate-400">
                           <tr>
                             <th className="py-2 px-3">Substance</th>
                             <th className="py-2 px-3">ATC L5 Code</th>
@@ -6046,21 +6048,21 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                             <th className="py-2 px-3">Betterment Signal</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                           {exportPreviewData.bettermentRecords.slice(0, 3).map((rec) => (
                             <tr key={rec.substanceId}>
-                              <td className="py-2 px-3 font-bold font-sans text-slate-900">
+                              <td className="py-2 px-3 font-bold font-sans text-slate-900 dark:text-white">
                                 {rec.activePharmaceuticalIngredient}
                               </td>
-                              <td className="py-2 px-3 text-amber-700">
+                              <td className="py-2 px-3 text-amber-700 dark:text-amber-400">
                                 {rec.atcHierarchy.level5_substance.split(' ')[0]}
                               </td>
                               <td className="py-2 px-3">{rec.clinicalContext.ageBand}</td>
                               <td className="py-2 px-3">{rec.safetyAndBettermentSignals.toxicitySeverityGrade}</td>
-                              <td className="py-2 px-3 text-emerald-700">
+                              <td className="py-2 px-3 text-emerald-700 dark:text-emerald-400">
                                 {rec.safetyAndBettermentSignals.therapeuticResponseRate}
                               </td>
-                              <td className="py-2 px-3 font-sans text-slate-600 max-w-xs truncate">
+                              <td className="py-2 px-3 font-sans text-slate-600 dark:text-slate-400 max-w-xs truncate">
                                 {rec.safetyAndBettermentSignals.reformulationRecommendation}
                               </td>
                             </tr>
@@ -6068,8 +6070,8 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         </tbody>
                       </table>
                     ) : (
-                      <table className="w-full text-left text-xs font-mono">
-                        <thead className="bg-slate-50 border-b border-slate-200 font-sans text-slate-600">
+                      <table className="w-full text-left text-[11px] font-mono">
+                        <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 font-sans text-slate-600 dark:text-slate-400">
                           <tr>
                             <th className="py-2 px-3">USUBJID</th>
                             <th className="py-2 px-3">Study Day</th>
@@ -6079,10 +6081,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                             <th className="py-2 px-3">ICD-10 / Rx</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                           {exportPreviewData.medicineRecords.slice(0, 3).map((rec, i) => (
                             <tr key={`${rec.usubjid}-${i}`}>
-                              <td className="py-2 px-3 font-bold text-teal-700">{rec.usubjid}</td>
+                              <td className="py-2 px-3 font-bold text-teal-700 dark:text-teal-400">{rec.usubjid}</td>
                               <td className="py-2 px-3 tabular-nums">+{rec.studyDayOffset}d</td>
                               <td className="py-2 px-3">{rec.ageBand}</td>
                               <td className="py-2 px-3 font-sans">{rec.cohortRegion}</td>
@@ -6099,7 +6101,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     )}
                   </div>
                 ) : (
-                  <pre className="p-3.5 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs overflow-x-auto max-h-56 leading-relaxed border border-slate-800">
+                  <pre className="p-3.5 rounded-xl bg-slate-950 text-emerald-300 font-mono text-[11px] overflow-x-auto max-h-56 leading-relaxed border border-slate-800">
                     {exportPreviewJson.split('\n').slice(0, 18).join('\n')}
                   </pre>
                 )}
@@ -6107,18 +6109,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-              <div className="text-xs text-slate-600 flex items-center gap-1.5">
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+              <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>
-                  Verified anonymized sample for <strong className="text-slate-900">{activeScrubbingParameters.categoryName}</strong> in <strong className="font-mono text-teal-700">{selectedExportFormat.toUpperCase()}</strong> ({exportPreviewData.totalRecordCount} total records in scope)
+                  Verified anonymized sample for <strong className="text-slate-900 dark:text-white">{activeScrubbingParameters.categoryName}</strong> in <strong className="font-mono text-teal-700 dark:text-teal-300">{selectedExportFormat.toUpperCase()}</strong> ({exportPreviewData.totalRecordCount} total records in scope)
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setExportPreviewModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 bg-white hover:bg-slate-100 cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Close Preview
                 </button>
@@ -6148,18 +6150,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           data-testid="privacy-audit-modal"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in"
         >
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
               <div>
-                <div className="text-xs font-mono font-semibold text-emerald-700 flex items-center gap-1.5">
+                <div className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4" />
                   <span>HIPAA Compliance Privacy Audit Summary &middot; {privacyAuditReport.auditId}</span>
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 mt-1">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
                   Privacy Audit Report: {privacyAuditReport.categoryName}
                 </h3>
-                <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2 font-mono">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2 font-mono">
                   <span>Verdict: {privacyAuditReport.auditVerdict}</span>
                   <span aria-hidden="true">&middot;</span>
                   <span>Format: {privacyAuditReport.outputFormat.toUpperCase()}</span>
@@ -6171,7 +6173,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 type="button"
                 aria-label="Close Privacy Audit Report"
                 onClick={() => setPrivacyAuditModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer text-lg leading-none"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer text-lg leading-none"
               >
                 &times;
               </button>
@@ -6181,65 +6183,65 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             <div className="p-5 overflow-y-auto space-y-5 text-xs">
               {/* Audit Summary KPIs */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     Records Audited
                   </span>
-                  <span className="text-lg font-bold font-mono text-slate-900 tabular-nums mt-0.5 block">
+                  <span className="text-lg font-bold font-mono text-slate-900 dark:text-white tabular-nums mt-0.5 block">
                     {privacyAuditReport.recordsAuditedCount.toLocaleString()}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     PII Fields Removed / Masked
                   </span>
                   <span
                     data-testid="privacy-audit-removed-count"
-                    className="text-lg font-bold font-mono text-emerald-700 tabular-nums mt-0.5 block"
+                    className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5 block"
                   >
                     {privacyAuditReport.totalPiiFieldsRemovedCount.toLocaleString()}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     Residual Risk
                   </span>
-                  <span className="text-xs font-bold font-mono text-emerald-700 mt-1 block">
+                  <span className="text-xs font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1 block">
                     {privacyAuditReport.residualReidentificationRisk}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     Granularity Mode
                   </span>
-                  <span className="text-xs font-bold text-slate-900 mt-1 block">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white mt-1 block">
                     {privacyAuditReport.granularityLevel}
                   </span>
                 </div>
               </div>
 
               {/* Category Summary Note */}
-              <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200 text-slate-800 leading-relaxed">
-                <div className="font-bold text-emerald-900 mb-1">
+              <div className="p-3.5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-slate-800 dark:text-slate-200 leading-relaxed">
+                <div className="font-bold text-emerald-900 dark:text-emerald-300 mb-1">
                   Category Scrubbing Compliance Verification ({privacyAuditReport.categoryName})
                 </div>
                 <p>{privacyAuditReport.categorySummaryNote}</p>
               </div>
 
               {/* Specific PII Fields Removed Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                  <span className="font-bold text-slate-900 text-xs">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <span className="font-bold text-slate-900 dark:text-white text-xs">
                     Specific PII Fields Removed for {privacyAuditReport.categoryName}
                   </span>
-                  <span className="text-xs font-mono text-slate-500">
+                  <span className="text-[11px] font-mono text-slate-500">
                     {privacyAuditReport.piiFieldsRemoved.length} Identifier Categories Verified
                   </span>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-200 text-slate-500 bg-white text-xs">
+                    <thead className="border-b border-slate-200 dark:border-slate-800 text-slate-500 bg-white dark:bg-slate-900 text-[11px]">
                       <tr>
                         <th className="py-2.5 px-3 font-semibold">HIPAA Identifier</th>
                         <th className="py-2.5 px-3 font-semibold">Specific Raw PII Fields Removed</th>
@@ -6248,29 +6250,29 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <th className="py-2.5 px-3 font-semibold">Before &rarr; After Verification</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-[11px]">
                       {privacyAuditReport.piiFieldsRemoved.map((entry, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/60 align-top">
-                          <td className="py-2.5 px-3 font-semibold text-slate-900">
+                        <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 align-top">
+                          <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">
                             <div>{entry.hipaaIdentifierCategory}</div>
-                            <div className="text-xs font-normal text-slate-500 mt-0.5">
+                            <div className="text-[10px] font-normal text-slate-500 mt-0.5">
                               {entry.scrubbingMethod}
                             </div>
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-red-700">
+                          <td className="py-2.5 px-3 font-mono text-red-700 dark:text-red-400">
                             {entry.rawPiiFields.join(', ')}
                           </td>
-                          <td className="py-2.5 px-3 font-mono font-bold text-emerald-700">
+                          <td className="py-2.5 px-3 font-mono font-bold text-emerald-700 dark:text-emerald-400">
                             {entry.removalAction}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums text-slate-900">
+                          <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
                             {entry.recordsAffectedCount.toLocaleString()}
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-xs">
-                            <div className="text-red-600 line-through">
+                          <td className="py-2.5 px-3 font-mono text-[10px]">
+                            <div className="text-red-600 dark:text-red-400 line-through">
                               {entry.beforeExample}
                             </div>
-                            <div className="text-emerald-700 font-bold mt-0.5">
+                            <div className="text-emerald-700 dark:text-emerald-300 font-bold mt-0.5">
                               {entry.afterExample}
                             </div>
                           </td>
@@ -6281,22 +6283,22 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </div>
               </div>
 
-              <div className="text-xs font-mono text-slate-500 flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] font-mono text-slate-500 flex flex-wrap items-center justify-between gap-2">
                 <span>Digest: {privacyAuditReport.sha256AuditDigest}</span>
                 <span>Auditor: {privacyAuditReport.auditorName}</span>
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-              <span className="text-xs text-slate-600">
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
                 Compliant with {privacyAuditReport.complianceStandard}
               </span>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setPrivacyAuditModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 bg-white hover:bg-slate-100 cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Close Audit
                 </button>
@@ -6323,16 +6325,16 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           data-testid="schema-validation-modal"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in"
         >
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
               <div>
                 <div
                   data-testid="schema-validation-verdict"
                   className={`text-xs font-mono font-semibold flex items-center gap-1.5 ${
                     schemaValidationReport.isValid
-                      ? 'text-emerald-700'
-                      : 'text-red-700'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-red-700 dark:text-red-400'
                   }`}
                 >
                   {schemaValidationReport.isValid ? (
@@ -6346,10 +6348,10 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       : 'Schema Validation Failed · Download Blocked'}
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 mt-1">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
                   Standardized Medical Record Schema Validation ({schemaValidationReport.categoryName})
                 </h3>
-                <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2 font-mono">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2 font-mono">
                   <span>Standard: {schemaValidationReport.schemaStandardName}</span>
                   <span aria-hidden="true">&middot;</span>
                   <span>Format: {schemaValidationReport.format.toUpperCase()}</span>
@@ -6358,7 +6360,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   {pendingExportPackage?.serverVerified && (
                     <>
                       <span aria-hidden="true">&middot;</span>
-                      <span className="text-emerald-700 font-semibold">
+                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                         Server API Verified
                       </span>
                     </>
@@ -6369,7 +6371,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 type="button"
                 aria-label="Close Schema Validation Modal"
                 onClick={() => setSchemaValidationModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer text-lg leading-none"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer text-lg leading-none"
               >
                 &times;
               </button>
@@ -6379,41 +6381,41 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             <div className="p-5 overflow-y-auto space-y-5 text-xs">
               {/* Validation Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     Schema Checks Passed
                   </span>
-                  <span className="text-lg font-bold font-mono text-emerald-700 tabular-nums mt-0.5 block">
+                  <span className="text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5 block">
                     {schemaValidationReport.passedChecksCount} / {schemaValidationReport.totalChecksRun}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     Malformed / Schema Errors
                   </span>
                   <span
                     className={`text-lg font-bold font-mono tabular-nums mt-0.5 block ${
                       schemaValidationReport.errorsCount === 0
-                        ? 'text-slate-900'
-                        : 'text-red-700'
+                        ? 'text-slate-900 dark:text-white'
+                        : 'text-red-700 dark:text-red-400'
                     }`}
                   >
                     {schemaValidationReport.errorsCount} Errors
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     Validated Payload
                   </span>
-                  <span className="text-sm font-bold font-mono text-slate-900 tabular-nums mt-1 block">
+                  <span className="text-sm font-bold font-mono text-slate-900 dark:text-white tabular-nums mt-1 block">
                     {schemaValidationReport.recordCount} Records &middot; {(schemaValidationReport.payloadBytes / 1024).toFixed(1)} KB
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-500 block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
                     PHI Leakage Check
                   </span>
-                  <span className="text-sm font-bold font-mono text-emerald-700 mt-1 block">
+                  <span className="text-sm font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-1 block">
                     {schemaValidationReport.zeroPhiLeakageVerified ? 'PASS (Zero PHI)' : 'FAIL (PHI Detected)'}
                   </span>
                 </div>
@@ -6425,21 +6427,21 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   data-testid="schema-validation-kanon-summary"
                   className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs ${
                     schemaValidationReport.kAnonymityReport.kAnonymitySatisfied
-                      ? 'bg-emerald-50/50 border-emerald-200 text-emerald-900'
-                      : 'bg-red-50/50 border-red-200 text-red-900'
+                      ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                      : 'bg-red-50/50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-900 dark:text-red-200'
                   }`}
                 >
                   <div>
                     <div className="font-bold">
                       Automated k-Anonymity Gate (k &ge; {schemaValidationReport.kAnonymityReport.kThreshold})
                     </div>
-                    <div className="text-xs font-mono mt-0.5">
+                    <div className="text-[11px] font-mono mt-0.5">
                       Evaluated {schemaValidationReport.kAnonymityReport.totalRecordsEvaluated} rows across{' '}
                       {schemaValidationReport.kAnonymityReport.distinctEquivalenceClasses} equivalence classes &bull;{' '}
                       Small cells detected: {schemaValidationReport.kAnonymityReport.smallCellsDetected}
                     </div>
                   </div>
-                  <span className="font-mono font-bold text-xs px-2.5 py-1 rounded bg-white/80 border border-current shrink-0">
+                  <span className="font-mono font-bold text-xs px-2.5 py-1 rounded bg-white/80 dark:bg-slate-900/80 border border-current shrink-0">
                     {schemaValidationReport.kAnonymityReport.kAnonymitySatisfied
                       ? `PASS (k >= ${schemaValidationReport.kAnonymityReport.kThreshold})`
                       : 'FAIL (SMALL CELL < 5)'}
@@ -6448,19 +6450,19 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               )}
 
               {/* Validation Rules Breakdown Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                  <span className="font-bold text-slate-900 text-xs">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <span className="font-bold text-slate-900 dark:text-white text-xs">
                     Standardized Schema Conformance Checks
                   </span>
-                  <span className="text-xs font-mono text-slate-500">
+                  <span className="text-[11px] font-mono text-slate-500">
                     Target: {schemaValidationReport.filename}
                   </span>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table data-testid="schema-validation-checks-table" className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-200 text-slate-500 bg-white text-xs">
+                    <thead className="border-b border-slate-200 dark:border-slate-800 text-slate-500 bg-white dark:bg-slate-900 text-[11px]">
                       <tr>
                         <th className="py-2.5 px-3 font-semibold">Validation Rule</th>
                         <th className="py-2.5 px-3 font-semibold">Schema Constraint</th>
@@ -6468,25 +6470,25 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                         <th className="py-2.5 px-3 font-semibold text-right">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-xs">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-[11px]">
                       {schemaValidationReport.checks.map((chk) => (
-                        <tr key={chk.checkId} className="hover:bg-slate-50/60 align-top">
-                          <td className="py-2.5 px-3 font-semibold text-slate-900">
+                        <tr key={chk.checkId} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 align-top">
+                          <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">
                             <div>{chk.ruleName}</div>
-                            <div className="text-xs font-normal text-slate-500 font-mono mt-0.5">
+                            <div className="text-[10px] font-normal text-slate-500 font-mono mt-0.5">
                               {chk.schemaStandard}
                             </div>
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600">
+                          <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
                             <div>{chk.expectedConstraint}</div>
-                            <div className="text-xs font-mono text-slate-400 mt-0.5">
+                            <div className="text-[10px] font-mono text-slate-400 mt-0.5">
                               Path: {chk.fieldOrPath}
                             </div>
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-slate-800">
+                          <td className="py-2.5 px-3 font-mono text-slate-800 dark:text-slate-200">
                             <div>{chk.observedSummary}</div>
                             {chk.errorDetail && (
-                              <div className="text-xs text-red-600 font-semibold mt-0.5">
+                              <div className="text-[10px] text-red-600 dark:text-red-400 font-semibold mt-0.5">
                                 {chk.errorDetail}
                               </div>
                             )}
@@ -6503,15 +6505,15 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </div>
               </div>
 
-              <div className="text-xs font-mono text-slate-500 flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] font-mono text-slate-500 flex flex-wrap items-center justify-between gap-2">
                 <span>Payload Checksum: {schemaValidationReport.sha256PayloadChecksum}</span>
                 <span>Validated At: {new Date(schemaValidationReport.validatedAt).toLocaleString()}</span>
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-              <span className="text-xs text-slate-600">
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
                 {schemaValidationReport.isValid
                   ? 'All schema checks passed. Payload integrity confirmed for download.'
                   : 'Download disabled until malformed schema or PII violations are resolved.'}
@@ -6520,7 +6522,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSchemaValidationModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 bg-white hover:bg-slate-100 cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                 >
                   Cancel
                 </button>
@@ -6548,13 +6550,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           data-testid="fhir-ingest-modal"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
         >
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
               <div>
-                <span className="text-xs font-mono font-bold uppercase text-indigo-700">
+                <span className="text-xs font-mono font-bold uppercase text-indigo-700 dark:text-indigo-400">
                   HL7 FHIR R4 Partner Pharmacy Webhook Adapter
                 </span>
-                <h3 className="text-lg font-bold text-slate-900 mt-0.5">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
                   Ingest External FHIR R4 Bundle (Patient + MedicationDispense + Condition)
                 </h3>
               </div>
@@ -6562,19 +6564,19 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 type="button"
                 aria-label="Close FHIR Ingestion Modal"
                 onClick={() => setFhirIngestModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer text-lg leading-none"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer text-lg leading-none"
               >
                 &times;
               </button>
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-400">
                 Paste an HL7 FHIR R4 <code className="font-mono font-bold">Bundle</code> JSON payload from a partner hospital pharmacy. Records are deduplicated deterministically by external resource ID (<code className="font-mono">MedicationDispense.id</code>), normalized into protected staging storage, and scrubbed by HMAC-SHA256 prior to research release.
               </p>
 
               {fhirIngestError && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 font-medium">
+                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 font-medium">
                   {fhirIngestError}
                 </div>
               )}
@@ -6584,24 +6586,24 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 rows={10}
                 value={fhirIngestPayloadText}
                 onChange={(e) => setFhirIngestPayloadText(e.target.value)}
-                className="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono text-xs outline-none focus:border-teal-600"
+                className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono text-[11px] outline-none focus:border-teal-600"
               />
 
               {/* FHIR Webhook Dead-Letter Queue (DLQ) Inspector & Replay Panel */}
               <div
                 data-testid="fhir-dlq-list"
-                className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900 text-xs">
+                  <span className="font-bold text-slate-900 dark:text-white text-xs">
                     FHIR Webhook Dead-Letter Queue ({fhirDeadLetters.length})
                   </span>
-                  <span className="text-xs font-mono text-slate-500">
+                  <span className="text-[10px] font-mono text-slate-500">
                     Failed payloads retained for replay
                   </span>
                 </div>
                 {fhirDeadLetters.length === 0 ? (
-                  <div className="text-xs text-slate-500">
+                  <div className="text-[11px] text-slate-500">
                     No failed FHIR webhook payloads queued.
                   </div>
                 ) : (
@@ -6609,24 +6611,24 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                     {fhirDeadLetters.map((dlq) => (
                       <div
                         key={dlq.id}
-                        className="p-2.5 rounded-lg bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
                         <div className="space-y-0.5 min-w-0">
-                          <div className="font-mono text-xs font-bold text-slate-900 flex items-center gap-2">
+                          <div className="font-mono text-[11px] font-bold text-slate-900 dark:text-white flex items-center gap-2">
                             <span>{dlq.id}</span>
                             <span
-                              className={`px-1.5 py-0.5 rounded text-xs uppercase ${
+                              className={`px-1.5 py-0.5 rounded text-[9px] uppercase ${
                                 dlq.status === 'REPLAYED'
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                                   : dlq.status === 'DISMISSED'
-                                  ? 'bg-slate-100 text-slate-500'
-                                  : 'bg-red-100 text-red-800'
+                                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                                  : 'bg-red-100 dark:bg-red-950 text-red-800 dark:text-red-300'
                               }`}
                             >
                               {dlq.status}
                             </span>
                           </div>
-                          <div className="text-xs text-red-700 truncate">
+                          <div className="text-[10px] text-red-700 dark:text-red-400 truncate">
                             {dlq.errors[0]}
                           </div>
                         </div>
@@ -6636,7 +6638,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                               type="button"
                               data-testid={`fhir-dlq-replay-btn-${dlq.id}`}
                               onClick={() => void handleReplayFhirDeadLetter(dlq.id)}
-                              className="px-2.5 py-1 rounded text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                              className="px-2.5 py-1 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 cursor-pointer"
                             >
                               Replay
                             </button>
@@ -6645,7 +6647,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                             type="button"
                             data-testid={`fhir-dlq-dismiss-btn-${dlq.id}`}
                             onClick={() => handleDismissFhirDeadLetter(dlq.id)}
-                            className="px-2 py-1 rounded text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            className="px-2 py-1 rounded text-[10px] font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                           >
                             Dismiss
                           </button>
@@ -6657,11 +6659,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               </div>
             </div>
 
-            <div className="p-4 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-2 shrink-0">
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setFhirIngestModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 bg-white hover:bg-slate-100 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 cursor-pointer"
               >
                 Cancel
               </button>
@@ -6689,14 +6691,14 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
         >
           <form
             onSubmit={(e) => void handleVerifyStepUpMfa(e)}
-            className="bg-white rounded-2xl border border-slate-200 shadow-sm max-w-md w-full overflow-hidden"
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full overflow-hidden"
           >
-            <div className="p-5 border-b border-slate-200 flex items-start justify-between gap-4">
+            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4">
               <div>
-                <span className="text-xs font-mono font-bold uppercase text-amber-700">
+                <span className="text-xs font-mono font-bold uppercase text-amber-700 dark:text-amber-400">
                   Step-Up MFA Verification Required
                 </span>
-                <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
                   Unlock Identified Clinical PHI Mode
                 </h3>
               </div>
@@ -6704,26 +6706,26 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 type="button"
                 aria-label="Close Step-Up MFA Modal"
                 onClick={() => setStepUpModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer text-lg leading-none"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer text-lg leading-none"
               >
                 &times;
               </button>
             </div>
 
             <div className="p-5 space-y-3 text-xs">
-              <p className="text-slate-600">
-                Operator <strong className="text-slate-900">{activeActorName}</strong> holds{' '}
+              <p className="text-slate-600 dark:text-slate-400">
+                Operator <strong className="text-slate-900 dark:text-white">{activeActorName}</strong> holds{' '}
                 <code className="font-mono font-bold">CLINICAL_PHI_EXPORT</code>. Enter your 6-digit Authenticator OTP to mint a 15-minute cryptographic Step-Up lease.
               </p>
 
               {stepUpError && (
-                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-800 font-medium">
+                <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 font-medium">
                   {stepUpError}
                 </div>
               )}
 
               <div>
-                <label htmlFor="stepupMfaOtpInput" className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="stepupMfaOtpInput" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Authenticator 6-Digit OTP
                 </label>
                 <input
@@ -6734,16 +6736,16 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   value={stepUpOtpInput}
                   onChange={(e) => setStepUpOtpInput(e.target.value)}
                   placeholder="Enter 6-digit OTP (e.g. 482910)"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono text-sm tracking-widest outline-none focus:border-amber-600"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white font-mono text-sm tracking-widest outline-none focus:border-amber-600"
                 />
               </div>
             </div>
 
-            <div className="p-4 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-2">
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setStepUpModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 bg-white hover:bg-slate-100 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 cursor-pointer"
               >
                 Cancel
               </button>
