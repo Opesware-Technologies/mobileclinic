@@ -15,4 +15,6 @@ public interface PushDeviceRepository {
     List<Device> list(String tenantId, String actorId);
     /** Removes every registration holding this token in the tenant (provider said DeviceNotRegistered). */
     int deleteByToken(String tenantId, String pushToken);
+    /** S-10: a push token / device id belongs to ONE user at a time. Removes other actors' rows for this device id or token in the tenant. */
+    int releaseFromOtherActors(String tenantId, String actorId, String deviceId, String pushToken);
 }

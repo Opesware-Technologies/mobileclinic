@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["REPLACE_WITH_TEAM_ID.com.opeshealth.medicabria"],
+        "components": [{ "/": "/app/auth", "comment": "OAuth redirect of the Keycloak client medicabria-mobile (S-05)" }]
+      }
+    ]
+  },
+  "webcredentials": { "apps": ["REPLACE_WITH_TEAM_ID.com.opeshealth.medicabria"] }
+}

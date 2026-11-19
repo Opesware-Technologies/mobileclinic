@@ -46,11 +46,11 @@ export interface SessionUser {
 
 export type SessionStatus = 'loading' | 'signedOut' | 'locked' | 'signedIn';
 
-export interface Prefs { biometricEnabled: boolean; autoLockMinutes: number; language: 'en' | 'fr' | null; lastUserName: string | null }
+export interface Prefs { biometricEnabled: boolean; autoLockMinutes: number; language: 'en' | 'fr' | null; lastUserName: string | null; lastSubject: string | null }
 
 export const K_REFRESH = 'mb.refresh';
 export const K_PREFS = 'mb.prefs';
-const DEFAULT_PREFS: Prefs = { biometricEnabled: false, autoLockMinutes: 5, language: null, lastUserName: null };
+const DEFAULT_PREFS: Prefs = { biometricEnabled: false, autoLockMinutes: 5, language: null, lastUserName: null, lastSubject: null };
 
 export function userFromAccessToken(accessToken: string): SessionUser {
   const c = decodeJwtPayload(accessToken);
@@ -115,7 +115,7 @@ export function createSession(deps: SessionDeps) {
     tokens = t;
     user = userFromAccessToken(t.accessToken);
     await storeRefresh(t.refreshToken);
-    await savePrefs({ lastUserName: user.name || user.username || null });
+    await savePrefs({ lastUserName: user.name || user.username || null, lastSubject: user.subject || null });
     set('signedIn');
   }
 
@@ -203,13 +203,49 @@ export function createSession(deps: SessionDeps) {
     setAutoLockMinutes: (m: number) => savePrefs({ autoLockMinutes: m }),
     setLanguage: (l: 'en' | 'fr') => savePrefs({ language: l }),
 
+    /**
+     * S-02 "switch user" / sign-out from the LOCK screen. Tokens are not in memory while locked, so the biometric-protected refresh
+     * token is released (OS prompt), exchanged once for a fresh access token so `whileSignedIn` can make authenticated calls (push
+     * unregistration), and the rotated refresh token is then revoked at Keycloak (RFC 7009), which ends the SSO session. When the
+     * prompt is cancelled or the token is gone, the session ends locally only ('local'); the server session then expires by its idle
+     * timeout and the push registration moves to the next user who registers this device (S-10).
+     */
+    async endLockedSession(whileSignedIn?: () => Promise<void>): Promise<'revoked' | 'local'> {
+      let rt: string | null = null;
+      if (status === 'locked') {
+        let allowed = true;
+        if (!(deps.store.canUseBiometricAuthentication?.() ?? false)) allowed = await deps.biometric.authenticate(deps.prompts?.unlock ?? 'Unlock Medicabria').catch(() => false);
+        if (allowed) { try { rt = await deps.store.getItemAsync(K_REFRESH, secureAuthOpts()); } catch { rt = null; } }
+      }
+      let outcome: 'revoked' | 'local' = 'local';
+      if (rt) {
+        try {
+          const t = await deps.tokens.refresh(rt);
+          tokens = { ...t, refreshToken: t.refreshToken ?? rt };
+          status = 'signedIn'; // silent: no listener sees it; only for the authenticated calls below
+          if (whileSignedIn) await whileSignedIn().catch(() => undefined);
+          await deps.tokens.revoke(tokens.refreshToken!);
+          outcome = 'revoked';
+        } catch {
+          await deps.tokens.revoke(rt).catch(() => undefined);
+        } finally {
+          status = 'locked';
+        }
+      }
+      await clearLocal();
+      user = null;
+      await savePrefs({ biometricEnabled: false, lastUserName: null, lastSubject: null });
+      set('signedOut');
+      return outcome;
+    },
+
     /** Sign out: revoke the refresh token at Keycloak (ends the SSO session), wipe local secrets. */
     async logout() {
       const rt = tokens?.refreshToken;
       if (rt) await deps.tokens.revoke(rt).catch(() => undefined);
       await clearLocal();
       user = null;
-      await savePrefs({ biometricEnabled: false, lastUserName: null });
+      await savePrefs({ biometricEnabled: false, lastUserName: null, lastSubject: null });
       set('signedOut');
     },
   };

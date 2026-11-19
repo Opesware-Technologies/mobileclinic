@@ -1,6 +1,6 @@
 /**
  * Expo push registration for staff (PUT /platform/push-devices/{deviceId}) after sign-in / unlock, and removal on sign-out.
- * The device id is a random per-install id in SecureStore (not a hardware identifier). Payloads carry only a generic message key:
+ * The device id is a CSPRNG (expo-crypto) per-install UUID in SecureStore (not a hardware identifier). Payloads carry only a generic message key:
  * the server never pushes patient data, and the app fetches details after the user opens it.
  */
 import Constants from 'expo-constants';
@@ -40,10 +40,22 @@ export async function registerPush(d: PushDeps, roles: readonly AppRole[]): Prom
   return 'registered';
 }
 
-/** Called on sign-out / switch user BEFORE tokens are revoked, so the next user never gets this user's alerts. */
-export async function unregisterPush(d: Pick<PushDeps, 'ep' | 'store'>): Promise<void> {
+/**
+ * Called on EVERY sign-out / switch user (S-02), including from the lock screen. With a session (`server`), the registration is removed
+ * on the server first; in all cases the OS push token of this install is invalidated locally (`local`), so the provider reports
+ * DeviceNotRegistered for the old token and the server drops it (StaffNotificationService). The next user's registration gets a
+ * fresh token and the server moves the device to that user (S-10).
+ */
+export async function unregisterPush(d: Pick<PushDeps, 'ep' | 'store'> & { server?: boolean; local?: () => Promise<void> }): Promise<void> {
   const id = await d.store.getItemAsync(K_DEVICE_ID);
-  if (id) await d.ep.removePushDevice(id).catch(() => undefined);
+  if (id && d.server !== false) await d.ep.removePushDevice(id).catch(() => undefined);
+  if (d.local) await d.local().catch(() => undefined);
+}
+
+/** Invalidates this install's push token at the OS / provider (no network call to our API, works without a session). */
+export async function unregisterLocalPush(): Promise<void> {
+  if (Platform.OS === 'web' || !Device.isDevice) return;
+  await Notifications.unregisterForNotificationsAsync();
 }
 
 export async function expoPushToken(): Promise<string | null> {

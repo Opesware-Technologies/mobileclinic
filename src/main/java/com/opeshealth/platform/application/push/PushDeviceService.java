@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 /**
  * Mobile practitioner app: Expo push-token registration per (user, device). Flag api.mobile_practitioner (checked by the controller). A user only ever sees,
  * replaces or removes their OWN registrations (actor from the verified token, never from the request). Roles (placeholders, D37): the practitioner app roles.
+ * A device id / push token is bound to one user per tenant: registering moves it (other users' rows are removed, unique indexes enforce it).
  * PUT is an upsert keyed by the device id (naturally idempotent); If-Match is optional and, when sent, must equal the current version (412 otherwise).
  */
 public class PushDeviceService {
@@ -54,6 +55,9 @@ public class PushDeviceService {
         if (in.appVersion() != null && (in.appVersion().length() > 40 || in.appVersion().isBlank())) throw new Failure(Kind.INVALID, "appVersion must be 1-40 characters");
         return tx.execute(ctx, () -> {
             Instant now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+            // S-10: shared ward phone - the token / device now belongs to this user only; the previous user stops receiving alerts here
+            int moved = repo.releaseFromOtherActors(ctx.tenantId(), ctx.actorId(), deviceId, in.pushToken());
+            if (moved > 0) audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", "push-device:" + deviceId, "Push notification device moved from previous user (" + moved + " registration(s) removed)");
             var cur = repo.find(ctx.tenantId(), ctx.actorId(), deviceId);
             Saved out;
             if (cur.isEmpty()) {

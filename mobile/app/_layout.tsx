@@ -1,9 +1,11 @@
 import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
+import * as ScreenCapture from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp, useSessionStatus } from '../src/AppProvider';
+import { applyCapturePolicy } from '../src/auth/privacy';
 import { experienceFor } from '../src/auth/roles';
 import { stackOptions } from '../src/ui/nav';
 import { useI18n } from '../src/i18n';
@@ -17,6 +19,10 @@ function Gate() {
   const router = useRouter();
   const { t } = useI18n();
   const navReady = !!useRootNavigationState()?.key;
+
+  // S-04: screenshots / recording blocked everywhere except the allow-listed routes without patient data
+  const top0 = segments[0] as string | undefined;
+  useEffect(() => { applyCapturePolicy(ScreenCapture, top0 ? [top0] : []); }, [top0]);
 
   useEffect(() => {
     if (status === 'loading' || !navReady) return;

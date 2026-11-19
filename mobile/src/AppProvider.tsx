@@ -10,7 +10,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { getRandomBytes } from 'expo-crypto';
 import { getLocales } from 'expo-localization';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AppState, View , Platform } from 'react-native';
+import { AppState, Image, View, Platform, type AppStateStatus } from 'react-native';
 import { createApiClient, type ApiClient } from './api/client';
 import { endpoints, type Endpoints } from './api/endpoints';
 import { toProblemInfo } from './api/problem';
@@ -21,8 +21,10 @@ import { API_BASE_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_ISSUER } from './config';
 import { DEMO, demoFetch, demoRole, demoTokens } from './demo/demo';
 import { I18nProvider, translate, type Lang } from './i18n';
 import { createEncryptedStorage } from './offline/encryptedStorage';
+import { createSessionGuard, queueEntry, queueKeyName } from './auth/sessionGuard';
+import { privacyCover } from './auth/privacy';
 import { createWriteQueue, type WriteQueue } from './offline/queue';
-import { expoPushToken, registerPush, unregisterPush } from './push';
+import { expoPushToken, registerPush, unregisterLocalPush, unregisterPush } from './push';
 import * as Application from 'expo-application';
 import { newIdempotencyKey } from './api/client';
 
@@ -37,10 +39,33 @@ export const session: Session = createSession({
   prompts: { unlock: 'Medicabria' },
 });
 
-/** Everything written to AsyncStorage (query cache, write queue) is AES-256-GCM encrypted with a per-install key in SecureStore. */
-export const encrypted = createEncryptedStorage(AsyncStorage, secureStore, getRandomBytes);
+/**
+ * Everything written to AsyncStorage is AES-256-GCM encrypted with keys in SecureStore:
+ *  - read cache (mb.cache): one key, destroyed on every end of session (S-01, see auth/sessionGuard.ts);
+ *  - offline write queue (mb.queue.<subject>): one key PER USER, kept across other users' sessions, destroyed only on explicit discard.
+ */
+export const encrypted = createEncryptedStorage(AsyncStorage, secureStore, getRandomBytes, { prefix: 'mb.cache' });
+export const queueStore = createEncryptedStorage(AsyncStorage, secureStore, getRandomBytes, { prefix: 'mb.queue.', keyFor: queueKeyName });
 
-export const writeQueue: WriteQueue = createWriteQueue(encrypted.storage);
+export const writeQueue: WriteQueue = createWriteQueue(queueStore.storage);
+
+/** One-time move of queues written by older builds under the shared data key to per-user keys (before the first wipe can destroy it). */
+const K_QUEUE_V2 = 'mb.queue.v2';
+const storageReady: Promise<void> = (async () => {
+  if (DEMO || (await secureStore.getItemAsync(K_QUEUE_V2).catch(() => null))) return;
+  const legacy = createEncryptedStorage(AsyncStorage, secureStore, getRandomBytes);
+  for (const name of (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('mb.queue.'))) {
+    const v = await legacy.storage.getItem(name).catch(() => null);
+    if (v) await queueStore.storage.setItem(name, v);
+  }
+  await secureStore.setItemAsync(K_QUEUE_V2, '1');
+})().catch(() => undefined);
+
+/** Unsynced writes stored for a user (works while locked: no token needed). */
+export async function unsyncedCount(subject: string | null): Promise<number> {
+  if (!subject) return 0;
+  try { return (JSON.parse((await queueStore.storage.getItem(queueEntry(subject))) ?? '[]') as unknown[]).length; } catch { return 0; }
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -56,6 +81,13 @@ const queryClient = new QueryClient({
 /** Patient data cached for offline reading expires after 24 h and is wiped on sign-out / user switch. */
 const persister = createAsyncStoragePersister({ storage: encrypted.storage, key: 'mb.cache' });
 
+/** S-01: wipe the read cache (memory + disk + key) on every transition out of signedIn, on cold start, and on user change. */
+const guard = createSessionGuard({
+  clearMemory: () => queryClient.clear(),
+  wipeCache: async () => { await storageReady; await persister.removeClient(); await encrypted.wipe(); },
+});
+session.subscribe(() => { guard.onChange(session.getStatus(), session.getUser()?.subject ?? null); });
+
 interface AppCtx {
   session: Session;
   user: SessionUser | null;
@@ -66,7 +98,10 @@ interface AppCtx {
   lang: Lang;
   facilityId: string | null;
   setFacilityId: (id: string | null) => void;
-  signOut: () => Promise<void>;
+  /** Ends the session (also from the lock screen: revokes it server-side after biometrics, S-02). Unsynced writes are kept unless discardUnsynced. */
+  signOut: (opts?: { discardUnsynced?: boolean }) => Promise<void>;
+  /** Unsynced queued writes of the current (or locked) user. */
+  unsynced: () => Promise<number>;
   syncNow: () => Promise<void>;
   touch: () => void;
   /** Set while the login browser is open so backgrounding does not lock. */
@@ -89,6 +124,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const prefs = useSyncExternalStore(session.subscribe, session.getPrefs, session.getPrefs);
   const [online, setOnline] = useState(true);
   const [facilityId, setFacilityId] = useState<string | null>(null);
+  const [appState, setAppState] = useState<AppStateStatus>((AppState.currentState as AppStateStatus | null) ?? 'active');
   const lastActive = useRef(0);
   const authInProgress = useRef(false);
 
@@ -143,24 +179,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (session.getStatus() === 'signedIn' && !DEMO && Date.now() - lastActive.current > session.getPrefs().autoLockMinutes * 60_000) session.lock();
     }, 15_000);
     const sub = AppState.addEventListener('change', (s) => {
+      setAppState(s);
       if (s === 'background' && !authInProgress.current && !DEMO) session.lock();
       if (s === 'active') touch();
     });
     return () => { clearInterval(iv); sub.remove(); };
   }, [touch]);
 
-  const signOut = useCallback(async () => {
-    if (session.getStatus() === 'signedIn') await unregisterPush({ ep, store: secureStore }); // needs the token: before revoke
-    await session.logout();
+  const signOut = useCallback(async (opts?: { discardUnsynced?: boolean }) => {
+    const subject = session.getUser()?.subject ?? session.getPrefs().lastSubject;
+    const st = session.getStatus();
+    const serverPush = () => unregisterPush({ ep, store: secureStore }); // needs a token: before revoke
+    if (st === 'signedIn' && !DEMO) await serverPush();
+    if (st === 'locked') await session.endLockedSession(DEMO ? undefined : serverPush);
+    else await session.logout();
+    if (!DEMO) await unregisterLocalPush().catch(() => undefined); // always: the old OS token stops delivering to this device
+    await writeQueue.setOwner(null);
+    if (opts?.discardUnsynced === true && subject) await queueStore.forget(queueEntry(subject)); // explicit, confirmed discard only
+    await guard.settled();
     queryClient.clear();
     await persister.removeClient();
-    await writeQueue.setOwner(null);
-    await encrypted.wipe(); // destroys the data key and every cached / queued entry on this device
+    await encrypted.wipe();
     setFacilityId(null);
   }, [ep]);
 
+  const unsynced = useCallback(
+    () => (session.getStatus() === 'signedIn' ? Promise.resolve(writeQueue.list().length) : unsyncedCount(session.getPrefs().lastSubject)),
+    [],
+  );
+
   const value: AppCtx = {
-    session, user, api, ep, queue: writeQueue, online, lang, facilityId, setFacilityId, signOut, syncNow, touch,
+    session, user, api, ep, queue: writeQueue, online, lang, facilityId, setFacilityId, signOut, unsynced, syncNow, touch,
     setAuthInProgress: (v) => { authInProgress.current = v; },
   };
 
@@ -170,6 +219,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         <Ctx.Provider value={value}>
           <View style={{ flex: 1 }} onStartShouldSetResponderCapture={() => { touch(); return false; }}>
             {children}
+            {privacyCover(appState) && !DEMO ? (
+              <View testID="privacy-cover" accessibilityLabel={translate(lang, 'privacyCover')}
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                <Image source={require('../assets/icon.png')} style={{ width: 96, height: 96, borderRadius: 22 }} accessibilityIgnoresInvertColors />
+              </View>
+            ) : null}
           </View>
         </Ctx.Provider>
       </I18nProvider>

@@ -50,4 +50,9 @@ public class JdbcPushDeviceRepository implements PushDeviceRepository {
     public int deleteByToken(String t, String token) {
         return jdbc.update("delete from platform.push_device where tenant_id = ? and push_token = ?", t, token);
     }
+
+    @Override
+    public int releaseFromOtherActors(String t, String actor, String deviceId, String token) {
+        return jdbc.update("delete from platform.push_device where tenant_id = ? and actor_id <> ? and (device_id = ? or push_token = ?)", t, actor, deviceId, token);
+    }
 }

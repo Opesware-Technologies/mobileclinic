@@ -2,12 +2,15 @@ import type { ExpoConfig } from 'expo/config';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://medicabria.com';
 const ISSUER = process.env.EXPO_PUBLIC_KEYCLOAK_ISSUER ?? 'https://medicabria.com/auth/realms/opes';
+/** S-05: host of the claimed https OAuth redirect (App Links / Universal Links). */
+const APP_LINK_HOST = new URL(API_BASE_URL).host;
 const CLIENT_ID = process.env.EXPO_PUBLIC_KEYCLOAK_CLIENT_ID ?? 'medicabria-mobile';
 
 const config: ExpoConfig = {
   name: 'Medicabria',
   slug: 'medicabria',
-  scheme: ['medicabria', 'com.opeshealth.medicabria'],
+  // in-app deep links only; OAuth uses the claimed https redirect below (the unused reverse-DNS auth scheme was removed, S-05)
+  scheme: 'medicabria',
   version: '1.0.0',
   orientation: 'default',
   icon: './assets/icon.png',
@@ -17,6 +20,7 @@ const config: ExpoConfig = {
     supportsTablet: true,
     icon: './assets/icon.png',
     requireFullScreen: false,
+    associatedDomains: [`applinks:${APP_LINK_HOST}`],
     infoPlist: {
       NSCameraUsageDescription: 'Medicabria uses the camera to scan patient wristbands and document QR codes.',
       NSFaceIDUsageDescription: 'Medicabria uses Face ID to unlock your signed-in session on this device.',
@@ -34,6 +38,10 @@ const config: ExpoConfig = {
     permissions: ['android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT'],
     blockedPermissions: ['android.permission.RECORD_AUDIO'],
     allowBackup: false,
+    intentFilters: [{
+      action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'],
+      data: [{ scheme: 'https', host: APP_LINK_HOST, pathPrefix: '/app/auth' }],
+    }],
   },
   web: { bundler: 'metro', output: 'single', favicon: './assets/icon.png' },
   plugins: [

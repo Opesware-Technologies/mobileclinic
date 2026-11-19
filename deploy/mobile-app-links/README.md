@@ -1,0 +1,23 @@
+# Mobile App Links / Universal Links (S-05)
+
+The Medicabria mobile app signs in with the Keycloak client `medicabria-mobile` whose ONLY redirect URI is
+`https://<OPES_DOMAIN>/app/auth` (authorization code + PKCE). The OS hands this URL to the app only when the domain proves the
+association, so no other app can intercept the authorization response (RFC 8252 section 7.2). The custom schemes
+`medicabria://auth` and `com.opeshealth.medicabria:/oauthredirect` are no longer accepted.
+
+Serve these two files from the public web origin (reverse proxy / static hosting; the web app itself is not changed):
+
+| URL | File | Content-Type |
+| --- | --- | --- |
+| `https://<OPES_DOMAIN>/.well-known/assetlinks.json` | `.well-known/assetlinks.json` | `application/json` |
+| `https://<OPES_DOMAIN>/.well-known/apple-app-site-association` | `.well-known/apple-app-site-association` (no extension) | `application/json` |
+
+Fill in before go-live:
+- Android: `sha256_cert_fingerprints` = the Play App Signing certificate SHA-256 (Play Console > App integrity) and the upload key for internal builds.
+- iOS: `REPLACE_WITH_TEAM_ID` = Apple Developer Team ID. The app declares `associatedDomains: applinks:<host>` (mobile/app.config.ts).
+
+Requirements: HTTPS with a valid certificate, no redirects on these two URLs, HTTP 200. `/app/auth` itself may return any page
+(it is only reached by a browser when the app is not installed; it should say "open the Medicabria app").
+
+Verify: `adb shell pm get-app-links com.opeshealth.medicabria` (state `verified`); on iOS, Settings > Developer > Universal Links diagnostics.
+Development builds against a local Keycloak need their own redirect URI on a separate dev client, never on the production client.
