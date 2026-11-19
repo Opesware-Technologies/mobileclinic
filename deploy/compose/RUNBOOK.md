@@ -34,6 +34,8 @@ B. `.env` (copy `.env.example`, `chmod 600`; values only on the server):
    - Then `bash ../../scripts/preflight-check.sh --env-file .env`: 0 FAIL required.
 
 C. Start: `docker compose --env-file .env up -d --build`. Order: db -> migrate -> roles -> app; keycloak-db -> keycloak; web (Caddy) last. `docker compose logs migrate` prints the discovered `flyway locations:` list (every module folder) before migrating.
+   - Old virtual CPUs: if `docker compose logs keycloak` shows `Fatal glibc error: CPU does not support x86-64-v2` (check beforehand with `grep -qw sse4_2 /proc/cpuinfo || echo "old CPU"`), add `COMPOSE_FILE=docker-compose.yml:docker-compose.oldcpu.yml` to `.env`. That override runs the same Keycloak distribution on an Ubuntu-based Java image (`Dockerfile.keycloak`). Hosts with a normal CPU do not need it.
+   - Preflight reads only `.env`, not the compose file: add `OPES_DB_URL=jdbc:postgresql://db:5432/<OPES_DB_NAME>` and `OPES_TRUSTED_PROXY_HOPS=1` to `.env` (the same values compose passes to the app) or preflight reports a FAIL for `spring.datasource.url`.
 
 D. Realm import: on the first start `keycloak` imports `opes` from the mounted realm file (`${OPES_DOMAIN}` is substituted from the container environment). Check `docker compose logs keycloak | grep -i import` and `curl -fsS https://<domain>/auth/realms/opes/.well-known/openid-configuration` (its `issuer` must equal `OPES_JWT_ISSUER_URI` exactly).
 

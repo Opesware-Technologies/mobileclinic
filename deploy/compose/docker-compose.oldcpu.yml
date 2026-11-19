@@ -1,0 +1,10 @@
+# OPT-IN override for hosts whose CPU lacks x86-64-v2 (keycloak restarts with "Fatal glibc error: CPU does not support x86-64-v2").
+# Check:  grep -qw sse4_2 /proc/cpuinfo && echo "CPU ok: not needed" || echo "use this override"
+# Enable: add to .env   COMPOSE_FILE=docker-compose.yml:docker-compose.oldcpu.yml
+#         (or pass  -f docker-compose.yml -f docker-compose.oldcpu.yml  on every docker compose command)
+services:
+  keycloak:
+    image: opes-keycloak-oldcpu:26.0
+    build:
+      context: .
+      dockerfile: Dockerfile.keycloak
