@@ -54,31 +54,55 @@ export function useWidget(spec: WidgetSpec): { state: WidgetState; reload: () =>
   return { state, reload: useCallback(() => setTick((n) => n + 1), []) };
 }
 
-const TONE: Record<Tone, string> = { normal: 'text-slate-900', warn: 'text-amber-800', critical: 'text-red-700' };
+const TONE: Record<Tone, string> = { normal: 'text-slate-900', warn: 'text-amber-700', critical: 'text-red-700' };
+const DOT: Record<Tone, string> = { normal: 'bg-slate-300', warn: 'bg-amber-500', critical: 'bg-red-600' };
+const EDGE: Record<Tone, string> = { normal: 'bg-teal-600', warn: 'bg-amber-500', critical: 'bg-red-600' };
 
+/**
+ * One dashboard card: the number that matters, the first rows behind it, and one action. A card whose data source is not
+ * connected is quiet and sinks to the end of the grid (CSS order), so live cards always lead.
+ */
 export const Widget: React.FC<{ title: string; spec: WidgetSpec; tab?: string; language?: string; onNavigate?: (tab: string) => void; testId: string }> =
   ({ title, spec, tab, language, onNavigate, testId }) => {
     const id = useId();
     const { state, reload } = useWidget(spec);
     const t = (s: string, n?: number | string) => dt(language, s, n);
+    const tone: Tone = state.kind === 'ready' ? state.value.tone ?? 'normal' : 'normal';
+    const quiet = state.kind === 'unavailable';
     return (
-      <section aria-labelledby={id} data-testid={testId} className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 flex flex-col gap-2 text-sm text-slate-800">
-        <div className="flex items-start justify-between gap-2">
-          <h3 id={id} className="font-semibold text-sm text-slate-900">{title}</h3>
-          {state.kind === 'ready' && <span className="text-xs text-slate-600">{t(state.source === 'server' ? 'Server data' : 'Offline data')}</span>}
+      <section
+        aria-labelledby={id}
+        data-testid={testId}
+        data-widget-state={state.kind}
+        className={`relative min-w-0 rounded-2xl p-5 flex flex-col gap-3 text-sm text-slate-700 ${quiet ? 'order-last border border-dashed border-slate-300 bg-white/40' : 'glass'}`}
+      >
+        {!quiet && <span aria-hidden="true" className={`absolute left-0 top-5 h-8 w-1 rounded-r-full ${EDGE[tone]}`} />}
+        <div className="flex items-start justify-between gap-3">
+          <h3 id={id} className={`text-sm font-medium ${quiet ? 'text-slate-500' : 'text-slate-600'}`}>{title}</h3>
+          {state.kind === 'ready' && (
+            <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/70 border border-slate-200/80 px-2 py-0.5 text-xs text-slate-600">
+              <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${state.source === 'server' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+              {t(state.source === 'server' ? 'Server data' : 'Offline data')}
+            </span>
+          )}
         </div>
-        {state.kind === 'loading' && <p role="status" className="text-slate-600">{t('Loading…')}</p>}
-        {state.kind === 'unavailable' && <p className="text-slate-600" data-state="unavailable">{t('Not available yet')}</p>}
+        {state.kind === 'loading' && <p role="status" className="text-slate-500">{t('Loading…')}</p>}
+        {state.kind === 'unavailable' && <p className="text-slate-500" data-state="unavailable">{t('Not available yet')}</p>}
         {state.kind === 'error' && (
           <div role="alert" className="text-red-700">
             <p>{t('Could not load this item.')} {state.message}</p>
-            <button type="button" onClick={reload} className="mt-1 underline font-medium">{t('Retry')}</button>
+            <button type="button" onClick={reload} className="mt-1 underline font-medium cursor-pointer">{t('Retry')}</button>
           </div>
         )}
         {state.kind === 'ready' && <WidgetBody value={state.value} language={language} />}
-        {tab && onNavigate && (
-          <button type="button" onClick={() => onNavigate(tab)} className="self-start mt-auto px-3 py-1.5 rounded border border-slate-300 text-slate-800 font-medium hover:bg-slate-50 active:bg-slate-100">
+        {tab && onNavigate && !quiet && (
+          <button
+            type="button"
+            onClick={() => onNavigate(tab)}
+            className="self-start mt-auto inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-slate-300/80 bg-white/70 text-sm font-medium text-slate-800 hover:bg-white hover:border-teal-700 transition-colors cursor-pointer"
+          >
             {t('Open')}
+            <span aria-hidden="true">→</span>
           </button>
         )}
       </section>
@@ -91,35 +115,42 @@ const WidgetBody: React.FC<{ value: WidgetValue; language?: string }> = ({ value
   const empty = value.count === 0 && !value.display;
   return (
     <>
-      <p className={`text-3xl font-bold tabular-nums ${TONE[value.tone ?? 'normal']}`} data-testid="widget-value">
+      <p className={`text-4xl leading-none font-semibold tracking-tight tabular-nums ${TONE[value.tone ?? 'normal']}`} data-testid="widget-value">
         {value.display ?? `${value.count ?? 0}${value.more ? '+' : ''}`}
       </p>
       {value.sub && <p className="text-slate-600">{value.sub}</p>}
-      {empty && <p className="text-slate-600">{dt(language, 'Nothing waiting.')}</p>}
+      {empty && <p className="text-slate-500">{dt(language, 'Nothing waiting.')}</p>}
       {shown.length > 0 && (
-        <ul className="divide-y divide-slate-100">
+        <ul className="rounded-xl border border-slate-200/70 bg-white/50 divide-y divide-slate-200/60">
           {shown.map((i) => (
-            <li key={i.id} className="py-1 flex justify-between gap-2 min-w-0">
-              <span className={`truncate ${TONE[i.tone ?? 'normal']}`}>{i.label || '—'}</span>
-              {i.detail && <span className="shrink-0 text-slate-600">{i.detail}</span>}
+            <li key={i.id} className="px-3 py-2 flex items-center justify-between gap-3 min-w-0">
+              <span className="flex items-center gap-2 min-w-0">
+                <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[i.tone ?? 'normal']}`} />
+                <span className={`truncate ${TONE[i.tone ?? 'normal']}`}>{i.label || '—'}</span>
+              </span>
+              {i.detail && <span className="shrink-0 text-xs text-slate-500">{i.detail}</span>}
             </li>
           ))}
         </ul>
       )}
-      {extra > 0 && <p className="text-slate-600">{dt(language, 'and {n} more', extra)}</p>}
+      {extra > 0 && <p className="text-xs text-slate-500">{dt(language, 'and {n} more', extra)}</p>}
     </>
   );
 };
 
 export const DashboardShell: React.FC<{ title: string; language?: string; testId: string; children: React.ReactNode }> = ({ title, language, testId, children }) => {
   const id = useId();
+  const today = new Date().toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return (
-    <section aria-labelledby={id} data-testid={testId} lang={language === 'fr' ? 'fr' : 'en'} className="w-full max-w-full overflow-x-hidden bg-slate-50 p-4 space-y-4">
-      <header>
-        <h2 id={id} className="text-lg font-bold text-slate-900">{title}</h2>
-        <p className="text-sm text-slate-600">{dt(language, 'What needs your attention now.')}</p>
+    <section aria-labelledby={id} data-testid={testId} lang={language === 'fr' ? 'fr' : 'en'} className="w-full max-w-[1600px] mx-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id={id} className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h2>
+          <p className="text-sm text-slate-600 mt-1">{dt(language, 'What needs your attention now.')}</p>
+        </div>
+        <p className="text-sm text-slate-500 first-letter:uppercase">{today}</p>
       </header>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">{children}</div>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5 items-start">{children}</div>
     </section>
   );
 };

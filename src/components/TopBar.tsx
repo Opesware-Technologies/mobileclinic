@@ -34,7 +34,8 @@ import { Language, AppRole, UserAccount } from '../types/index.ts';
 import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useAuth } from '../context/AuthContext.tsx';
-import { EMR_MODULE_REGISTRY } from './SaasProgressAuditor.tsx';
+import { menuFor } from '../navigation/menus';
+import { canSeeTab } from '../navigation/permissions';
 
 /** What the signed-in person sees under their name. */
 const ROLE_LABELS: Partial<Record<AppRole, { en: string; fr: string }>> = {
@@ -107,7 +108,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const matchedPatients = useMemo(() => {
     const all = offlineDb.getPatients();
-    if (!cmdSearch.trim()) return all.slice(0, 4);
+    if (!cmdSearch.trim()) return [];
     const q = cmdSearch.toLowerCase();
     return all
       .filter(
@@ -120,16 +121,18 @@ export const TopBar: React.FC<TopBarProps> = ({
       .slice(0, 6);
   }, [cmdSearch, showCommandModal]);
 
-  const matchedModules = useMemo(() => {
-    if (!cmdSearch.trim()) return EMR_MODULE_REGISTRY.slice(0, 6);
-    const q = cmdSearch.toLowerCase();
-    return EMR_MODULE_REGISTRY.filter(
-      (m) =>
-        m.name.toLowerCase().includes(q) ||
-        m.category.toLowerCase().includes(q) ||
-        m.description.toLowerCase().includes(q)
-    ).slice(0, 8);
-  }, [cmdSearch]);
+  const fr = language === 'fr';
+  const myRoles: AppRole[] = currentUser?.roles?.length ? currentUser.roles : [role];
+  const canSearchPatients = ['directory', 'triage', 'consult', 'desk-cashier', 'billing'].some((id) => canSeeTab(myRoles, id));
+  /** Where a patient result leads: the patient list when the account has it, otherwise its first patient-facing screen. */
+  const patientTarget = ['directory', 'triage', 'consult', 'desk-cashier', 'billing'].find((id) => canSeeTab(myRoles, id)) ?? currentTab;
+
+  const matchedScreens = useMemo(() => {
+    const all = menuFor(role, myRoles).flatMap((sec) => sec.items);
+    const q = cmdSearch.trim().toLowerCase();
+    if (!q) return all.slice(0, 8);
+    return all.filter((sc) => sc.en.toLowerCase().includes(q) || sc.fr.toLowerCase().includes(q)).slice(0, 8);
+  }, [cmdSearch, role, currentUser]);
 
   const handleRegisterBiometrics = async () => {
     setIsRegLoading(true);
@@ -193,7 +196,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <header className="no-print sticky top-0 z-40 bg-white border-b border-slate-200">
+      <header className="no-print sticky top-0 z-40 glass-bar border-b">
         <div className="px-3 sm:px-4 lg:px-6 flex items-center gap-3 h-16">
           {/* Brand */}
           <div className="flex items-center gap-2.5 shrink-0">
@@ -320,179 +323,83 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </header>
 
-      {/* Global Omnichannel Search & Command Palette (Ctrl+K / Cmd+K) */}
+      {/* Search: patients and the screens this account can open (Ctrl+K) */}
       {showCommandModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-14 p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-sm border border-slate-200 overflow-hidden">
-            {/* Search Input Header */}
-            <div className="p-4 border-b border-slate-200 flex items-center gap-3">
-              <Search className="w-4 h-4 text-teal-600 shrink-0" />
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center pt-16 p-4 bg-slate-900/50"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowCommandModal(false); }}
+        >
+          <div role="dialog" aria-modal="true" aria-label={fr ? 'Recherche' : 'Search'} className="bg-white rounded-xl max-w-xl w-full border border-slate-200 overflow-hidden">
+            <div className="px-4 h-14 border-b border-slate-200 flex items-center gap-3">
+              <Search className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
               <input
-                type="text"
+                type="search"
                 autoFocus
                 value={cmdSearch}
                 onChange={(e) => setCmdSearch(e.target.value)}
-                placeholder="Search patients by Name / CM-INS / Clinic ID, or jump to any of the 25 EMR modules..."
-                className="flex-1 text-sm bg-transparent text-slate-900 placeholder-slate-400 focus:outline-none"
+                aria-label={fr ? 'Rechercher un patient ou un écran' : 'Search patients or screens'}
+                placeholder={fr ? 'Nom du patient, numéro de dossier ou écran' : 'Patient name, clinic number or screen'}
+                className="flex-1 min-w-0 text-sm bg-transparent text-slate-900 placeholder:text-slate-400 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
               />
-              {cmdSearch && (
-                <button
-                  type="button"
-                  onClick={() => setCmdSearch('')}
-                  className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => setShowCommandModal(false)}
-                className="px-2 py-1 rounded-lg border border-slate-200 text-xs font-mono font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+                aria-label={fr ? 'Fermer la recherche' : 'Close search'}
+                className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
               >
-                ESC
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="max-h-[70vh] overflow-y-auto p-4 space-y-5 divide-y divide-slate-100">
-              {/* Section 1: Matching Patients */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
-                  <span className="flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-teal-600" />
-                    <span>SQLite Master Patient Index ({matchedPatients.length})</span>
-                  </span>
-                  <span>1-Click Clinical Jump</span>
-                </div>
-                {matchedPatients.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-2">No matching patient records found.</p>
-                ) : (
-                  <div className="grid grid-cols-1 gap-2">
-                    {matchedPatients.map((pt) => (
-                      <div
-                        key={pt.id}
-                        className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                      >
-                        <div>
-                          <div className="text-xs font-bold text-slate-900">
-                            {pt.fullName}{' '}
-                            <span className="font-mono text-xs font-normal text-slate-500">
-                              ({pt.clinicNumber} · {pt.nationalHealthId || 'CM-INS'})
+            <div className="p-4 space-y-5">
+              {canSearchPatients && (
+                <section className="space-y-2">
+                  <h2 className="text-sm font-medium text-slate-500">{fr ? 'Patients' : 'Patients'}</h2>
+                  {matchedPatients.length === 0 ? (
+                    <p className="text-sm text-slate-500">{fr ? 'Aucun patient ne correspond.' : 'No patient matches.'}</p>
+                  ) : (
+                    <ul className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                      {matchedPatients.map((pt) => (
+                        <li key={pt.id}>
+                          <button
+                            type="button"
+                            onClick={() => { onSelectTab(patientTarget); setShowCommandModal(false); }}
+                            className="w-full px-3 py-2 flex items-center justify-between gap-3 text-left hover:bg-slate-50 cursor-pointer"
+                          >
+                            <span className="min-w-0">
+                              <span className="block text-sm font-medium text-slate-900 truncate">{pt.fullName}</span>
+                              <span className="block text-sm text-slate-500 truncate">{pt.clinicNumber} · {pt.age} · {pt.village}</span>
                             </span>
-                          </div>
-                          <div className="text-xs text-slate-500">
-                            {pt.age} yrs · {pt.gender} · {pt.village}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onSelectTab('consult');
-                              setShowCommandModal(false);
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold cursor-pointer"
-                          >
-                            Consult
+                            <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onSelectTab('triage');
-                              setShowCommandModal(false);
-                            }}
-                            className="px-2.5 py-1 rounded-lg border border-slate-200 hover:border-teal-600 text-slate-700 text-xs font-semibold cursor-pointer"
-                          >
-                            Triage
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onSelectTab('templates');
-                              setShowCommandModal(false);
-                            }}
-                            className="px-2.5 py-1 rounded-lg border border-slate-200 hover:border-teal-600 text-slate-700 text-xs font-semibold cursor-pointer"
-                          >
-                            Dossier
-                          </button>
-                        </div>
-                      </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
+
+              <section className="space-y-2">
+                <h2 className="text-sm font-medium text-slate-500">{fr ? 'Écrans' : 'Screens'}</h2>
+                {matchedScreens.length === 0 ? (
+                  <p className="text-sm text-slate-500">{fr ? 'Aucun écran ne correspond.' : 'No screen matches.'}</p>
+                ) : (
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {matchedScreens.map((s) => (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          onClick={() => { onSelectTab(s.id); setShowCommandModal(false); }}
+                          className="w-full min-h-10 px-3 py-2 rounded-lg border border-slate-200 hover:border-teal-700 hover:bg-teal-50 text-left text-sm text-slate-900 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                        >
+                          <span className="truncate">{fr ? s.fr : s.en}</span>
+                          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                        </button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
-              </div>
-
-              {/* Section 2: Certified EMR Modules */}
-              <div className="pt-4 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
-                  <span className="flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-teal-600" />
-                    <span>Certified EMR Modules ({matchedModules.length} of {EMR_MODULE_REGISTRY.length})</span>
-                  </span>
-                  <span>Direct Navigation</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {matchedModules.map((mod) => (
-                    <button
-                      key={mod.id}
-                      type="button"
-                      onClick={() => {
-                        onSelectTab(mod.tabKey);
-                        setShowCommandModal(false);
-                      }}
-                      className="p-2.5 rounded-xl border border-slate-200 hover:border-teal-600 bg-white text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {mod.name}
-                        </div>
-                        <div className="text-xs text-slate-500 truncate">
-                          {mod.category}
-                        </div>
-                      </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Section 3: Quick System Actions */}
-              <div className="pt-4 space-y-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Quick System & Database Actions
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectTab('audsaas');
-                      setShowCommandModal(false);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-xs font-semibold text-slate-700 cursor-pointer"
-                  >
-                    Open 10-Phase SaaS Launch Auditor
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleDownloadSql();
-                      setShowCommandModal(false);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-xs font-semibold text-slate-700 cursor-pointer"
-                  >
-                    Download Offline .SQL Dump
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectTab('intake');
-                      setShowCommandModal(false);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-xs font-semibold text-slate-700 cursor-pointer"
-                  >
-                    Launch 5-Step Clinical Intake Wizard
-                  </button>
-                </div>
-              </div>
+              </section>
             </div>
           </div>
         </div>

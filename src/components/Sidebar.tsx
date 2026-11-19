@@ -107,8 +107,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} className="flex-1 py-5 px-3 space-y-6">
       {sections.map((section) => (
         <div key={section.title} className="space-y-1.5" data-testid="nav-section">
-          <h3 className="px-3 text-xs font-bold text-slate-600 uppercase tracking-wide">{section.title}</h3>
-          <ul className="space-y-0.5">
+          <h3 className="px-3 text-xs font-medium text-slate-500">{section.title}</h3>
+          <ul className="space-y-1">
             {section.items.map((item) => {
               const isActive = active === item.id;
               const Icon = item.icon;
@@ -122,15 +122,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     aria-current={isActive ? 'page' : undefined}
                     title={item.disabled ? (fr ? MODULE_OFF.fr : MODULE_OFF.en) : undefined}
                     onClick={() => !item.disabled && handleSelect(item.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left transition-colors ${
+                    className={`w-full min-h-10 flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-left transition-colors ${
                       item.disabled
-                        ? 'text-slate-500 cursor-not-allowed'
+                        ? 'text-slate-400 cursor-not-allowed'
                         : isActive
-                        ? 'bg-teal-700 text-white cursor-pointer'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 cursor-pointer'
+                        ? 'bg-teal-700 text-white font-semibold cursor-pointer'
+                        : 'text-slate-700 font-medium hover:bg-white/70 hover:text-slate-900 cursor-pointer'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
+                    <Icon className="w-[18px] h-[18px] shrink-0" />
                     <span className="flex-1 min-w-0">
                       <span className="block truncate">{item.label}</span>
                       {item.disabled && <span className="block text-xs text-slate-500">{fr ? MODULE_OFF.fr : MODULE_OFF.en}</span>}
@@ -152,7 +152,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      <aside className="no-print hidden lg:flex flex-col w-64 bg-white border-r border-slate-200 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto shrink-0">
+      <aside className="no-print hidden lg:flex flex-col w-64 glass-bar border-r h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto shrink-0">
         {renderNavContent()}
       </aside>
 

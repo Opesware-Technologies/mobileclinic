@@ -19,6 +19,7 @@ import { createPricingMoneyApi } from '../api/pricingMoneyApi';
 import { wfT, type WfLanguage } from '../i18n/workflowScreens';
 import { PrescriptionOrdersPanel } from './PrescriptionOrdersPanel';
 import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
 
 /** Mirrors the server (WorkflowService.WORK_ROLES): only these roles may act; saas_admin can read. */
 export const WORK_ROLES: ReadonlyArray<AppRole> = ['admin', 'clinician'];
@@ -50,6 +51,16 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
   const load = useMemo(() => (api ? () => api.listQueue(desk, { limit: 200 }) : null), [api, desk]);
   const poll = usePolling(load, { baseMs });
   const items: WorkItem[] = poll.data?.items ?? [];
+
+  // Search as you type + pagination. The server order (priority / arrival) is kept: filtering and paging never reorder.
+  const [searchQuery, setSearchQuery] = useState('');
+  const q = useDebouncedValue(searchQuery).trim().toLowerCase();
+  const visibleItems = useMemo(() => {
+    if (!q) return items;
+    return items.filter((it) =>
+      [it.patientName, it.patientId, it.title, it.priority, t(it.priority)].some((v) => (v ?? '').toString().toLowerCase().includes(q)));
+  }, [items, q, t]);
+  const pg = usePagination(visibleItems, { pageSize: 20, resetKey: `${desk}|${q}` });
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome>(null);
@@ -122,6 +133,8 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
               onDone={(msg) => { setForm(null); setOutcome(msg); setActionError(null); poll.refresh(); }} />
           )}
 
+          <SearchInput value={searchQuery} onChange={setSearchQuery} className="md:max-w-sm"
+            label={language === 'fr' ? 'Rechercher dans la file (patient, élément, priorité)' : 'Search this queue (patient, item, priority)'} />
           <div className="overflow-x-auto">
             <table className="w-full border text-left" aria-label={title}>
               <caption className="sr-only">{title}</caption>
@@ -136,7 +149,10 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
                 {items.length === 0 && !poll.loading && !poll.error && (
                   <tr><td colSpan={mayWork ? 5 : 4} className="p-3 text-slate-500">{t('Nobody is waiting at this desk.')}</td></tr>
                 )}
-                {items.map((it) => (
+                {items.length > 0 && visibleItems.length === 0 && (
+                  <tr><td colSpan={mayWork ? 5 : 4} className="p-3 text-slate-500">{language === 'fr' ? 'Aucun résultat pour cette recherche.' : 'No results for this search.'}</td></tr>
+                )}
+                {pg.pageItems.map((it) => (
                   <React.Fragment key={it.id}>
                     <tr className="border-t align-top" data-testid="desk-row">
                       <td className="p-2 font-semibold">{it.patientName || it.patientId}</td>
@@ -168,6 +184,7 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
               </tbody>
             </table>
           </div>
+          <Pagination {...pg.bar} language={language} />
           {poll.data?.nextCursor && <p className="text-xs text-slate-500">{t('Only the first 200 entries are shown.')}</p>}
         </>
       )}

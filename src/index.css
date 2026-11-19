@@ -23,12 +23,12 @@
   --color-info: #1d4ed8;
 
   /* Type scale in px so the 14px root never shrinks text below 12px. */
-  --text-xs: 12px;
-  --text-xs--line-height: 16px;
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
   --text-sm: 14px;
   --text-sm--line-height: 20px;
-  --text-base: 15px;
-  --text-base--line-height: 22px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
 
   /* Shadows: none or subtle neutral only. */
   --shadow-2xs: none;
@@ -57,34 +57,80 @@
   --radius-control: 0.5rem;
 }
 
+/*
+ * Typography: ONE typeface (Inter) for everything. Body 14px, secondary 13px, nothing smaller. Numbers use tabular figures of the
+ * same face: monospace is for code only, and labels are sentence case (legacy `font-mono` / `uppercase` / wide tracking are neutralised).
+ */
 :root {
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: var(--font-ui);
+  --font-body: var(--font-ui);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 14px;
 }
 
 body {
   font-family: var(--font-body);
-  font-size: 0.875rem; /* 14px base standard for clinical EMRs */
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--color-ink);
-  background-color: var(--color-surface-muted);
+  background-color: #eef2f6;
   color-scheme: light;
+  font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-
 h1, h2, h3, h4, h5, h6, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.011em;
   font-weight: 600;
 }
 
 .font-mono, .tabular-nums {
-  font-family: var(--font-mono);
+  font-family: inherit;
   font-variant-numeric: tabular-nums;
+}
+code, pre, kbd, samp { font-family: var(--font-mono); }
+
+.uppercase { text-transform: none !important; }
+.uppercase, [class*="tracking-wide"], [class*="tracking-wider"], [class*="tracking-widest"] { letter-spacing: normal !important; }
+.font-black, .font-extrabold { font-weight: 600 !important; }
+
+/*
+ * Glass surfaces. The app sits on a soft tinted backdrop; panels are frosted, translucent white with a hairline edge and a
+ * soft neutral lift. No glow, no coloured shadows. `.glass` = cards, `.glass-bar` = top bar / sidebar / bottom bar.
+ */
+.app-bg {
+  background-color: #eef2f6;
+  background-image:
+    radial-gradient(1100px 620px at 0% 0%, rgb(13 148 136 / 0.13), transparent 62%),
+    radial-gradient(1000px 640px at 100% 0%, rgb(59 130 246 / 0.11), transparent 60%),
+    radial-gradient(1000px 720px at 55% 100%, rgb(99 102 241 / 0.07), transparent 62%);
+  background-attachment: fixed;
+}
+.glass {
+  background-color: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -16px rgb(15 23 42 / 0.16);
+}
+.glass-bar {
+  background-color: rgb(255 255 255 / 0.66);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  border-color: rgb(148 163 184 / 0.28) !important;
+}
+/* Existing screens: their white cards and grey wells become translucent on the backdrop (no blur, so long pages stay fast). */
+.app-main .bg-white { background-color: rgb(255 255 255 / 0.84); }
+.app-main .bg-slate-50 { background-color: rgb(248 250 252 / 0.62); }
+.app-main .bg-slate-100 { background-color: rgb(241 245 249 / 0.7); }
+/* Dialogs and anything over a dark scrim stay solid for contrast. */
+.app-main .fixed .bg-white, .app-main [role="dialog"] .bg-white, .app-main [role="dialog"].bg-white { background-color: #ffffff; }
+.app-main .fixed .bg-slate-50, .app-main [role="dialog"] .bg-slate-50 { background-color: #f8fafc; }
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-bar { background-color: #ffffff; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
 /* Zero-Glow Form Field Discipline: Pure White Background, No Faint Color, Crisp 1px Border */

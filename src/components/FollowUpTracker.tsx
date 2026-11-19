@@ -25,6 +25,7 @@ import { translations } from '../i18n/translations.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useFollowUpSource } from '../api/outpatientDataSource';
 import { toProblemInfo } from '../api/apiCommon';
+import { useDebouncedValue, usePagination, Pagination, SearchInput } from './ui/list.tsx';
 
 interface FollowUpTrackerProps {
   language: Language;
@@ -38,6 +39,8 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
   const t = translations[language];
   const [activeTab, setActiveTab] = useState<'queue' | 'calendar'>('queue');
   const [statusFilter, setStatusFilter] = useState<'all' | FollowUpStatus>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebouncedValue(searchQuery);
   const [newNote, setNewNote] = useState<{ [id: string]: string }>({});
   const [outreachNotice, setOutreachNotice] = useState<string | null>(null);
 
@@ -46,10 +49,14 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
   // Flag OFF (or API read failed): the offline list, exactly as before.
   const followups = source.followUps ?? offlineDb.getFollowUps();
 
+  const searchQ = debouncedSearch.toLowerCase().trim();
   const filteredFollowUps = followups.filter((f) => {
-    if (statusFilter === 'all') return true;
-    return f.status === statusFilter;
+    if (statusFilter !== 'all' && f.status !== statusFilter) return false;
+    if (!searchQ) return true;
+    return [f.patientName, f.patientPhone, f.patientId, f.reason, f.assignedStaff, f.dueDate, f.status, f.status.replace('_', ' ')]
+      .some((v) => (v ? String(v).toLowerCase().includes(searchQ) : false));
   });
+  const queuePg = usePagination(filteredFollowUps, { pageSize: 20, resetKey: `${statusFilter}|${debouncedSearch}` });
 
   const handleStatusChange = async (id: string, status: FollowUpStatus) => {
     const note = newNote[id]?.trim();
@@ -131,6 +138,7 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
   }, {});
 
   const sortedDates = Object.keys(calendarGroups).sort();
+  const calendarPg = usePagination(sortedDates, { pageSize: 10 });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -264,6 +272,13 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
             </button>
           </div>
 
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            label={language === 'fr' ? 'Rechercher un suivi' : 'Search follow-ups'}
+            placeholder={language === 'fr' ? 'Nom, téléphone, motif, statut…' : 'Name, phone, reason, status…'}
+          />
+
           {/* Follow-Up Records List */}
           <div className="space-y-4">
             {filteredFollowUps.length === 0 ? (
@@ -271,7 +286,7 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
                 No follow-ups matching this filter.
               </div>
             ) : (
-              filteredFollowUps.map((record) => {
+              queuePg.pageItems.map((record) => {
                 return (
                   <div
                     key={record.id}
@@ -380,6 +395,7 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
                 );
               })
             )}
+            <Pagination {...queuePg.bar} language={language} />
           </div>
         </div>
       ) : (
@@ -400,7 +416,7 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
                   No upcoming follow-up appointments scheduled.
                 </div>
               ) : (
-                sortedDates.map((dateStr) => {
+                calendarPg.pageItems.map((dateStr) => {
                   const items = calendarGroups[dateStr];
                   return (
                     <div
@@ -453,6 +469,7 @@ export const FollowUpTracker: React.FC<FollowUpTrackerProps> = ({
                   );
                 })
               )}
+              <Pagination {...calendarPg.bar} language={language} />
             </div>
           </div>
         </div>

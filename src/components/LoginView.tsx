@@ -185,8 +185,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
     'flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <header className="bg-white border-b border-slate-200">
+    <div className="min-h-screen app-bg text-slate-900 flex flex-col">
+      <header className="glass-bar border-b">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div aria-hidden="true" className="w-9 h-9 shrink-0 rounded-lg bg-teal-700 text-white flex items-center justify-center text-lg font-semibold">+</div>
@@ -214,7 +214,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 py-8 sm:py-12">
         <div className={`grid grid-cols-1 gap-6 items-start ${hasStaffSignIn ? 'lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]' : ''}`}>
           {hasStaffSignIn && (
-            <section aria-labelledby="staff-signin-title" className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+            <section aria-labelledby="staff-signin-title" className="glass rounded-2xl p-6 space-y-4">
               <div className="space-y-1">
                 <h1 id="staff-signin-title" className="text-xl font-semibold text-slate-900">{t.staffTitle}</h1>
                 <p className="text-sm leading-relaxed text-slate-600">{t.staffBody}</p>
@@ -260,7 +260,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
             </section>
           )}
 
-          <section aria-labelledby="demo-title" className="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
+          <section aria-labelledby="demo-title" className="glass rounded-2xl p-6 space-y-5">
             <div className="space-y-1">
               <h2 id="demo-title" className="text-xl font-semibold text-slate-900">{t.demoTitle}</h2>
               <p className="text-sm leading-relaxed text-slate-600">{t.demoBody}</p>
@@ -278,7 +278,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
                         type="button"
                         data-testid={`demo-role-${entry.role}`}
                         onClick={() => enterDemo(entry)}
-                        className="group min-h-14 px-3 py-2 rounded-lg border border-slate-200 bg-white text-left hover:border-teal-700 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 transition-colors cursor-pointer flex items-center gap-3"
+                        className="group min-h-14 px-3 py-2 rounded-lg border border-slate-200/80 bg-white/70 text-left hover:border-teal-700 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 transition-colors cursor-pointer flex items-center gap-3"
                       >
                         <span aria-hidden="true" className="w-9 h-9 shrink-0 rounded-lg bg-slate-100 text-slate-700 group-hover:bg-white group-hover:text-teal-700 flex items-center justify-center transition-colors">
                           <Icon className="w-5 h-5" />
@@ -299,7 +299,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
+      <footer className="glass-bar border-t">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 py-4 text-sm text-slate-500">{t.footer}</div>
       </footer>
     </div>

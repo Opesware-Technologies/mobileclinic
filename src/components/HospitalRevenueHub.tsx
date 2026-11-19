@@ -13,7 +13,6 @@ import {
   Wallet,
   Receipt,
   Plus,
-  Search,
   CheckCircle2,
   AlertCircle,
   Smartphone,
@@ -62,6 +61,7 @@ import { UnpricedNotice } from '../pricing/UnpricedNotice.tsx';
 import { usePlanPrices } from '../pricing/usePlanPrices.ts';
 import { prT } from '../i18n/pricingScreens';
 import { PaymentGatewayManager } from './PaymentGatewayManager.tsx';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
 import { GeneralLedgerPanel } from './GeneralLedgerPanel.tsx';
 import { FinanceReportsPanel } from './finance/FinanceReportsPanel';
 import { PayrollRunPanel } from './finance/PayrollRunPanel';
@@ -159,6 +159,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebouncedValue(searchQuery);
   const [statusFilter, setStatusFilter] = useState<'all' | 'unpaid' | 'paid' | 'partial'>('all');
 
   // Modals
@@ -227,12 +228,33 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
   const filteredInvoices = useMemo(() => {
     return invoices.filter((inv) => {
       const matchesSearch =
-        inv.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        inv.id.toLowerCase().includes(searchQuery.toLowerCase());
+        inv.patientName.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+        inv.id.toLowerCase().includes(debouncedSearch.toLowerCase());
       const matchesStatus = statusFilter === 'all' || inv.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
-  }, [invoices, searchQuery, statusFilter]);
+  }, [invoices, debouncedSearch, statusFilter]);
+  const invoicePg = usePagination(filteredInvoices, { pageSize: 20, resetKey: `${activeTab}|${debouncedSearch}|${statusFilter}` });
+
+  // SaaS subscription ledger: search as you type + pagination (totals above keep using the full `subscriptions` list).
+  const [subscriptionSearch, setSubscriptionSearch] = useState('');
+  const debouncedSubscriptionSearch = useDebouncedValue(subscriptionSearch).trim().toLowerCase();
+  const filteredSubscriptions = useMemo(() => {
+    if (!debouncedSubscriptionSearch) return subscriptions;
+    return subscriptions.filter((s) =>
+      [s.id, s.hospitalName, s.planName, s.provider, s.status, s.reference].some((v) => (v ?? '').toString().toLowerCase().includes(debouncedSubscriptionSearch)));
+  }, [subscriptions, debouncedSubscriptionSearch]);
+  const subscriptionPg = usePagination(filteredSubscriptions, { pageSize: 20, resetKey: `${activeTab}|${debouncedSubscriptionSearch}` });
+
+  // Cashier shifts: search as you type + pagination, existing order kept.
+  const [shiftSearch, setShiftSearch] = useState('');
+  const debouncedShiftSearch = useDebouncedValue(shiftSearch).trim().toLowerCase();
+  const filteredShifts = useMemo(() => {
+    if (!debouncedShiftSearch) return cashierShifts;
+    return cashierShifts.filter((sh) =>
+      [sh.shiftCode, sh.deskName, sh.cashierName, sh.status, sh.status.replace('_', ' ')].some((v) => (v ?? '').toString().toLowerCase().includes(debouncedShiftSearch)));
+  }, [cashierShifts, debouncedShiftSearch]);
+  const shiftPg = usePagination(filteredShifts, { pageSize: 10, resetKey: `${activeTab}|${debouncedShiftSearch}` });
 
   // --- RECHARTS DATA PREPARATION ---
   const dailyVolumeData = useMemo(() => {
@@ -884,6 +906,15 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               </button>
             </div>
 
+            <div className="px-5 py-3 border-b border-slate-100">
+              <SearchInput
+                value={subscriptionSearch}
+                onChange={setSubscriptionSearch}
+                label="Search subscriptions"
+                placeholder="Search subscriptions by hospital, plan, status or reference..."
+                className="md:max-w-sm"
+              />
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50 border-b border-slate-100">
@@ -912,7 +943,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {subscriptions.map((sub) => (
+                  {filteredSubscriptions.length === 0 && (
+                    <tr><td colSpan={7} className="px-5 py-3.5 text-xs text-slate-500">{language === 'fr' ? 'Aucun abonnement ne correspond.' : 'No subscriptions match.'}</td></tr>
+                  )}
+                  {subscriptionPg.pageItems.map((sub) => (
                     <tr key={sub.id} className="hover:bg-slate-50 transition">
                       <td className="px-5 py-3.5 font-mono text-xs font-bold text-slate-400">
                         {sub.id}
@@ -950,6 +984,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 </tbody>
               </table>
             </div>
+            <Pagination {...subscriptionPg.bar} language={language} className="px-5 pb-3" />
           </div>
         </div>
       )}
@@ -967,16 +1002,13 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search invoices by patient or ID..."
-                  className="pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none w-full md:w-64"
-                />
-              </div>
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                label="Search invoices"
+                placeholder="Search invoices by patient or ID..."
+                className="md:w-64"
+              />
 
               <select
                 value={statusFilter}
@@ -1030,7 +1062,10 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredInvoices.map((inv) => (
+                {filteredInvoices.length === 0 && (
+                  <tr><td colSpan={8} className="px-6 py-4 text-xs text-slate-500">{language === 'fr' ? 'Aucune facture ne correspond.' : 'No invoices match.'}</td></tr>
+                )}
+                {invoicePg.pageItems.map((inv) => (
                   <tr
                     key={inv.id}
                     className="hover:bg-slate-50 transition-colors"
@@ -1107,6 +1142,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               </tbody>
             </table>
           </div>
+          <Pagination {...invoicePg.bar} language={language} className="px-6 pb-3" />
         </div>
       )}
 
@@ -1202,8 +1238,15 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
             </button>
           </div>
 
+          <SearchInput
+            value={shiftSearch}
+            onChange={setShiftSearch}
+            label="Search cashier shifts"
+            placeholder="Search shifts by code, desk, cashier or status..."
+            className="md:max-w-sm"
+          />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {cashierShifts.map((sh) => (
+            {shiftPg.pageItems.map((sh) => (
               <div
                 key={sh.id}
                 className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs"
@@ -1281,6 +1324,7 @@ export const HospitalRevenueHub: React.FC<HospitalRevenueHubProps> = ({ language
               </div>
             ))}
           </div>
+          <Pagination {...shiftPg.bar} language={language} />
         </div>
       )}
 

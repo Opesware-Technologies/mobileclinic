@@ -158,7 +158,7 @@ export default function App() {
   // If not authenticated, render Login component with form validation & SQLite persistence
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      <div className="min-h-screen app-bg text-slate-900">
         <LoginView
           language={language}
           onLanguageChange={setLanguage}
@@ -169,7 +169,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors flex flex-col pb-16 lg:pb-0">
+    <div className="min-h-screen app-bg text-slate-900 flex flex-col pb-16 lg:pb-0">
       {/* Real-Time Omnipresent Emergency Broadcast System Banner & Response Overlay */}
       <EmergencyBroadcastBanner />
 
@@ -201,7 +201,7 @@ export default function App() {
         />
 
         {/* Main View Area */}
-        <main className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950">
+        <main className="app-main flex-1 min-w-0 overflow-y-auto">
         {role === 'patient' ? (
           <PatientPortal
             key={`patient-${dataVersion}-${language}`}
@@ -524,7 +524,7 @@ export default function App() {
 
       {/* Mobile Sticky Thumb Bottom Bar (for viewports < 1024px) */}
       {role !== 'patient' && (
-        <nav className="lg:hidden no-print fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 grid grid-cols-6 items-center h-16 px-1">
+        <nav className="lg:hidden no-print fixed bottom-0 left-0 right-0 z-40 glass-bar border-t grid grid-cols-6 items-center h-16 px-1">
           {bottomBarTabs(role, roles, navFlagOn).map((tb) => {
             const Icon = tb.icon;
             const active = currentTab === tb.id;

@@ -51,6 +51,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { useDiagnosticsSource, isCriticalOrder } from '../api/diagnosticsSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { LabReleaseActions } from './LabReleaseActions.tsx';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 
 interface LabManagementDashboardProps {
   language: Language;
@@ -227,15 +228,17 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
   }, [labOrders]);
 
   // Filtered orders
+  const debouncedSearch = useDebouncedValue(searchQuery);
   const filteredOrders = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
     return labOrders.filter((order) => {
       // Search
       const matchesSearch =
-        searchQuery.trim() === '' ||
-        order.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.clinicNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.accessionNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.testName.toLowerCase().includes(searchQuery.toLowerCase());
+        q === '' ||
+        order.patientName.toLowerCase().includes(q) ||
+        order.clinicNumber.toLowerCase().includes(q) ||
+        order.accessionNumber.toLowerCase().includes(q) ||
+        order.testName.toLowerCase().includes(q);
 
       // Category
       const matchesCategory =
@@ -262,7 +265,11 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
 
       return matchesSearch && matchesCategory && matchesUrgency && matchesStatus;
     });
-  }, [labOrders, searchQuery, selectedCategory, selectedUrgency, selectedStatusTab]);
+  }, [labOrders, debouncedSearch, selectedCategory, selectedUrgency, selectedStatusTab]);
+  const pg = usePagination(filteredOrders, {
+    pageSize: 20,
+    resetKey: `${debouncedSearch}|${selectedCategory}|${selectedUrgency}|${selectedStatusTab}`,
+  });
 
   // Handle Preset Selection in Order Modal
   const handleSelectPreset = (presetName: string) => {
@@ -569,24 +576,13 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               {/* Search Bar */}
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by Accession # (e.g. ACC-2026), patient name, clinic #, test..."
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
+              <SearchInput
+                className="flex-1"
+                value={searchQuery}
+                onChange={setSearchQuery}
+                label={language === 'fr' ? 'Rechercher une demande de laboratoire' : 'Search lab orders'}
+                placeholder="Search by Accession # (e.g. ACC-2026), patient name, clinic #, test..."
+              />
 
               {/* Category Dropdown */}
               <select
@@ -700,7 +696,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                       </td>
                     </tr>
                   ) : (
-                    filteredOrders.map((order) => {
+                    pg.pageItems.map((order) => {
                       const hasCritical = isCriticalOrder(order);
                       return (
                         <tr
@@ -901,6 +897,7 @@ export const LabManagementDashboard: React.FC<LabManagementDashboardProps> = ({
                 </tbody>
               </table>
             </div>
+            <Pagination {...pg.bar} language={language} className="px-4 pb-3" />
           </div>
         </>
       )}

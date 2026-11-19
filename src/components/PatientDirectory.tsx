@@ -60,6 +60,7 @@ import { toProblemInfo } from '../api/apiCommon';
 import { useUnsavedChanges, useSubmitGuard, savingLabel, useFieldErrors, requiredMsg } from '../hooks';
 import { ClinicNumberSettings } from './ClinicNumberSettings.tsx';
 import { PatientDuplicatesPanel } from './PatientDuplicatesPanel.tsx';
+import { useDebouncedValue, usePagination, Pagination, SearchInput } from './ui/list.tsx';
 
 interface PatientDirectoryProps {
   language: Language;
@@ -89,6 +90,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
+  // Filtering uses the debounced copy so results update as the person types.
+  const debouncedSearch = useDebouncedValue(searchQuery);
   const [selectedVillage, setSelectedVillage] = useState<string>('all');
   const [selectedGender, setSelectedGender] = useState<string>('all');
   const [selectedCondition, setSelectedCondition] = useState<string>('all');
@@ -466,8 +469,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
   const filteredPatients = useMemo(() => {
     let result = patients.filter((p) => {
       // Query filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+      if (debouncedSearch.trim()) {
+        const q = debouncedSearch.toLowerCase().trim();
         const matchesName = p.fullName.toLowerCase().includes(q);
         const matchesNumber = p.clinicNumber.toLowerCase().includes(q);
         const matchesIns = p.nationalHealthId ? p.nationalHealthId.toLowerCase().includes(q) : false;
@@ -521,7 +524,36 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
       if (sortBy === 'recent') return new Date(b.registeredAt).getTime() - new Date(a.registeredAt).getTime();
       return 0;
     });
-  }, [patients, searchQuery, selectedVillage, selectedGender, selectedCondition, sortBy, alertsFilter, getPatientClinicalAlerts]);
+  }, [patients, debouncedSearch, selectedVillage, selectedGender, selectedCondition, sortBy, alertsFilter, selectedAgeBracket, getPatientClinicalAlerts]);
+
+  // One page of the directory at a time; any search / filter / sort change returns to page 1.
+  const patientsPg = usePagination(filteredPatients, {
+    pageSize: 20,
+    resetKey: [debouncedSearch, selectedVillage, selectedGender, selectedCondition, sortBy, alertsFilter, selectedAgeBracket].join('|'),
+  });
+
+  // Encounter history modal: search + pagination over the open patient's encounters.
+  const [historySearch, setHistorySearch] = useState('');
+  const debouncedHistorySearch = useDebouncedValue(historySearch);
+  const historyPatientId = historyModalPatient?.id ?? null;
+  const historyEncounters = historyPatientId ? encounters.filter((e) => e.patientId === historyPatientId) : [];
+  const historyQ = debouncedHistorySearch.toLowerCase().trim();
+  const filteredHistoryEncounters = historyQ
+    ? historyEncounters.filter((e) =>
+        [e.primaryDiagnosis, e.secondaryDiagnosis, e.date, e.clinicianName, e.chiefComplaint]
+          .some((v) => (v ? String(v).toLowerCase().includes(historyQ) : false)))
+    : historyEncounters;
+  const historyPg = usePagination(filteredHistoryEncounters, {
+    pageSize: 10,
+    resetKey: `${historyPatientId}|${debouncedHistorySearch}`,
+  });
+  React.useEffect(() => { setHistorySearch(''); }, [historyPatientId]);
+
+  // Bulk modals: the selected cohort, one page at a time (the action still applies to every selected patient).
+  const selectedPg = usePagination(selectedPatientsList, {
+    pageSize: 10,
+    resetKey: `${showBulkFollowUpModal}|${showBulkDeleteModal}`,
+  });
 
 
   const allFilteredSelected =
@@ -1231,7 +1263,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredPatients.map((patient) => {
+                {patientsPg.pageItems.map((patient) => {
                   const patientEncounters = encounters.filter((e) => e.patientId === patient.id);
                   const patientFollowUps = followups.filter((f) => f.patientId === patient.id);
                   const queued = preconsultQueue.find((q) => q.patientId === patient.id);
@@ -1514,6 +1546,9 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             </table>
           </div>
         )}
+        {filteredPatients.length > 0 && (
+          <Pagination {...patientsPg.bar} language={language} className="px-4 pb-3" />
+        )}
       </div>
 
       {/* MODAL 1: Encounter History Modal */}
@@ -1594,9 +1629,19 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   </button>
                 </div>
               ) : (
-                encounters
-                  .filter((e) => e.patientId === historyModalPatient.id)
-                  .map((enc) => (
+                <>
+                <SearchInput
+                  value={historySearch}
+                  onChange={setHistorySearch}
+                  label={language === 'fr' ? 'Rechercher dans les consultations' : 'Search encounters'}
+                  placeholder={language === 'fr' ? 'Diagnostic, date, clinicien…' : 'Diagnosis, date, clinician…'}
+                />
+                {filteredHistoryEncounters.length === 0 && (
+                  <p className="text-center py-6 text-xs text-slate-500">
+                    {language === 'fr' ? 'Aucune consultation ne correspond à cette recherche.' : 'No encounters match this search.'}
+                  </p>
+                )}
+                {historyPg.pageItems.map((enc) => (
                     <div
                       key={enc.id}
                       className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
@@ -1706,7 +1751,9 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                         )}
                       </div>
                     </div>
-                  ))
+                  ))}
+                <Pagination {...historyPg.bar} language={language} />
+                </>
               )}
             </div>
 
@@ -2063,8 +2110,8 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                 <span>Selected Patient Cohort ({selectedPatientsList.length})</span>
                 <span className="font-mono text-xs text-teal-600">SQLite Target: follow_up_records</span>
               </div>
-              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
-                {selectedPatientsList.map((p) => (
+              <div className="flex flex-wrap gap-1.5">
+                {selectedPg.pageItems.map((p) => (
                   <span
                     key={p.id}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-800"
@@ -2074,6 +2121,7 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   </span>
                 ))}
               </div>
+              <Pagination {...selectedPg.bar} language={language} />
             </div>
 
             {/* Quick Campaign Presets */}
@@ -2263,16 +2311,17 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             </p>
 
             {/* List of Patients to be Deleted */}
-            <div className="bg-rose-50/50 border border-rose-200 rounded-xl p-3 max-h-36 overflow-y-auto space-y-1.5">
+            <div className="bg-rose-50/50 border border-rose-200 rounded-xl p-3 space-y-1.5">
               <span className="text-xs font-bold text-rose-700 block mb-1">
                 Patients to be deleted ({selectedPatientsList.length}):
               </span>
-              {selectedPatientsList.map((p) => (
+              {selectedPg.pageItems.map((p) => (
                 <div key={p.id} className="flex items-center justify-between text-xs text-slate-800">
                   <span className="font-semibold">{p.fullName}</span>
                   <span className="font-mono text-xs text-slate-500">{p.clinicNumber} · {p.village}</span>
                 </div>
               ))}
+              <Pagination {...selectedPg.bar} language={language} />
             </div>
 
             {/* Audit notice */}

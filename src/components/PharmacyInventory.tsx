@@ -30,6 +30,7 @@ import { SmartInventoryDashboard } from './SmartInventoryDashboard.tsx';
 import { usePharmacyStockSource, STOCK_DEDUCTION_REFUSED, type StockViewItem } from '../api/pharmacyStockSource';
 import { toProblemInfo } from '../api/apiCommon';
 import { PharmacyStockApiPanel } from './PharmacyStockApiPanel.tsx';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list.tsx';
 
 interface PharmacyInventoryProps {
   language: Language;
@@ -69,12 +70,14 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
   const inventory: StockViewItem[] = source.items ?? offlineDb.getInventory();
   const isLowItem = (i: StockViewItem) => (i.lowStock !== undefined ? i.lowStock : i.stockQuantity <= i.minThreshold);
 
+  const debouncedSearch = useDebouncedValue(searchQuery);
   const filteredInventory = inventory
     .filter((item) => {
+      const q = debouncedSearch.trim().toLowerCase();
       const matchesSearch =
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.genericName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.batchNumber.toLowerCase().includes(searchQuery.toLowerCase());
+        item.name.toLowerCase().includes(q) ||
+        item.genericName.toLowerCase().includes(q) ||
+        item.batchNumber.toLowerCase().includes(q);
       const matchesCategory =
         selectedCategory === 'all' || item.category === selectedCategory;
       return matchesSearch && matchesCategory;
@@ -83,6 +86,10 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
       if (!sortByFefo) return a.name.localeCompare(b.name);
       return a.expiryDate.localeCompare(b.expiryDate);
     });
+  const pg = usePagination(filteredInventory, {
+    pageSize: 20,
+    resetKey: `${debouncedSearch}|${selectedCategory}|${sortByFefo}`,
+  });
 
   const lowStockCount = inventory.filter((i) => isLowItem(i)).length;
   const totalUnits = inventory.reduce((sum, i) => sum + i.stockQuantity, 0);
@@ -314,16 +321,12 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
 
           {/* Search & Category Filter */}
           <div className="space-y-3">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search van pharmacy by medicine name, generic ingredient, or batch number..."
-                className="w-full pl-9 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-xs"
-              />
-            </div>
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              label={language === 'fr' ? 'Rechercher dans le stock' : 'Search stock'}
+              placeholder="Search van pharmacy by medicine name, generic ingredient, or batch number..."
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
@@ -372,7 +375,7 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredInventory.map((item) => {
+                  {pg.pageItems.map((item) => {
                     const isLow = isLowItem(item);
                     return (
                       <tr
@@ -456,6 +459,7 @@ export const PharmacyInventory: React.FC<PharmacyInventoryProps> = ({
                 </tbody>
               </table>
             </div>
+            <Pagination {...pg.bar} language={language} className="px-5 pb-3" />
           </div>
         </>
       )}
