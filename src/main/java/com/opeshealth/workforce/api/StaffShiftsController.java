@@ -40,9 +40,10 @@ public class StaffShiftsController extends WorkforceApi {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ShiftView schedule(@RequestBody ShiftRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
-        var ctx = gate();
+    public ShiftView schedule(@RequestBody(required = false) String raw, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate(ShiftService.MANAGE_ROLES);
         requireKey(key);
+        ShiftRequest in = read(raw, ShiftRequest.class);
         return WorkforceDtos.view(service.schedule(ctx, new ShiftService.ShiftInput(in.facilityId(), in.userId(), in.userName(), instant(in.startTime(), "startTime"), instant(in.endTime(), "endTime"), in.role(), in.assignedArea()), key));
     }
 

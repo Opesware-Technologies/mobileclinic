@@ -154,6 +154,11 @@ class CredentialServiceTest {
         mvc.perform(post("/api/v1/workforce/staff-credentials/" + id + "/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"suspended\"}")).andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/workforce/staff-credentials/" + id + "/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"suspended\"}").header("If-Match", "\"1\"")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/workforce/staff-credentials/expiring")).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/workforce/staff-credentials").contentType(MediaType.APPLICATION_JSON).content("{not json").header("Idempotency-Key", "h2")).andExpect(status().isBadRequest());
+        TenantContextHolder.set(new TenantContext("ten_c5", Set.of("*"), "u-clin", Set.of("clinician"), false));   // role before body: 403 on malformed JSON
+        mvc.perform(post("/api/v1/workforce/staff-credentials").contentType(MediaType.APPLICATION_JSON).content("{not json").header("Idempotency-Key", "h3")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/workforce/staff-credentials/" + id + "/status").contentType(MediaType.APPLICATION_JSON).content("{not json").header("If-Match", "\"1\"")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/workforce/staff-credentials/" + id + "/renewal").contentType(MediaType.APPLICATION_JSON).content("{not json").header("If-Match", "\"1\"")).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/workforce/staff-credentials/expiring?withinDays=abc")).andExpect(status().isBadRequest());
     }
 }

@@ -255,6 +255,10 @@ class StaffServiceTest {
         mvc.perform(get("/api/v1/workforce/payslips").param("status", "bogus")).andExpect(status().isBadRequest());
         as("ten_w9", "clinician", "u-clin");
         mvc.perform(get("/api/v1/workforce/staff-employees")).andExpect(status().isForbidden());
+        send("/api/v1/workforce/staff-employees", "{not json", "m1").andExpect(status().isForbidden());   // role before body
+        mvc.perform(put("/api/v1/workforce/staff-employees/any").contentType(MediaType.APPLICATION_JSON).content("{not json")).andExpect(status().isForbidden());
+        as("ten_w9", "admin", "u-x");
+        send("/api/v1/workforce/staff-employees", "{not json", "m1").andExpect(status().isBadRequest());
         as("ten_w1", "admin", "u-x");
         mvc.perform(get("/api/v1/workforce/staff-employees")).andExpect(status().isNotFound());                                       // flag off
     }

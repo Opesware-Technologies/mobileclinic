@@ -201,5 +201,8 @@ class ShiftServiceTest {
         mvc.perform(get("/api/v1/workforce/staff-shifts/nope")).andExpect(status().isNotFound());
         as("ten_s9", "patient");
         mvc.perform(get("/api/v1/workforce/staff-shifts")).andExpect(status().isForbidden());
+        send("/api/v1/workforce/staff-shifts", "{not json", "h9").andExpect(status().isForbidden());   // role before body
+        as("ten_s9", "admin");
+        send("/api/v1/workforce/staff-shifts", "{not json", "h9").andExpect(status().isBadRequest());
     }
 }
