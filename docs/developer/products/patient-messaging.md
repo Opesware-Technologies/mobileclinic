@@ -394,7 +394,7 @@ Request body: `NotificationReceiptRequest`
 Operation: `listClinicPortalMessages`  
 Tag: patient_engagement
 
-Admin or clinician: messages patients sent through the portal, newest first. Flag api.patient_engagement.
+Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|

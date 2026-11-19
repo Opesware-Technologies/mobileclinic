@@ -162,6 +162,12 @@ public class PortalService {
         if (patientId == null || !repo.isLinked(ctx.tenantId(), ctx.actorId(), patientId)) throw new PatientAccessException(Kind.NOT_FOUND, "patient not found");
     }
 
+    /** For other modules, inside the tenant transaction: the linked patient's registration facility (null when registered tenant-wide). Same 404 rules. */
+    public String registrationFacilityJoined(TenantContext ctx, String patientId) {
+        requireLinkedJoined(ctx, patientId);
+        return loadLinked(ctx, patientId).facilityId();
+    }
+
     private static PortalPatient view(Patient p) {
         return new PortalPatient(p.id(), p.clinicNumber(), p.fullName(), p.ageYears(), p.gender().db(), p.preferredLanguage() == null ? null : p.preferredLanguage().db());
     }

@@ -19,8 +19,8 @@ import org.springframework.jdbc.core.RowMapper;
 
 /** JdbcTemplate adapter; every statement filters by tenant explicitly AND runs under forced RLS. */
 public class JdbcPortalInboxRepository implements Repository {
-    private static final String M = "id, patient_id, direction, subject, body, in_reply_to, sent_at, read_at";
-    private static final RowMapper<Message> MAP = (rs, i) -> new Message(rs.getString("id"), rs.getString("patient_id"), rs.getString("direction"), rs.getString("subject"), rs.getString("body"),
+    private static final String M = "id, facility_id, patient_id, direction, subject, body, in_reply_to, sent_at, read_at";
+    private static final RowMapper<Message> MAP = (rs, i) -> new Message(rs.getString("id"), rs.getString("facility_id"), rs.getString("patient_id"), rs.getString("direction"), rs.getString("subject"), rs.getString("body"),
             rs.getString("in_reply_to"), inst(rs, "sent_at"), inst(rs, "read_at"));
     private final JdbcTemplate jdbc;
 
@@ -46,9 +46,13 @@ public class JdbcPortalInboxRepository implements Repository {
     }
 
     @Override
-    public Page<Message> clinicInbox(String t, String cursor, int limit) {
+    public Page<Message> clinicInbox(String t, java.util.Set<String> scope, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select " + M + " from patient_engagement.portal_message where tenant_id = ? and direction = 'patient_to_clinic'");
         List<Object> args = new ArrayList<>(List.of(t));
+        if (!scope.contains(com.opeshealth.platform.domain.TenantContext.ALL_FACILITIES)) {
+            if (scope.isEmpty()) sql.append(" and 1 = 0");
+            else { sql.append(" and facility_id in (").append(String.join(",", java.util.Collections.nCopies(scope.size(), "?"))).append(")"); args.addAll(scope); }
+        }
         return messagePage(sql, args, cursor, limit);
     }
 
@@ -66,8 +70,8 @@ public class JdbcPortalInboxRepository implements Repository {
 
     @Override
     public void insert(String t, Message m, String senderActor) {
-        jdbc.update("insert into patient_engagement.portal_message (tenant_id, id, patient_id, direction, subject, body, in_reply_to, sender_actor, sent_at) values (?,?,?,?,?,?,?,?,?)",
-                t, m.id(), m.patientId(), m.direction(), m.subject(), m.body(), m.inReplyTo(), senderActor, Timestamp.from(m.sentAt()));
+        jdbc.update("insert into patient_engagement.portal_message (tenant_id, id, facility_id, patient_id, direction, subject, body, in_reply_to, sender_actor, sent_at) values (?,?,?,?,?,?,?,?,?,?)",
+                t, m.id(), m.facilityId(), m.patientId(), m.direction(), m.subject(), m.body(), m.inReplyTo(), senderActor, Timestamp.from(m.sentAt()));
     }
 
     @Override

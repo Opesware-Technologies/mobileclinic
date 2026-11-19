@@ -26,4 +26,10 @@ public class DiagnosticsPortalController extends DiagnosticsApi {
     public DiagnosticsPortalService.Page<DiagnosticsPortalService.ImagingResult> imaging(@PathVariable String patientId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         return service.imagingResults(portalGate(), patientId, cursor, limit);
     }
+
+    @PostMapping("/lab-results/{id}/seen")
+    public DiagnosticsPortalService.Seen labSeen(@PathVariable String patientId, @PathVariable String id) { return service.markSeen(portalGate(), patientId, "lab", id); }
+
+    @PostMapping("/imaging-results/{id}/seen")
+    public DiagnosticsPortalService.Seen imagingSeen(@PathVariable String patientId, @PathVariable String id) { return service.markSeen(portalGate(), patientId, "imaging", id); }
 }

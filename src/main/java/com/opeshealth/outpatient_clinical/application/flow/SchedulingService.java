@@ -80,8 +80,11 @@ public class SchedulingService {
         String fac = required(in.facilityId(), 64, "facilityId"), vt = required(in.visitTypeCode(), 40, "visitTypeCode");
         Instant s = micros(in.startsAt()), e = micros(in.endsAt());
         return tx.execute(ctx, () -> {
-            portal.requireLinked(ctx, patientId);
+            String registered = portal.requireLinkedFacility(ctx, patientId);
             if (!s.isAfter(now())) throw invalid("startsAt must be in the future");
+            // a portal request only goes to a facility where the patient is registered or has already been seen (checked-in visit or encounter)
+            if (!fac.equals(registered) && !repo.patientSeenAt(ctx.tenantId(), patientId, fac))
+                throw new Failure(Kind.UNPROCESSABLE, "FACILITY_NOT_ALLOWED: visits can be requested only at a facility where the patient is registered or has been seen");
             String hash = IdempotencyKeys.sha256("portal-appt|" + patientId + "|" + fac + "|" + vt + "|" + s + "|" + e);
             var prior = replay(idempotency, ctx, key, hash, id -> loadOwn(ctx, patientId, id));
             if (prior.isPresent()) return prior.get();

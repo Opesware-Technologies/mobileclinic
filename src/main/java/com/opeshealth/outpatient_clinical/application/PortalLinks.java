@@ -9,6 +9,12 @@ import com.opeshealth.platform.domain.TenantContext;
 public interface PortalLinks {
     void requireLinked(TenantContext ctx, String patientId);
 
+    /** {@link #requireLinked} plus the facility where the patient is registered (null = tenant-wide registration). */
+    String requireLinkedFacility(TenantContext ctx, String patientId);
+
     /** Fails closed: until the adapter is wired no patient record is reachable through the portal. */
-    PortalLinks NONE = (ctx, patientId) -> { throw new IllegalStateException("portal links are not configured"); };
+    PortalLinks NONE = new PortalLinks() {
+        public void requireLinked(TenantContext ctx, String patientId) { throw new IllegalStateException("portal links are not configured"); }
+        public String requireLinkedFacility(TenantContext ctx, String patientId) { throw new IllegalStateException("portal links are not configured"); }
+    };
 }

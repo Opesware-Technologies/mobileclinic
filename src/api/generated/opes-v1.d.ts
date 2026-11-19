@@ -1248,7 +1248,7 @@ export interface paths {
         put?: never;
         /**
          * requestMyPortalAppointment
-         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Idempotent on the key.
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.
          */
         post: operations["requestMyPortalAppointment"];
         delete?: never;
@@ -1357,6 +1357,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diagnostics/portal/patients/{patientId}/lab-results/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyPortalLabResultSeen
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a released lab result (idempotent; the first time is kept). Unreleased = 404.
+         */
+        post: operations["markMyPortalLabResultSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/portal/patients/{patientId}/imaging-results/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * markMyPortalImagingResultSeen
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a signed imaging report (idempotent). Unsigned = 404.
+         */
+        post: operations["markMyPortalImagingResultSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders-medication/portal/patients/{patientId}/prescriptions": {
         parameters: {
             query?: never;
@@ -1389,6 +1429,26 @@ export interface paths {
          * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Issued invoices (drafts hidden). Flag api.revenue_cycle.
          */
         get: operations["listMyPortalInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getMyPortalInvoice
+         * @description Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One issued invoice with its lines and payments (drafts are 404).
+         */
+        get: operations["getMyPortalInvoice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1554,7 +1614,7 @@ export interface paths {
         };
         /**
          * listClinicPortalMessages
-         * @description Admin or clinician: messages patients sent through the portal, newest first. Flag api.patient_engagement.
+         * @description Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.
          */
         get: operations["listClinicPortalMessages"];
         put?: never;
@@ -25479,12 +25539,33 @@ export interface components {
             versionNo: number;
             /** @enum {string} */
             kind: "original" | "correction" | "addendum";
-            /** @description The released (signed) result set of the latest version */
-            results: unknown;
-            interpretation?: string | null;
+            observations?: components["schemas"]["PortalObservation"][];
+            /** @description The clinician's released interpretation of the signed version */
+            note?: string | null;
             hasCritical?: boolean;
             /** Format: date-time */
             releasedAt: string;
+            seen?: boolean;
+            /** Format: date-time */
+            seenAt?: string | null;
+        };
+        PortalObservation: {
+            name: string;
+            value: string;
+            unit?: string | null;
+            referenceRange?: string | null;
+            /** @description Parsed from a numeric 'low - high' range, else null */
+            refLow?: number | null;
+            refHigh?: number | null;
+            /** @enum {string|null} */
+            flag?: "normal" | "high" | "low" | "critical" | null;
+        };
+        PortalResultSeen: {
+            resultId: string;
+            /** @enum {string} */
+            kind: "lab" | "imaging";
+            /** Format: date-time */
+            seenAt: string;
         };
         /** @description A completed imaging study with a signed final report */
         PortalImagingResult: {
@@ -25495,9 +25576,12 @@ export interface components {
             /** Format: date-time */
             orderedAt?: string;
             findings?: string | null;
-            interpretation?: string | null;
+            note?: string | null;
             /** Format: date-time */
             signedAt: string;
+            seen?: boolean;
+            /** Format: date-time */
+            seenAt?: string | null;
         };
         PortalLabResultPage: {
             items: components["schemas"]["PortalLabResult"][];
@@ -25591,6 +25675,33 @@ export interface components {
             items: components["schemas"]["PortalPayment"][];
             nextCursor?: string | null;
         };
+        PortalInvoiceLine: {
+            position: number;
+            description: string;
+            quantity: number;
+            unitPrice: number;
+            total: number;
+            category: string;
+        };
+        /** @description Amounts in minor units */
+        PortalInvoiceDetail: {
+            id: string;
+            facilityId?: string | null;
+            invoiceNumber: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** @enum {string} */
+            status: "unpaid" | "partial" | "paid" | "void";
+            subtotal?: number;
+            tax?: number;
+            discount?: number;
+            totalAmount: number;
+            balanceDue: number;
+            lines: components["schemas"]["PortalInvoiceLine"][];
+            payments: components["schemas"]["PortalPayment"][];
+        };
         PortalDocument: {
             id: string;
             templateType: string;
@@ -25635,6 +25746,8 @@ export interface components {
         };
         PortalMessage: {
             id: string;
+            /** @description The patient's registration facility */
+            facilityId?: string | null;
             patientId: string;
             /** @enum {string} */
             direction: "patient_to_clinic" | "clinic_to_patient";
@@ -41905,6 +42018,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -42065,6 +42179,58 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    markMyPortalLabResultSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalResultSeen"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    markMyPortalImagingResultSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalResultSeen"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     listMyPortalPrescriptions: {
         parameters: {
             query?: {
@@ -42118,6 +42284,32 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMyPortalInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalInvoiceDetail"];
+                };
+            };
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];

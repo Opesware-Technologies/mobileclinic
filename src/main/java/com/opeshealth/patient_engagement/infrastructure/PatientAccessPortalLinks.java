@@ -21,4 +21,14 @@ public class PatientAccessPortalLinks implements PortalLinks {
             throw new EngagementException(EngagementException.Kind.NOT_FOUND, "patient not found");
         }
     }
+
+    @Override
+    public String requireLinkedFacility(TenantContext ctx, String patientId) {
+        try {
+            return portal.registrationFacilityJoined(ctx, patientId);
+        } catch (PatientAccessException e) {
+            if (e.kind() == PatientAccessException.Kind.FORBIDDEN) throw new EngagementException(EngagementException.Kind.FORBIDDEN, "role not permitted");
+            throw new EngagementException(EngagementException.Kind.NOT_FOUND, "patient not found");
+        }
+    }
 }

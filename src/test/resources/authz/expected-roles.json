@@ -2947,6 +2947,9 @@
  "GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices": [
   "patient"
  ],
+ "GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}": [
+  "patient"
+ ],
  "GET /api/v1/revenue-cycle/portal/patients/{patientId}/payments": [
   "patient"
  ],
@@ -4205,6 +4208,12 @@
  ],
  "POST /api/v1/diagnostics/pathology-records/{id}/advance": [
   "clinician"
+ ],
+ "POST /api/v1/diagnostics/portal/patients/{patientId}/imaging-results/{id}/seen": [
+  "patient"
+ ],
+ "POST /api/v1/diagnostics/portal/patients/{patientId}/lab-results/{id}/seen": [
+  "patient"
  ],
  "POST /api/v1/diagnostics/procedure-records": [
   "clinician"

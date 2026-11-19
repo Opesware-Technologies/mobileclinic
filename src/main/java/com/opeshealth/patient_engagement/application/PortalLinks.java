@@ -8,4 +8,7 @@ import com.opeshealth.platform.domain.TenantContext;
  */
 public interface PortalLinks {
     void requireLinked(TenantContext ctx, String patientId);
+
+    /** {@link #requireLinked} plus the facility where the patient is registered (null = tenant-wide registration). */
+    String requireLinkedFacility(TenantContext ctx, String patientId);
 }

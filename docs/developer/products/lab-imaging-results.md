@@ -1,6 +1,6 @@
 # Lab and imaging results
 
-Product slug: `lab-imaging-results`. 82 operations.
+Product slug: `lab-imaging-results`. 84 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -58,7 +58,9 @@ Product slug: `lab-imaging-results`. 82 operations.
 | PUT | `/api/v1/diagnostics/pathology-records/{id}` | updatePathologyRecord |
 | POST | `/api/v1/diagnostics/pathology-records/{id}/advance` | advancePathologyRecord |
 | GET | `/api/v1/diagnostics/portal/patients/{patientId}/imaging-results` | listMyPortalImagingResults |
+| POST | `/api/v1/diagnostics/portal/patients/{patientId}/imaging-results/{id}/seen` | markMyPortalImagingResultSeen |
 | GET | `/api/v1/diagnostics/portal/patients/{patientId}/lab-results` | listMyPortalLabResults |
+| POST | `/api/v1/diagnostics/portal/patients/{patientId}/lab-results/{id}/seen` | markMyPortalLabResultSeen |
 | GET | `/api/v1/diagnostics/procedure-records` | listProcedureRecords |
 | POST | `/api/v1/diagnostics/procedure-records` | createProcedureRecord |
 | GET | `/api/v1/diagnostics/procedure-records/summary` | summarizeProcedureRecord |
@@ -1349,6 +1351,25 @@ Role patient only (checked before any header or body); the patient must be linke
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `POST /api/v1/diagnostics/portal/patients/{patientId}/imaging-results/{id}/seen`
+
+Operation: `markMyPortalImagingResultSeen`  
+Tag: diagnostics
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a signed imaging report (idempotent). Unsigned = 404.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalResultSeen |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/diagnostics/portal/patients/{patientId}/lab-results`
 
 Operation: `listMyPortalLabResults`  
@@ -1366,6 +1387,25 @@ Role patient only (checked before any header or body); the patient must be linke
 |---|---|---|
 | 200 | OK | PortalLabResultPage |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/diagnostics/portal/patients/{patientId}/lab-results/{id}/seen`
+
+Operation: `markMyPortalLabResultSeen`  
+Tag: diagnostics
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a released lab result (idempotent; the first time is kept). Unreleased = 404.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalResultSeen |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

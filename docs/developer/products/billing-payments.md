@@ -1,6 +1,6 @@
 # Payments
 
-Product slug: `billing-payments`. 96 operations.
+Product slug: `billing-payments`. 97 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -68,6 +68,7 @@ Product slug: `billing-payments`. 96 operations.
 | GET | `/api/v1/revenue-cycle/payments/{id}` | getPayment |
 | POST | `/api/v1/revenue-cycle/payments/{id}/reconciliation` | reconcilePayment |
 | GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices` | listMyPortalInvoices |
+| GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}` | getMyPortalInvoice |
 | POST | `/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}/mobile-money-payments` | payMyPortalInvoiceByMobileMoney |
 | GET | `/api/v1/revenue-cycle/portal/patients/{patientId}/payments` | listMyPortalPayments |
 | GET | `/api/v1/revenue-cycle/pricing/export` | exportPriceList |
@@ -1596,6 +1597,25 @@ Role patient only (checked before any header or body); the patient must be linke
 |---|---|---|
 | 200 | OK | PortalInvoicePage |
 | 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}`
+
+Operation: `getMyPortalInvoice`  
+Tag: revenue_cycle
+
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One issued invoice with its lines and payments (drafts are 404).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+| `invoiceId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | OK | PortalInvoiceDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |

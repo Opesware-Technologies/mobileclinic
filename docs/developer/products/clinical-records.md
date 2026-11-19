@@ -4731,7 +4731,7 @@ Role patient only (checked before any header or body); the patient must be linke
 Operation: `requestMyPortalAppointment`  
 Tag: outpatient_clinical
 
-Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Idempotent on the key.
+Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
@@ -4754,6 +4754,7 @@ Request body: `PortalAppointmentRequest`
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 404 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/portal/patients/{patientId}/appointments/{id}`

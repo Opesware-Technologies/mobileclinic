@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * Patient portal inbox (role patient; scoped by the patient_access portal link, D421): the notifications sent to the patient (sms_log; the destination number is
- * never echoed) and secure messages with the clinic. Staff (admin, clinician) read the clinic inbox and reply. Every send is idempotent, audited and published
+ * never echoed) and secure messages with the clinic. Staff (admin, clinician) read the clinic inbox of THEIR facilities and reply. Every send is idempotent, audited and published
  * to the outbox. Another patient's id (same tenant) answers 404.
  */
 public class PortalInboxService {
@@ -23,14 +23,14 @@ public class PortalInboxService {
     public static final Set<String> STAFF_ROLES = Set.of("admin", "clinician");
 
     public record Notification(String id, String type, String channel, String message, String status, Instant createdAt) {}
-    public record Message(String id, String patientId, String direction, String subject, String body, String inReplyTo, Instant sentAt, Instant readAt) {}
+    public record Message(String id, String facilityId, String patientId, String direction, String subject, String body, String inReplyTo, Instant sentAt, Instant readAt) {}
     public record Page<T>(List<T> items, String nextCursor) {}
     public record SendInput(String subject, String body) {}
 
     public interface Repository {
         Page<Notification> notifications(String tenantId, String patientId, String cursor, int limit);
         Page<Message> messages(String tenantId, String patientId, String cursor, int limit);
-        Page<Message> clinicInbox(String tenantId, String cursor, int limit);
+        Page<Message> clinicInbox(String tenantId, Set<String> facilityScope, String cursor, int limit);
         Optional<Message> find(String tenantId, String id);
         void insert(String tenantId, Message m, String senderActor);
         void markRead(String tenantId, String id, Instant at);
@@ -70,18 +70,18 @@ public class PortalInboxService {
         requireKey(key);
         SendInput c = validate(in);
         return tx.execute(ctx, () -> {
-            links.requireLinked(ctx, patientId);
+            String facility = links.requireLinkedFacility(ctx, patientId);   // the message goes to the clinic where the patient is registered
             String hash = IdempotencyKeys.sha256("portal-msg|" + patientId + "|" + c.subject() + "|" + c.body());
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new EngagementException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 return loadOwn(ctx, patientId, prior.get().resultId());
             }
-            Message m = new Message(UUID.randomUUID().toString(), patientId, "patient_to_clinic", c.subject(), c.body(), null, now(), null);
+            Message m = new Message(UUID.randomUUID().toString(), facility, patientId, "patient_to_clinic", c.subject(), c.body(), null, now(), null);
             repo.insert(ctx.tenantId(), m, ctx.actorId());
             idempotency.remember(ctx.tenantId(), key, hash, m.id());
-            events.publish(ctx, null, m.id(), "portal_message", "patient_engagement.portal_message.received", "{\"messageId\":\"" + m.id() + "\",\"patientId\":\"" + patientId + "\"}");
-            audit.record(ctx, null, "UPDATE_PATIENT", patientId, "Portal: patient sent message " + m.id());
+            events.publish(ctx, facility, m.id(), "portal_message", "patient_engagement.portal_message.received", "{\"messageId\":\"" + m.id() + "\",\"patientId\":\"" + patientId + "\"}");
+            audit.record(ctx, facility, "UPDATE_PATIENT", patientId, "Portal: patient sent message " + m.id());
             return m;
         });
     }
@@ -100,7 +100,7 @@ public class PortalInboxService {
     // ---- clinic side ----
     public Page<Message> clinicInbox(TenantContext ctx, String cursor, int limit) {
         authorizeStaff(ctx);
-        return tx.execute(ctx, () -> repo.clinicInbox(ctx.tenantId(), cursor, bound(limit)));
+        return tx.execute(ctx, () -> repo.clinicInbox(ctx.tenantId(), ctx.allowedFacilityIds(), cursor, bound(limit)));
     }
 
     public Message reply(TenantContext ctx, String messageId, SendInput in, String key) {
@@ -116,12 +116,12 @@ public class PortalInboxService {
             }
             Message orig = loadStaff(ctx, messageId);
             if (!"patient_to_clinic".equals(orig.direction())) throw new EngagementException(Kind.CONFLICT, "reply to a patient message");
-            Message m = new Message(UUID.randomUUID().toString(), orig.patientId(), "clinic_to_patient", c.subject(), c.body(), orig.id(), now(), null);
+            Message m = new Message(UUID.randomUUID().toString(), orig.facilityId(), orig.patientId(), "clinic_to_patient", c.subject(), c.body(), orig.id(), now(), null);
             repo.insert(ctx.tenantId(), m, ctx.actorId());
             if (orig.readAt() == null) repo.markRead(ctx.tenantId(), orig.id(), now());
             idempotency.remember(ctx.tenantId(), key, hash, m.id());
-            events.publish(ctx, null, m.id(), "portal_message", "patient_engagement.portal_message.replied", "{\"messageId\":\"" + m.id() + "\",\"patientId\":\"" + orig.patientId() + "\"}");
-            audit.record(ctx, null, "UPDATE_PATIENT", orig.patientId(), "Portal: clinic replied " + m.id() + " to message " + orig.id());
+            events.publish(ctx, orig.facilityId(), m.id(), "portal_message", "patient_engagement.portal_message.replied", "{\"messageId\":\"" + m.id() + "\",\"patientId\":\"" + orig.patientId() + "\"}");
+            audit.record(ctx, orig.facilityId(), "UPDATE_PATIENT", orig.patientId(), "Portal: clinic replied " + m.id() + " to message " + orig.id());
             return m;
         });
     }
@@ -134,10 +134,10 @@ public class PortalInboxService {
         return m;
     }
 
-    /** Portal messages carry no facility (a patient writes to the clinic, not to a site): tenant-wide for clinic staff. */
+    /** Facility-scoped like every staff read: the message's facility is the patient's registration facility. */
     private Message loadStaff(TenantContext ctx, String id) {
         Message m = repo.find(ctx.tenantId(), id).orElseThrow(() -> new EngagementException(Kind.NOT_FOUND, "message not found"));
-        if (!ctx.canAccessFacility(null)) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        if (!ctx.canAccessFacility(m.facilityId())) throw new EngagementException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
         return m;
     }
 

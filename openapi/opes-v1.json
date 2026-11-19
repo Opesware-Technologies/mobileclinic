@@ -4454,7 +4454,7 @@
         ],
         "operationId": "requestMyPortalAppointment",
         "x-opes-product": "clinical-records",
-        "description": "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Idempotent on the key.",
+        "description": "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.",
         "parameters": [
           {
             "name": "patientId",
@@ -4489,6 +4489,9 @@
             "$ref": "#/components/responses/Problem"
           },
           "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "422": {
             "$ref": "#/components/responses/Problem"
           },
           "default": {
@@ -4819,6 +4822,106 @@
         "summary": "listMyPortalImagingResults"
       }
     },
+    "/api/v1/diagnostics/portal/patients/{patientId}/lab-results/{id}/seen": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "markMyPortalLabResultSeen",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a released lab result (idempotent; the first time is kept). Unreleased = 404.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalResultSeen"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "markMyPortalLabResultSeen"
+      }
+    },
+    "/api/v1/diagnostics/portal/patients/{patientId}/imaging-results/{id}/seen": {
+      "post": {
+        "tags": [
+          "diagnostics"
+        ],
+        "operationId": "markMyPortalImagingResultSeen",
+        "x-opes-product": "lab-imaging-results",
+        "description": "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. Read receipt for a signed imaging report (idempotent). Unsigned = 404.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalResultSeen"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "markMyPortalImagingResultSeen"
+      }
+    },
     "/api/v1/orders-medication/portal/patients/{patientId}/prescriptions": {
       "get": {
         "tags": [
@@ -4919,6 +5022,56 @@
           }
         },
         "summary": "listMyPortalInvoices"
+      }
+    },
+    "/api/v1/revenue-cycle/portal/patients/{patientId}/invoices/{invoiceId}": {
+      "get": {
+        "tags": [
+          "revenue_cycle"
+        ],
+        "operationId": "getMyPortalInvoice",
+        "x-opes-product": "billing-payments",
+        "description": "Role patient only (checked before any header or body); the patient must be linked to the caller's account, otherwise 404. One issued invoice with its lines and payments (drafts are 404).",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalInvoiceDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "summary": "getMyPortalInvoice"
       }
     },
     "/api/v1/revenue-cycle/portal/patients/{patientId}/payments": {
@@ -5429,7 +5582,7 @@
         ],
         "operationId": "listClinicPortalMessages",
         "x-opes-product": "patient-messaging",
-        "description": "Admin or clinician: messages patients sent through the portal, newest first. Flag api.patient_engagement.",
+        "description": "Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Cursor"
@@ -88318,14 +88471,18 @@
               "addendum"
             ]
           },
-          "results": {
-            "description": "The released (signed) result set of the latest version"
+          "observations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalObservation"
+            }
           },
-          "interpretation": {
+          "note": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "The clinician's released interpretation of the signed version"
           },
           "hasCritical": {
             "type": "boolean"
@@ -88333,9 +88490,96 @@
           "releasedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "seen": {
+            "type": "boolean"
+          },
+          "seenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         },
         "description": "A RELEASED lab result (a signed result version exists); unreleased results are never returned"
+      },
+      "PortalObservation": {
+        "type": "object",
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "referenceRange": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refLow": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Parsed from a numeric 'low - high' range, else null"
+          },
+          "refHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "flag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "normal",
+              "high",
+              "low",
+              "critical",
+              null
+            ]
+          }
+        }
+      },
+      "PortalResultSeen": {
+        "type": "object",
+        "required": [
+          "resultId",
+          "kind",
+          "seenAt"
+        ],
+        "properties": {
+          "resultId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "lab",
+              "imaging"
+            ]
+          },
+          "seenAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "PortalImagingResult": {
         "type": "object",
@@ -88368,7 +88612,7 @@
               "null"
             ]
           },
-          "interpretation": {
+          "note": {
             "type": [
               "string",
               "null"
@@ -88376,6 +88620,16 @@
           },
           "signedAt": {
             "type": "string",
+            "format": "date-time"
+          },
+          "seen": {
+            "type": "boolean"
+          },
+          "seenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           }
         },
@@ -88750,6 +89004,108 @@
           }
         }
       },
+      "PortalInvoiceLine": {
+        "type": "object",
+        "required": [
+          "position",
+          "description",
+          "quantity",
+          "unitPrice",
+          "total",
+          "category"
+        ],
+        "properties": {
+          "position": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "unitPrice": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "category": {
+            "type": "string"
+          }
+        }
+      },
+      "PortalInvoiceDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "invoiceNumber",
+          "status",
+          "totalAmount",
+          "balanceDue",
+          "lines",
+          "payments"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "invoiceNumber": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unpaid",
+              "partial",
+              "paid",
+              "void"
+            ]
+          },
+          "subtotal": {
+            "type": "integer"
+          },
+          "tax": {
+            "type": "integer"
+          },
+          "discount": {
+            "type": "integer"
+          },
+          "totalAmount": {
+            "type": "integer"
+          },
+          "balanceDue": {
+            "type": "integer"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalInvoiceLine"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalPayment"
+            }
+          }
+        },
+        "description": "Amounts in minor units"
+      },
       "PortalDocument": {
         "type": "object",
         "required": [
@@ -88943,6 +89299,13 @@
         "properties": {
           "id": {
             "type": "string"
+          },
+          "facilityId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The patient's registration facility"
           },
           "patientId": {
             "type": "string"

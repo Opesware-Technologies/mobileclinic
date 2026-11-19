@@ -152,7 +152,7 @@ class PatientPortalBackendTest {
         // lab: one released (completed + signed version 1), one unreleased (in progress, no version)
         owner.update("insert into diagnostics.lab_order (tenant_id, id, accession_number, patient_id, patient_name, clinic_number, test_category, test_name, specimen_type, specimen_status, urgency, requested_by, requested_by_actor, requested_at, completed_at, status, verified_by_actor) "
                 + "values (?,?,?,?,'Synthetic','CN-1','hematology','FBC " + tag + "R','blood','completed','routine','Dr Synthetic','clin',?,?,'completed','clin2')", T, "lab-" + tag + "R", "LAB-" + tag + "R", pid, ts, ts);
-        owner.update("insert into diagnostics.lab_result_version (tenant_id, lab_order_id, version_no, kind, results, signed_by_actor, signed_at) values (?,?,1,'original','[{\"parameter\":\"Hb\",\"value\":\"12\"}]'::jsonb,'clin2',?)", T, "lab-" + tag + "R", ts);
+        owner.update("insert into diagnostics.lab_result_version (tenant_id, lab_order_id, version_no, kind, interpretation, results, signed_by_actor, signed_at) values (?,?,1,'original','Synthetic released comment','[{\"parameter\":\"Hb\",\"value\":\"12\",\"unit\":\"g/dL\",\"referenceRange\":\"11.5 - 16.5\",\"flag\":\"normal\"},{\"parameter\":\"Film\",\"value\":\"no parasites\",\"unit\":\"\",\"referenceRange\":\"negative\",\"flag\":null}]'::jsonb,'clin2',?)", T, "lab-" + tag + "R", ts);
         owner.update("insert into diagnostics.lab_order (tenant_id, id, accession_number, patient_id, patient_name, clinic_number, test_category, test_name, specimen_type, specimen_status, urgency, requested_by, requested_by_actor, requested_at, status) "
                 + "values (?,?,?,?,'Synthetic','CN-1','hematology','FBC " + tag + "U','blood','processing','routine','Dr Synthetic','clin',?,'in_progress')", T, "lab-" + tag + "U", "LAB-" + tag + "U", pid, ts);
         // imaging: one signed final report, one completed but unsigned
@@ -166,6 +166,7 @@ class PatientPortalBackendTest {
         owner.update("insert into orders_medication.rx_order (tenant_id, id, facility_id, patient_id, encounter_id, state, prescriber_id, prescriber_licence_number, signature_ref, cancel_reason, created_by, created_at, updated_at) values (?,?,'f1',?,'enc','cancelled','clin','LIC-1','sig','stop',?,?,?)", T, "rx-" + tag + "C", pid, "clin", ts, ts);
         // invoices: one issued + payment, one draft
         owner.update("insert into revenue_cycle.invoice (tenant_id, id, invoice_number, patient_id, patient_name, issued_at, due_date, status, subtotal, tax, discount, total_amount, balance_due, created_by_actor) values (?,?,?,?,'Synthetic',?,current_date,'partial',1000,0,0,1000,400,'cash')", T, "inv-" + tag, "INV-" + tag, pid, ts);
+        owner.update("insert into revenue_cycle.invoice_line (tenant_id, invoice_id, position, description, quantity, unit_price, total, category) values (?,?,0,'Synthetic consult',1,1000,1000,'consultation')", T, "inv-" + tag);
         owner.update("insert into revenue_cycle.payment (tenant_id, id, payment_number, invoice_id, amount, method, paid_at, recorded_by_actor) values (?,?,?,?,600,'cash',?,'cash')", T, "pay-" + tag, "PAY-" + tag, "inv-" + tag, ts);
         owner.update("insert into revenue_cycle.invoice (tenant_id, id, invoice_number, patient_id, patient_name, issued_at, due_date, status, subtotal, tax, discount, total_amount, balance_due, created_by_actor) values (?,?,?,?,'Synthetic',?,current_date,'draft',1000,0,0,1000,1000,'cash')", T, "inv-" + tag + "D", "INV-" + tag + "D", pid, ts);
         // documents: one valid, one voided
@@ -199,7 +200,29 @@ class PatientPortalBackendTest {
     void ownRecordsAreReadableAndOnlyReleasedResultsAppear() {
         var lab = diagnostics.labResults(me(), mine.id(), null, 50).items();
         assertThat(lab).extracting(DiagnosticsPortalService.LabResult::id).containsExactly("lab-MR");   // the in-progress order without a signed version is invisible
-        assertThat(lab.get(0).results().toString()).contains("Hb");
+        assertThat(lab.get(0).note()).isEqualTo("Synthetic released comment");
+        assertThat(lab.get(0).seen()).isFalse();
+        assertThat(lab.get(0).observations()).hasSize(2);
+        var hb = lab.get(0).observations().get(0);
+        assertThat(hb.name()).isEqualTo("Hb");
+        assertThat(hb.refLow()).isEqualByComparingTo("11.5");
+        assertThat(hb.refHigh()).isEqualByComparingTo("16.5");
+        assertThat(hb.flag()).isEqualTo("normal");
+        assertThat(lab.get(0).observations().get(1).refLow()).isNull();   // a text range keeps refLow/refHigh null
+        // read receipt: own released result only, idempotent
+        var seen = diagnostics.markSeen(me(), mine.id(), "lab", "lab-MR");
+        assertThat(diagnostics.markSeen(me(), mine.id(), "lab", "lab-MR").seenAt()).isEqualTo(seen.seenAt());
+        assertThat(diagnostics.labResults(me(), mine.id(), null, 50).items().get(0).seen()).isTrue();
+        notFound(() -> diagnostics.markSeen(me(), mine.id(), "lab", "lab-MU"));   // unreleased
+        notFound(() -> diagnostics.markSeen(me(), mine.id(), "lab", "lab-OR"));   // another patient's
+        notFound(() -> diagnostics.markSeen(me(), mine.id(), "imaging", "rad-MU"));   // unsigned
+        assertThat(diagnostics.markSeen(me(), mine.id(), "imaging", "rad-MR").kind()).isEqualTo("imaging");
+        // invoice detail carries lines and payments; drafts and foreign invoices are 404
+        var inv = billing.invoice(me(), mine.id(), "inv-M");
+        assertThat(inv.lines()).singleElement().satisfies(l -> assertThat(l.total()).isEqualTo(1000));
+        assertThat(inv.payments()).extracting(BillingPortalService.Payment::id).containsExactly("pay-M");
+        notFound(() -> billing.invoice(me(), mine.id(), "inv-MD"));
+        notFound(() -> billing.invoice(me(), mine.id(), "inv-O"));
         assertThat(diagnostics.imagingResults(me(), mine.id(), null, 50).items()).extracting(DiagnosticsPortalService.ImagingResult::id).containsExactly("rad-MR");   // unsigned study hidden
         assertThat(medication.activePrescriptions(me(), mine.id(), null, 50).items()).singleElement().satisfies(p -> {
             assertThat(p.id()).isEqualTo("rx-MA");
@@ -287,6 +310,16 @@ class PatientPortalBackendTest {
         var next = scheduling.portalReschedule(me(), mine.id(), "appt-M", s.plus(1, ChronoUnit.DAYS), s.plus(1, ChronoUnit.DAYS).plus(20, ChronoUnit.MINUTES), "clash", 1L);
         assertThat(next.status().db()).isEqualTo("requested");
         assertThat(scheduling.portalGet(me(), mine.id(), "appt-M").status().db()).isEqualTo("rescheduled");
+        // a facility where the patient is neither registered nor seen: 422; seen there (checked-in visit) = allowed
+        var elsewhere = new SchedulingService.PortalRequestInput("f9", "gen", s.plus(2, ChronoUnit.DAYS), s.plus(2, ChronoUnit.DAYS).plus(30, ChronoUnit.MINUTES));
+        assertThatThrownBy(() -> scheduling.portalRequest(me(), mine.id(), elsewhere, "k-f9")).isInstanceOfSatisfying(Failure.class, e -> assertThat(e.kind()).isEqualTo(Failure.Kind.UNPROCESSABLE));
+        TenantContextHolder.set(me());
+        mvc.perform(post("/api/v1/outpatient-clinical/portal/patients/" + mine.id() + "/appointments").header("Idempotency-Key", "k-f9h").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"facilityId\":\"f9\",\"visitTypeCode\":\"gen\",\"startsAt\":\"" + s.plus(3, ChronoUnit.DAYS) + "\",\"endsAt\":\"" + s.plus(3, ChronoUnit.DAYS).plus(30, ChronoUnit.MINUTES) + "\"}"))
+                .andExpect(status().isUnprocessableEntity());
+        TenantContextHolder.clear();
+        owner.update("insert into outpatient_clinical.appointment (tenant_id, id, facility_id, patient_id, visit_type_code, starts_at, ends_at, status, channel, created_by, created_at, updated_at) values (?,'appt-f9',?,?,'gen',now() - interval '30 days',now() - interval '30 days' + interval '20 minutes','checked_in','desk','adm',now(),now())", T, "f9", mine.id());
+        assertThat(scheduling.portalRequest(me(), mine.id(), elsewhere, "k-f9").facilityId()).isEqualTo("f9");
         // contact update: If-Match, audit, outbox
         var c = portal.myContact(me(), mine.id());
         var updated = portal.updateMyContact(me(), mine.id(), c.version(), new PortalService.ContactChange("+237699999999", null, null, "Synthetic Relative +237600000001", "fr"));
@@ -299,8 +332,12 @@ class PatientPortalBackendTest {
         var m = inbox.send(me(), mine.id(), new PortalInboxService.SendInput("Question", "Synthetic question"), "k-msg");
         assertThat(inbox.send(me(), mine.id(), new PortalInboxService.SendInput("Question", "Synthetic question"), "k-msg").id()).isEqualTo(m.id());
         assertThatThrownBy(() -> inbox.send(me(), mine.id(), new PortalInboxService.SendInput("Other", "x"), "k-msg")).isInstanceOfSatisfying(EngagementException.class, e -> assertThat(e.kind()).isEqualTo(EngagementException.Kind.IDEMPOTENCY_CONFLICT));
-        var clin = ctx(T, "clin", "clinician");
+        assertThat(m.facilityId()).isEqualTo("f1");   // the patient's registration facility
+        var clin = new TenantContext(T, Set.of("f1"), "clin", Set.of("clinician"), false);
         assertThat(inbox.clinicInbox(clin, null, 50).items()).extracting(PortalInboxService.Message::id).contains(m.id());
+        var otherSite = new TenantContext(T, Set.of("f2"), "clin2", Set.of("clinician"), false);   // a clinician of another facility sees none of it
+        assertThat(inbox.clinicInbox(otherSite, null, 50).items()).extracting(PortalInboxService.Message::id).doesNotContain(m.id());
+        assertThatThrownBy(() -> inbox.reply(otherSite, m.id(), new PortalInboxService.SendInput("x", "y"), "k-other")).isInstanceOfSatisfying(EngagementException.class, e -> assertThat(e.kind()).isEqualTo(EngagementException.Kind.FACILITY_FORBIDDEN));
         var reply = inbox.reply(clin, m.id(), new PortalInboxService.SendInput("Re: Question", "Synthetic answer"), "k-reply");
         assertThat(inbox.messages(me(), mine.id(), null, 50).items()).extracting(PortalInboxService.Message::id).contains(m.id(), reply.id());
         assertThat(inbox.markRead(me(), mine.id(), reply.id()).readAt()).isNotNull();

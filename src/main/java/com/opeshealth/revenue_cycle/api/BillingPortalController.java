@@ -36,6 +36,9 @@ public class BillingPortalController extends RevenueApi {
     }
 
 
+    @GetMapping("/invoices/{invoiceId}")
+    public BillingPortalService.InvoiceDetail invoice(@PathVariable String patientId, @PathVariable String invoiceId) { return service.invoice(portalGate(), patientId, invoiceId); }
+
     /**
      * Starts a mobile-money collection for one of the caller's OWN invoices through the existing payment-provider port. 202 with the collection 'pending' (or
      * 'failed' when the provider refused); the payment exists only after the provider confirms. Needs flags api.revenue_cycle AND api.provider_adapters.

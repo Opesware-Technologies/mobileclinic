@@ -15,10 +15,18 @@ public class BillingPortalService {
 
     public record Invoice(String id, String facilityId, String invoiceNumber, Instant issuedAt, String dueDate, String status, long subtotal, long tax, long discount, long totalAmount, long balanceDue) {}
     public record Payment(String id, String invoiceId, String invoiceNumber, String paymentNumber, long amount, String method, String provider, Instant paidAt) {}
+    public record InvoiceLine(int position, String description, int quantity, long unitPrice, long total, String category) {}
+    public record InvoiceDetail(String id, String facilityId, String invoiceNumber, Instant issuedAt, String dueDate, String status, long subtotal, long tax, long discount, long totalAmount,
+                                long balanceDue, List<InvoiceLine> lines, List<Payment> payments) {
+        public static InvoiceDetail of(Invoice i, List<InvoiceLine> lines, List<Payment> payments) {
+            return new InvoiceDetail(i.id(), i.facilityId(), i.invoiceNumber(), i.issuedAt(), i.dueDate(), i.status(), i.subtotal(), i.tax(), i.discount(), i.totalAmount(), i.balanceDue(), lines, payments);
+        }
+    }
     public record Page<T>(List<T> items, String nextCursor) {}
 
     /** Read port; every statement filters by tenant AND patient explicitly and runs under RLS. */
     public interface Reads {
+        java.util.Optional<InvoiceDetail> invoiceDetail(String tenantId, String patientId, String invoiceId);
         Page<Invoice> invoices(String tenantId, String patientId, String cursor, int limit);
         Page<Payment> payments(String tenantId, String patientId, String cursor, int limit);
     }
@@ -30,6 +38,15 @@ public class BillingPortalService {
     public BillingPortalService(TenantScopedTransactions tx, Reads reads, PortalLinks links) { this.tx = tx; this.reads = reads; this.links = links; }
 
     /** The portal-link port, for the mobile-money initiation in payments.CollectionService. */
+    /** One own invoice with its lines and payments; a draft or another patient's invoice is 404. */
+    public InvoiceDetail invoice(TenantContext ctx, String patientId, String invoiceId) {
+        authorize(ctx);
+        return tx.execute(ctx, () -> {
+            links.requireLinked(ctx, patientId);
+            return reads.invoiceDetail(ctx.tenantId(), patientId, invoiceId).orElseThrow(() -> new RevenueException(RevenueException.Kind.NOT_FOUND, "invoice not found"));
+        });
+    }
+
     public PortalLinks links() { return links; }
 
     public void authorize(TenantContext ctx) {

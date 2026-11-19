@@ -4,6 +4,8 @@ import com.opeshealth.revenue_cycle.application.RevenueException;
 import com.opeshealth.revenue_cycle.application.BillingPortalService.Invoice;
 import com.opeshealth.revenue_cycle.application.BillingPortalService.Payment;
 import com.opeshealth.revenue_cycle.application.BillingPortalService.Page;
+import com.opeshealth.revenue_cycle.application.BillingPortalService.InvoiceDetail;
+import com.opeshealth.revenue_cycle.application.BillingPortalService.InvoiceLine;
 import com.opeshealth.revenue_cycle.application.BillingPortalService.Reads;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -43,6 +45,18 @@ public class JdbcBillingPortalReads implements Reads {
         List<Payment> rows = jdbc.query(sql.toString(), (rs, i) -> new Payment(rs.getString("id"), rs.getString("invoice_id"), rs.getString("invoice_number"), rs.getString("payment_number"), rs.getLong("amount"), rs.getString("method"), rs.getString("provider"), inst(rs, "paid_at")), args.toArray());
         
         return page(rows, limit, r -> cursor(r.paidAt(), r.id()));
+    }
+
+    @Override
+    public java.util.Optional<InvoiceDetail> invoiceDetail(String t, String patientId, String invoiceId) {
+        var inv = jdbc.query("select id, facility_id, invoice_number, issued_at, due_date, status, subtotal, tax, discount, total_amount, balance_due from revenue_cycle.invoice where tenant_id = ? and patient_id = ? and id = ? and status <> 'draft'",
+                (rs, i) -> new Invoice(rs.getString("id"), rs.getString("facility_id"), rs.getString("invoice_number"), inst(rs, "issued_at"), rs.getString("due_date"), rs.getString("status"), rs.getLong("subtotal"), rs.getLong("tax"),
+                        rs.getLong("discount"), rs.getLong("total_amount"), rs.getLong("balance_due")), t, patientId, invoiceId).stream().findFirst();
+        return inv.map(i -> InvoiceDetail.of(i,
+                jdbc.query("select position, description, quantity, unit_price, total, category from revenue_cycle.invoice_line where tenant_id = ? and invoice_id = ? order by position",
+                        (rs, n) -> new InvoiceLine(rs.getInt("position"), rs.getString("description"), rs.getInt("quantity"), rs.getLong("unit_price"), rs.getLong("total"), rs.getString("category")), t, i.id()),
+                jdbc.query("select id, invoice_id, payment_number, amount, method, provider, paid_at from revenue_cycle.payment where tenant_id = ? and invoice_id = ? order by paid_at, id",
+                        (rs, n) -> new Payment(rs.getString("id"), rs.getString("invoice_id"), i.invoiceNumber(), rs.getString("payment_number"), rs.getLong("amount"), rs.getString("method"), rs.getString("provider"), inst(rs, "paid_at")), t, i.id())));
     }
 
     static Instant inst(ResultSet rs, String c) throws SQLException { Timestamp ts = rs.getTimestamp(c); return ts == null ? null : ts.toInstant(); }

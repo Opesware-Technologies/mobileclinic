@@ -49,7 +49,7 @@ class DiagnosticsContractTest {
             }
         }
         assertThat(implemented()).containsExactlyInAnyOrderElementsOf(declared);
-        assertThat(declared).hasSize(43);   // + patient portal released results (2); lab 6 + radiology 4 + migration 1 + pathology 6 + procedures 6 (D501, D502) + W3: clinic data 10, lab workflow 6, radiology 2, (D1050-D1061)
+        assertThat(declared).hasSize(45);   // + patient portal released results (2) + seen receipts (2); lab 6 + radiology 4 + migration 1 + pathology 6 + procedures 6 (D501, D502) + W3: clinic data 10, lab workflow 6, radiology 2, (D1050-D1061)
         for (String create : new String[] {"/api/v1/diagnostics/lab-orders", "/api/v1/diagnostics/radiology-studies", "/api/v1/diagnostics/pathology-records", "/api/v1/diagnostics/procedure-records"}) {
             assertThat(spec.at("/paths/" + create.replace("/", "~1") + "/post").toString()).as(create).contains("IdempotencyKeyRequired");
         }

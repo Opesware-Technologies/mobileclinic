@@ -704,21 +704,27 @@ def patient_portal_backend(paths, schemas):
     page("PortalAppointmentPage", "Appointment")
     b, t, pr_ = "/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments", "outpatient_clinical", "clinical-records"
     op("get", b, "listMyPortalAppointments", t, pr_, pr + "Keyset page, newest start first. Flag api.outpatient_clinical.", [pp] + cl, "PortalAppointmentPage")
-    op("post", b, "requestMyPortalAppointment", t, pr_, pr + "Asks for a visit: status requested, channel portal; the clinic confirms. Idempotent on the key.", [pp, ikey], "Appointment", code="201", body="PortalAppointmentRequest", errs=("400", "403", "404", "409"))
+    op("post", b, "requestMyPortalAppointment", t, pr_, pr + "Asks for a visit: status requested, channel portal; the clinic confirms. Only at a facility where the patient is registered or has been seen (else 422 FACILITY_NOT_ALLOWED). Idempotent on the key.", [pp, ikey], "Appointment", code="201", body="PortalAppointmentRequest", errs=("400", "403", "404", "409", "422"))
     op("get", b + "/{id}", "getMyPortalAppointment", t, pr_, pr + "One of the patient's own appointments.", [pp, idp], "Appointment")
     op("post", b + "/{id}/cancel", "cancelMyPortalAppointment", t, pr_, pr + "Cancels a requested or confirmed visit; reason required; audited.", [pp, idp, ifm], "Appointment", body="PortalAppointmentCancel", errs=("400", "403", "404", "409", "412"))
     op("post", b + "/{id}/reschedule", "rescheduleMyPortalAppointment", t, pr_, pr + "The old visit becomes rescheduled and a NEW requested visit is returned; audited.", [pp, idp, ifm], "Appointment", body="PortalAppointmentReschedule", errs=("400", "403", "404", "409", "412"))
 
     # diagnostics: released results only
     schemas["PortalLabResult"] = obj(["id", "accessionNumber", "testName", "versionNo", "kind", "results", "releasedAt"], {"id": s_("string"), "accessionNumber": s_("string"), "testName": s_("string"), "testCategory": s_("string"),
-        "requestedAt": dt(), "versionNo": s_("integer"), "kind": s_("string", enum=["original", "correction", "addendum"]), "results": {"description": "The released (signed) result set of the latest version"},
-        "interpretation": nul("string"), "hasCritical": s_("boolean"), "releasedAt": dt()}, "A RELEASED lab result (a signed result version exists); unreleased results are never returned")
+        "requestedAt": dt(), "versionNo": s_("integer"), "kind": s_("string", enum=["original", "correction", "addendum"]), "observations": arr(ref("PortalObservation")),
+        "note": nul("string", description="The clinician's released interpretation of the signed version"), "hasCritical": s_("boolean"), "releasedAt": dt(), "seen": s_("boolean"), "seenAt": ndt()},
+        "A RELEASED lab result (a signed result version exists); unreleased results are never returned")
+    schemas["PortalObservation"] = obj(["name", "value"], {"name": s_("string"), "value": s_("string"), "unit": nul("string"), "referenceRange": nul("string"),
+        "refLow": nul("number", description="Parsed from a numeric 'low - high' range, else null"), "refHigh": nul("number"), "flag": nul("string", enum=["normal", "high", "low", "critical", None])})
+    schemas["PortalResultSeen"] = obj(["resultId", "kind", "seenAt"], {"resultId": s_("string"), "kind": s_("string", enum=["lab", "imaging"]), "seenAt": dt()})
     schemas["PortalImagingResult"] = obj(["id", "studyNumber", "studyType", "signedAt"], {"id": s_("string"), "studyNumber": s_("string"), "studyType": s_("string"), "bodyPart": s_("string"), "orderedAt": dt(),
-        "findings": nul("string"), "interpretation": nul("string"), "signedAt": dt()}, "A completed imaging study with a signed final report")
+        "findings": nul("string"), "note": nul("string"), "signedAt": dt(), "seen": s_("boolean"), "seenAt": ndt()}, "A completed imaging study with a signed final report")
     page("PortalLabResultPage", "PortalLabResult"); page("PortalImagingResultPage", "PortalImagingResult")
     b, t, pr_ = "/api/v1/diagnostics/portal/patients/{patientId}", "diagnostics", "lab-imaging-results"
     op("get", b + "/lab-results", "listMyPortalLabResults", t, pr_, pr + "RELEASED lab results only (latest signed version). Flag api.diagnostics.", [pp] + cl, "PortalLabResultPage")
     op("get", b + "/imaging-results", "listMyPortalImagingResults", t, pr_, pr + "Signed final imaging reports only. Flag api.diagnostics.", [pp] + cl, "PortalImagingResultPage")
+    op("post", b + "/lab-results/{id}/seen", "markMyPortalLabResultSeen", t, pr_, pr + "Read receipt for a released lab result (idempotent; the first time is kept). Unreleased = 404.", [pp, idp], "PortalResultSeen", errs=("403", "404"))
+    op("post", b + "/imaging-results/{id}/seen", "markMyPortalImagingResultSeen", t, pr_, pr + "Read receipt for a signed imaging report (idempotent). Unsigned = 404.", [pp, idp], "PortalResultSeen", errs=("403", "404"))
 
     # orders_medication: active prescriptions
     schemas["PortalPrescriptionLine"] = obj(["lineNo", "medicationName"], {"lineNo": s_("integer"), "medicationName": s_("string"), "dosage": s_("string"), "frequency": s_("string"), "durationDays": s_("integer"),
@@ -738,8 +744,12 @@ def patient_portal_backend(paths, schemas):
         "payerMasked": s_("string"), "status": s_("string"), "providerTransactionId": nul("string"), "failureReason": nul("string"), "paymentId": nul("string"), "paymentUrl": nul("string"),
         "requestedBy": s_("string"), "requestedAt": s_("string"), "updatedAt": s_("string")})
     page("PortalInvoicePage", "PortalInvoice"); page("PortalPaymentPage", "PortalPayment")
+    schemas["PortalInvoiceLine"] = obj(["position", "description", "quantity", "unitPrice", "total", "category"], {"position": s_("integer"), "description": s_("string"), "quantity": s_("integer"), "unitPrice": s_("integer"), "total": s_("integer"), "category": s_("string")})
+    schemas["PortalInvoiceDetail"] = {**schemas["PortalInvoice"], "required": schemas["PortalInvoice"]["required"] + ["lines", "payments"],
+        "properties": {**schemas["PortalInvoice"]["properties"], "lines": arr(ref("PortalInvoiceLine")), "payments": arr(ref("PortalPayment"))}}
     b, t, pr_ = "/api/v1/revenue-cycle/portal/patients/{patientId}", "revenue_cycle", "billing-payments"
     op("get", b + "/invoices", "listMyPortalInvoices", t, pr_, pr + "Issued invoices (drafts hidden). Flag api.revenue_cycle.", [pp] + cl, "PortalInvoicePage")
+    op("get", b + "/invoices/{invoiceId}", "getMyPortalInvoice", t, pr_, pr + "One issued invoice with its lines and payments (drafts are 404).", [pp, {"name": "invoiceId", "in": "path", "required": True, "schema": s_("string")}], "PortalInvoiceDetail", errs=("403", "404"))
     op("get", b + "/payments", "listMyPortalPayments", t, pr_, pr + "Payments recorded against the patient's invoices. Flag api.revenue_cycle.", [pp] + cl, "PortalPaymentPage")
     op("post", b + "/invoices/{invoiceId}/mobile-money-payments", "payMyPortalInvoiceByMobileMoney", t, pr_, pr + "Starts a mobile-money collection through the payment-provider port; 202 pending until the provider confirms. Needs flags api.revenue_cycle and api.provider_adapters. Idempotent on the key.",
        [pp, {"name": "invoiceId", "in": "path", "required": True, "schema": s_("string")}, ikey], "PortalMobileMoneyCollection", code="202", body="PortalMobileMoneyRequest", errs=("400", "403", "404", "409", "503"))
@@ -762,7 +772,7 @@ def patient_portal_backend(paths, schemas):
     # patient_engagement: inbox
     schemas["PortalNotification"] = obj(["id", "type", "channel", "message", "status", "createdAt"], {"id": s_("string"), "type": s_("string"), "channel": s_("string"), "message": s_("string"), "status": s_("string"), "createdAt": dt()},
         "A notification sent to the patient; the destination number is never returned")
-    schemas["PortalMessage"] = obj(["id", "patientId", "direction", "subject", "body", "sentAt"], {"id": s_("string"), "patientId": s_("string"), "direction": s_("string", enum=["patient_to_clinic", "clinic_to_patient"]),
+    schemas["PortalMessage"] = obj(["id", "patientId", "direction", "subject", "body", "sentAt"], {"id": s_("string"), "facilityId": nul("string", description="The patient's registration facility"), "patientId": s_("string"), "direction": s_("string", enum=["patient_to_clinic", "clinic_to_patient"]),
         "subject": s_("string"), "body": s_("string"), "inReplyTo": nul("string"), "sentAt": dt(), "readAt": ndt()})
     schemas["PortalMessageRequest"] = obj(["subject", "body"], {"subject": s_("string", minLength=1, maxLength=200), "body": s_("string", minLength=1, maxLength=4000)})
     page("PortalNotificationPage", "PortalNotification"); page("PortalMessagePage", "PortalMessage")
@@ -771,7 +781,7 @@ def patient_portal_backend(paths, schemas):
     op("get", b + "/portal/patients/{patientId}/messages", "listMyPortalMessages", t, pr_, pr + "Both directions, newest first.", [pp] + cl, "PortalMessagePage")
     op("post", b + "/portal/patients/{patientId}/messages", "sendMyPortalMessage", t, pr_, pr + "Sends a secure message to the clinic; idempotent; audited; outbox event.", [pp, ikey], "PortalMessage", code="201", body="PortalMessageRequest", errs=("400", "403", "404", "409"))
     op("post", b + "/portal/patients/{patientId}/messages/{id}/read", "markMyPortalMessageRead", t, pr_, pr + "Marks a clinic message as read.", [pp, idp], "PortalMessage", errs=("403", "404", "409"))
-    op("get", b + "/portal-messages", "listClinicPortalMessages", t, pr_, "Admin or clinician: messages patients sent through the portal, newest first. Flag api.patient_engagement.", cl, "PortalMessagePage", errs=("400", "403"))
+    op("get", b + "/portal-messages", "listClinicPortalMessages", t, pr_, "Admin or clinician: messages patients sent through the portal to the caller's facilities, newest first. Flag api.patient_engagement.", cl, "PortalMessagePage", errs=("400", "403"))
     op("post", b + "/portal-messages/{id}/replies", "replyToPortalMessage", t, pr_, "Admin or clinician: replies to a patient's portal message; idempotent; audited; outbox event.", [idp, ikey], "PortalMessage", code="201", body="PortalMessageRequest", errs=("400", "403", "404", "409"))
 
 
