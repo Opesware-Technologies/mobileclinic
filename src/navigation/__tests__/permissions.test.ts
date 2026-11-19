@@ -22,7 +22,7 @@ function serverReadRoles(prefix: string): Set<string> {
 /** The full expected matrix: every role x every screen. */
 const MATRIX: Record<string, AppRole[]> = Object.fromEntries(TABS.map((t) => [t.id, t.roles]));
 
-const PLATFORM_ADMIN_SCREENS = ['platform-admin', 'pharmacy-data-engine', 'admin-hub', 'payroll', 'billing', 'audsaas', 'gateway', 'sync', 'platform-multipliers'];
+const PLATFORM_ADMIN_SCREENS = ['platform-admin', 'admin-hub', 'payroll', 'billing', 'gateway', 'sync'];
 
 describe('canSeeTab', () => {
   for (const role of ALL_ROLES) {

@@ -14,7 +14,8 @@ describe('Sidebar per role', () => {
     it(`${role}: shows exactly its need-first menu`, () => {
       const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="en" role={role} />);
       const ids = Array.from(container.querySelectorAll('aside button[data-tab]')).map((b) => b.getAttribute('data-tab'));
-      const expected = menuFor(role, [role]).flatMap((s) => s.items).map((t) => t.id).filter((id) => id !== 'standards');
+      // flagged screens are listed only when their module is ON (all OFF in this test)
+      const expected = menuFor(role, [role]).flatMap((s) => s.items).filter((t) => !t.flag).map((t) => t.id).filter((id) => id !== 'standards');
       expect(ids).toEqual(expected);
       for (const id of ids) expect(canSeeTab(role, id!)).toBe(true);
     });
@@ -25,22 +26,20 @@ describe('Sidebar per role', () => {
     expect(container.textContent).not.toMatch(/SaaS platform admin|Data engine|Admin and facility hub|Payroll|Launch auditor|Interoperability gateway|Sync manager|Form builder/);
   });
 
-  it('shows a module that is OFF as disabled with "Module not enabled"', () => {
+  it('leaves out a screen whose module is OFF: no dead or disabled entries', () => {
     const select: string[] = [];
     const { container } = render(<Sidebar currentTab="" onSelectTab={(t) => select.push(t)} language="en" role="pharmacist" />);
-    const desk = container.querySelector('aside button[data-tab="desk-pharmacy"]') as HTMLButtonElement;
-    expect(desk.disabled).toBe(true);
-    expect(desk.textContent).toContain('Module not enabled');
-    fireEvent.click(desk);
-    expect(select).toEqual([]);
+    expect(container.querySelector('aside button[data-tab="desk-pharmacy"]')).toBeNull();
+    expect(container.querySelectorAll('aside button[disabled]')).toHaveLength(0);
+    expect(container.textContent).not.toContain('Module not enabled');
     fireEvent.click(container.querySelector('aside button[data-tab="pharmacy"]')!);
     expect(select).toEqual(['pharmacy']);
   });
 
   it('renders French labels', () => {
     const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="fr" role="cashier" />);
-    expect(container.textContent).toContain('Caisse');
-    expect(container.textContent).toContain('Module non activé');
+    expect(container.textContent).toContain('Mon tableau de bord');
+    expect(container.textContent).not.toContain('Module non activé');
   });
 
   it('renders nothing for a patient-only account', () => {

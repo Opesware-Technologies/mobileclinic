@@ -65,6 +65,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     .getRemoteConsults()
     .filter((r) => r.status === 'queued' || r.status === 'active').length;
 
+  // The menu lists only what the account can open right now: a screen the role may not see (canSeeTab, in menuFor) or whose
+  // module is switched off for the clinic is left out, never shown as a dead or "not authorised" entry.
+
   if (role === 'patient' && allRoles.length === 1) return null;
 
   const sections: NavSection[] = menuFor(role, allRoles)
@@ -73,6 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: s.items
         // the generic standards screen is only listed when a standards module is ON
         .filter((t) => t.id !== 'standards' || standardsModules.length > 0)
+        .filter((t) => !t.flag || flagOn(t.flag))
         .map((t) => ({
           id: t.id,
           label: fr ? t.fr : t.en,

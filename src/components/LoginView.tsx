@@ -36,6 +36,8 @@ interface LoginViewProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
   onLoginSuccess: (user: UserAccount) => void;
+  /** 'platform' is the operator's own sign-in page (/platform); hospital staff and patients use the default page. */
+  variant?: 'hospital' | 'platform';
 }
 
 type Lang3 = 'en' | 'fr' | 'es';
@@ -121,10 +123,18 @@ const DEMO_GROUPS: { key: 'groupCare' | 'groupOffice' | 'groupOther'; roles: Dem
     roles: [
       { role: 'admin', icon: Building2, name: 'Dr. André Mballa', label: { en: 'Hospital admin', fr: 'Administrateur de l’hôpital', es: 'Administrador del hospital' } },
       { role: 'patient', icon: UserRound, name: 'Maria Elena Santos', label: { en: 'Patient', fr: 'Patient', es: 'Paciente' } },
-      { role: 'saas_admin', icon: Globe2, name: 'Prof. Diane Ngono', label: { en: 'Platform admin', fr: 'Administrateur de la plateforme', es: 'Administrador de la plataforma' } },
     ],
   },
 ];
+
+/** The platform operator has its own page: it is not offered next to hospital roles. */
+const PLATFORM_ENTRY: DemoRole = { role: 'saas_admin', icon: Globe2, name: 'Prof. Diane Ngono', label: { en: 'Platform admin', fr: 'Administrateur de la plateforme', es: 'Administrador de la plataforma' } };
+
+const PLATFORM_COPY: Record<Lang3, { tagline: string; staffTitle: string; staffBody: string; demoTitle: string; demoBody: string; toHospital: string; toPlatform: string }> = {
+  en: { tagline: 'Platform console', staffTitle: 'Platform console sign in', staffBody: 'For platform operators only. Hospital staff and patients sign in from the hospital page.', demoTitle: 'Explore the platform console', demoBody: 'Open the console with sample data.', toHospital: 'Hospital sign in', toPlatform: 'Platform operator sign in' },
+  fr: { tagline: 'Console de la plateforme', staffTitle: 'Connexion à la console de la plateforme', staffBody: 'Réservée aux opérateurs de la plateforme. Le personnel hospitalier et les patients se connectent depuis la page de l’hôpital.', demoTitle: 'Découvrir la console de la plateforme', demoBody: 'Ouvrez la console avec des données d’exemple.', toHospital: 'Connexion hôpital', toPlatform: 'Connexion opérateur de la plateforme' },
+  es: { tagline: 'Consola de la plataforma', staffTitle: 'Acceso a la consola de la plataforma', staffBody: 'Solo para operadores de la plataforma. El personal del hospital y los pacientes acceden desde la página del hospital.', demoTitle: 'Explorar la consola de la plataforma', demoBody: 'Abra la consola con datos de ejemplo.', toHospital: 'Acceso del hospital', toPlatform: 'Acceso de operadores de la plataforma' },
+};
 
 /** The demo account for a role: the seeded offline profile when one exists, otherwise a fictional one built on the first seed. */
 function demoAccount(entry: DemoRole): UserAccount {
@@ -144,12 +154,15 @@ function demoAccount(entry: DemoRole): UserAccount {
 
 const LANGS: Lang3[] = ['en', 'fr', 'es'];
 
-export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange, onLoginSuccess }) => {
+export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange, onLoginSuccess, variant = 'hospital' }) => {
   const { loginWithBiometrics, loginWithGoogle, loginWithKeycloak, keycloakError, isBiometricAvailable, updateCurrentUser } = useAuth();
   const kcOn = getApiAuthMode() === 'keycloak' && !!keycloakConfigFromEnv();
   const googleOn = firebaseEnabled();
   const lang: Lang3 = language === 'fr' || language === 'es' ? language : 'en';
-  const t = COPY[lang];
+  const platform = variant === 'platform';
+  const pt = PLATFORM_COPY[lang];
+  const t = platform ? { ...COPY[lang], tagline: pt.tagline, staffTitle: pt.staffTitle, staffBody: pt.staffBody, demoTitle: pt.demoTitle, demoBody: pt.demoBody } : COPY[lang];
+  const groups = platform ? [{ key: 'groupOther' as const, roles: [PLATFORM_ENTRY] }] : DEMO_GROUPS;
   const kcT = translations[language === 'fr' ? 'fr' : 'en'];
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<'google' | 'biometric' | null>(null);
@@ -266,9 +279,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
               <p className="text-sm leading-relaxed text-slate-600">{t.demoBody}</p>
             </div>
 
-            {DEMO_GROUPS.map((group) => (
+            {groups.map((group) => (
               <div key={group.key} className="space-y-2">
-                <h3 className="text-sm font-medium text-slate-500">{t[group.key]}</h3>
+                {!platform && <h3 className="text-sm font-medium text-slate-500">{t[group.key]}</h3>}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {group.roles.map((entry) => {
                     const Icon = entry.icon;
@@ -300,7 +313,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ language, onLanguageChange
       </main>
 
       <footer className="glass-bar border-t">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 py-4 text-sm text-slate-500">{t.footer}</div>
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 py-4 text-sm text-slate-500 flex flex-wrap items-center justify-between gap-2">
+          <span>{t.footer}</span>
+          <a href={platform ? '/' : '/platform'} data-testid="login-switch-link" className="font-medium text-teal-700 hover:underline">{platform ? pt.toHospital : pt.toPlatform}</a>
+        </div>
       </footer>
     </div>
   );

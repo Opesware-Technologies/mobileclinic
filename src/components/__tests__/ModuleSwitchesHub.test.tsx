@@ -1,13 +1,12 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * DataSource switches (governance, patient_engagement dispatch, hospital_operations, workforce staff directory):
+ * DataSource switches (hospital_operations, workforce staff directory):
  * (a) flag OFF => old behaviour, (b) flag ON => typed client, (c) write error visible, no offline fallback.
  */
 import React from 'react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { PlatformMultipliersHub } from '../PlatformMultipliersHub.tsx';
 import { ResourcePlanner } from '../ResourcePlanner.tsx';
 import { FacilityManagementHub } from '../FacilityManagementHub.tsx';
 import { offlineDb } from '../../db/offlineSqlEngine.ts';
@@ -40,113 +39,6 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => { configureApiRuntime(null); vi.restoreAllMocks(); });
-
-describe('PlatformMultipliersHub: governance (change requests, workflow rules)', () => {
-  const rule = { id: 'r-srv', ruleCode: 'RULE-SRV', nameEn: 'Server Rule', nameFr: 'Regle Serveur', moduleNumber: 91, triggerEvent: 'evt', isEnabled: true, triggerCount: 0, version: 1 };
-  const logCr = () => {
-    fireEvent.click(screen.getByText('Log Change Request (2.37)'));
-    fireEvent.change(screen.getByPlaceholderText(/EnableNEWS2/), { target: { value: 'My CR' } });
-    fireEvent.click(screen.getByText('Commit Change Request'));
-  };
-
-  it('(a) flag OFF: offline change request, no governance request', async () => {
-    const reqs = installApi([], () => undefined);
-    const spy = vi.spyOn(offlineDb, 'createChangeRequest');
-    render(<PlatformMultipliersHub language="en" initialSection="governance" />);
-    await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
-    logCr();
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(moduleReqs(reqs, '/api/v1/governance')).toHaveLength(0);
-  });
-
-  it('(b) flag ON: workflow rules are read and toggled through the typed client', async () => {
-    const reqs = installApi(['governance'], (r) => {
-      if (r.method === 'POST' && r.path.endsWith('/toggle')) return { status: 200, body: { ...rule, isEnabled: false } };
-      if (r.path.startsWith('/api/v1/governance/workflow-rules')) return { status: 200, body: { items: [rule], nextCursor: null } };
-    });
-    const toggleSpy = vi.spyOn(offlineDb, 'toggleWorkflowRule');
-    render(<PlatformMultipliersHub language="en" initialSection="forms" />);
-    expect(await screen.findByText('Server Rule')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Active'));
-    await waitFor(() => expect(posts(reqs).some((r) => r.path === '/api/v1/governance/workflow-rules/r-srv/toggle')).toBe(true));
-    expect(toggleSpy).not.toHaveBeenCalled();
-  });
-
-  it('(b) flag ON: change requests are created through the typed client without a fabricated approval', async () => {
-    const reqs = installApi(['governance'], (r) =>
-      r.method === 'POST' ? { status: 201, body: { id: 'c1', crNumber: 'CR-2026-W1-001', title: 'My CR', status: 'pending_approval', version: 1 } } : undefined);
-    const crSpy = vi.spyOn(offlineDb, 'createChangeRequest');
-    render(<PlatformMultipliersHub language="en" initialSection="governance" />);
-    await waitFor(() => expect(moduleReqs(reqs, '/api/v1/governance').length).toBeGreaterThan(0));
-    logCr();
-    await waitFor(() => expect(posts(reqs)).toHaveLength(1));
-    const cr = posts(reqs)[0];
-    expect(cr.path).toBe('/api/v1/governance/change-requests');
-    expect(cr.headers['Idempotency-Key']).toMatch(/\S{8,}/);
-    expect(cr.body.submit).toBe(true);
-    expect(cr.body.additiveOnlyVerified).toBe(false);
-    expect(cr.body).not.toHaveProperty('approvedBy');
-    expect(crSpy).not.toHaveBeenCalled();
-  });
-
-  it('(c) CR error visible, no offline write, retry reuses the key', async () => {
-    const reqs = installApi(['governance'], (r) => (r.method === 'POST' ? err(403, 'admin role required') : undefined));
-    const crSpy = vi.spyOn(offlineDb, 'createChangeRequest');
-    render(<PlatformMultipliersHub language="en" initialSection="governance" />);
-    await waitFor(() => expect(moduleReqs(reqs, '/api/v1/governance').length).toBeGreaterThan(0));
-    logCr();
-    expect(await screen.findByText('admin role required')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Commit Change Request'));
-    await waitFor(() => expect(posts(reqs)).toHaveLength(2));
-    expect(posts(reqs)[0].headers['Idempotency-Key']).toBe(posts(reqs)[1].headers['Idempotency-Key']);
-    expect(crSpy).not.toHaveBeenCalled();
-  });
-});
-
-describe('PlatformMultipliersHub: notification dispatch', () => {
-  const tpl = { id: 't-srv', templateCode: 'SRV-1', category: 'Appointments', nameEn: 'Server Template', nameFr: 'Modele', channels: ['sms'], bodyEn: 'b', bodyFr: 'b', isActive: true, version: 1 };
-  const send = () => fireEvent.click(screen.getByText(/^Send \(/));
-
-  it('(a) flag OFF: offline dispatch', async () => {
-    const reqs = installApi([], () => undefined);
-    const spy = vi.spyOn(offlineDb, 'dispatchNotificationFromTemplate');
-    render(<PlatformMultipliersHub language="en" initialSection="notifications" />);
-    await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
-    fireEvent.click(screen.getAllByText(/^Send \(/)[0]);
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(moduleReqs(reqs, '/api/v1/patient-engagement')).toHaveLength(0);
-  });
-
-  it('(b) flag ON: dispatch is queued via the typed client and never reported as delivered', async () => {
-    const reqs = installApi(['patient_engagement'], (r) => {
-      if (r.method === 'POST') return { status: 201, body: { id: 'n1', patientId: 'x', message: 'Hello', type: 'appointment_reminder', channel: 'sms', status: 'queued', timestamp: '2026-11-01T10:00:00Z' } };
-      if (r.path.startsWith('/api/v1/patient-engagement/notification-templates')) return { status: 200, body: { items: [tpl], nextCursor: null } };
-    });
-    const spy = vi.spyOn(offlineDb, 'dispatchNotificationFromTemplate');
-    render(<PlatformMultipliersHub language="en" initialSection="notifications" />);
-    expect(await screen.findByText(/Server Template/, {}, { timeout: 4000 })).toBeInTheDocument();
-    send();
-    expect(await screen.findByText(/queued \(not yet delivered\)/, {}, { timeout: 4000 })).toBeInTheDocument();
-    expect(screen.queryByText(/Dispatched/)).not.toBeInTheDocument();
-    expect(posts(reqs)[0].path).toBe('/api/v1/patient-engagement/notifications');
-    expect(posts(reqs)[0].headers['Idempotency-Key']).toMatch(/\S{8,}/);
-    expect(posts(reqs)[0].body.templateId).toBe('t-srv');
-    expect(spy).not.toHaveBeenCalled();
-  });
-
-  it('(c) dispatch error visible, no offline fallback', async () => {
-    installApi(['patient_engagement'], (r) => {
-      if (r.method === 'POST') return err(422, 'template inactive');
-      if (r.path.startsWith('/api/v1/patient-engagement/notification-templates')) return { status: 200, body: { items: [tpl], nextCursor: null } };
-    });
-    const spy = vi.spyOn(offlineDb, 'dispatchNotificationFromTemplate');
-    render(<PlatformMultipliersHub language="en" initialSection="notifications" />);
-    await screen.findByText(/Server Template/, {}, { timeout: 4000 });
-    send();
-    expect(await screen.findByText('template inactive')).toBeInTheDocument();
-    expect(spy).not.toHaveBeenCalled();
-  });
-});
 
 describe('ResourcePlanner switch (hospital_operations)', () => {
   const room = { id: 'res-srv', name: 'Server Theatre', category: 'room', description: 'd', status: 'available', location: 'L1', version: 1 };

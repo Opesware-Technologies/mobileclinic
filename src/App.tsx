@@ -38,7 +38,6 @@ import { SpecializedClinics } from './components/SpecializedClinics.tsx';
 import { LabImagingWorkflow } from './components/LabImagingWorkflow.tsx';
 import { LabManagementDashboard } from './components/LabManagementDashboard.tsx';
 import { ClinicianCommunication } from './components/ClinicianCommunication.tsx';
-import { SystemAdminHub } from './components/SystemAdminHub.tsx';
 import { LoginView } from './components/LoginView.tsx';
 import { PublicHealthAlerts } from './components/PublicHealthAlerts.tsx';
 import { RemoteConsult } from './components/RemoteConsult.tsx';
@@ -49,12 +48,8 @@ import { FacilityOverview } from './components/FacilityOverview.tsx';
 import { EmergencyBroadcastBanner } from './components/EmergencyBroadcastBanner.tsx';
 import { TriggerEmergencyModal } from './components/TriggerEmergencyModal.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
-import { SaasProgressAuditor } from './components/SaasProgressAuditor.tsx';
 import { FacilityManagementHub } from './components/FacilityManagementHub.tsx';
-import { MobileAppSimulator } from './components/MobileAppSimulator.tsx';
 import { SaasPlatformAdmin } from './components/SaasPlatformAdmin.tsx';
-import { PharmacyDataEngineView } from './components/PharmacyDataEngineView.tsx';
-import { PlatformMultipliersHub } from './components/PlatformMultipliersHub.tsx';
 import { ApiAccessAdmin } from './components/ApiAccessAdmin.tsx';
 import { ApiAuthBanner } from './components/ApiAuthBanner.tsx';
 import { GoLiveDashboard } from './components/GoLiveDashboard.tsx';
@@ -66,7 +61,6 @@ import { TenantOnboardingWizard } from './components/TenantOnboardingWizard.tsx'
 import { UserMembershipsAdmin } from './components/UserMembershipsAdmin.tsx';
 import { SyncReviewQueue } from './components/SyncReviewQueue.tsx';
 import { FacilitySelector } from './components/FacilitySelector.tsx';
-import { HospitalAcuteCareAndJavaHub } from './components/HospitalAcuteCareAndJavaHub.tsx';
 import { MoneyControlsPanel } from './components/MoneyControlsPanel.tsx';
 import { SchedulingDeskPanel } from './components/SchedulingDeskPanel.tsx';
 import { OrderingDeskPanel } from './components/OrderingDeskPanel.tsx';
@@ -163,6 +157,7 @@ export default function App() {
           language={language}
           onLanguageChange={setLanguage}
           onLoginSuccess={handleLoginSuccess}
+          variant={/^\/platform\/?$/.test(window.location.pathname) ? 'platform' : 'hospital'}
         />
       </div>
     );
@@ -183,7 +178,12 @@ export default function App() {
         onRoleChange={switchRole}
         onDataMutated={handleDataMutated}
         currentUser={currentUser}
-        onLogout={logout}
+        onLogout={() => {
+          // The platform operator returns to its own sign-in page, everyone else to the hospital page.
+          const toPlatform = role === 'saas_admin' || role === 'platform_admin';
+          logout();
+          window.history.replaceState(null, '', toPlatform ? '/platform' : '/');
+        }}
         onOpenEmergencyModal={() => setIsEmergencyModalOpen(true)}
         onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
       />
@@ -354,21 +354,6 @@ export default function App() {
               />
             )}
 
-            {currentTab === 'audsaas' && (
-              <SaasProgressAuditor
-                key={`audsaas-${dataVersion}-${language}`}
-                language={language}
-                onNavigateTab={(tab) => setCurrentTab(tab)}
-              />
-            )}
-
-            {(currentTab === 'system' || currentTab === 'audit') && (
-              <SystemAdminHub
-                key={`system-${dataVersion}-${language}`}
-                language={language}
-              />
-            )}
-
             {currentTab === 'sync' && (
               <SyncQueueDashboard
                 key={`sync-${dataVersion}-${language}`}
@@ -447,32 +432,6 @@ export default function App() {
               />
             )}
 
-            {currentTab === 'acute-java-hub' && (
-              <HospitalAcuteCareAndJavaHub
-                key={`acute-java-${dataVersion}-${language}`}
-              />
-            )}
-
-            {(currentTab === 'platform-multipliers' ||
-              currentTab === 'form-builder' ||
-              currentTab === 'terminology' ||
-              currentTab === 'notifications') && (
-              <PlatformMultipliersHub
-                key={`multipliers-${currentTab}-${dataVersion}-${language}`}
-                language={language}
-                onDataMutated={handleDataMutated}
-              />
-            )}
-
-            {currentTab === 'mobile' && (
-              <MobileAppSimulator
-                key={`mobile-${dataVersion}-${language}`}
-                language={language}
-                onSelectPatientForConsult={handleSelectPatientForConsult}
-                onDataMutated={handleDataMutated}
-              />
-            )}
-
             {DESKS.map((d) => currentTab === `desk-${d}` && <DeskQueue key={`desk-${d}`} desk={d} role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />)}
             {currentTab === 'standards' && <StandardsAssessmentScreen role={role} roles={roles} language={language === 'fr' ? 'fr' : 'en'} />}
             {currentTab.startsWith('reg-') && getRegisterModule(currentTab.slice(4)) && (
@@ -509,13 +468,6 @@ export default function App() {
               />
             )}
 
-            {currentTab === 'pharmacy-data-engine' && (
-              <PharmacyDataEngineView
-                key={`pharmacy-engine-${dataVersion}-${language}`}
-                language={language}
-                onNavigateTab={setCurrentTab}
-              />
-            )}
             </>)}
           </>
         )}

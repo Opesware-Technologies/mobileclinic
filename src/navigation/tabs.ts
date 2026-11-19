@@ -11,10 +11,10 @@ import type { LucideIcon } from 'lucide-react';
 import {
   Stamp,
   LayoutDashboard, LayoutGrid, ClipboardList, HeartPulse, Stethoscope, Users, CalendarCheck, Video, Bed, HeartHandshake,
-  TestTube2, Microscope, ScanLine, ScanSearch, Package, Pill, Smartphone, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
-  CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Siren, FormInput, Compass, Network, RefreshCw, ScrollText,
-  UserRound, Coins, CheckSquare, HandCoins, Webhook, Rocket, FlaskConical, DatabaseZap, UserCog, ListChecks, Globe2, Tags,
-  Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ShieldAlert, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale,
+  TestTube2, Microscope, ScanLine, ScanSearch, Package, Pill, MessageSquare, FileText, FileBarChart2, BellRing, BadgeCheck,
+  CalendarRange, Wallet, Banknote, Building2, Settings2, KeyRound, Network, RefreshCw, ScrollText,
+  UserRound, Coins, CheckSquare, HandCoins, Webhook, Rocket, FlaskConical, UserCog, ListChecks, Globe2, Tags,
+  Receipt, Gauge, CalendarClock, DoorOpen, PiggyBank, ClipboardPlus, ListOrdered, BookOpen, Puzzle, Boxes, Scale,
 } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
 
@@ -54,9 +54,7 @@ export const TABS: TabDef[] = [
   { id: 'followups', en: 'Follow-up care', fr: 'Suivi des patients', icon: CalendarCheck, roles: STAFF, endpoints: ['outpatient-clinical/referrals'] },
   { id: 'telehealth', en: 'Remote consultation', fr: 'Téléconsultation', icon: Video, roles: STAFF, endpoints: ['telehealth/sessions'] },
   { id: 'ipd', en: 'Wards and admissions', fr: 'Services et hospitalisations', icon: Bed, roles: ['admin', 'clinician', 'saas_admin', 'triage_nurse'], endpoints: ['inpatient-acute/admissions'] },
-  { id: 'acute-java-hub', en: 'Acute care', fr: 'Soins aigus', icon: Siren, roles: STAFF, endpoints: ['inpatient-acute/news2'] },
   { id: 'clinics', en: 'Specialised programmes', fr: 'Programmes spécialisés', icon: HeartHandshake, roles: STAFF, endpoints: ['specialties/maternity'] },
-  { id: 'mobile', en: 'Field mobile app', fr: 'Application mobile terrain', icon: Smartphone, roles: ['admin', 'clinician', 'triage_nurse'], endpoints: ['outpatient-clinical/patient-queue'] },
   { id: 'comm', en: 'Internal messaging', fr: 'Messagerie interne', icon: MessageSquare, roles: STAFF, endpoints: ['patient-engagement/messages'] },
   { id: 'templates', en: 'Document templates', fr: 'Modèles de documents', icon: FileText, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['governance/document-templates'] },
   { id: 'reports', en: 'Outreach reports', fr: 'Rapports d’activité', icon: FileBarChart2, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['analytics-bi/reports'] },
@@ -101,14 +99,11 @@ export const TABS: TabDef[] = [
   { id: 'facility-settings', en: 'Facility settings', fr: 'Paramètres de l’établissement', icon: Settings2, roles: ['admin'], endpoints: ['hospital-operations/facility-account'] },
   { id: 'approvals', en: 'Approvals', fr: 'Approbations', icon: CheckSquare, roles: ['admin', 'clinician', 'saas_admin'], endpoints: ['revenue-cycle/money-rules'] },
   { id: 'rule-policies', en: 'Rule policies', fr: 'Politiques de règles', icon: BookOpen, roles: ['admin', 'clinician', 'saas_admin', 'platform_admin'], endpoints: ['platform/rule-policies'] },
-  { id: 'platform-multipliers', en: 'Form builder and rules', fr: 'Formulaires et règles', icon: FormInput, roles: ['admin', 'saas_admin'], endpoints: ['governance/forms'] },
-  { id: 'system', en: 'Audit and system settings', fr: 'Audit et paramètres système', icon: ShieldAlert, roles: ['admin', 'saas_admin'], endpoints: ['governance/audit-log-entries', 'governance/platform-audit-entries'] },
 
   // Platform and integration.
   { id: 'platform-admin', en: 'SaaS platform admin', fr: 'Administration de la plateforme SaaS', icon: Globe2, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'tenant-onboarding', en: 'Tenant onboarding', fr: 'Intégration des locataires', icon: Rocket, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'platform-pricing', en: 'Platform pricing', fr: 'Tarification de la plateforme', icon: Coins, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
-  { id: 'pharmacy-data-engine', en: 'Data engine and licensing', fr: 'Moteur de données et licences', icon: DatabaseZap, roles: ['admin', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/licensing-agreements'] },
   { id: 'deid-exports', en: 'De-identified research exports', fr: 'Exports de recherche anonymisés', icon: FlaskConical, roles: ['admin', 'clinician', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/deid-exports'] },
   { id: 'gateway', en: 'Interoperability gateway', fr: 'Passerelle d’interopérabilité', icon: Network, roles: ['admin', 'saas_admin', 'fhir_partner'], endpoints: ['research-ctms/fhir'] },
   { id: 'api-access', en: 'API keys and webhooks', fr: 'Clés API et webhooks', icon: Webhook, roles: ['admin'], endpoints: ['platform/api-clients'] },
@@ -116,7 +111,6 @@ export const TABS: TabDef[] = [
   { id: 'sync', en: 'Sync manager', fr: 'Gestion de la synchronisation', icon: RefreshCw, roles: ['admin'], endpoints: ['platform/sync'] },
   { id: 'sync-review', en: 'Sync review queue', fr: 'Revue de synchronisation', icon: ListChecks, roles: ['admin'], endpoints: ['platform/sync-review'] },
   { id: 'go-live', en: 'Go-live status', fr: 'État de mise en service', icon: Gauge, roles: ['admin', 'platform_admin'], endpoints: ['platform/control-plane', 'platform/my-subscription'] },
-  { id: 'audsaas', en: 'Launch auditor', fr: 'Audit de lancement', icon: Compass, roles: ['admin', 'saas_admin'], endpoints: ['revenue-cycle/general-ledger'] },
 
   // Patient.
   { id: 'patient-portal', en: 'Patient portal', fr: 'Portail patient', icon: UserRound, roles: ['patient', 'admin'], endpoints: ['patient-access/portal'] },
@@ -127,12 +121,8 @@ export const TAB_ALIASES: Record<string, string> = {
   followup: 'followups',
   outreach: 'reports',
   dhis2: 'reports',
-  audit: 'system',
   portal: 'patient-portal',
   'approvals-inbox': 'approvals',
-  'form-builder': 'platform-multipliers',
-  terminology: 'platform-multipliers',
-  notifications: 'platform-multipliers',
 };
 
 /** Dynamic module screens (reg-<module>, clin-<module>): the module screens apply their own per-record role rules. */

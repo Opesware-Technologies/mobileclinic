@@ -80,7 +80,7 @@ export const ROLE_MENUS: Record<AppRole, MenuSection[]> = {
     { section: 'today', tabs: ['dash-hr', 'hr-management', 'payroll-approval', 'salaries-setup'] },
   ],
   research_officer: [
-    { section: 'today', tabs: ['deid-exports', 'pharmacy-data-engine'] },
+    { section: 'today', tabs: ['deid-exports'] },
   ],
   fhir_partner: [
     { section: 'today', tabs: ['gateway'] },

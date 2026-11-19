@@ -12,11 +12,27 @@
   --color-surface-muted: #f8fafc;
   --color-border: #e2e8f0;
   --color-border-strong: #cbd5e1;
-  --color-ink: #0f172a;
+  --color-ink: #1e293b;
   --color-ink-muted: #475569;
-  --color-primary: #0f766e;        /* teal-700: 5.5:1 on white */
-  --color-primary-hover: #115e59;
-  --color-focus: #0f766e;
+  --color-primary: #1d4f91;        /* brand 700: 8.2:1 on white */
+  --color-primary-hover: #183f75;
+  --color-focus: #1d4f91;
+
+  /*
+   * Brand scale. The codebase's accent utilities are `teal-*`; the scale is remapped here to one calm clinical blue so every
+   * screen changes together (primary action, active item, focus, links). Do not introduce another accent hue.
+   */
+  --color-teal-50: #f1f6fc;
+  --color-teal-100: #e1ecf8;
+  --color-teal-200: #c5d9f1;
+  --color-teal-300: #9bbde6;
+  --color-teal-400: #6a9ad6;
+  --color-teal-500: #457bc4;
+  --color-teal-600: #2f62ac;
+  --color-teal-700: #1d4f91;
+  --color-teal-800: #183f75;
+  --color-teal-900: #17355f;
+  --color-teal-950: #0f2340;
   --color-ok: #047857;
   --color-warn: #b45309;
   --color-danger: #b91c1c;
@@ -102,13 +118,33 @@ code, pre, kbd, samp { font-family: var(--font-mono); }
  * soft neutral lift. No glow, no coloured shadows. `.glass` = cards, `.glass-bar` = top bar / sidebar / bottom bar.
  */
 .app-bg {
-  background-color: #eef2f6;
+  background-color: #edf1f6;
   background-image:
-    radial-gradient(1100px 620px at 0% 0%, rgb(13 148 136 / 0.13), transparent 62%),
-    radial-gradient(1000px 640px at 100% 0%, rgb(59 130 246 / 0.11), transparent 60%),
-    radial-gradient(1000px 720px at 55% 100%, rgb(99 102 241 / 0.07), transparent 62%);
+    radial-gradient(1100px 620px at 0% 0%, rgb(29 79 145 / 0.11), transparent 62%),
+    radial-gradient(1000px 640px at 100% 0%, rgb(69 123 196 / 0.10), transparent 60%),
+    radial-gradient(1000px 720px at 55% 100%, rgb(100 116 139 / 0.08), transparent 62%);
   background-attachment: fixed;
 }
+/* Softer ink: near-black body text on bright white tires the eye; headings keep the darkest tone. */
+.text-slate-900 { color: #1e293b; }
+h1.text-slate-900, h2.text-slate-900, h3.text-slate-900 { color: #0f172a; }
+/* Legacy accent hues that are not status colours fold into the brand or neutral scale. */
+[class*="bg-indigo-"], [class*="bg-purple-"], [class*="bg-violet-"], [class*="bg-fuchsia-"], [class*="bg-pink-"], [class*="bg-sky-"], [class*="bg-cyan-"] {
+  background-color: var(--color-teal-50) !important;
+  color: var(--color-teal-800) !important;
+  border-color: var(--color-teal-200) !important;
+}
+[class*="text-indigo-"], [class*="text-purple-"], [class*="text-violet-"], [class*="text-fuchsia-"], [class*="text-pink-"], [class*="text-sky-"], [class*="text-cyan-"] {
+  color: var(--color-teal-700) !important;
+}
+[class*="border-indigo-"], [class*="border-purple-"], [class*="border-violet-"], [class*="border-sky-"], [class*="border-cyan-"] { border-color: var(--color-teal-200) !important; }
+/* Rose is used as a second red: fold it into the one danger red. Orange into amber. */
+[class*="bg-rose-50"], [class*="bg-rose-100"] { background-color: #fef2f2 !important; }
+[class*="text-rose-"] { color: #b91c1c !important; }
+[class*="border-rose-"] { border-color: #fecaca !important; }
+[class*="bg-orange-50"], [class*="bg-orange-100"] { background-color: #fffbeb !important; }
+[class*="text-orange-"] { color: #b45309 !important; }
+[class*="border-orange-"] { border-color: #fde68a !important; }
 .glass {
   background-color: rgb(255 255 255 / 0.72);
   backdrop-filter: blur(18px) saturate(1.5);
@@ -144,7 +180,7 @@ input[type="search"],
 select,
 textarea {
   background-color: #ffffff !important;
-  color: #0f172a !important;
+  color: #1e293b !important;
   border-width: 1px !important;
   border-color: #cbd5e1 !important;
   box-shadow: none !important;
@@ -152,14 +188,42 @@ textarea {
   transition: border-color 0.15s ease-in-out;
 }
 
+/* One form-control shape everywhere: 40px high, 8px radius, 14px text (legacy screens used many sizes). */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="search"],
+select {
+  min-height: 40px;
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  line-height: 20px;
+  font-family: inherit !important;
+}
+textarea {
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  line-height: 22px;
+  font-family: inherit !important;
+  min-height: 88px;
+}
+select { padding-right: 2rem; }
+::placeholder { color: #94a3b8 !important; opacity: 1; }
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-color: var(--color-primary); }
+label { color: #334155; }
 
 /* Crisp focus without glowing diffuse halo */
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: #0f766e !important; /* solid teal-700 */
+  border-color: var(--color-primary) !important;
   outline: none !important;
-  box-shadow: 0 0 0 1px #0f766e !important; /* crisp 2px total edge, zero blur */
+  box-shadow: 0 0 0 1px var(--color-primary) !important; /* crisp 2px total edge, zero blur */
   --tw-ring-shadow: 0 0 #0000 !important;
   --tw-ring-offset-shadow: 0 0 #0000 !important;
 }

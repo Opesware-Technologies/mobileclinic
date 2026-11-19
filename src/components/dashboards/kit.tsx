@@ -11,6 +11,9 @@ import type { Client } from '../../api/apiCommon';
 import { toProblemInfo } from '../../api/apiCommon';
 import { useModuleApi } from '../../api/moduleSource';
 import { dt } from '../../i18n/dashboards';
+import { useAuth } from '../../context/AuthContext';
+import { canSeeTab, isKnownTab } from '../../navigation/permissions';
+import type { AppRole } from '../../types/index';
 
 export interface DashboardProps { language?: string; onNavigate?: (tab: string) => void }
 export interface WidgetItem { id: string; label?: string | null; detail?: string; tone?: Tone }
@@ -69,6 +72,10 @@ export const Widget: React.FC<{ title: string; spec: WidgetSpec; tab?: string; l
     const t = (s: string, n?: number | string) => dt(language, s, n);
     const tone: Tone = state.kind === 'ready' ? state.value.tone ?? 'normal' : 'normal';
     const quiet = state.kind === 'unavailable';
+    // "Open" is offered only for a screen that exists and that this account may open: a card never leads to "not authorised".
+    let roles: readonly AppRole[] | null = null;
+    try { roles = useAuth().roles; } catch { roles = null; /* rendered outside the auth provider (tests, embeds) */ }
+    const canOpen = !!tab && isKnownTab(tab) && (!roles || canSeeTab(roles, tab));
     return (
       <section
         aria-labelledby={id}
@@ -95,7 +102,7 @@ export const Widget: React.FC<{ title: string; spec: WidgetSpec; tab?: string; l
           </div>
         )}
         {state.kind === 'ready' && <WidgetBody value={state.value} language={language} />}
-        {tab && onNavigate && !quiet && (
+        {tab && canOpen && onNavigate && !quiet && (
           <button
             type="button"
             onClick={() => onNavigate(tab)}
