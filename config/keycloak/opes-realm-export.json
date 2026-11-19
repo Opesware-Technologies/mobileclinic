@@ -14,7 +14,6 @@
   "otpPolicyAlgorithm": "HmacSHA1",
   "otpPolicyDigits": 6,
   "otpPolicyPeriod": 30,
-  "_notes": "D1510 (owner baseline item 38). Placeholders only: no users, no secrets, no emails. ${OPES_DOMAIN} is substituted from the container environment at import. MFA (TOTP) is required at login for every user who does NOT hold the realm role 'patient' (flow opes-browser). Users are created by onboarding (docs/GO_LIVE_RUNBOOK.md section 6); the platform_admin role is intentionally NOT in this realm (blocker I6). Realm roles must equal KeycloakJwtConverter.KNOWN_ROLES minus platform_admin (KeycloakRealmImportTest).",
   "roles": {
     "realm": [
       {
