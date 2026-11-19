@@ -69,6 +69,7 @@ class MobilePractitionerGapsTest {
     private static PatientService patients;
     private static PatientBannerService banner;
     private static PractitionerService practitioner;
+    private static com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService loop;
     private static PushDeviceService push;
     private static StaffNotificationService feed;
     private static final List<String> AUDIT = new CopyOnWriteArrayList<>();
@@ -101,10 +102,14 @@ class MobilePractitionerGapsTest {
         banner = new PatientBannerService(tx, repo, new JdbcWristbandRepository(app), new OutboxPatientEvents(app), idem, audit, CLOCK)
                 .withPrecautions(new com.opeshealth.patient_access.infrastructure.mobile.JdbcPrecautionRepository(app));
         practitioner = new PractitionerService(tx, new JdbcPractitionerReadModel(app), new OutboxOutpatientEvents(app), idem, audit, CLOCK);
+        PushNotificationSender sender0 = (t, tokens, key) -> new PushNotificationSender.Outcome(PushNotificationSender.Result.SENT, List.of());
+        var feed0 = new StaffNotificationService(tx, new JdbcStaffNotificationRepository(app), new JdbcPushDeviceRepository(app), sender0, CLOCK);
+        loop = new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService(tx, new JdbcPractitionerReadModel(app), practitioner, new OutboxOutpatientEvents(app), idem, audit,
+                com.opeshealth.outpatient_clinical.infrastructure.mobile.PractitionerConfig.alerts(feed0), CLOCK);
         PushNotificationSender sender = (t, tokens, key) -> { SENT.add(t + "|" + tokens.size() + "|" + key); return new PushNotificationSender.Outcome(PushNotificationSender.Result.SENT, tokens.stream().filter(x -> x.contains("Gone")).toList()); };
         push = new PushDeviceService(tx, new JdbcPushDeviceRepository(app), PushConfig.outbox(app), audit, sender, CLOCK);
         feed = new StaffNotificationService(tx, new JdbcStaffNotificationRepository(app), new JdbcPushDeviceRepository(app), sender, CLOCK);
-        mvc = MockMvcBuilders.standaloneSetup(new MobilePatientController(banner, flags), new PractitionerController(practitioner, flags), new PushDevicesController(push, flags),
+        mvc = MockMvcBuilders.standaloneSetup(new MobilePatientController(banner, flags), new PractitionerController(practitioner, loop, flags), new PushDevicesController(push, flags),
                 new MyNotificationsController(feed, flags)).setControllerAdvice(new FormRegisterProblemAdvice()).build();
     }
 
@@ -129,8 +134,8 @@ class MobilePractitionerGapsTest {
     private static void labOrder(String tenant, String id, String fac, String patientId, String status, boolean critical, String urgency) {
         boolean done = status.equals("completed");
         owner.update("INSERT INTO diagnostics.lab_order (tenant_id,id,facility_id,accession_number,patient_id,patient_name,clinic_number,test_category,test_name,specimen_type,specimen_status,urgency,"
-                + "requested_by,requested_by_actor,requested_at,completed_at,status,verified_by_actor,has_critical) VALUES (?,?,?,?,?,'n','c','hematology','FBC','blood',?,?,'d','u',now(),?,?,?,?)",
-                tenant, id, fac, "A-" + id, patientId, done ? "completed" : "pending_collection", urgency, done ? new java.sql.Timestamp(System.currentTimeMillis()) : null, status, done ? "v" : null, critical);
+                + "requested_by,requested_by_actor,requested_at,completed_at,status,verified_by_actor,has_critical) VALUES (?,?,?,?,?,'n','c','hematology','FBC','blood',?,?,'d',?,now(),?,?,?,?)",
+                tenant, id, fac, "A-" + id, patientId, done ? "completed" : "pending_collection", urgency, "u-clinician-" + tenant, done ? new java.sql.Timestamp(System.currentTimeMillis()) : null, status, done ? "v" : null, critical);
     }
 
     @Test
@@ -276,6 +281,98 @@ class MobilePractitionerGapsTest {
         owner.update("insert into platform.role_assignment_events (event_id, tenant_id, subject_id, role_key, action, actor_id, occurred_at) values (gen_random_uuid(),?,?,?,'grant','t',now())", tenant, subject, role);
     }
 
+    /** C-12/C-13: only the ordering clinician or an active cover/delegate acknowledges; covers are routed; unacknowledged critical results escalate after the
+     *  clinic's interval (none configured = nothing escalates); a critical result is communicated only with a read-back-confirmed call. */
+    @Test
+    void closedLoopAcknowledgementRoutingEscalationAndCriticalCallLog() {
+        String t = "ten_mp3";
+        var p = patient(t, "f1", List.of());
+        var orderer = ctx(t, "clinician", "f1");                                     // u-clinician-ten_mp3 orders every helper lab order
+        var other = new TenantContext(t, Set.of("f1"), "cl-other", Set.of("clinician"), false);
+        var cover = new TenantContext(t, Set.of("f1"), "cl-cover", Set.of("clinician"), false);
+        var sys = new TenantContext(t, Set.of("*"), "system", Set.of("system"), false);
+        var admin = ctx(t, "admin", "*");
+        labOrder(t, "cl-crit", "f1", p.id(), "completed", true, "routine");
+        labOrder(t, "cl-crit2", "f1", p.id(), "completed", true, "routine");
+        owner.update("update diagnostics.lab_order set completed_at = now() - interval '2 hours' where tenant_id = ? and id in ('cl-crit','cl-crit2')", t);
+
+        // server-enforced routing: a clinician who neither ordered nor covers is refused (403), even with the right version
+        assertThat(fail(() -> practitioner.acknowledge(other, "cl-crit", "1", "cl-ack-o", null))).isEqualTo(Kind.FORBIDDEN);
+        var view = loop.loop(other, "cl-crit");
+        assertThat(view.canAcknowledge()).isFalse();
+        assertThat(view.orderingClinician()).isEqualTo("u-clinician-ten_mp3");
+        assertThat(loop.loop(orderer, "cl-crit").canAcknowledge()).isTrue();
+        assertThat(view.escalation().status()).isEqualTo("not_configured");
+
+        // no setting: the job routes nothing for escalation
+        assertThat(loop.route(sys, 100)).isZero();
+        assertThat(fail(() -> loop.route(admin, 100))).isEqualTo(Kind.FORBIDDEN);
+
+        // the ordering clinician names a covering clinician; another clinician cannot name covers for someone else
+        assertThat(fail(() -> loop.createCover(other, new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService.CoverInput("u-clinician-ten_mp3", "cl-other", "covering", null, null), "cl-cv-x")))
+                .isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> loop.createCover(orderer, new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService.CoverInput(null, "u-clinician-ten_mp3", "covering", null, null), "cl-cv-s")))
+                .isEqualTo(Kind.INVALID);
+        var cin = new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService.CoverInput(null, "cl-cover", "covering", java.time.Instant.now().minus(java.time.Duration.ofDays(1)), null);
+        var cv = loop.createCover(orderer, cin, "cl-cv-1");
+        assertThat(loop.createCover(orderer, cin, "cl-cv-1").id()).isEqualTo(cv.id());                       // idempotent replay
+        assertThat(fail(() -> loop.createCover(orderer, new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService.CoverInput(null, "cl-cover", "delegate", null, null), "cl-cv-1")))
+                .isEqualTo(Kind.IDEMPOTENCY_CONFLICT);
+        assertThat(loop.covers(cover)).extracting(c -> c.id()).contains(cv.id());
+        assertThat(loop.covers(other)).isEmpty();
+
+        // level 0: released results of the orderer are routed once to the cover (staff notification), replay-safe
+        int routed = loop.route(sys, 100);
+        assertThat(routed).isEqualTo(2);
+        assertThat(loop.route(sys, 100)).isZero();
+        assertThat(feed.mine(cover, false, null, 50).items()).anyMatch(e -> e.messageKey().equals("result.routed_to_cover") && e.refId().equals("cl-crit"));
+
+        // the cover may acknowledge, in the capacity "covering"
+        assertThat(loop.loop(cover, "cl-crit").actingAs()).isEqualTo("covering");
+        var ack = practitioner.acknowledge(cover, "cl-crit", "1", "cl-ack-c", null);
+        assertThat(ack.actingAs()).isEqualTo("covering");
+        assertThat(loop.loop(orderer, "cl-crit").escalation().status()).isEqualTo("acknowledged");
+
+        // escalation setting: admin only, no default; If-Match on change
+        assertThat(loop.setting(orderer).status()).isEqualTo("not_configured");
+        var sin = new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService.SettingInput(30, "cl-head", true);
+        assertThat(fail(() -> loop.putSetting(orderer, sin, null))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> loop.putSetting(admin, new com.opeshealth.outpatient_clinical.application.mobile.ResultLoopService.SettingInput(null, "cl-head", true), null))).isEqualTo(Kind.INVALID);
+        var set = loop.putSetting(admin, sin, null);
+        assertThat(set.setting().version()).isEqualTo(1);
+        assertThat(fail(() -> loop.putSetting(admin, sin, null))).isEqualTo(Kind.INVALID);
+        assertThat(fail(() -> loop.putSetting(admin, sin, "7"))).isEqualTo(Kind.VERSION_CONFLICT);
+        assertThat(loop.loop(orderer, "cl-crit2").escalation().status()).isEqualTo("pending");
+
+        // level 1: the unacknowledged critical result (released 2 h ago > 30 min) escalates to the next level and the cover, once; the acknowledged one does not
+        assertThat(loop.route(sys, 100)).isEqualTo(2);
+        assertThat(loop.route(sys, 100)).isZero();
+        var head = new TenantContext(t, Set.of("*"), "cl-head", Set.of("clinician"), false);
+        assertThat(feed.mine(head, false, null, 50).items()).extracting(e -> e.refId() + "|" + e.messageKey()).containsExactly("cl-crit2|result.critical_unacknowledged");
+        assertThat(loop.loop(orderer, "cl-crit2").escalation().status()).isEqualTo("escalated");
+        assertThat(tx.execute(admin, () -> app.queryForObject("select count(*) from platform.outbox_events where aggregate_id = 'cl-crit2' and event_type = 'outpatient_clinical.result.critical_escalated'", Long.class))).isEqualTo(1);
+
+        // ending the cover removes the right to acknowledge; If-Match required; only the principal or an admin
+        assertThat(fail(() -> loop.endCover(other, cv.id(), "1"))).isEqualTo(Kind.NOT_FOUND);
+        assertThat(fail(() -> loop.endCover(orderer, cv.id(), "9"))).isEqualTo(Kind.VERSION_CONFLICT);
+        assertThat(loop.endCover(orderer, cv.id(), "1").endedAt()).isNotNull();
+        assertThat(fail(() -> practitioner.acknowledge(cover, "cl-crit2", "1", "cl-ack-c2", null))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(practitioner.acknowledge(orderer, "cl-crit2", "1", "cl-ack-o2", null).actingAs()).isEqualTo("ordering");
+
+        // C-13: a critical-call entry without read-back does not count as communicated; one with read-back does
+        assertThat(loop.loop(orderer, "cl-crit2").communicated()).isFalse();
+        owner.update("insert into diagnostics.lab_critical_escalation (tenant_id,id,lab_order_id,facility_id,result_version_no,recorded_by_actor,called_person_name,called_person_role,method,called_at,read_back_confirmed,recorded_at)"
+                + " values (?,'cl-call-1','cl-crit2','f1',1,'lab-1','Synthetic Doctor','clinician','telephone',now(),false,now())", t);
+        assertThat(loop.loop(orderer, "cl-crit2").communicated()).isFalse();
+        owner.update("insert into diagnostics.lab_critical_escalation (tenant_id,id,lab_order_id,facility_id,result_version_no,recorded_by_actor,called_person_name,called_person_role,method,called_at,read_back_confirmed,recorded_at)"
+                + " values (?,'cl-call-2','cl-crit2','f1',1,'lab-1','Synthetic Doctor','clinician','telephone',now(),true,now())", t);
+        var l2 = loop.loop(orderer, "cl-crit2");
+        assertThat(l2.communicated()).isTrue();
+        assertThat(l2.communications()).hasSize(2);
+        assertThat(fail(() -> loop.loop(ctx(t, "triage_nurse", "f1"), "cl-crit2"))).isEqualTo(Kind.FORBIDDEN);
+        assertThat(fail(() -> loop.loop(ctx("ten_mp2", "clinician", "*"), "cl-crit2"))).isEqualTo(Kind.NOT_FOUND);
+    }
+
     @Test
     void producerNotifiesOrdererNursesAssigneeAndApproversOncePerEvent() {
         String t = "ten_mp2";
@@ -343,6 +440,9 @@ class MobilePractitionerGapsTest {
         TenantContextHolder.set(ctx("ten_mp1", "triage_nurse", "f1"));
         // refused role: 403 before the missing If-Match / Idempotency-Key and the bad body are looked at
         mvc.perform(post("/api/v1/outpatient-clinical/lab-results/nope/acknowledgements").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/outpatient-clinical/result-escalation-settings").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/outpatient-clinical/result-covers").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/outpatient-clinical/lab-results/nope/loop")).andExpect(status().isForbidden());
         TenantContextHolder.set(ctx("ten_mp1", "cashier", "f1"));
         mvc.perform(put("/api/v1/platform/push-devices/bad id!").header("If-Match", "x").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/patient-access/patients/nope/wristbands")).andExpect(status().isForbidden());
@@ -350,6 +450,9 @@ class MobilePractitionerGapsTest {
         TenantContextHolder.set(ctx("ten_mp1", "clinician", "f1"));
         mvc.perform(post("/api/v1/outpatient-clinical/lab-results/nope/acknowledgements").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/patient-access/patient-lookup").param("q", "x")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/outpatient-clinical/result-covers").contentType(MediaType.APPLICATION_JSON).content("{bad")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/outpatient-clinical/lab-results/nope/loop")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/outpatient-clinical/result-escalation-settings")).andExpect(status().isOk());
         mvc.perform(put("/api/v1/platform/push-devices/dev-http").contentType(MediaType.APPLICATION_JSON).content("{\"platform\":\"ios\",\"pushToken\":\"" + TOKEN.replace("[", "\\u005b") + "\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.pushTokenMasked").value(PushDeviceService.mask(TOKEN)));
         mvc.perform(get("/api/v1/outpatient-clinical/practitioner-dashboard")).andExpect(status().isOk()).andExpect(jsonPath("$.roles[0]").value("clinician"));

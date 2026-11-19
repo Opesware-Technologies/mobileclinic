@@ -28,6 +28,9 @@ import java.util.UUID;
  *
  * <p>Acknowledgement: a clinician acknowledges a COMPLETED lab result at the order version they saw (If-Match = lab order version, 412 when the result was
  * corrected since). Append-only; one acknowledgement per (order version, clinician). Roles are placeholders (D37).
+ *
+ * <p>Closed loop (C-12): only the ORDERING clinician (lab_order.requested_by_actor) or a covering clinician / delegate the ordering clinician has active at the
+ * time of acknowledgement ({@link ResultLoopService}) may acknowledge; anyone else gets 403. The capacity is stored with the acknowledgement.
  */
 public class PractitionerService {
     public static final Set<String> DASHBOARD_ROLES = Set.of("admin", "clinician", "triage_nurse", "pharmacist", "lab_technician");
@@ -124,8 +127,10 @@ public class PractitionerService {
             var lo = loadOrder(ctx, labOrderId);
             if (!"completed".equals(lo.status())) throw new Failure(Kind.STATE_CONFLICT, "only a completed lab result can be acknowledged");
             if (lo.version() != version) throw new Failure(Kind.VERSION_CONFLICT, "If-Match does not match the current lab order version " + lo.version());
+            String actingAs = actingAs(ctx.tenantId(), lo, ctx.actorId(), now());
+            if (actingAs == null) throw new Failure(Kind.FORBIDDEN, "only the ordering clinician, or their covering clinician or delegate, can acknowledge this result");
             if (read.acknowledged(ctx.tenantId(), lo.id(), lo.version(), ctx.actorId())) throw new Failure(Kind.STATE_CONFLICT, "you already acknowledged this version of the result");
-            var a = new Acknowledgement(UUID.randomUUID().toString(), lo.id(), lo.version(), lo.facilityId(), lo.patientId(), ctx.actorId(), now(), n);
+            var a = new Acknowledgement(UUID.randomUUID().toString(), lo.id(), lo.version(), lo.facilityId(), lo.patientId(), ctx.actorId(), now(), n, actingAs);
             read.insertAcknowledgement(ctx.tenantId(), a);
             events.publish(ctx, a.facilityId(), a.id(), "result_acknowledgement", "outpatient_clinical.result_acknowledgement.recorded",
                     "{\"acknowledgementId\":\"" + a.id() + "\",\"labOrderId\":\"" + a.labOrderId() + "\",\"orderVersion\":" + a.orderVersion() + ",\"patientId\":\"" + a.patientId()
@@ -141,7 +146,15 @@ public class PractitionerService {
         return tx.execute(ctx, () -> read.acknowledgements(ctx.tenantId(), loadOrder(ctx, labOrderId).id()));
     }
 
-    private PractitionerReadModel.LabResultRef loadOrder(TenantContext ctx, String id) {
+    /** "ordering", "covering", "delegate" or null when the actor may not acknowledge. Runs inside the tenant transaction. */
+    String actingAs(String tenantId, PractitionerReadModel.LabResultRef lo, String actor, Instant at) {
+        if (actor == null) return null;
+        if (actor.equals(lo.orderingActor())) return "ordering";
+        return read.activeCovers(tenantId, lo.orderingActor(), at).stream().filter(c -> c.coverActor().equals(actor)).map(PractitionerReadModel.Cover::kind)
+                .sorted().findFirst().orElse(null);   // "covering" sorts before "delegate"
+    }
+
+    PractitionerReadModel.LabResultRef loadOrder(TenantContext ctx, String id) {
         if (id == null || id.isBlank() || id.length() > 120) throw new Failure(Kind.NOT_FOUND, "lab order not found");
         var lo = read.labOrder(ctx.tenantId(), id).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "lab order not found"));
         if (!ctx.canAccessFacility(lo.facilityId())) throw new Failure(Kind.FACILITY_FORBIDDEN, "facility not allowed");

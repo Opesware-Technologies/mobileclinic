@@ -15,9 +15,15 @@ import java.util.function.Function;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
-/** JdbcTemplate adapter for the portal reads; released/signed rows only. */
+/**
+ * JdbcTemplate adapter for the portal reads; released/signed rows only (audit C-18). A lab result reaches the patient only when the order is COMPLETED and
+ * released by a verifier ({@code verified_by_actor}) AND a signed result version exists ({@code signed_at}/{@code signed_by_actor}); the latest SIGNED
+ * version is shown. Entered-but-unreleased results, legacy completions without a signed version and cancelled orders are never returned.
+ */
 public class JdbcDiagnosticsPortalReads implements Reads {
     private static final JsonMapper JSON = JsonMapper.builder().build();
+    /** The explicit release predicate on the order (C-18); the signed-version join is the second half of the guarantee. */
+    static final String RELEASED = "o.status = 'completed' and o.verified_by_actor is not null and o.completed_at is not null";
     private final JdbcTemplate jdbc;
 
     public JdbcDiagnosticsPortalReads(JdbcTemplate jdbc) { this.jdbc = jdbc; }
@@ -25,9 +31,9 @@ public class JdbcDiagnosticsPortalReads implements Reads {
     @Override
     public Page<LabResult> releasedLab(String t, String patientId, String cursor, int limit) {
         StringBuilder sql = new StringBuilder("select o.id, o.accession_number, o.test_name, o.test_category, o.requested_at, v.version_no, v.kind, v.results::text as results, v.interpretation, v.has_critical, v.signed_at, s.seen_at"
-                + " from diagnostics.lab_order o join lateral (select * from diagnostics.lab_result_version x where x.tenant_id = o.tenant_id and x.lab_order_id = o.id order by x.version_no desc limit 1) v on true"
+                + " from diagnostics.lab_order o join lateral (select * from diagnostics.lab_result_version x where x.tenant_id = o.tenant_id and x.lab_order_id = o.id and x.signed_at is not null and x.signed_by_actor is not null order by x.version_no desc limit 1) v on true"
                 + " left join diagnostics.portal_result_seen s on s.tenant_id = o.tenant_id and s.patient_id = o.patient_id and s.result_kind = 'lab' and s.result_id = o.id"
-                + " where o.tenant_id = ? and o.patient_id = ? and o.status <> 'cancelled'");
+                + " where o.tenant_id = ? and o.patient_id = ? and " + RELEASED);
         List<Object> args = new ArrayList<>(List.of(t, patientId));
         keyset(sql, args, cursor, "o.requested_at", "o.id");
         sql.append(" order by o.requested_at desc, o.id desc limit ?");
@@ -56,7 +62,8 @@ public class JdbcDiagnosticsPortalReads implements Reads {
     @Override
     public boolean releasedFor(String t, String patientId, String kind, String id) {
         String sql = "lab".equals(kind)
-                ? "select count(*) from diagnostics.lab_order o where o.tenant_id = ? and o.patient_id = ? and o.id = ? and o.status <> 'cancelled' and exists (select 1 from diagnostics.lab_result_version v where v.tenant_id = o.tenant_id and v.lab_order_id = o.id)"
+                ? "select count(*) from diagnostics.lab_order o where o.tenant_id = ? and o.patient_id = ? and o.id = ? and " + RELEASED
+                        + " and exists (select 1 from diagnostics.lab_result_version v where v.tenant_id = o.tenant_id and v.lab_order_id = o.id and v.signed_at is not null and v.signed_by_actor is not null)"
                 : "imaging".equals(kind) ? "select count(*) from diagnostics.radiology_study where tenant_id = ? and patient_id = ? and id = ? and status = 'completed' and signed_at is not null" : null;
         if (sql == null) return false;
         Integer n = jdbc.queryForObject(sql, Integer.class, t, patientId, id);

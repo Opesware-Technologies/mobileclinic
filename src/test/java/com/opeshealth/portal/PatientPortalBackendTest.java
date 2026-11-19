@@ -214,6 +214,32 @@ class PatientPortalBackendTest {
         });
     }
 
+    /** C-18: a signed version row alone is not enough; the order must also be completed and released by a verifier. */
+    @Test
+    void portalLabResultsRequireAReleasedOrderAndASignedVersion() {
+        java.sql.Timestamp ts = java.sql.Timestamp.from(Instant.now().truncatedTo(ChronoUnit.MICROS));
+        String cols = "insert into diagnostics.lab_order (tenant_id, id, accession_number, patient_id, patient_name, clinic_number, test_category, test_name, specimen_type, specimen_status, urgency, requested_by, requested_by_actor, requested_at, completed_at, status, verified_by_actor, cancel_reason) ";
+        String version = "insert into diagnostics.lab_result_version (tenant_id, lab_order_id, version_no, kind, results, signed_by_actor, signed_at) values (?,?,1,'original','[]'::jsonb,'clin2',?)";
+        try {
+            // in progress (not released) although a version row exists
+            owner.update(cols + "values (?,'c18-prog','LAB-C18P',?,'Synthetic','CN-1','hematology','FBC','blood','processing','routine','Dr Synthetic','clin',?,null,'in_progress',null,null)", T, mine.id(), ts);
+            owner.update(version, T, "c18-prog", ts);
+            // cancelled after a version was signed
+            owner.update(cols + "values (?,'c18-canc','LAB-C18C',?,'Synthetic','CN-1','hematology','FBC','blood','rejected','routine','Dr Synthetic','clin',?,null,'cancelled',null,'synthetic')", T, mine.id(), ts);
+            owner.update(version, T, "c18-canc", ts);
+            // completed before the release workflow: no signed version
+            owner.update(cols + "values (?,'c18-legacy','LAB-C18L',?,'Synthetic','CN-1','hematology','FBC','blood','completed','routine','Dr Synthetic','clin',?,?,'completed','clin2',null)", T, mine.id(), ts, ts);
+            var ids = diagnostics.labResults(me(), mine.id(), null, 50).items().stream().map(DiagnosticsPortalService.LabResult::id).toList();
+            assertThat(ids).contains("lab-MR").doesNotContain("c18-prog", "c18-canc", "c18-legacy");
+            notFound(() -> diagnostics.markSeen(me(), mine.id(), "lab", "c18-prog"));
+            notFound(() -> diagnostics.markSeen(me(), mine.id(), "lab", "c18-canc"));
+            notFound(() -> diagnostics.markSeen(me(), mine.id(), "lab", "c18-legacy"));
+        } finally {
+            owner.update("delete from diagnostics.lab_result_version where tenant_id = ? and lab_order_id like 'c18-%'", T);
+            owner.update("delete from diagnostics.lab_order where tenant_id = ? and id like 'c18-%'", T);
+        }
+    }
+
     @Test
     void ownRecordsAreReadableAndOnlyReleasedResultsAppear() {
         var lab = diagnostics.labResults(me(), mine.id(), null, 50).items();
