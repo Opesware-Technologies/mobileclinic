@@ -6,6 +6,7 @@ export const OPERATIONS = {
   acknowledgeEscalation: { method: "post", path: "/api/v1/patient-engagement/secure-comms/escalations/{id}/acknowledgements", product: "patient-messaging", idempotencyRequired: false },
   acknowledgeLabResult: { method: "post", path: "/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements", product: "clinical-records", idempotencyRequired: true },
   acknowledgePolicyDocument: { method: "post", path: "/api/v1/policy-control/policy-documents/{id}/acknowledgements", product: "platform-governance", idempotencyRequired: true },
+  acknowledgeShiftHandover: { method: "post", path: "/api/v1/outpatient-clinical/handovers/{id}/acknowledge", product: "clinical-records", idempotencyRequired: false },
   activateCdsRule: { method: "post", path: "/api/v1/orders-medication/cds-rules/{id}/activation", product: "platform", idempotencyRequired: false },
   activateOrderSet: { method: "post", path: "/api/v1/orders-medication/order-sets/{id}/activation", product: "platform", idempotencyRequired: false },
   addAuthorisedSigner: { method: "post", path: "/api/v1/diagnostics/authorised-signers", product: "lab-imaging-results", idempotencyRequired: true },
@@ -647,6 +648,7 @@ export const OPERATIONS = {
   getSchoolHealthRecord: { method: "get", path: "/api/v1/school-health/records/{id}", product: "clinical-records", idempotencyRequired: false },
   getSchoolScreening: { method: "get", path: "/api/v1/school-screening/screenings/{id}", product: "clinical-records", idempotencyRequired: false },
   getSecureThread: { method: "get", path: "/api/v1/patient-engagement/secure-comms/threads/{id}", product: "patient-messaging", idempotencyRequired: false },
+  getShiftHandover: { method: "get", path: "/api/v1/outpatient-clinical/handovers/{id}", product: "clinical-records", idempotencyRequired: false },
   getSickCallRequest: { method: "get", path: "/api/v1/sick-call/sick-call-requests/{id}", product: "clinical-records", idempotencyRequired: false },
   getSocialWorkCase: { method: "get", path: "/api/v1/social-work/social-work-cases/{id}", product: "clinical-records", idempotencyRequired: false },
   getSpecialtyPackAnatomicPathologyAssessment: { method: "get", path: "/api/v1/diagnostics/standards/anatomic-pathology/assessments/{id}", product: "lab-imaging-results", idempotencyRequired: false },
@@ -1041,6 +1043,7 @@ export const OPERATIONS = {
   listPrescriptionOrders: { method: "get", path: "/api/v1/orders-medication/prescription-orders", product: "platform", idempotencyRequired: false },
   listPrescriptions: { method: "get", path: "/api/v1/orders-medication/prescriptions", product: null, idempotencyRequired: false },
   listProcedureRecords: { method: "get", path: "/api/v1/diagnostics/procedure-records", product: "lab-imaging-results", idempotencyRequired: false },
+  listProgressNotes: { method: "get", path: "/api/v1/outpatient-clinical/patients/{patientId}/progress-notes", product: "clinical-records", idempotencyRequired: false },
   listPublicHealthAlerts: { method: "get", path: "/api/v1/public-health/public-health-alerts", product: "public-health-surveillance", idempotencyRequired: false },
   listQualityCapas: { method: "get", path: "/api/v1/governance/quality-incidents/{id}/capas", product: "platform-governance", idempotencyRequired: false },
   listQualityIncidents: { method: "get", path: "/api/v1/governance/quality-incidents", product: "platform-governance", idempotencyRequired: false },
@@ -1081,6 +1084,7 @@ export const OPERATIONS = {
   listSensitiveCategories: { method: "get", path: "/api/v1/platform/sensitive-categories", product: "platform", idempotencyRequired: false },
   listSensitiveReads: { method: "get", path: "/api/v1/platform/sensitive-reads", product: "platform", idempotencyRequired: false },
   listServicePoints: { method: "get", path: "/api/v1/outpatient-clinical/patient-queue/service-points", product: "clinical-records", idempotencyRequired: false },
+  listShiftHandovers: { method: "get", path: "/api/v1/outpatient-clinical/handovers", product: "clinical-records", idempotencyRequired: false },
   listSickCallRequest: { method: "get", path: "/api/v1/sick-call/sick-call-requests", product: "clinical-records", idempotencyRequired: false },
   listSickCallRequestFollowUpDue: { method: "get", path: "/api/v1/sick-call/sick-call-requests/follow-up-due", product: "clinical-records", idempotencyRequired: false },
   listSiteCodes: { method: "get", path: "/api/v1/diagnostics/site-codes", product: "lab-imaging-results", idempotencyRequired: false },
@@ -1456,6 +1460,7 @@ export const OPERATIONS = {
   signClinicianInboxTask: { method: "post", path: "/api/v1/outpatient-clinical/clinician-inbox-tasks/{id}/sign", product: "clinical-records", idempotencyRequired: false },
   signDocument: { method: "post", path: "/api/v1/governance/e-signatures", product: "platform-governance", idempotencyRequired: true },
   signLicensingAgreement: { method: "post", path: "/api/v1/research-ctms/licensing-agreements/{facilityId}/signature", product: "de-identified-research-data", idempotencyRequired: false },
+  signProgressNote: { method: "post", path: "/api/v1/outpatient-clinical/progress-notes/{id}/sign", product: "clinical-records", idempotencyRequired: false },
   signRadiologyFinalReport: { method: "post", path: "/api/v1/diagnostics/radiology-studies/{id}/final-report", product: "lab-imaging-results", idempotencyRequired: true },
   signStockCount: { method: "post", path: "/api/v1/orders-medication/stock-counts/{id}/signatures", product: "e-prescribing-pharmacy", idempotencyRequired: false },
   standDownEmergencyBroadcast: { method: "post", path: "/api/v1/hospital-operations/emergency-broadcasts/{id}/stand-down", product: "resource-scheduling", idempotencyRequired: false },
@@ -1615,6 +1620,8 @@ export const OPERATIONS = {
   verifyRenderedDocument: { method: "post", path: "/api/v1/document-verification/verifications", product: "platform-governance", idempotencyRequired: false },
   voidGeneratedDocument: { method: "post", path: "/api/v1/governance/generated-documents/{id}/void", product: "platform-governance", idempotencyRequired: false },
   withdrawConsentRecord: { method: "post", path: "/api/v1/patient-access/consent-records/{id}/withdraw", product: null, idempotencyRequired: false },
+  writeProgressNote: { method: "post", path: "/api/v1/outpatient-clinical/progress-notes", product: "clinical-records", idempotencyRequired: true },
+  writeShiftHandover: { method: "post", path: "/api/v1/outpatient-clinical/handovers", product: "clinical-records", idempotencyRequired: true },
 } as const;
 
 export type OperationId = keyof typeof OPERATIONS;

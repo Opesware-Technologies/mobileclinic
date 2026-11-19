@@ -4191,6 +4191,50 @@ def typed_mobile_practitioner(paths, schemas, tags):
     paths["/api/v1/platform/my-notifications/{id}/read"] = {"post": {**pl, "operationId": "markMyNotificationRead", "description": fl + sr + "Idempotent; If-Match optional (412 on mismatch).",
         "parameters": [{"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}, {"name": "If-Match", "in": "header", "required": False, "schema": s_("integer", format="int64")}],
         "responses": {**jok("200", "Read", ref("StaffNotification")), "400": pr, "403": pr, "404": pr, "412": pr, "default": pr}}}
+    # C-16 shift handover (SBAR) and C-15 mobile progress notes (outpatient_clinical.shift_handover / progress_note)
+    hr = "clinician|triage_nurse (placeholders, D37). "
+    schemas["ShiftHandoverRequest"] = {"type": "object", "required": ["patientId", "situation", "background", "assessment", "recommendation"], "properties": {
+        "patientId": s_("string", maxLength=120), "situation": s_("string", minLength=1, maxLength=2000), "background": s_("string", minLength=1, maxLength=2000),
+        "assessment": s_("string", minLength=1, maxLength=2000), "recommendation": s_("string", minLength=1, maxLength=2000)}}
+    schemas["ShiftHandover"] = {"type": "object", "required": ["id", "patientId", "patientName", "situation", "background", "assessment", "recommendation", "writtenBy", "writtenAt", "status", "version"],
+        "properties": {"id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string", description="Snapshot at write time"),
+        "clinicNumber": nul("string", description="Snapshot at write time (second identifier)"), "situation": s_("string"), "background": s_("string"), "assessment": s_("string"),
+        "recommendation": s_("string"), "writtenBy": s_("string"), "writtenAt": s_("string", format="date-time"), "acknowledgedBy": nul("string"),
+        "acknowledgedAt": nul("string", format="date-time"), "status": s_("string", enum=["open", "acknowledged"]), "version": s_("integer", format="int64")}}
+    schemas["ShiftHandoverPage"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ShiftHandover")), "nextCursor": nul("string")}}
+    hid = {"name": "id", "in": "path", "required": True, "schema": s_("string", maxLength=120)}
+    ifv = {"name": "If-Match", "in": "header", "required": True, "schema": s_("integer", format="int64")}
+    paths["/api/v1/outpatient-clinical/handovers"] = {
+        "get": {**oc, "operationId": "listShiftHandovers", "description": fl + hr + "The ward/facility handover list, newest first, facility-scoped; facilityId narrows to one allowed facility; "
+                "status open|acknowledged. Shows the patient name and clinic number snapshots.",
+                "parameters": [{"name": "facilityId", "in": "query", "schema": s_("string", maxLength=64)}, {"name": "status", "in": "query", "schema": s_("string", enum=["open", "acknowledged"])},
+                               {"$ref": "#/components/parameters/Cursor"}, {"$ref": "#/components/parameters/Limit"}],
+                "responses": {**jok("200", "Page", ref("ShiftHandoverPage")), "400": pr, "403": pr, "404": pr, "default": pr}},
+        "post": {**oc, "operationId": "writeShiftHandover", "description": fl + hr + "The outgoing clinician or nurse writes Situation, Background, Assessment and Recommendation for one patient "
+                 "(WHO Patient Safety Solution 3). Audited; Idempotency-Key required.", "parameters": [idp], "requestBody": jbody("ShiftHandoverRequest"),
+                 "responses": {**jok("201", "Written", ref("ShiftHandover")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/handovers/{id}"] = {"get": {**oc, "operationId": "getShiftHandover", "description": fl + hr + "Facility-scoped.", "parameters": [hid],
+        "responses": {**jok("200", "Handover", ref("ShiftHandover")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/handovers/{id}/acknowledge"] = {"post": {**oc, "operationId": "acknowledgeShiftHandover", "description": fl + hr + "The incoming clinician or nurse "
+        "acknowledges receipt, once (409 when already acknowledged; 422 when the caller wrote it). If-Match = handover version (412). Final afterwards. Audited.", "parameters": [hid, ifv],
+        "responses": {**jok("200", "Acknowledged", ref("ShiftHandover")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
+    tpl = ["soap", "ward_round", "procedure", "free"]
+    schemas["ProgressNoteRequest"] = {"type": "object", "required": ["patientId", "template"], "properties": {"patientId": s_("string", maxLength=120), "template": s_("string", enum=tpl),
+        "subjective": nul("string", maxLength=4000), "objective": nul("string", maxLength=4000), "assessment": nul("string", maxLength=4000), "plan": nul("string", maxLength=4000)}}
+    schemas["ProgressNote"] = {"type": "object", "required": ["id", "patientId", "patientName", "template", "status", "author", "createdAt", "version"], "properties": {
+        "id": s_("string"), "facilityId": nul("string"), "patientId": s_("string"), "patientName": s_("string"), "clinicNumber": nul("string"), "template": s_("string", enum=tpl),
+        "subjective": nul("string"), "objective": nul("string"), "assessment": nul("string"), "plan": nul("string"), "status": s_("string", enum=["draft", "signed"]),
+        "author": s_("string"), "createdAt": s_("string", format="date-time"), "signedAt": nul("string", format="date-time"), "version": s_("integer", format="int64")}}
+    schemas["ProgressNoteList"] = {"type": "object", "required": ["items"], "properties": {"items": arr(ref("ProgressNote"))}}
+    paths["/api/v1/outpatient-clinical/patients/{patientId}/progress-notes"] = {"get": {**oc, "operationId": "listProgressNotes", "description": fl + "clinician|triage_nurse. Newest first (max 100). Facility-scoped.",
+        "parameters": [{"name": "patientId", "in": "path", "required": True, "schema": s_("string", maxLength=120)}],
+        "responses": {**jok("200", "Notes", ref("ProgressNoteList")), "403": pr, "404": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/progress-notes"] = {"post": {**oc, "operationId": "writeProgressNote", "description": fl + "clinician only. Minimal structured progress note (template + "
+        "S/O/A/P sections, at least one) saved as a draft. Prescribing and ordering are not on mobile in this phase. Audited; Idempotency-Key required.", "parameters": [idp],
+        "requestBody": jbody("ProgressNoteRequest"), "responses": {**jok("201", "Drafted", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "default": pr}}}
+    paths["/api/v1/outpatient-clinical/progress-notes/{id}/sign"] = {"post": {**oc, "operationId": "signProgressNote", "description": fl + "clinician only; the author signs their own draft "
+        "(422 otherwise); 409 when already signed; If-Match = note version (412). A signed note is final. Audited.", "parameters": [hid, ifv],
+        "responses": {**jok("200", "Signed", ref("ProgressNote")), "400": pr, "403": pr, "404": pr, "409": pr, "412": pr, "422": pr, "default": pr}}}
 
 def typed_m29_ckd(paths, schemas):
     """Module 29 KDIGO CKD classification calculator (stateless). Flag api.nephrology (default OFF => 404); roles admin|clinician (placeholders)."""
@@ -8004,6 +8048,8 @@ def build():
     events["modules"]["platform"] += [{"eventType": e, "aggregateType": "push_device", "schemaVersion": 1} for e in ("platform.push_device.registered", "platform.push_device.removed")]
     events["modules"].setdefault("outpatient_clinical", []).append({"eventType": "outpatient_clinical.result_acknowledgement.recorded", "aggregateType": "result_acknowledgement", "schemaVersion": 1})
     events["modules"].setdefault("patient_access", []).extend({"eventType": e, "aggregateType": "patient", "schemaVersion": 1} for e in ("patient_access.wristband.issued", "patient_access.precaution.started", "patient_access.precaution.ended"))
+    events["modules"].setdefault("outpatient_clinical", []).extend([{"eventType": e, "aggregateType": "shift_handover", "schemaVersion": 1} for e in ("outpatient_clinical.handover.written", "outpatient_clinical.handover.acknowledged")]
+        + [{"eventType": e, "aggregateType": "progress_note", "schemaVersion": 1} for e in ("outpatient_clinical.progress_note.drafted", "outpatient_clinical.progress_note.signed")])
     for m, evs in events["modules"].items():   # one entry per event type (earlier merges left the workforce block duplicated)
         seen, uniq = set(), []
         for e in evs:

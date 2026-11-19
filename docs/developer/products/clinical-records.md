@@ -1,6 +1,6 @@
 # Clinical records
 
-Product slug: `clinical-records`. 381 operations.
+Product slug: `clinical-records`. 388 operations.
 
 | Method | Path | Operation |
 |---|---|---|
@@ -178,6 +178,10 @@ Product slug: `clinical-records`. 381 operations.
 | GET | `/api/v1/outpatient-clinical/follow-ups/{id}` | getFollowUp |
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/escalate-to-consult` | escalateFollowUpToConsult |
 | POST | `/api/v1/outpatient-clinical/follow-ups/{id}/status` | updateFollowUpStatus |
+| GET | `/api/v1/outpatient-clinical/handovers` | listShiftHandovers |
+| POST | `/api/v1/outpatient-clinical/handovers` | writeShiftHandover |
+| GET | `/api/v1/outpatient-clinical/handovers/{id}` | getShiftHandover |
+| POST | `/api/v1/outpatient-clinical/handovers/{id}/acknowledge` | acknowledgeShiftHandover |
 | GET | `/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements` | listLabResultAcknowledgements |
 | POST | `/api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements` | acknowledgeLabResult |
 | POST | `/api/v1/outpatient-clinical/migrations` | runOutpatientMigration |
@@ -195,6 +199,7 @@ Product slug: `clinical-records`. 381 operations.
 | GET | `/api/v1/outpatient-clinical/patient-queue/tickets/summary` | summarizeQueueTickets |
 | GET | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}` | getQueueTicket |
 | POST | `/api/v1/outpatient-clinical/patient-queue/tickets/{id}/transitions` | transitionQueueTicket |
+| GET | `/api/v1/outpatient-clinical/patients/{patientId}/progress-notes` | listProgressNotes |
 | GET | `/api/v1/outpatient-clinical/patients/{patientId}/vitals-history` | listPatientVitalsHistory |
 | GET | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments` | listMyPortalAppointments |
 | POST | `/api/v1/outpatient-clinical/portal/patients/{patientId}/appointments` | requestMyPortalAppointment |
@@ -205,6 +210,8 @@ Product slug: `clinical-records`. 381 operations.
 | GET | `/api/v1/outpatient-clinical/practitioner-dashboard` | getPractitionerDashboard |
 | GET | `/api/v1/outpatient-clinical/preconsults` | listWaitingPreconsults |
 | POST | `/api/v1/outpatient-clinical/preconsults` | recordTriage |
+| POST | `/api/v1/outpatient-clinical/progress-notes` | writeProgressNote |
+| POST | `/api/v1/outpatient-clinical/progress-notes/{id}/sign` | signProgressNote |
 | GET | `/api/v1/outpatient-clinical/record-access-log` | listRecordAccessLog |
 | GET | `/api/v1/outpatient-clinical/referral-directory` | listReferralDirectory |
 | POST | `/api/v1/outpatient-clinical/referral-directory` | addReferralDirectoryEntry |
@@ -4360,6 +4367,99 @@ Request body: `FollowUpStatusRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/handovers`
+
+Operation: `listShiftHandovers`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). The ward/facility handover list, newest first, facility-scoped; facilityId narrows to one allowed facility; status open|acknowledged. Shows the patient name and clinic number snapshots.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `facilityId` | query | no | string |
+| `status` | query | no | string (open, acknowledged) |
+| `cursor` | query | no | string |
+| `limit` | query | no | integer |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Page | ShiftHandoverPage |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/handovers`
+
+Operation: `writeShiftHandover`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). The outgoing clinician or nurse writes Situation, Background, Assessment and Recommendation for one patient (WHO Patient Safety Solution 3). Audited; Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ShiftHandoverRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assessment` | string | yes |
+| `background` | string | yes |
+| `patientId` | string | yes |
+| `recommendation` | string | yes |
+| `situation` | string | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Written | ShiftHandover |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `GET /api/v1/outpatient-clinical/handovers/{id}`
+
+Operation: `getShiftHandover`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Handover | ShiftHandover |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/handovers/{id}/acknowledge`
+
+Operation: `acknowledgeShiftHandover`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). The incoming clinician or nurse acknowledges receipt, once (409 when already acknowledged; 422 when the caller wrote it). If-Match = handover version (412). Final afterwards. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Acknowledged | ShiftHandover |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/lab-results/{labOrderId}/acknowledgements`
 
 Operation: `listLabResultAcknowledgements`  
@@ -4736,6 +4836,24 @@ Request body: `G1FlowRequest`
 | 412 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
+### `GET /api/v1/outpatient-clinical/patients/{patientId}/progress-notes`
+
+Operation: `listProgressNotes`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse. Newest first (max 100). Facility-scoped.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `patientId` | path | yes | string |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Notes | ProgressNoteList |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
 ### `GET /api/v1/outpatient-clinical/patients/{patientId}/vitals-history`
 
 Operation: `listPatientVitalsHistory`  
@@ -4976,6 +5094,60 @@ Request body: `TriageRequest`
 | 400 | RFC 9457 problem details | ProblemDetail |
 | 403 | RFC 9457 problem details | ProblemDetail |
 | 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/progress-notes`
+
+Operation: `writeProgressNote`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only. Minimal structured progress note (template + S/O/A/P sections, at least one) saved as a draft. Prescribing and ordering are not on mobile in this phase. Audited; Idempotency-Key required.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `Idempotency-Key` | header | yes | string |
+
+Request body: `ProgressNoteRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `assessment` | string or null | no |
+| `objective` | string or null | no |
+| `patientId` | string | yes |
+| `plan` | string or null | no |
+| `subjective` | string or null | no |
+| `template` | string (soap, ward_round, procedure, free) | yes |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 201 | Drafted | ProgressNote |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| default | RFC 9457 problem details | ProblemDetail |
+
+### `POST /api/v1/outpatient-clinical/progress-notes/{id}/sign`
+
+Operation: `signProgressNote`  
+Tag: mobile_practitioner
+
+Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only; the author signs their own draft (422 otherwise); 409 when already signed; If-Match = note version (412). A signed note is final. Audited.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `id` | path | yes | string |
+| `If-Match` | header | yes | integer (int64) |
+
+| Response | Meaning | Schema |
+|---|---|---|
+| 200 | Signed | ProgressNote |
+| 400 | RFC 9457 problem details | ProblemDetail |
+| 403 | RFC 9457 problem details | ProblemDetail |
+| 404 | RFC 9457 problem details | ProblemDetail |
+| 409 | RFC 9457 problem details | ProblemDetail |
+| 412 | RFC 9457 problem details | ProblemDetail |
+| 422 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
 ### `GET /api/v1/outpatient-clinical/record-access-log`

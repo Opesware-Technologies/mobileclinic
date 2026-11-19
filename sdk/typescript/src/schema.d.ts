@@ -24935,6 +24935,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/outpatient-clinical/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listShiftHandovers
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). The ward/facility handover list, newest first, facility-scoped; facilityId narrows to one allowed facility; status open|acknowledged. Shows the patient name and clinic number snapshots.
+         */
+        get: operations["listShiftHandovers"];
+        put?: never;
+        /**
+         * writeShiftHandover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). The outgoing clinician or nurse writes Situation, Background, Assessment and Recommendation for one patient (WHO Patient Safety Solution 3). Audited; Idempotency-Key required.
+         */
+        post: operations["writeShiftHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/handovers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getShiftHandover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). Facility-scoped.
+         */
+        get: operations["getShiftHandover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/handovers/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * acknowledgeShiftHandover
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse (placeholders, D37). The incoming clinician or nurse acknowledges receipt, once (409 when already acknowledged; 422 when the caller wrote it). If-Match = handover version (412). Final afterwards. Audited.
+         */
+        post: operations["acknowledgeShiftHandover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/patients/{patientId}/progress-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * listProgressNotes
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician|triage_nurse. Newest first (max 100). Facility-scoped.
+         */
+        get: operations["listProgressNotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/progress-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * writeProgressNote
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only. Minimal structured progress note (template + S/O/A/P sections, at least one) saved as a draft. Prescribing and ordering are not on mobile in this phase. Audited; Idempotency-Key required.
+         */
+        post: operations["writeProgressNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outpatient-clinical/progress-notes/{id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * signProgressNote
+         * @description Flag api.mobile_practitioner (default OFF => 404). The role check runs before any header, path or body validation. clinician only; the author signs their own draft (422 otherwise); 409 when already signed; If-Match = note version (412). A signed note is final. Audited.
+         */
+        post: operations["signProgressNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/push": {
         parameters: {
             query?: never;
@@ -40265,6 +40389,74 @@ export interface components {
             nextCursor?: string | null;
             /** Format: int64 */
             unread: number;
+        };
+        ShiftHandoverRequest: {
+            patientId: string;
+            situation: string;
+            background: string;
+            assessment: string;
+            recommendation: string;
+        };
+        ShiftHandover: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            /** @description Snapshot at write time */
+            patientName: string;
+            /** @description Snapshot at write time (second identifier) */
+            clinicNumber?: string | null;
+            situation: string;
+            background: string;
+            assessment: string;
+            recommendation: string;
+            writtenBy: string;
+            /** Format: date-time */
+            writtenAt: string;
+            acknowledgedBy?: string | null;
+            /** Format: date-time */
+            acknowledgedAt?: string | null;
+            /** @enum {string} */
+            status: "open" | "acknowledged";
+            /** Format: int64 */
+            version: number;
+        };
+        ShiftHandoverPage: {
+            items: components["schemas"]["ShiftHandover"][];
+            nextCursor?: string | null;
+        };
+        ProgressNoteRequest: {
+            patientId: string;
+            /** @enum {string} */
+            template: "soap" | "ward_round" | "procedure" | "free";
+            subjective?: string | null;
+            objective?: string | null;
+            assessment?: string | null;
+            plan?: string | null;
+        };
+        ProgressNote: {
+            id: string;
+            facilityId?: string | null;
+            patientId: string;
+            patientName: string;
+            clinicNumber?: string | null;
+            /** @enum {string} */
+            template: "soap" | "ward_round" | "procedure" | "free";
+            subjective?: string | null;
+            objective?: string | null;
+            assessment?: string | null;
+            plan?: string | null;
+            /** @enum {string} */
+            status: "draft" | "signed";
+            author: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            signedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        ProgressNoteList: {
+            items: components["schemas"]["ProgressNote"][];
         };
         SyncChange: {
             opId: string;
@@ -86838,6 +87030,209 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listShiftHandovers: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+                status?: "open" | "acknowledged";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftHandoverPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    writeShiftHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftHandoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Written */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getShiftHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Handover */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftHandover"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeShiftHandover: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acknowledged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftHandover"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listProgressNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressNoteList"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    writeProgressNote: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Drafted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressNote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signProgressNote: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": number;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressNote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

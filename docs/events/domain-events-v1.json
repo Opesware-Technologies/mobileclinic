@@ -144,6 +144,26 @@
         "eventType": "outpatient_clinical.result_acknowledgement.recorded",
         "aggregateType": "result_acknowledgement",
         "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.handover.written",
+        "aggregateType": "shift_handover",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.handover.acknowledged",
+        "aggregateType": "shift_handover",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.progress_note.drafted",
+        "aggregateType": "progress_note",
+        "schemaVersion": 1
+      },
+      {
+        "eventType": "outpatient_clinical.progress_note.signed",
+        "aggregateType": "progress_note",
+        "schemaVersion": 1
       }
     ],
     "orders_medication": [
