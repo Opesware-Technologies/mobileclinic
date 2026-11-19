@@ -8,7 +8,7 @@
  * computed here and success is never faked: a stock shortfall is shown as returned by the server.
  */
 import React, { useCallback, useMemo, useState } from 'react';
-import { RefreshCw, AlertTriangle, CheckCircle2, ListChecks } from 'lucide-react';
+import { RefreshCw, AlertTriangle, CheckCircle2, Users, Clock } from 'lucide-react';
 import type { AppRole } from '../types/index.ts';
 import { useModuleApi, useIdempotentWrite } from '../api/moduleSource';
 import { useApiFlag } from '../api/apiFlags';
@@ -20,6 +20,8 @@ import { wfT, type WfLanguage } from '../i18n/workflowScreens';
 import { PrescriptionOrdersPanel } from './PrescriptionOrdersPanel';
 import { anyRole, effectiveRoles } from '../auth/effectiveRoles';
 import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
+import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui';
+import { Page, Panel, StatGrid, StatTile, Toolbar } from './ui/page';
 
 /** Mirrors the server (WorkflowService.WORK_ROLES): only these roles may act; saas_admin can read. */
 export const WORK_ROLES: ReadonlyArray<AppRole> = ['admin', 'clinician'];
@@ -31,6 +33,15 @@ type FormKind = 'checkin' | 'administration' | 'admission';
 interface FormState { kind: FormKind; patientId: string; patientName?: string }
 type Outcome = { tone: 'ok' | 'warn'; text: string } | null;
 
+const ctl = `${controlCls} min-h-10`;
+const NOTE = 'p-3 rounded-xl border text-sm flex gap-2';
+const NOTE_TONE = {
+  ok: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+  warn: 'border-amber-200 bg-amber-50 text-amber-900',
+  danger: 'border-red-200 bg-red-50 text-red-900',
+};
+const PRIORITY_TONE: Record<string, BadgeTone> = { stat: 'danger', urgent: 'warn' };
+
 /** Readable text for a failed call; a 403 never shows raw server text alone. */
 export function problemText(p: ProblemInfo, t: (s: string) => string): string {
   if (p.kind === 'forbidden') return `${t('Access refused (403): your role is not allowed to do this. Nothing was changed.')} ${p.message}`.trim();
@@ -39,9 +50,23 @@ export function problemText(p: ProblemInfo, t: (s: string) => string): string {
   return p.message;
 }
 
+/** How long someone has waited, in the largest sensible unit ("25 min", "3 h 05", "4 d"). Display only. */
+function waitText(iso: string | null | undefined, now: number, fr: boolean): string {
+  if (!iso) return '';
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) return '';
+  const m = Math.max(0, Math.floor((now - ts) / 60_000));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h} h ${String(m % 60).padStart(2, '0')}`;
+  return `${Math.floor(h / 24)} ${fr ? 'j' : 'd'}`;
+}
+
 export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly AppRole[]; language?: WfLanguage; baseMs?: number }> = ({ desk, role, roles, language = 'en', baseMs }) => {
   const rs = effectiveRoles(role, roles);
   const t = wfT(language);
+  const fr = language === 'fr';
+  const L = (en: string, frText: string) => (fr ? frText : en);
   const api = useModuleApi('hospital_operations', createWorkflowApi);
   const revenueOn = useApiFlag('revenue_cycle');
   const flagOn = api !== null;
@@ -67,6 +92,7 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
   const [actionError, setActionError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
   const [dispensed, setDispensed] = useState<Record<string, DispenseResult>>({});
+  const [moreRowId, setMoreRowId] = useState<string | null>(null);
 
   const fail = useCallback((e: unknown) => { setOutcome(null); setActionError(problemText(toProblemInfo(e), t)); }, [t]);
   const run = async (id: string | null, fn: () => Promise<void>) => {
@@ -81,115 +107,154 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; roles?: readonly A
     setOutcome(dispenseOutcome(r, t));
   });
 
-  const headingId = `desk-${desk}-title`;
   const title = t(DESK_TITLES[desk]);
+  const now = Date.now();
+  // Queue figures come from the whole queue, never from the current page or the search.
+  const positions = new Map(items.map((it, i) => [it.id, i + 1] as const));
+  const statCount = items.filter((it) => it.priority === 'stat').length;
+  const urgentCount = items.filter((it) => it.priority === 'urgent').length;
+  const oldest = items.reduce<string | null>((min, it) => (it.createdAt && (!min || it.createdAt < min) ? it.createdAt : min), null);
+  const cols = mayWork ? 6 : 5;
+  const recordsService = desk === 'doctor' || desk === 'admission' || desk === 'lab' || desk === 'imaging';
 
   return (
-    <section className="max-w-6xl mx-auto p-4 md:p-6 space-y-4 text-sm" lang={language} aria-labelledby={headingId} data-testid={`desk-${desk}`}>
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 id={headingId} className="text-lg font-bold flex items-center gap-2"><ListChecks className="w-5 h-5 text-teal-700" aria-hidden="true" />{title}</h1>
-        {flagOn && (
-          <button type="button" onClick={poll.refresh} className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 border rounded-lg text-xs font-semibold">
-            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />{t('Refresh')}
-          </button>
-        )}
-      </header>
+    <Page lang={language} data-testid={`desk-${desk}`}>
+      <PageHeader
+        title={title}
+        actions={flagOn ? (
+          <>
+            <Button tone="plain" onClick={poll.refresh}><RefreshCw className="w-4 h-4" aria-hidden="true" />{t('Refresh')}</Button>
+            {mayWork && desk === 'triage' && !form && (
+              <Button onClick={() => setForm({ kind: 'checkin', patientId: '' })}>{t('Check in a returning patient')}</Button>
+            )}
+          </>
+        ) : undefined}
+      />
 
       {!flagOn && (
-        <div role="status" className="p-3 rounded-xl border bg-slate-50">
-          {t('Server desk queues are not enabled for this clinic. This desk keeps working on the existing screens of the app.')}
-        </div>
+        <Panel role="status">
+          <p className="text-sm text-slate-600">{L('Desk queues are not enabled for this clinic.', 'Les files d’attente des postes ne sont pas activées pour cet établissement.')}</p>
+        </Panel>
       )}
 
       {flagOn && (
         <>
-          <p className="text-xs text-slate-500" aria-live="polite" data-testid="desk-live">
-            {poll.lastUpdated ? `${t('Updated')} ${new Date(poll.lastUpdated).toLocaleTimeString()}` : t('Loading…')}
-            {poll.nextDelayMs !== null ? ` · ${t('refreshes about every {n} s').replace('{n}', String(Math.round(poll.nextDelayMs / 1000)))}` : ` · ${t('automatic refresh stopped')}`}
-          </p>
-          {!mayWork && <p role="note" className="text-xs p-2 rounded border bg-slate-50">{t('Read-only: your role can view this desk but cannot act on it.')}</p>}
+          <StatGrid className="xl:grid-cols-4!">
+            <StatTile label={L('Waiting', 'En attente')} value={items.length} icon={Users} />
+            <StatTile label={L('Immediate', 'Immédiat')} value={statCount} tone={statCount > 0 ? 'danger' : 'neutral'} />
+            <StatTile label={L('Urgent', 'Urgent')} value={urgentCount} tone={urgentCount > 0 ? 'warn' : 'neutral'} />
+            <StatTile label={L('Longest wait', 'Attente la plus longue')} value={waitText(oldest, now, fr) || '–'} icon={Clock} />
+          </StatGrid>
+
+          {!mayWork && <p role="note" className={`${NOTE} border-slate-200 bg-white/70 text-slate-700`}>{t('Read-only: your role can view this desk but cannot act on it.')}</p>}
           {poll.error && (
-            <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 flex gap-2">
+            <div role="alert" className={`${NOTE} ${NOTE_TONE.warn}`}>
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{problemText(poll.error, t)}{poll.data ? ` ${t('The list below may be out of date.')}` : ''}</span>
             </div>
           )}
-          {actionError && <div role="alert" className="p-3 rounded-xl border border-red-300 bg-red-50 text-red-900">{actionError}</div>}
+          {actionError && <div role="alert" className={`${NOTE} ${NOTE_TONE.danger}`}>{actionError}</div>}
           {outcome && (
-            <div role="status" className={`p-3 rounded-xl border flex gap-2 ${outcome.tone === 'ok' ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
+            <div role="status" className={`${NOTE} ${NOTE_TONE[outcome.tone]}`}>
               {outcome.tone === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /> : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />}
               <span>{outcome.text}</span>
             </div>
           )}
 
-          {mayWork && desk === 'triage' && !form && (
-            <button type="button" onClick={() => setForm({ kind: 'checkin', patientId: '' })} className="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold">
-              {t('Check in a returning patient')}
-            </button>
-          )}
           {mayWork && form && api && (
             <ActionForm key={`${form.kind}-${form.patientId}`} api={api} form={form} t={t}
               onCancel={() => setForm(null)}
               onDone={(msg) => { setForm(null); setOutcome(msg); setActionError(null); poll.refresh(); }} />
           )}
 
-          <SearchInput value={searchQuery} onChange={setSearchQuery} className="md:max-w-sm"
-            label={language === 'fr' ? 'Rechercher dans la file (patient, élément, priorité)' : 'Search this queue (patient, item, priority)'} />
-          <div className="overflow-x-auto">
-            <table className="w-full border text-left" aria-label={title}>
-              <caption className="sr-only">{title}</caption>
-              <thead><tr className="bg-slate-50 text-xs">
-                <th scope="col" className="p-2">{t('Patient')}</th>
-                <th scope="col" className="p-2">{t('Item')}</th>
-                <th scope="col" className="p-2">{t('Priority')}</th>
-                <th scope="col" className="p-2">{t('Waiting since')}</th>
-                {mayWork && <th scope="col" className="p-2">{t('Actions')}</th>}
-              </tr></thead>
-              <tbody>
-                {items.length === 0 && !poll.loading && !poll.error && (
-                  <tr><td colSpan={mayWork ? 5 : 4} className="p-3 text-slate-500">{t('Nobody is waiting at this desk.')}</td></tr>
-                )}
-                {items.length > 0 && visibleItems.length === 0 && (
-                  <tr><td colSpan={mayWork ? 5 : 4} className="p-3 text-slate-500">{language === 'fr' ? 'Aucun résultat pour cette recherche.' : 'No results for this search.'}</td></tr>
-                )}
-                {pg.pageItems.map((it) => (
-                  <React.Fragment key={it.id}>
-                    <tr className="border-t align-top" data-testid="desk-row">
-                      <td className="p-2 font-semibold">{it.patientName || it.patientId}</td>
-                      <td className="p-2">{it.title}{it.quantity != null ? ` × ${it.quantity}` : ''}</td>
-                      <td className="p-2"><span className={it.priority === 'stat' ? 'font-bold text-red-700' : it.priority === 'urgent' ? 'font-semibold text-amber-700' : ''}>{t(it.priority)}</span></td>
-                      <td className="p-2 text-xs">{it.createdAt ? new Date(it.createdAt).toLocaleString() : ''}</td>
-                      {mayWork && (
-                        <td className="p-2 space-x-2 whitespace-nowrap">
-                          {desk === 'pharmacy' ? (mayDispense ? (
-                            <button type="button" disabled={busyId === it.id} onClick={() => dispense(it)} className="px-2 py-1 rounded border text-xs font-semibold" aria-label={`${t('Dispense')} ${it.patientName || it.patientId}`}>{busyId === it.id ? t('Working…') : t('Dispense')}</button>
-                          ) : <span className="text-xs text-slate-600">{t('Only a pharmacist dispenses.')}</span>) : (
-                            <button type="button" disabled={busyId === it.id} onClick={() => complete(it)} className="px-2 py-1 rounded border text-xs font-semibold" aria-label={`${desk === 'admission' ? t('Mark admitted') : t('Mark done')} ${it.patientName || it.patientId}`}>{desk === 'admission' ? t('Mark admitted') : t('Mark done')}</button>
+          <Panel>
+            <Toolbar>
+              <SearchInput value={searchQuery} onChange={setSearchQuery}
+                label={L('Search this queue (patient, item, priority)', 'Rechercher dans la file (patient, élément, priorité)')}
+                placeholder={L('Search patient, item or priority', 'Rechercher un patient, un élément ou une priorité')} />
+            </Toolbar>
+
+            {items.length === 0 && !poll.loading && !poll.error && (
+              <EmptyState title={t('Nobody is waiting at this desk.')} action={<Button tone="plain" size="sm" onClick={poll.refresh}>{t('Refresh')}</Button>} />
+            )}
+            {items.length > 0 && visibleItems.length === 0 && (
+              <EmptyState title={L('No results for this search.', 'Aucun résultat pour cette recherche.')}
+                action={<Button tone="plain" size="sm" onClick={() => setSearchQuery('')}>{L('Clear search', 'Effacer la recherche')}</Button>} />
+            )}
+            {visibleItems.length > 0 && (
+              <Table label={title}>
+                <caption className="sr-only">{title}</caption>
+                <thead><tr>
+                  <th scope="col" className="w-12">{L('No.', 'N°')}</th>
+                  <th scope="col">{t('Patient')}</th>
+                  <th scope="col">{t('Item')}</th>
+                  <th scope="col">{t('Priority')}</th>
+                  <th scope="col">{L('Waiting', 'Attente')}</th>
+                  {mayWork && <th scope="col" className="text-right">{t('Actions')}</th>}
+                </tr></thead>
+                <tbody>
+                  {pg.pageItems.map((it) => {
+                    const who = it.patientName || it.patientId;
+                    const extras: Array<{ label: string; open: () => void }> = [];
+                    if (recordsService) extras.push({ label: t('Record treatment / service'), open: () => setForm({ kind: 'administration', patientId: it.patientId, patientName: it.patientName }) });
+                    if (desk === 'doctor') extras.push({ label: t('Request admission'), open: () => setForm({ kind: 'admission', patientId: it.patientId, patientName: it.patientName }) });
+                    const moreOpen = moreRowId === it.id;
+                    return (
+                      <React.Fragment key={it.id}>
+                        <tr className="align-middle h-12" data-testid="desk-row">
+                          <td className="tabular-nums text-slate-500">{positions.get(it.id)}</td>
+                          <td className="font-medium text-slate-900">{who}</td>
+                          <td className="text-slate-700">{it.title}{it.quantity != null ? ` × ${it.quantity}` : ''}</td>
+                          <td><Badge tone={PRIORITY_TONE[it.priority] ?? 'neutral'}>{t(it.priority)}</Badge></td>
+                          <td className="whitespace-nowrap tabular-nums">
+                            <div className="text-slate-900">{waitText(it.createdAt, now, fr)}</div>
+                            {it.createdAt && <div className="text-xs text-slate-500">{new Date(it.createdAt).toLocaleString()}</div>}
+                          </td>
+                          {mayWork && (
+                            <td className="text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-2">
+                                {desk === 'pharmacy' ? (mayDispense ? (
+                                  <Button size="sm" disabled={busyId === it.id} onClick={() => dispense(it)} aria-label={`${t('Dispense')} ${who}`}>{busyId === it.id ? t('Working…') : t('Dispense')}</Button>
+                                ) : <span className="text-xs text-slate-600">{t('Only a pharmacist dispenses.')}</span>) : (
+                                  <Button size="sm" disabled={busyId === it.id} onClick={() => complete(it)} aria-label={`${desk === 'admission' ? t('Mark admitted') : t('Mark done')} ${who}`}>{desk === 'admission' ? t('Mark admitted') : t('Mark done')}</Button>
+                                )}
+                                {extras.length === 1 && <Button size="sm" tone="plain" onClick={extras[0].open}>{extras[0].label}</Button>}
+                                {extras.length > 1 && (
+                                  <Button size="sm" tone="plain" aria-expanded={moreOpen} aria-label={`${L('More actions', 'Autres actions')} ${who}`}
+                                    onClick={() => setMoreRowId(moreOpen ? null : it.id)}>{L('More', 'Plus')}</Button>
+                                )}
+                              </div>
+                            </td>
                           )}
-                          {(desk === 'doctor' || desk === 'admission' || desk === 'lab' || desk === 'imaging') && (
-                            <button type="button" onClick={() => setForm({ kind: 'administration', patientId: it.patientId, patientName: it.patientName })} className="px-2 py-1 rounded border text-xs">{t('Record treatment / service')}</button>
-                          )}
-                          {desk === 'doctor' && (
-                            <button type="button" onClick={() => setForm({ kind: 'admission', patientId: it.patientId, patientName: it.patientName })} className="px-2 py-1 rounded border text-xs">{t('Request admission')}</button>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                    {dispensed[it.id] && (
-                      <tr><td colSpan={mayWork ? 5 : 4} className="p-2 bg-slate-50 text-xs" data-testid="dispense-result">{dispenseOutcome(dispensed[it.id], t).text}</td></tr>
-                    )}
-                    {desk === 'cashier' && <tr><td colSpan={mayWork ? 5 : 4} className="p-2 bg-slate-50"><CashierInvoice api={api!} item={it} revenueOn={revenueOn} t={t} /></td></tr>}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination {...pg.bar} language={language} />
-          {poll.data?.nextCursor && <p className="text-xs text-slate-500">{t('Only the first 200 entries are shown.')}</p>}
+                        </tr>
+                        {mayWork && moreOpen && extras.length > 1 && (
+                          <tr><td colSpan={cols} className="bg-slate-50/60">
+                            <div className="flex flex-wrap items-center justify-end gap-2">
+                              {extras.map((x) => <Button key={x.label} size="sm" tone="plain" onClick={x.open}>{x.label}</Button>)}
+                            </div>
+                          </td></tr>
+                        )}
+                        {dispensed[it.id] && (
+                          <tr><td colSpan={cols} className="bg-slate-50/60 text-sm text-slate-700" data-testid="dispense-result">{dispenseOutcome(dispensed[it.id], t).text}</td></tr>
+                        )}
+                        {desk === 'cashier' && <tr><td colSpan={cols} className="bg-slate-50/60"><CashierInvoice api={api!} item={it} revenueOn={revenueOn} t={t} fr={fr} /></td></tr>}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            )}
+            <Pagination {...pg.bar} language={language} />
+            <p className="text-xs text-slate-500 pt-3" aria-live="polite" data-testid="desk-live">
+              {poll.lastUpdated ? `${t('Updated')} ${new Date(poll.lastUpdated).toLocaleTimeString()}` : t('Loading…')}
+              {poll.nextDelayMs !== null ? ` · ${t('refreshes about every {n} s').replace('{n}', String(Math.round(poll.nextDelayMs / 1000)))}` : ` · ${t('automatic refresh stopped')}`}
+              {poll.data?.nextCursor ? ` · ${t('Only the first 200 entries are shown.')}` : ''}
+            </p>
+          </Panel>
         </>
       )}
       {desk === 'pharmacy' && <PrescriptionOrdersPanel language={language} />}
-    </section>
+    </Page>
   );
 };
 
@@ -252,33 +317,33 @@ const ActionForm: React.FC<{ api: WorkflowApi; form: FormState; t: (s: string) =
   };
 
   const heading = form.kind === 'checkin' ? t('Check in a returning patient') : form.kind === 'admission' ? t('Request admission') : t('Record treatment / service');
-  const field = 'border rounded px-2 py-1 w-full';
   return (
-    <form onSubmit={submit} className="p-3 border rounded-xl space-y-2 bg-white" aria-label={heading}>
-      <h2 className="font-bold">{heading}{form.patientName ? ` — ${form.patientName}` : ''}</h2>
-      <label className="block text-xs font-semibold">{t('Patient ID')}
-        <input className={field} value={patientId} onChange={(e) => setPatientId(e.target.value)} readOnly={!!form.patientId} />
-      </label>
-      {form.kind === 'admission' && (<>
-        <label className="block text-xs font-semibold">{t('Provisional diagnosis')}<input className={field} value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} /></label>
-        <label className="block text-xs font-semibold">{t('Ward category (optional)')}<input className={field} value={ward} onChange={(e) => setWard(e.target.value)} /></label>
-      </>)}
-      {form.kind === 'administration' && (<>
-        <label className="block text-xs font-semibold">{t('Kind')}
-          <select className={field} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-            {(['treatment', 'procedure', 'service', 'medication'] as const).map((k) => <option key={k} value={k}>{t(k)}</option>)}
-          </select>
-        </label>
-        <label className="block text-xs font-semibold">{t('Catalogue code or name')}<input className={field} value={itemRef} onChange={(e) => setItemRef(e.target.value)} /></label>
-        <label className="block text-xs font-semibold">{t('Description (optional)')}<input className={field} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
-        <label className="block text-xs font-semibold">{t('Quantity')}<input className={field} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
-      </>)}
-      {error && <div role="alert" className="p-2 rounded border border-red-300 bg-red-50 text-red-900 text-xs">{error}</div>}
-      <div className="flex gap-2">
-        <button type="submit" disabled={busy} className="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold">{t('Save')}</button>
-        <button type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg border text-xs">{t('Cancel')}</button>
-      </div>
-    </form>
+    <Panel title={`${heading}${form.patientName ? ` — ${form.patientName}` : ''}`} className="bg-white!">
+      <form onSubmit={submit} className="space-y-4" aria-label={heading}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label={t('Patient ID')}>{(p) => <input {...p} className={ctl} value={patientId} onChange={(e) => setPatientId(e.target.value)} readOnly={!!form.patientId} />}</FormField>
+          {form.kind === 'admission' && (<>
+            <FormField label={t('Provisional diagnosis')}>{(p) => <input {...p} className={ctl} value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} />}</FormField>
+            <FormField label={t('Ward category (optional)')}>{(p) => <input {...p} className={ctl} value={ward} onChange={(e) => setWard(e.target.value)} />}</FormField>
+          </>)}
+          {form.kind === 'administration' && (<>
+            <FormField label={t('Kind')}>{(p) => (
+              <select {...p} className={ctl} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+                {(['treatment', 'procedure', 'service', 'medication'] as const).map((k) => <option key={k} value={k}>{t(k)}</option>)}
+              </select>
+            )}</FormField>
+            <FormField label={t('Catalogue code or name')}>{(p) => <input {...p} className={ctl} value={itemRef} onChange={(e) => setItemRef(e.target.value)} />}</FormField>
+            <FormField label={t('Description (optional)')}>{(p) => <input {...p} className={ctl} value={description} onChange={(e) => setDescription(e.target.value)} />}</FormField>
+            <FormField label={t('Quantity')}>{(p) => <input {...p} className={ctl} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} />}</FormField>
+          </>)}
+        </div>
+        {error && <div role="alert" className={`${NOTE} ${NOTE_TONE.danger}`}>{error}</div>}
+        <div className="flex justify-end gap-2">
+          <Button tone="plain" onClick={onCancel}>{t('Cancel')}</Button>
+          <Button type="submit" disabled={busy}>{t('Save')}</Button>
+        </div>
+      </form>
+    </Panel>
   );
 };
 
@@ -295,39 +360,51 @@ const LinePricer: React.FC<{ invoiceId: string; position: number; t: (s: string)
     catch (err) { setMsg(problemText(toProblemInfo(err), t)); }
   };
   return (
-    <form onSubmit={submit} className="inline-flex gap-1 ml-2 items-center" aria-label={`${t('Price line')} ${position + 1}`}>
-      <input aria-label={`${t('Unit price (XAF)')} ${position + 1}`} className="border rounded px-1 w-24" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} />
-      <button type="submit" className="px-2 border rounded">{t('Set price')}</button>
-      {msg && <span role="alert" className="text-red-800">{msg}</span>}
+    <form onSubmit={submit} className="flex flex-wrap gap-2 items-center mt-2" aria-label={`${t('Price line')} ${position + 1}`}>
+      <input aria-label={`${t('Unit price (XAF)')} ${position + 1}`} placeholder={t('Unit price (XAF)')} className={`${ctl} w-36! text-right tabular-nums`} inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} />
+      <Button type="submit" tone="plain">{t('Set price')}</Button>
+      {msg && <span role="alert" className="text-xs text-red-700">{msg}</span>}
     </form>
   );
 };
 
 /** Cashier: the patient's open invoice as the server holds it. Unpriced lines are flagged for the clinic to price (never priced here). */
-const CashierInvoice: React.FC<{ api: WorkflowApi; item: WorkItem; revenueOn: boolean; t: (s: string) => string }> = ({ api, item, revenueOn, t }) => {
+const CashierInvoice: React.FC<{ api: WorkflowApi; item: WorkItem; revenueOn: boolean; t: (s: string) => string; fr: boolean }> = ({ api, item, revenueOn, t, fr }) => {
   const load = useMemo(() => (revenueOn ? () => api.listPatientInvoices(item.patientId) : null), [api, item.patientId, revenueOn]);
   const poll = usePolling(load, { baseMs: 30_000 });
-  if (!revenueOn) return <p className="text-xs text-slate-600">{t('The invoice view needs the revenue module to be enabled for this clinic.')}</p>;
-  if (poll.error) return <p role="alert" className="text-xs text-red-800">{problemText(poll.error, t)}</p>;
+  if (!revenueOn) return <p className="text-xs text-slate-600">{fr ? 'La facturation n’est pas activée pour cet établissement.' : 'Billing is not enabled for this clinic.'}</p>;
+  if (poll.error) return <p role="alert" className="text-xs text-red-700">{problemText(poll.error, t)}</p>;
   const open = (poll.data?.items ?? []).filter((i: Invoice) => i.status !== 'paid' && i.status !== 'void');
-  if (!poll.data) return <p className="text-xs">{t('Loading…')}</p>;
+  if (!poll.data) return <p className="text-xs text-slate-600">{t('Loading…')}</p>;
   if (open.length === 0) return <p className="text-xs text-slate-600">{t('No open invoice for this patient.')}</p>;
   return (
-    <div className="space-y-2" data-testid="cashier-invoice">
+    <div className="space-y-4" data-testid="cashier-invoice">
       {open.map((inv) => {
         const unpriced = inv.lines.filter((l) => l.unpriced);
         return (
-          <div key={inv.id} className="text-xs">
-            <p className="font-semibold">{inv.invoiceNumber} · {t(inv.status)} · {t('Balance due')}: {inv.balanceDue.toLocaleString()} XAF</p>
+          <div key={inv.id} className="text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex flex-wrap items-center gap-2 font-medium text-slate-900">
+                {inv.invoiceNumber}
+                <Badge tone={inv.status === 'partial' ? 'warn' : 'neutral'}>{t(inv.status)}</Badge>
+              </span>
+              <span className="text-slate-700">{t('Balance due')}: <span className="font-semibold text-slate-900 tabular-nums">{inv.balanceDue.toLocaleString()} XAF</span></span>
+            </div>
             {unpriced.length > 0 && (
-              <p role="alert" className="p-2 my-1 rounded border border-amber-300 bg-amber-50 text-amber-900">
+              <p role="alert" className={`${NOTE} ${NOTE_TONE.warn} my-2`}>
                 {t('{n} line(s) are UNPRICED (shown at 0 XAF). The clinic must set their tariff in the Catalogue before the invoice is final.').replace('{n}', String(unpriced.length))}
               </p>
             )}
-            <ul>
+            <ul className="mt-1 divide-y divide-slate-200/70">
               {inv.lines.map((l, i) => (
-                <li key={i} className={l.unpriced ? 'font-semibold text-amber-800' : ''}>
-                  {l.description} × {l.quantity} = {l.total.toLocaleString()} XAF{l.unpriced ? ` — ${t('UNPRICED')}` : ''}
+                <li key={i} className="py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex flex-wrap items-center gap-2 text-slate-700">
+                      {l.description} × {l.quantity}
+                      {l.unpriced && <Badge tone="warn">{t('UNPRICED')}</Badge>}
+                    </span>
+                    <span className="tabular-nums text-slate-900">{l.total.toLocaleString()} XAF</span>
+                  </div>
                   {l.unpriced && <LinePricer invoiceId={inv.id} position={i} t={t} onDone={poll.refresh} />}
                 </li>
               ))}

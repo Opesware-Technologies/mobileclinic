@@ -241,7 +241,7 @@ describe('FollowUpTracker switch', () => {
 describe('Bulk follow-up campaign (PatientDirectory) switch', () => {
   async function submitBulk() {
     fireEvent.click(screen.getByLabelText('Select all patients'));
-    fireEvent.click(screen.getAllByText(t.bulkAssignFollowUp)[0]);
+    fireEvent.click(screen.getAllByText('Assign follow-up')[0]);
     const form = (await screen.findByPlaceholderText(t.bulkGroupNamePlaceholder)).closest('form')!;
     fireEvent.submit(form);
   }

@@ -54,15 +54,15 @@ describe('PatientDirectory registration', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<PatientDirectory language="en" onSelectPatientForConsult={vi.fn()} onDataMutated={vi.fn()} {...({} as any)} />);
     fireEvent.click(screen.getAllByRole('button', { name: /Register|New Patient/i })[0]);
-    const name = await screen.findByLabelText('Full Legal Name');
-    fireEvent.click(screen.getByText('Save to SQLite Registry'));
+    const name = await screen.findByLabelText('Full name');
+    fireEvent.click(screen.getByText('Save patient'));
     expect(name.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(name);
     expect(create).not.toHaveBeenCalled();
     fireEvent.change(name, { target: { value: 'Synthetic Person' } });
     fireEvent.click(screen.getByText('Cancel', { selector: 'button' }));
     expect(confirm).toHaveBeenCalled();
-    expect(screen.getByLabelText('Full Legal Name')).toBeTruthy();
+    expect(screen.getByLabelText('Full name')).toBeTruthy();
   });
 });
 

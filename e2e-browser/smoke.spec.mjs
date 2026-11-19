@@ -18,9 +18,9 @@ test('flag OFF: offline registration still works and the patient is listed', asy
   const api = mockApi({});
   await scenario('flag_off_offline_registration', api, 'admin', async (page) => {
     await nav(page, 'Patient directory');
-    await page.getByText('Intake New Patient').click();
+    await page.getByRole('button', { name: 'Register patient' }).click();
     await page.getByPlaceholder('e.g. Fatima Diallo').fill('Synthetic Offline Newcomer');
-    await page.getByText('Save to SQLite Registry').click();
+    await page.getByRole('button', { name: 'Save patient' }).click();
     await page.getByText('Synthetic Offline Newcomer').first().waitFor();
     assert.equal(api.requests.filter((r) => r.path.startsWith('/api/v1/patient-access')).length, 0);
   });
@@ -34,10 +34,10 @@ test('patient_access ON: list from the API, registration POSTs with an Idempoten
   await scenario('patients_api', api, 'admin', async (page) => {
     await nav(page, 'Patient directory');
     await page.getByText('Synthetic Server Patient').first().waitFor();
-    await page.getByText('Intake New Patient').click();
+    await page.getByRole('button', { name: 'Register patient' }).click();
     await page.getByPlaceholder('e.g. Fatima Diallo').fill('Synthetic Api Newcomer');
     const sent = page.waitForRequest((q) => q.method() === 'POST' && q.url().endsWith('/api/v1/patient-access/patients'));
-    await page.getByText('Save to SQLite Registry').click();
+    await page.getByRole('button', { name: 'Save patient' }).click();
     await sent;
     await page.getByText('Synthetic Api Newcomer').first().waitFor();
     const post = api.requests.find((r) => r.method === 'POST' && r.path === '/api/v1/patient-access/patients');

@@ -80,6 +80,10 @@ describe.each(DESKS)('DeskQueue %s', (desk) => {
       expect(post.headers['Idempotency-Key']).toMatch(/\S{8,}/);
       expect(post.body).toEqual({ patientId: 'p-syn-2' });
     } else if (desk === 'doctor') {
+      // The doctor desk has three row actions: the primary one is visible, the others sit behind "More".
+      expect(screen.getByRole('button', { name: /Mark done/ })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /More actions/ }));
+      expect(screen.getByRole('button', { name: 'Request admission' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Record treatment / service' }));
       fireEvent.change(screen.getByLabelText('Catalogue code or name'), { target: { value: 'SYN-DRESSING' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
