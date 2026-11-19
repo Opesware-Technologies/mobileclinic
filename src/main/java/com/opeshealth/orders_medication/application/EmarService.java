@@ -289,7 +289,7 @@ public class EmarService {
         Scanned sc = Emar.parseScan(barcode);
         if (sc.key().isBlank() || sc.key().length() > 80) throw new StockException(Kind.INVALID, "barcode is not readable (max 80)");
         if (lot != null && lot.length() > 40) throw new StockException(Kind.INVALID, "lotNumber max 40");
-        ProductBarcode b = new ProductBarcode(sc.key(), drugCode.trim(), blank(label) ? drugCode.trim() : label.trim(), blank(lot) ? sc.lot() : lot.trim(), expiry == null ? sc.expiry() : expiry, ctx.actorId(), now());
+        ProductBarcode b = new ProductBarcode(UUID.randomUUID().toString(), sc.key(), drugCode.trim(), blank(label) ? drugCode.trim() : label.trim(), blank(lot) ? sc.lot() : lot.trim(), expiry == null ? sc.expiry() : expiry, ctx.actorId(), now());
         return tx.execute(ctx, () -> {
             if (!repo.addProductBarcode(ctx.tenantId(), b)) throw new StockException(Kind.CONFLICT, "this barcode is already mapped");
             audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", b.barcode(), "eMAR product barcode mapped to drug " + b.drugCode());
@@ -297,11 +297,11 @@ public class EmarService {
         });
     }
 
-    public void removeProductBarcode(TenantContext ctx, String barcode) {
+    public void removeProductBarcode(TenantContext ctx, String id) {
         requireRole(ctx, BARCODE_ROLES);
         tx.execute(ctx, () -> {
-            if (!repo.removeProductBarcode(ctx.tenantId(), barcode == null ? "" : barcode.trim())) throw new StockException(Kind.NOT_FOUND, "barcode not found");
-            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", barcode, "eMAR product barcode mapping removed");
+            if (!repo.removeProductBarcode(ctx.tenantId(), id == null ? "" : id.trim())) throw new StockException(Kind.NOT_FOUND, "barcode mapping not found");
+            audit.record(ctx, null, "UPDATE_SYSTEM_CONFIG", id, "eMAR product barcode mapping removed");
             return null;
         });
     }

@@ -80007,17 +80007,17 @@
         "summary": "addEmarProductBarcode"
       }
     },
-    "/api/v1/orders-medication/emar/product-barcodes/{barcode}": {
+    "/api/v1/orders-medication/emar/product-barcodes/{id}": {
       "delete": {
         "tags": [
           "emar"
         ],
         "operationId": "removeEmarProductBarcode",
         "x-opes-product": "e-prescribing-pharmacy",
-        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist.",
+        "description": "Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist. By the mapping id.",
         "parameters": [
           {
-            "name": "barcode",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -139084,11 +139084,15 @@
       "EmarProductBarcode": {
         "type": "object",
         "required": [
+          "id",
           "barcode",
           "drugCode",
           "label"
         ],
         "properties": {
+          "id": {
+            "type": "string"
+          },
           "barcode": {
             "type": "string"
           },

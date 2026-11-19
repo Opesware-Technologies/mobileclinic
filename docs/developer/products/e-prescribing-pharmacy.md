@@ -20,7 +20,7 @@ Product slug: `e-prescribing-pharmacy`. 45 operations.
 | GET | `/api/v1/orders-medication/emar/orders/{id}` | getEmarOrder |
 | GET | `/api/v1/orders-medication/emar/product-barcodes` | listEmarProductBarcodes |
 | POST | `/api/v1/orders-medication/emar/product-barcodes` | addEmarProductBarcode |
-| DELETE | `/api/v1/orders-medication/emar/product-barcodes/{barcode}` | removeEmarProductBarcode |
+| DELETE | `/api/v1/orders-medication/emar/product-barcodes/{id}` | removeEmarProductBarcode |
 | PUT | `/api/v1/orders-medication/emar/witness-pin` | setEmarWitnessPin |
 | DELETE | `/api/v1/orders-medication/emar/witness-pins/{subjectId}` | resetEmarWitnessPin |
 | POST | `/api/v1/orders-medication/medication-safety/checks` | checkMedicationSafety |
@@ -447,16 +447,16 @@ Request body: `EmarProductBarcodeRequest`
 | 409 | RFC 9457 problem details | ProblemDetail |
 | default | RFC 9457 problem details | ProblemDetail |
 
-### `DELETE /api/v1/orders-medication/emar/product-barcodes/{barcode}`
+### `DELETE /api/v1/orders-medication/emar/product-barcodes/{id}`
 
 Operation: `removeEmarProductBarcode`  
 Tag: emar
 
-Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist.
+Standards: five rights of medication administration (ISMP; Joint Commission NPSG.03.06.01; WHO Medication Without Harm), administration windows per CMS 42 CFR 482.23(c) and ISMP timing guidelines (clinic-configurable), high-alert list per ISMP List of High-Alert Medications in Acute Care Settings (2024) held as clinic data. Admin or pharmacist. By the mapping id.
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
-| `barcode` | path | yes | string |
+| `id` | path | yes | string |
 
 | Response | Meaning | Schema |
 |---|---|---|

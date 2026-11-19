@@ -2,7 +2,7 @@
  "DELETE /api/v1/orders-medication/emar/high-alert-drugs/{drugKey}": [
   "admin"
  ],
- "DELETE /api/v1/orders-medication/emar/product-barcodes/{barcode}": [
+ "DELETE /api/v1/orders-medication/emar/product-barcodes/{id}": [
   "admin",
   "pharmacist"
  ],

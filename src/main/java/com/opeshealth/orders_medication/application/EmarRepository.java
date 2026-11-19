@@ -40,7 +40,8 @@ public interface EmarRepository {
     Optional<ProductBarcode> productBarcode(String t, String barcode);
     List<ProductBarcode> productBarcodes(String t, String drugCode, int limit);
     boolean addProductBarcode(String t, ProductBarcode b);
-    boolean removeProductBarcode(String t, String barcode);
+    /** Removes by the mapping's surrogate id (not the barcode, which another tenant could also hold). */
+    boolean removeProductBarcode(String t, String id);
 
     /** Bedside evidence stored with a decided 'given' administration (C-01/C-02/C-04/C-07). */
     record Evidence(String patientIdMethod, String patientIdReason, boolean identityConfirmed, String productIdMethod, String productIdReason, String productBarcode, String productLot,

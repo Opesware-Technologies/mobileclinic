@@ -32,7 +32,7 @@ public class EmarController {
     public record WitnessView(String witnessToken, String witnessUserId, String expiresAt) {}
     public record WitnessPinRequest(String pin, String currentPin) {}
     public record ProductBarcodeRequest(String barcode, String drugCode, String label, String lotNumber, String expiry) {}
-    public record ProductBarcodeView(String barcode, String drugCode, String label, String lotNumber, String expiry, String createdBy, String createdAt) {}
+    public record ProductBarcodeView(String id, String barcode, String drugCode, String label, String lotNumber, String expiry, String createdBy, String createdAt) {}
     public record NotGivenRequest(String status, String reasonCode, String note) {}
     public record ConfigRequest(Integer windowMinutes, Integer timeCriticalWindowMinutes) {}
     public record ConfigView(long version, int windowMinutes, int timeCriticalWindowMinutes, boolean configured, String source) {}
@@ -122,7 +122,7 @@ public class EmarController {
     public void resetWitnessPin(@PathVariable String subjectId) { service.resetWitnessPin(gate(), subjectId); }
 
     private static ProductBarcodeView view(ProductBarcode b) {
-        return new ProductBarcodeView(b.barcode(), b.drugCode(), b.label(), b.lotNumber(), b.expiry() == null ? null : b.expiry().toString(), b.createdBy(), b.createdAt().toString());
+        return new ProductBarcodeView(b.id(), b.barcode(), b.drugCode(), b.label(), b.lotNumber(), b.expiry() == null ? null : b.expiry().toString(), b.createdBy(), b.createdAt().toString());
     }
 
     @GetMapping("/product-barcodes")
@@ -142,9 +142,9 @@ public class EmarController {
         return view(service.addProductBarcode(ctx, in.barcode(), in.drugCode(), in.label(), in.lotNumber(), exp));
     }
 
-    @DeleteMapping("/product-barcodes/{barcode}")
+    @DeleteMapping("/product-barcodes/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeProductBarcode(@PathVariable String barcode) { service.removeProductBarcode(gate(), barcode); }
+    public void removeProductBarcode(@PathVariable String id) { service.removeProductBarcode(gate(), id); }
 
     @PostMapping("/administrations/{id}/not-given")
     public TaskView notGiven(@PathVariable String id, @RequestBody NotGivenRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String k) {

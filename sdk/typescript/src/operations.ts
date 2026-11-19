@@ -1302,7 +1302,7 @@ export const OPERATIONS = {
   releaseLabResults: { method: "post", path: "/api/v1/diagnostics/lab-orders/{id}/release", product: "lab-imaging-results", idempotencyRequired: true },
   releaseRoiRequest: { method: "post", path: "/api/v1/release-of-information/requests/{id}/release", product: "clinical-records", idempotencyRequired: false },
   removeEmarHighAlertDrug: { method: "delete", path: "/api/v1/orders-medication/emar/high-alert-drugs/{drugKey}", product: "e-prescribing-pharmacy", idempotencyRequired: false },
-  removeEmarProductBarcode: { method: "delete", path: "/api/v1/orders-medication/emar/product-barcodes/{barcode}", product: "e-prescribing-pharmacy", idempotencyRequired: false },
+  removeEmarProductBarcode: { method: "delete", path: "/api/v1/orders-medication/emar/product-barcodes/{id}", product: "e-prescribing-pharmacy", idempotencyRequired: false },
   removePayslipAdjustment: { method: "post", path: "/api/v1/workforce/payslips/{payslipId}/adjustments/{adjustmentId}/removal", product: "hr-payroll", idempotencyRequired: true },
   removePushDevice: { method: "delete", path: "/api/v1/platform/push-devices/{deviceId}", product: null, idempotencyRequired: false },
   renewStaffCredential: { method: "post", path: "/api/v1/workforce/staff-credentials/{id}/renewal", product: "hr-payroll", idempotencyRequired: false },

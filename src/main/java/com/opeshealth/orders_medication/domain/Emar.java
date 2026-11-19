@@ -38,7 +38,7 @@ public final class Emar {
                                  Instant administeredAt, String administeredBy, String secondChecker, Boolean withinWindow, String lateReason) {}
 
     /** Product barcode -> drug mapping (C-01). barcode is the GS1 GTIN-14 when the pack carries one, otherwise the clinic's own unit-dose code. */
-    public record ProductBarcode(String barcode, String drugCode, String label, String lotNumber, LocalDate expiry, String createdBy, Instant createdAt) {}
+    public record ProductBarcode(String id, String barcode, String drugCode, String label, String lotNumber, LocalDate expiry, String createdBy, Instant createdAt) {}
 
     /** What a scanned code says: the lookup key (GTIN-14 or the raw code), and the lot / expiry when the GS1 element string carries them (AI 10 / AI 17). */
     public record Scanned(String key, String lot, LocalDate expiry) {}

@@ -95,7 +95,7 @@ public class JdbcEmarRepository implements EmarRepository {
                 a.status(), a.reasonCode(), a.reasonNote(), a.administeredAt() == null ? null : Timestamp.from(a.administeredAt()), a.administeredBy(), a.secondChecker(), a.withinWindow(), a.lateReason(), t, a.id()) == 1;
     }
 
-    private static final RowMapper<ProductBarcode> BMAP = (rs, i) -> new ProductBarcode(rs.getString("barcode"), rs.getString("drug_code"), rs.getString("label"), rs.getString("lot_number"),
+    private static final RowMapper<ProductBarcode> BMAP = (rs, i) -> new ProductBarcode(rs.getString("id"), rs.getString("barcode"), rs.getString("drug_code"), rs.getString("label"), rs.getString("lot_number"),
             rs.getObject("expiry", java.time.LocalDate.class), rs.getString("created_by"), ts(rs, "created_at"));
 
     @Override
@@ -110,12 +110,12 @@ public class JdbcEmarRepository implements EmarRepository {
 
     @Override
     public boolean addProductBarcode(String t, ProductBarcode b) {
-        return jdbc.update("insert into orders_medication.emar_product_barcode (tenant_id, barcode, drug_code, label, lot_number, expiry, created_by, created_at) values (?,?,?,?,?,?,?,?) on conflict do nothing",
-                t, b.barcode(), b.drugCode(), b.label(), b.lotNumber(), b.expiry(), b.createdBy(), Timestamp.from(b.createdAt())) == 1;
+        return jdbc.update("insert into orders_medication.emar_product_barcode (tenant_id, id, barcode, drug_code, label, lot_number, expiry, created_by, created_at) values (?,?,?,?,?,?,?,?,?) on conflict do nothing",
+                t, b.id(), b.barcode(), b.drugCode(), b.label(), b.lotNumber(), b.expiry(), b.createdBy(), Timestamp.from(b.createdAt())) == 1;
     }
 
     @Override
-    public boolean removeProductBarcode(String t, String barcode) { return jdbc.update("delete from orders_medication.emar_product_barcode where tenant_id = ? and barcode = ?", t, barcode) == 1; }
+    public boolean removeProductBarcode(String t, String id) { return jdbc.update("delete from orders_medication.emar_product_barcode where tenant_id = ? and id = ?", t, id) == 1; }
 
     @Override
     public void saveEvidence(String t, String taskId, Evidence e) {

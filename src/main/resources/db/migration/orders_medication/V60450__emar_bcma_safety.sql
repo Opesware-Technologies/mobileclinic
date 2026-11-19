@@ -5,6 +5,7 @@
 -- C-07: second checker authenticated with their own PIN on the device -> one-time, short-lived witness token bound to the task and the giver.
 CREATE TABLE orders_medication.emar_product_barcode (
     tenant_id   varchar(64)  NOT NULL REFERENCES platform.tenants (tenant_id),
+    id          varchar(120) NOT NULL,
     barcode     varchar(80)  NOT NULL CHECK (barcode = btrim(barcode) AND barcode <> ''),
     drug_code   varchar(120) NOT NULL CHECK (btrim(drug_code) <> ''),
     label       varchar(200) NOT NULL,
@@ -12,7 +13,8 @@ CREATE TABLE orders_medication.emar_product_barcode (
     expiry      date,
     created_by  varchar(120) NOT NULL,
     created_at  timestamptz  NOT NULL,
-    PRIMARY KEY (tenant_id, barcode)
+    PRIMARY KEY (tenant_id, barcode),
+    UNIQUE (tenant_id, id)
 );
 CREATE INDEX emar_product_barcode_drug_idx ON orders_medication.emar_product_barcode (tenant_id, drug_code, barcode);
 CREATE INDEX emar_product_barcode_tenant_created_idx ON orders_medication.emar_product_barcode (tenant_id, created_at DESC);
