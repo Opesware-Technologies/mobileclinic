@@ -11,7 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-/** Staff licence and credential register (module 70, D1390). Flag api.workforce (default OFF => 404). Role is checked in the service before the body is used. */
+/** Staff licence and credential register (module 70, D1390). Flag api.workforce (default OFF => 404). Role is checked before the raw body is read (then again in the service). */
 @RestController
 @RequestMapping("/api/v1/workforce/staff-credentials")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
@@ -53,21 +53,24 @@ public class StaffCredentialsController extends WorkforceApi {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CredentialView register(@RequestBody CredentialRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
-        var ctx = gate();
+    public CredentialView register(@RequestBody(required = false) String raw, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate(CredentialService.MANAGE_ROLES);
         requireKey(key);
+        CredentialRequest in = read(raw, CredentialRequest.class);
         return view(service.register(ctx, new CredentialService.CredentialInput(in.facilityId(), in.staffId(), in.kind(), in.number(), in.issuer(), date(in.issuedOn(), "issuedOn"), date(in.expiresOn(), "expiresOn"), in.note()), key));
     }
 
     @PostMapping("/{id}/status")
-    public CredentialView status(@PathVariable String id, @RequestBody StatusRequest in, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
-        var ctx = gate();
+    public CredentialView status(@PathVariable String id, @RequestBody(required = false) String raw, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        var ctx = gate(CredentialService.MANAGE_ROLES);
+        StatusRequest in = read(raw, StatusRequest.class);
         return view(service.changeStatus(ctx, id, parse(in.status(), Status::fromDb, "status"), ifMatch(ifMatch)));
     }
 
     @PostMapping("/{id}/renewal")
-    public CredentialView renew(@PathVariable String id, @RequestBody RenewRequest in, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
-        var ctx = gate();
+    public CredentialView renew(@PathVariable String id, @RequestBody(required = false) String raw, @RequestHeader(value = "If-Match", required = false) String ifMatch) {
+        var ctx = gate(CredentialService.MANAGE_ROLES);
+        RenewRequest in = read(raw, RenewRequest.class);
         return view(service.renew(ctx, id, date(in.expiresOn(), "expiresOn"), ifMatch(ifMatch)));
     }
 }

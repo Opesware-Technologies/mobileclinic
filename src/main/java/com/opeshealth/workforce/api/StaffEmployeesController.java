@@ -38,14 +38,18 @@ public class StaffEmployeesController extends WorkforceApi {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EmployeeView onboard(@RequestBody EmployeeRequest in, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
-        var ctx = gate();
+    public EmployeeView onboard(@RequestBody(required = false) String raw, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        var ctx = gate(StaffService.ROLES);
         requireKey(key);
+        EmployeeRequest in = read(raw, EmployeeRequest.class);
         return WorkforceDtos.view(service.onboard(ctx, input(in), key));
     }
 
     @PutMapping("/{id}")
-    public EmployeeView update(@PathVariable String id, @RequestBody EmployeeRequest in) { return WorkforceDtos.view(service.update(gate(), id, input(in))); }
+    public EmployeeView update(@PathVariable String id, @RequestBody(required = false) String raw) {
+        var ctx = gate(StaffService.ROLES);
+        return WorkforceDtos.view(service.update(ctx, id, input(read(raw, EmployeeRequest.class))));
+    }
 
     /** Replaces the TypeScript hard delete: the record is kept and marked offboarded. */
     @PostMapping("/{id}/offboard")

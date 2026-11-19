@@ -71,7 +71,8 @@ class RevenueApiTest {
         Clock clock = Clock.systemUTC();
         patients = new PatientService(tx, new JdbcPatientRepository(app), new OutboxPatientEvents(app), ClinicNumberFormat.legacy(clock), clock);
         var svc = new BillingService(tx, new JdbcRevenueRepository(app), new PatientAccessPatientDirectory(patients), new OutboxRevenueEvents(app), new JdbcIdempotencyKeys(app), clock, 81, 101);
-        mvc = MockMvcBuilders.standaloneSetup(new InvoicesController(svc, flags), new PaymentsController(svc, flags)).setControllerAdvice(new RevenueProblemAdvice()).build();
+        mvc = MockMvcBuilders.standaloneSetup(new InvoicesController(svc, flags), new PaymentsController(svc, flags),
+                new com.opeshealth.revenue_cycle.api.CashierShiftsController(new com.opeshealth.revenue_cycle.application.CashService(tx, new com.opeshealth.revenue_cycle.infrastructure.JdbcCashRepository(app), new PatientAccessPatientDirectory(patients), new OutboxRevenueEvents(app), new JdbcIdempotencyKeys(app), clock), flags)).setControllerAdvice(new RevenueProblemAdvice()).build();
     }
 
     @AfterAll
@@ -132,5 +133,10 @@ class RevenueApiTest {
         mvc.perform(get(B + "/invoices")).andExpect(status().isNotFound());
         as("ten_ra", "clinician", "*");
         send(B + "/invoices", invoice(pid), "b4").andExpect(status().isForbidden());
+        // role before body: a forbidden role sending malformed JSON gets 403, not 400
+        send(B + "/cashier-shifts", "{not json", "b5").andExpect(status().isForbidden());
+        send(B + "/cashier-shifts/any/close", "{not json", null).andExpect(status().isForbidden());
+        as("ten_ra", "admin", "*");
+        send(B + "/cashier-shifts", "{not json", "b6").andExpect(status().isBadRequest());
     }
 }
