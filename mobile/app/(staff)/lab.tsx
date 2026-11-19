@@ -18,7 +18,7 @@ export default function Lab() {
         <Section title={t('lab')}>
           <QueryView q={q}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} /> : <>{d.items.map((o) => (
             <View key={o.id}>
-              <Row leading={<Avatar name={o.patientName} />} title={`${o.testName} · ${o.patientName}`} subtitle={`${o.accessionNumber ?? ''} · ${o.status}${o.urgency !== 'routine' ? ` · ${o.urgency}` : ''}`}
+              <Row priority={o.hasCriticalResult ? 'critical' : o.urgency !== 'routine' ? 'urgent' : undefined} leading={<Avatar name={o.patientName} />} title={`${o.testName} · ${o.patientName}`} subtitle={`${o.accessionNumber ?? ''} · ${o.status}${o.urgency !== 'routine' ? ` · ${o.urgency}` : ''}`}
                 right={o.hasCriticalResult ? <Badge text={t('critical')} tone="danger" /> : <Badge text={String(o.specimenStatus ?? o.status)} />}
                 onPress={() => setOpen(open === o.id ? null : o.id)} />
               {open === o.id ? (

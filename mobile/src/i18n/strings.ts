@@ -66,7 +66,7 @@ export const en = {
   quickActions: 'Quick actions',
   status: 'Status',
   total: 'Total', balance: 'Balance',
-  allergyLabel: 'Allergies', noKnownAllergies: 'No known allergies', summary: 'Summary', orders: 'Orders', meds: 'Meds', billing: 'Billing', overdue: 'Overdue', due: 'Due', signedInAs: 'Signed in as', normalRange: 'Plausible range',
+  emptyTitle: 'Nothing here yet', onTrack: 'On track', identity: 'Identity', contact: 'Contact', next: 'Next', back: 'Back', isolation: 'Isolation', allergyLabel: 'Allergies', noKnownAllergies: 'No known allergies', summary: 'Summary', orders: 'Orders', meds: 'Meds', billing: 'Billing', overdue: 'Overdue', due: 'Due', signedInAs: 'Signed in as', normalRange: 'Plausible range',
 };
 export type StringKey = keyof typeof en;
 
@@ -138,5 +138,5 @@ export const fr: Record<StringKey, string> = {
   quickActions: 'Actions rapides',
   status: 'Statut',
   total: 'Total', balance: 'Solde',
-  allergyLabel: 'Allergies', noKnownAllergies: 'Aucune allergie connue', summary: 'Résumé', orders: 'Prescriptions', meds: 'Médicaments', billing: 'Facturation', overdue: 'En retard', due: 'À donner', signedInAs: 'Connecté en tant que', normalRange: 'Plage plausible',
+  emptyTitle: 'Rien pour le moment', onTrack: 'Dans les temps', identity: 'Identité', contact: 'Coordonnées', next: 'Suivant', back: 'Retour', isolation: 'Isolement', allergyLabel: 'Allergies', noKnownAllergies: 'Aucune allergie connue', summary: 'Résumé', orders: 'Prescriptions', meds: 'Médicaments', billing: 'Facturation', overdue: 'En retard', due: 'À donner', signedInAs: 'Connecté en tant que', normalRange: 'Plage plausible',
 };

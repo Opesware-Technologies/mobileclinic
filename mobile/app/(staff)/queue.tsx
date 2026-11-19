@@ -34,13 +34,13 @@ export default function Queue() {
         <Section>
           <QueryView q={q}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} icon="people-outline" /> : <>{d.items.map((tk, i) => (
             <View key={tk.id} style={{ borderBottomWidth: i === d.items.length - 1 ? 0 : 1, borderBottomColor: colors.hairline, paddingBottom: space.m }}>
-              <Row last leading={<Avatar name={tk.patientName ?? tk.token} />} title={tk.patientName ?? tk.token ?? ''}
+              <Row last priority={tk.targetState === 'EXCEEDED' ? 'urgent' : undefined} leading={<Avatar name={tk.patientName ?? tk.token} />} title={tk.patientName ?? tk.token ?? ''}
                 subtitle={`${tk.token ?? ''} · ${tk.servicePointCode ?? ''}`}
                 right={tk.targetState === 'EXCEEDED' ? <Badge text={`${tk.waitMinutes ?? ''} min`} tone="warning" /> : <T variant="secondary" muted num>{tk.waitMinutes != null ? `${tk.waitMinutes} min` : ''}</T>} />
               <View style={{ flexDirection: 'row', gap: space.s, paddingLeft: 52 }}>
                 {status === 'waiting' ? <Button compact kind="secondary" title={t('call')} onPress={() => move.mutate({ tk, action: 'call' })} busy={move.isPending && move.variables?.tk.id === tk.id} /> : null}
                 {status === 'called' ? <Button compact kind="secondary" title={t('serve')} onPress={() => move.mutate({ tk, action: 'serve' })} /> : null}
-                {canTriage && tk.patientId ? <Button compact icon="pulse-outline" title={t('vitals')} onPress={() => router.push({ pathname: '/(staff)/triage', params: { patientId: tk.patientId!, label: `${tk.token ?? ''} ${tk.patientName ?? ''}`.trim() } })} /> : null}
+                {canTriage && tk.patientId ? <Button compact kind="secondary" icon="pulse-outline" title={t('vitals')} onPress={() => router.push({ pathname: '/(staff)/triage', params: { patientId: tk.patientId!, label: `${tk.token ?? ''} ${tk.patientName ?? ''}`.trim() } })} /> : null}
               </View>
             </View>
           ))}</>}</QueryView>

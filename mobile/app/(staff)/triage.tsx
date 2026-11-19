@@ -9,7 +9,7 @@ import type { Vitals } from '../../src/api/types';
 import { useI18n } from '../../src/i18n';
 import { submitOrQueue } from '../../src/offline/submit';
 import { VITAL_PLAUSIBILITY, vitalProblem, type VitalKey } from '../../src/offline/vitalsLimits';
-import { Avatar, Button, Card, Field, ProblemView, Screen, Segmented, T, Toast, useWide } from '../../src/ui/components';
+import { Avatar, Button, Card, Field, FormSection, ProblemView, Screen, Segmented, T, Toast, useWide } from '../../src/ui/components';
 import { RequireScreen } from '../../src/ui/nav';
 import { colors, space } from '../../src/ui/theme';
 
@@ -80,7 +80,7 @@ export default function Triage() {
             <View style={{ flex: 1 }}><T variant="heading">{label}</T><T variant="secondary" muted>{t('patientId')}: {String(patientId)}</T></View>
           </Card>
         ) : null}
-        <Card title={t('triage')}>
+        <FormSection title={t('reasonForVisit')}>
           <Field label={t('reasonForVisit')} value={reason} onChangeText={setReason} />
           <View style={{ flexDirection: wide ? 'row' : 'column', gap: space.m }}>
             <View style={{ flex: 1 }}><Field label={t('duration')} keyboardType="number-pad" value={durationValue} onChangeText={setDurationValue} error={durBad ? (lang === 'fr' ? 'Saisissez un nombre entier.' : 'Enter a whole number.') : null} /></View>
@@ -94,8 +94,8 @@ export default function Triage() {
             <T style={{ flex: 1 }}>{t('priorMedication')}</T>
             <Switch value={priorMed} onValueChange={setPriorMed} accessibilityLabel={t('priorMedication')} trackColor={{ true: colors.teal }} />
           </View>
-        </Card>
-        <Card title={t('vitals')}>
+        </FormSection>
+        <FormSection title={t('vitals')} footer={t('acuityServer')}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m }}>
             {KEYS.map((k) => (
               <View key={k} style={{ flexBasis: wide ? '22%' : '46%', flexGrow: 1 }}>
@@ -105,8 +105,7 @@ export default function Triage() {
               </View>
             ))}
           </View>
-          <T variant="small" muted>{t('acuityServer')}</T>
-        </Card>
+        </FormSection>
         {err ? <ProblemView error={err} /> : null}
       </Screen>
     </RequireScreen>

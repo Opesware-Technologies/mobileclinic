@@ -92,7 +92,7 @@ export default function Emar() {
         <Section title={t('emarDue')}>
           <QueryView q={q}>{(tasks) => tasks.length === 0 ? <Empty text={t('noResults')} /> : <>{tasks.map((task) => (
             <View key={task.id}>
-              <Row leading={<Avatar icon="medkit-outline" tone="teal" />} title={new Date(task.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} subtitle={`${t('patientId')}: ${task.patientId}`}
+              <Row priority={task.withinWindow === false ? 'urgent' : undefined} leading={<Avatar icon="medkit-outline" tone="teal" />} title={new Date(task.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} subtitle={`${t('patientId')}: ${task.patientId}`}
                 right={task.withinWindow === false ? <Badge text={t('overdue')} tone="warning" /> : <Badge text={t('due')} tone="info" />}
                 onPress={() => { setOpen(open === task.id ? null : task.id); setMsg(null); }} />
               {open === task.id ? <View style={{ paddingVertical: space.m }}><Administer task={task} onDone={(m) => { setMsg(m); setOpen(null); qc.invalidateQueries({ queryKey: ['emar'] }); }} /></View> : null}
