@@ -7,6 +7,7 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+vi.mock('../../context/AuthContext.tsx', () => ({ useAuth: () => ({ currentUser: { fullName: 'Synthetic Clinician', clinicianRole: 'doctor' } }) }));
 import { TriageStation } from '../TriageStation.tsx';
 import { DoctorConsultation } from '../DoctorConsultation.tsx';
 import { FollowUpTracker } from '../FollowUpTracker.tsx';
@@ -166,7 +167,8 @@ describe('DoctorConsultation (encounter) switch', () => {
     expect(post.body.vitals).toBeNull();
     expect(spy).not.toHaveBeenCalled();
     expect(inv).not.toHaveBeenCalled();
-    expect(await screen.findByText(/Auto-billing is not connected in API mode/)).toBeInTheDocument();
+    expect(screen.getByTestId('server-billing')).toHaveTextContent(/posted by the server/);
+    expect(post.body.clinicianName).toBe('Synthetic Clinician');
   });
 
   it('(c) flag ON + write error: visible, nothing offline, no slip, retry reuses the key', async () => {
@@ -190,7 +192,7 @@ describe('DoctorConsultation (encounter) switch', () => {
     renderIt();
     await waitFor(() => expect(reqs.some((r) => r.url.includes('/preconsults'))).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: /Central LIS/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not yet connected to the server API/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Lab orders are refused/);
     expect(spy).not.toHaveBeenCalled();
   });
 });

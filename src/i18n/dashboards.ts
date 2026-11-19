@@ -1,0 +1,46 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ * English -> French labels for the role landing dashboards. English is the key; a missing French entry falls back to English.
+ * Placeholders {n} are kept.
+ */
+const FR: Record<string, string> = {
+  'Loading…': 'Chargement…', 'Not available yet': 'Pas encore disponible', 'Nothing waiting.': 'Rien en attente.',
+  'Could not load this item.': 'Impossible de charger cet élément.', 'Retry': 'Réessayer', 'Open': 'Ouvrir',
+  'Server data': 'Données serveur', 'Offline data': 'Données hors ligne', 'and {n} more': 'et {n} de plus',
+  'Nurse dashboard': 'Tableau de bord infirmier', 'Clinician dashboard': 'Tableau de bord clinicien',
+  'Pharmacist dashboard': 'Tableau de bord pharmacien', 'Laboratory dashboard': 'Tableau de bord laboratoire',
+  'Cashier dashboard': 'Tableau de bord caissier', 'Accountant dashboard': 'Tableau de bord comptable',
+  'HR dashboard': 'Tableau de bord RH', 'Administrator dashboard': "Tableau de bord administrateur",
+  'What needs your attention now.': 'Ce qui demande votre attention maintenant.',
+  'Patients waiting triage': 'Patients en attente de triage', 'Vitals due': 'Constantes à prendre',
+  'eMAR doses due (next hour)': 'Doses eMAR dues (prochaine heure)', 'eMAR doses overdue': 'Doses eMAR en retard',
+  'Clinical alerts': 'Alertes cliniques', 'Public health alerts': 'Alertes de santé publique',
+  'My queue (triaged, waiting consult)': 'Ma file (triés, en attente de consultation)',
+  'Results to review': 'Résultats à revoir', 'Critical results': 'Résultats critiques',
+  'Pending prescription orders': 'Prescriptions en attente', 'Referrals awaiting decision': 'Références en attente de décision',
+  'Follow-ups due': 'Suivis à échéance', 'Prescriptions to verify': 'Prescriptions à vérifier',
+  'Prescriptions to dispense': 'Prescriptions à dispenser', 'Low stock': 'Stock bas', 'Lots expiring within 90 days': 'Lots expirant sous 90 jours',
+  'To collect': 'À prélever', 'To run': 'À analyser', 'To validate / release': 'À valider / libérer',
+  'Median turnaround (hours)': 'Délai médian (heures)', 'Based on {n} completed orders': 'Sur {n} demandes terminées',
+  'Open cashier shifts': 'Sessions de caisse ouvertes', 'Payments today (XAF)': "Paiements aujourd'hui (XAF)",
+  'Pending invoices': 'Factures en attente', 'Refunds awaiting decision': 'Remboursements en attente de décision',
+  'Reconciliation pending': 'Rapprochements en attente',
+  'Shift variances': 'Écarts de caisse', 'Receivables ageing (XAF)': 'Ancienneté des créances (XAF)',
+  'Payables': 'Dettes fournisseurs', 'Payroll due (approved, unpaid)': 'Paie due (approuvée, non payée)',
+  'Claims pending submission': 'Demandes de remboursement à soumettre', 'Rejected claims': 'Demandes rejetées',
+  'Reports and exports': 'Rapports et exports', 'Financial reports': 'Rapports financiers', 'Document templates': 'Modèles de documents',
+  'Staff on duty': 'Personnel en service', 'Absences today (roster gaps)': "Absences aujourd'hui (trous de planning)",
+  'Staff on leave': 'Personnel en congé', 'Payroll status this month': 'État de la paie ce mois-ci',
+  'Licences expiring within 60 days': 'Licences expirant sous 60 jours',
+  'Registered patients': 'Patients enregistrés', 'Bed occupancy': 'Occupation des lits', 'Encounters today': "Consultations aujourd'hui",
+  'Server modules switched on': 'Modules serveur activés', 'not current': 'non à jour',
+  'draft': 'brouillon', 'approved': 'approuvé', 'paid': 'payé', 'variance': 'écart', 'overdue': 'en retard', 'critical': 'critique',
+  '0-30 days': '0-30 jours', '31-60 days': '31-60 jours', '61-90 days': '61-90 jours', 'Over 90 days': 'Plus de 90 jours',
+  'occupied of {n} beds': 'occupés sur {n} lits', 'All modules use offline data.': 'Tous les modules utilisent les données hors ligne.',
+};
+
+export function dt(language: string | undefined, s: string, n?: number | string): string {
+  const out = language === 'fr' ? FR[s] ?? s : s;
+  return n === undefined ? out : out.replace('{n}', String(n));
+}

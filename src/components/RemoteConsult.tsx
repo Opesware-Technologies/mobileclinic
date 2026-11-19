@@ -332,21 +332,21 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Top Banner & Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider bg-teal-100 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 rounded-md">
+            <span className="px-2 py-0.5 text-xs font-black uppercase tracking-wider bg-teal-100 text-teal-800 rounded-md">
               Telehealth & Specialist Gateway
             </span>
             <span className="text-xs text-slate-400 font-mono">
               Real-time Video & Audio Digital Triage
             </span>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2.5">
-            <Video className="w-7 h-7 text-teal-600 dark:text-teal-400" />
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-center gap-2.5">
+            <Video className="w-7 h-7 text-teal-600" />
             <span>Remote Consultation Queue</span>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Connect field clinicians with regional medical specialists via low-latency encrypted video/audio links, live clinical note-taking, and EHR synchronization.
           </p>
         </div>
@@ -374,7 +374,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{rcError}</div>
       )}
       {statusBanner && (
-        <div className="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs font-bold flex items-center justify-between">
+        <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold flex items-center justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
             <span>{statusBanner}</span>
@@ -382,7 +382,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
           <button
             type="button"
             onClick={() => setStatusBanner(null)}
-            className="text-[11px] underline cursor-pointer"
+            className="text-xs underline cursor-pointer"
           >
             Dismiss
           </button>
@@ -391,56 +391,56 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
 
       {/* KPI Metric Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/50 shadow-2xs">
+        <div className="p-4 rounded-xl bg-white border border-amber-200 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
               Awaiting Specialist
             </span>
             <Clock className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="text-2xl font-black text-amber-900 dark:text-amber-200 mt-1">
+          <div className="text-2xl font-black text-amber-900 mt-1">
             {stats.queued}
           </div>
-          <span className="text-[10px] text-amber-600/80">Pending in digital queue</span>
+          <span className="text-xs text-amber-600/80">Pending in digital queue</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/50 shadow-2xs">
+        <div className="p-4 rounded-xl bg-white border border-emerald-200 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
               Live Channels
             </span>
             <Radio className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-2xl font-black text-emerald-900 dark:text-emerald-200 mt-1">
+          <div className="text-2xl font-black text-emerald-900 mt-1">
             {stats.active}
           </div>
-          <span className="text-[10px] text-emerald-600/80">Active consultation call</span>
+          <span className="text-xs text-emerald-600/80">Active consultation call</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 shadow-2xs">
+        <div className="p-4 rounded-xl bg-white border border-rose-200 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-rose-700 uppercase tracking-wider">
               Emergency STAT
             </span>
             <AlertTriangle className="w-4 h-4 text-rose-600" />
           </div>
-          <div className="text-2xl font-black text-rose-900 dark:text-rose-200 mt-1">
+          <div className="text-2xl font-black text-rose-900 mt-1">
             {stats.emergencyCount}
           </div>
-          <span className="text-[10px] text-rose-600/80">High priority tele-triage</span>
+          <span className="text-xs text-rose-600/80">High priority tele-triage</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-900/50 shadow-2xs">
+        <div className="p-4 rounded-xl bg-white border border-teal-200 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-teal-700 uppercase tracking-wider">
               Completed Sessions
             </span>
             <CheckCircle2 className="w-4 h-4 text-teal-600" />
           </div>
-          <div className="text-2xl font-black text-teal-900 dark:text-teal-200 mt-1">
+          <div className="text-2xl font-black text-teal-900 mt-1">
             {stats.completed}
           </div>
-          <span className="text-[10px] text-teal-600/80">Synced to patient history</span>
+          <span className="text-xs text-teal-600/80">Synced to patient history</span>
         </div>
       </div>
 
@@ -455,7 +455,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by patient name, clinic #, reason, specialist..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono"
             />
             {searchQuery && (
               <button
@@ -471,7 +471,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+            className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
           >
             <option value="all">All Priorities</option>
             <option value="emergency">Emergency STAT</option>
@@ -483,7 +483,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+            className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
           >
             <option value="all">All Modalities (Video & Audio)</option>
             <option value="video">Video Call (High Bandwidth)</option>
@@ -492,13 +492,13 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
         </div>
 
         {/* Status Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold border-b border-slate-200">
           <button
             onClick={() => setStatusFilter('all')}
             className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer ${
               statusFilter === 'all'
-                ? 'border-teal-600 text-teal-700 dark:text-teal-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                ? 'border-teal-600 text-teal-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             All Requests ({requests.length})
@@ -507,7 +507,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
             onClick={() => setStatusFilter('queued')}
             className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
               statusFilter === 'queued'
-                ? 'border-amber-600 text-amber-700 dark:text-amber-400'
+                ? 'border-amber-600 text-amber-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -518,7 +518,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
             onClick={() => setStatusFilter('active')}
             className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
               statusFilter === 'active'
-                ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400'
+                ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -529,7 +529,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
             onClick={() => setStatusFilter('completed')}
             className={`px-3 py-2 border-b-2 whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
               statusFilter === 'completed'
-                ? 'border-teal-600 text-teal-700 dark:text-teal-400'
+                ? 'border-teal-600 text-teal-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -542,10 +542,10 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
       {/* Main Request Cards Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {filteredRequests.length === 0 ? (
-          <div className="lg:col-span-2 py-16 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center space-y-3">
-            <Video className="w-10 h-10 text-slate-300 dark:text-slate-600" />
+          <div className="lg:col-span-2 py-16 bg-white rounded-2xl border border-slate-200 flex flex-col items-center justify-center text-center space-y-3">
+            <Video className="w-10 h-10 text-slate-300" />
             <div>
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
+              <p className="text-sm font-bold text-slate-900">
                 No Digital Consultation Requests Found
               </p>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -562,12 +562,12 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
             return (
               <div
                 key={req.id}
-                className={`bg-white dark:bg-slate-900 rounded-2xl border p-5 shadow-2xs transition-all space-y-4 ${
+                className={`bg-white rounded-2xl border p-5 shadow-2xs transition-all space-y-4 ${
                   isCallActive
-                    ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/20 dark:bg-emerald-950/10'
+                    ? 'border-emerald-500 ring-2 ring-slate-200 bg-emerald-50/20'
                     : isEmergency
-                    ? 'border-rose-300 dark:border-rose-900/60 bg-rose-50/10 dark:bg-rose-950/10'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-teal-400/60'
+                    ? 'border-rose-300 bg-rose-50/10'
+                    : 'border-slate-200 hover:border-teal-400/60'
                 }`}
               >
                 {/* Header Row: Patient & Priority */}
@@ -589,10 +589,10 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                       )}
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                      <h4 className="text-sm font-bold text-slate-900">
                         {req.patientName}
                       </h4>
-                      <div className="text-[11px] text-slate-500 font-mono flex items-center gap-1.5 mt-0.5">
+                      <div className="text-xs text-slate-500 font-mono flex items-center gap-1.5 mt-0.5">
                         <span>{req.clinicNumber || req.patientId}</span>
                         <span>·</span>
                         <span className="uppercase font-semibold">
@@ -604,12 +604,12 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
 
                   {/* Priority indicator */}
                   <span
-                    className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-black uppercase tracking-wider ${
                       req.priority === 'emergency'
                         ? 'bg-rose-600 text-white'
                         : req.priority === 'urgent'
-                        ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-slate-100 text-slate-600'
                     }`}
                   >
                     {req.priority.toUpperCase()}
@@ -617,24 +617,24 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                 </div>
 
                 {/* Clinical Reason Box */}
-                <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/80 text-xs text-slate-700 dark:text-slate-300 leading-relaxed italic">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-700 leading-relaxed italic">
                   "{req.reason}"
                 </div>
 
                 {/* Metadata Row */}
-                <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+                <div className="grid grid-cols-2 gap-2 text-xs text-slate-500 pt-1">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Requested By:</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">{req.requestingClinician}</span>
+                    <span className="text-xs uppercase font-bold text-slate-400 block">Requested By:</span>
+                    <span className="font-semibold text-slate-800">{req.requestingClinician}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Assigned Specialist:</span>
-                    <span className="font-semibold text-teal-700 dark:text-teal-400">{req.consultantName || 'On-Call Pool'}</span>
+                    <span className="text-xs uppercase font-bold text-slate-400 block">Assigned Specialist:</span>
+                    <span className="font-semibold text-teal-700">{req.consultantName || 'On-Call Pool'}</span>
                   </div>
                 </div>
 
                 {/* Status & Duration Info */}
-                <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
                   <div className="flex items-center gap-1.5">
                     <span
                       className={`w-2 h-2 rounded-full ${
@@ -645,16 +645,16 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                           : 'bg-amber-500'
                       }`}
                     />
-                    <span className="font-bold text-slate-600 dark:text-slate-300 capitalize">
+                    <span className="font-bold text-slate-600 capitalize">
                       {req.status === 'active' ? 'Live In-Progress' : req.status}
                     </span>
                     {req.durationMinutes && (
-                      <span className="text-slate-400 font-mono text-[11px]">
+                      <span className="text-slate-400 font-mono text-xs">
                         · {req.durationMinutes} min session
                       </span>
                     )}
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400">
+                  <span className="text-xs font-mono text-slate-400">
                     {new Date(req.requestedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </div>
@@ -675,14 +675,14 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                           <button
                             type="button"
                             onClick={() => handleCancelRequest(req.id)}
-                            className="px-2.5 py-2 rounded-lg bg-rose-600 text-white text-[10px] font-bold cursor-pointer"
+                            className="px-2.5 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer"
                           >
                             Confirm Cancel
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmCancelId(null)}
-                            className="px-2 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold cursor-pointer"
+                            className="px-2 py-2 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold cursor-pointer"
                           >
                             Keep
                           </button>
@@ -691,7 +691,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                         <button
                           type="button"
                           onClick={() => setConfirmCancelId(req.id)}
-                          className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-rose-600 cursor-pointer transition"
+                          className="p-2.5 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 cursor-pointer transition"
                           title="Cancel Request"
                         >
                           <X className="w-4 h-4" />
@@ -713,7 +713,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                   {req.status === 'completed' && (
                     <button
                       onClick={() => setViewingSummary(req)}
-                      className="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5 text-teal-600" />
                       <span>View Session Summary & Notes</span>
@@ -737,7 +737,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
               <span>Encrypted Field Telehealth Network</span>
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-400 mt-0.5">
               Complies with Cameroon MINSANTE digital health security protocols. Low-bandwidth WebRTC audio/video compression enabled for rural satellite/EDGE links.
             </p>
           </div>
@@ -747,7 +747,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
       {/* LIVE DIGITAL CONSULTATION ROOM MODAL */}
       {activeSession && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-2 sm:p-4 overflow-y-auto">
-          <div className="bg-slate-900 text-white rounded-2xl max-w-6xl w-full border border-slate-800 shadow-2xl overflow-hidden flex flex-col h-[92vh]">
+          <div className="bg-slate-900 text-white rounded-2xl max-w-6xl w-full border border-slate-800 shadow-sm overflow-hidden flex flex-col h-[92vh]">
             {/* Call Room Header Bar */}
             <div className="px-5 py-3 border-b border-slate-800 bg-slate-950 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
@@ -757,7 +757,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                     <span>Tele-Consult: {activeSession.patientName}</span>
                     <span className="text-xs font-mono font-normal text-slate-400">({activeSession.clinicNumber || activeSession.patientId})</span>
                   </h3>
-                  <div className="text-[10px] text-slate-400 flex items-center gap-2 font-mono">
+                  <div className="text-xs text-slate-400 flex items-center gap-2 font-mono">
                     <span>Specialist: {activeSession.consultantName || 'Dr. Kwame Mensah, MD'}</span>
                     <span>·</span>
                     <span className="text-emerald-400 font-bold">Encrypted WebRTC</span>
@@ -800,7 +800,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                   {activeCallType === 'video' && !isVideoOff ? (
                     <div className="relative w-full h-full bg-slate-900 flex flex-col items-center justify-center">
                       {/* Specialist Visual Simulation */}
-                      <div className="w-32 h-32 rounded-full bg-teal-900/40 border-2 border-teal-500/40 flex items-center justify-center text-teal-400 text-3xl font-black shadow-2xl relative">
+                      <div className="w-32 h-32 rounded-full bg-teal-900/40 border-2 border-teal-500/40 flex items-center justify-center text-teal-400 text-3xl font-black shadow-sm relative">
                         <Stethoscope className="w-16 h-16 text-teal-400/80" />
                         <span className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-slate-900" />
                       </div>
@@ -812,7 +812,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                       </div>
 
                       {/* Video Stream Watermark & Network Signal */}
-                      <div className="absolute top-4 left-4 flex items-center gap-2 bg-slate-950/80 px-3 py-1 rounded-lg text-[10px] font-mono border border-slate-700">
+                      <div className="absolute top-4 left-4 flex items-center gap-2 bg-slate-950/80 px-3 py-1 rounded-lg text-xs font-mono border border-slate-700">
                         <Wifi className="w-3 h-3 text-emerald-400" />
                         <span>HD 1080p · 24fps · 128kbps Opus</span>
                       </div>
@@ -853,8 +853,8 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                   )}
 
                   {/* Picture-in-Picture Local Clinician Self-View */}
-                  <div className="absolute bottom-4 right-4 w-44 h-32 rounded-xl bg-slate-950 border border-slate-700 shadow-2xl overflow-hidden flex flex-col justify-between p-2">
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                  <div className="absolute bottom-4 right-4 w-44 h-32 rounded-xl bg-slate-950 border border-slate-700 shadow-sm overflow-hidden flex flex-col justify-between p-2">
+                    <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
                       <span>Local Camera (You)</span>
                       {isMicMuted && <MicOff className="w-3 h-3 text-rose-400" />}
                     </div>
@@ -864,7 +864,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                       ) : (
                         <div className="text-center">
                           <User className="w-7 h-7 text-teal-400 mx-auto" />
-                          <span className="text-[10px] font-bold text-slate-300 block mt-1">
+                          <span className="text-xs font-bold text-slate-300 block mt-1">
                             {currentUser?.fullName?.split(',')[0] || 'Clinician'}
                           </span>
                         </div>
@@ -880,7 +880,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                   {/* Patient Quick Vitals & Clinical Record */}
                   <div className="space-y-3">
                     <div className="border-b border-slate-800 pb-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-teal-400 block">
+                      <span className="text-xs font-bold uppercase tracking-wider text-teal-400 block">
                         EHR Record Reference
                       </span>
                       <h4 className="text-sm font-black text-white mt-0.5">
@@ -895,25 +895,25 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
 
                     {/* Vitals Summary Card */}
                     <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                         <Activity className="w-3 h-3 text-teal-400" />
                         <span>Baseline Triage Vitals</span>
                       </span>
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                          <span className="text-[10px] text-slate-400 block">Blood Pressure</span>
+                          <span className="text-xs text-slate-400 block">Blood Pressure</span>
                           <span className="font-mono font-bold text-white">142/92 mmHg</span>
                         </div>
                         <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                          <span className="text-[10px] text-slate-400 block">Heart Rate</span>
+                          <span className="text-xs text-slate-400 block">Heart Rate</span>
                           <span className="font-mono font-bold text-white">88 bpm</span>
                         </div>
                         <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                          <span className="text-[10px] text-slate-400 block">Temperature</span>
+                          <span className="text-xs text-slate-400 block">Temperature</span>
                           <span className="font-mono font-bold text-white">38.4 °C</span>
                         </div>
                         <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                          <span className="text-[10px] text-slate-400 block">Blood Glucose</span>
+                          <span className="text-xs text-slate-400 block">Blood Glucose</span>
                           <span className="font-mono font-bold text-teal-400">145 mg/dL</span>
                         </div>
                       </div>
@@ -921,19 +921,19 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
 
                     {/* Chief Complaint / Consultation Reason */}
                     <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs space-y-1">
-                      <span className="text-[10px] font-bold uppercase text-amber-400 block">
+                      <span className="text-xs font-bold uppercase text-amber-400 block">
                         Triage Inquiry / Reason
                       </span>
-                      <p className="text-slate-300 italic text-[11px] leading-relaxed">
+                      <p className="text-slate-300 italic text-xs leading-relaxed">
                         "{activeSession.reason}"
                       </p>
                     </div>
 
                     {/* In-Call Live Consultation Notes Editor */}
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
                         <span>Live Specialist Findings & Orders</span>
-                        <span className="text-teal-400 font-mono text-[9px]">Syncs to SQLite</span>
+                        <span className="text-teal-400 font-mono text-xs">Syncs to SQLite</span>
                       </label>
                       <textarea
                         rows={6}
@@ -1022,11 +1022,11 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
       {/* NEW REQUEST MODAL */}
       {isNewModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden my-8">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-teal-50/50 dark:bg-slate-800/50">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-sm overflow-hidden my-8">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-teal-50/50">
               <div className="flex items-center gap-2">
                 <Video className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Request Specialist Tele-Consultation
                 </h3>
               </div>
@@ -1041,14 +1041,14 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
             <form onSubmit={handleCreateRequest} className="p-6 space-y-4">
               {/* Patient Selection */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   Select Patient Record *
                 </label>
                 <select
                   value={newPatientId}
                   onChange={(e) => setNewPatientId(e.target.value)}
                   required
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
                 >
                   {patients.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1060,13 +1060,13 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
 
               {/* Specialist Consultant */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   Assigned Regional Specialist *
                 </label>
                 <select
                   value={newConsultant}
                   onChange={(e) => setNewConsultant(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
                 >
                   {SPECIALIST_CONSULTANTS.map((sc) => (
                     <option key={sc.name} value={sc.name}>
@@ -1079,13 +1079,13 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
               {/* Consultation Type & Priority */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">
                     Call Modality
                   </label>
                   <select
                     value={newConsultType}
                     onChange={(e) => setNewConsultType(e.target.value as 'video' | 'audio')}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
                   >
                     <option value="video">Video Call (WebRTC)</option>
                     <option value="audio">Audio Only (Low Bandwidth)</option>
@@ -1093,13 +1093,13 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                  <label className="block text-xs font-bold text-slate-700 uppercase">
                     Urgency Priority
                   </label>
                   <select
                     value={newPriority}
                     onChange={(e) => setNewPriority(e.target.value as any)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-semibold"
                   >
                     <option value="routine">Routine</option>
                     <option value="urgent">Urgent</option>
@@ -1110,7 +1110,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
 
               {/* Clinical Reason */}
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
+                <label className="block text-xs font-bold text-slate-700 uppercase">
                   Clinical Reason & Specialist Inquiry *
                 </label>
                 <textarea
@@ -1119,11 +1119,11 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                   value={newReason}
                   onChange={(e) => setNewReason(e.target.value)}
                   placeholder="e.g. 28 weeks gestational patient with persistent headache and BP 155/100 mmHg. Specialist review of anti-hypertensive titration needed..."
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
+              <div className="pt-3 border-t border-slate-200 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsNewModalOpen(false)}
@@ -1147,11 +1147,11 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
       {/* COMPLETED SESSION SUMMARY MODAL */}
       {viewingSummary && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-teal-50 dark:bg-teal-950/40">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-teal-50">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Consultation Summary
                 </h3>
               </div>
@@ -1164,34 +1164,34 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
             </div>
 
             <div className="p-6 space-y-4 text-xs">
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl space-y-1">
-                <div className="flex justify-between font-mono font-bold text-teal-700 dark:text-teal-400">
+              <div className="p-3 bg-slate-50 rounded-xl space-y-1">
+                <div className="flex justify-between font-mono font-bold text-teal-700">
                   <span>{viewingSummary.id}</span>
                   <span>{viewingSummary.durationMinutes ? `${viewingSummary.durationMinutes} min call` : 'Completed'}</span>
                 </div>
-                <div className="font-bold text-slate-900 dark:text-white">
+                <div className="font-bold text-slate-900">
                   {viewingSummary.patientName} ({viewingSummary.clinicNumber || viewingSummary.patientId})
                 </div>
                 <div className="text-slate-500">Specialist: {viewingSummary.consultantName || 'Dr. Kwame Mensah, MD'}</div>
               </div>
 
               <div>
-                <strong className="block text-slate-700 dark:text-slate-300 uppercase text-[10px] tracking-wider mb-1">
+                <strong className="block text-slate-700 uppercase text-xs tracking-wider mb-1">
                   Initial Inquiry Reason:
                 </strong>
-                <p className="text-slate-600 dark:text-slate-400 italic">"{viewingSummary.reason}"</p>
+                <p className="text-slate-600 italic">"{viewingSummary.reason}"</p>
               </div>
 
               <div>
-                <strong className="block text-slate-700 dark:text-slate-300 uppercase text-[10px] tracking-wider mb-1">
+                <strong className="block text-slate-700 uppercase text-xs tracking-wider mb-1">
                   Specialist Recommendations & Notes:
                 </strong>
-                <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 leading-relaxed font-mono text-[11px]">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-800 leading-relaxed font-mono text-xs">
                   {viewingSummary.consultationNotes || 'No specific notes recorded for this tele-visit.'}
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => handleCommitToEncounter(viewingSummary)}
@@ -1203,7 +1203,7 @@ export const RemoteConsult: React.FC<RemoteConsultProps> = ({ language, onDataMu
                 <button
                   type="button"
                   onClick={() => setViewingSummary(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 text-white font-bold text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer"
                 >
                   Close Summary
                 </button>

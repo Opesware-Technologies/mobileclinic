@@ -52,8 +52,8 @@ export const PharmacyStockApiPanel: React.FC<Props> = ({ api, items, refreshKey,
   };
 
   return (
-    <section aria-label="Server stock summary" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 text-xs">
-      <p className="text-[11px] text-slate-500">
+    <section aria-label="Server stock summary" className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 text-xs">
+      <p className="text-xs text-slate-500">
         Server mode: stock is deducted by the server when the encounter dispensing event is processed, not from this screen.
       </p>
       {readError && <div role="alert" className="p-3 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">{readError}</div>}

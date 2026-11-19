@@ -17,10 +17,13 @@ import { usePolling } from '../api/usePolling';
 import { createWorkflowApi, type Desk, type DispenseResult, type Invoice, type WorkItem, type WorkflowApi } from '../api/workflowApi';
 import { createPricingMoneyApi } from '../api/pricingMoneyApi';
 import { wfT, type WfLanguage } from '../i18n/workflowScreens';
+import { PrescriptionOrdersPanel } from './PrescriptionOrdersPanel';
 
 /** Mirrors the server (WorkflowService.WORK_ROLES): only these roles may act; saas_admin can read. */
 export const WORK_ROLES: ReadonlyArray<AppRole> = ['admin', 'clinician'];
 export const canWorkDesk = (role: AppRole) => WORK_ROLES.includes(role);
+/** Mirrors the server (WorkflowService.DISPENSE_ROLES / RxService.PHARMACIST_ROLES): only a pharmacist dispenses. */
+export const canDispenseDesk = (role: AppRole | string) => role === 'pharmacist';
 
 type FormKind = 'checkin' | 'administration' | 'admission';
 interface FormState { kind: FormKind; patientId: string; patientName?: string }
@@ -39,7 +42,8 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; language?: WfLangu
   const api = useModuleApi('hospital_operations', createWorkflowApi);
   const revenueOn = useApiFlag('revenue_cycle');
   const flagOn = api !== null;
-  const mayWork = canWorkDesk(role);
+  const mayDispense = canDispenseDesk(role);
+  const mayWork = canWorkDesk(role) || (desk === 'pharmacy' && mayDispense);
 
   const load = useMemo(() => (api ? () => api.listQueue(desk, { limit: 200 }) : null), [api, desk]);
   const poll = usePolling(load, { baseMs });
@@ -139,9 +143,9 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; language?: WfLangu
                       <td className="p-2 text-xs">{it.createdAt ? new Date(it.createdAt).toLocaleString() : ''}</td>
                       {mayWork && (
                         <td className="p-2 space-x-2 whitespace-nowrap">
-                          {desk === 'pharmacy' ? (
-                            <button type="button" disabled={busyId === it.id} onClick={() => dispense(it)} className="px-2 py-1 rounded border text-xs font-semibold" aria-label={`${t('Dispense')} ${it.patientName || it.patientId}`}>{t('Dispense')}</button>
-                          ) : (
+                          {desk === 'pharmacy' ? (mayDispense ? (
+                            <button type="button" disabled={busyId === it.id} onClick={() => dispense(it)} className="px-2 py-1 rounded border text-xs font-semibold" aria-label={`${t('Dispense')} ${it.patientName || it.patientId}`}>{busyId === it.id ? t('Working…') : t('Dispense')}</button>
+                          ) : <span className="text-xs text-slate-600">{t('Only a pharmacist dispenses.')}</span>) : (
                             <button type="button" disabled={busyId === it.id} onClick={() => complete(it)} className="px-2 py-1 rounded border text-xs font-semibold" aria-label={`${desk === 'admission' ? t('Mark admitted') : t('Mark done')} ${it.patientName || it.patientId}`}>{desk === 'admission' ? t('Mark admitted') : t('Mark done')}</button>
                           )}
                           {(desk === 'doctor' || desk === 'admission' || desk === 'lab' || desk === 'imaging') && (
@@ -165,6 +169,7 @@ export const DeskQueue: React.FC<{ desk: Desk; role: AppRole; language?: WfLangu
           {poll.data?.nextCursor && <p className="text-xs text-slate-500">{t('Only the first 200 entries are shown.')}</p>}
         </>
       )}
+      {desk === 'pharmacy' && <PrescriptionOrdersPanel language={language} />}
     </section>
   );
 };

@@ -28,9 +28,15 @@ public final class KeycloakTokens {
 
     /** Keys are discovered lazily from the realm issuer on first use (no network at startup). */
     public static JwtDecoder decoder(String issuer, String audience, Clock clock) {
-        NimbusJwtDecoder d = NimbusJwtDecoder.withIssuerLocation(requireHttps(issuer)).jwsAlgorithm(SignatureAlgorithm.RS256).build();
-        d.setJwtValidator(validator(issuer, audience, clock));
-        return d;
+        String https = requireHttps(issuer);
+        OAuth2TokenValidator<Jwt> validator = validator(issuer, audience, clock);   // config errors still fail at boot
+        // The realm's discovery document and keys are fetched on the FIRST token, not at boot: the app must start (and answer health)
+        // even when Keycloak is not up yet, e.g. container start order on a single VPS. Validation is unchanged.
+        return new org.springframework.security.oauth2.jwt.SupplierJwtDecoder(() -> {
+            NimbusJwtDecoder d = NimbusJwtDecoder.withIssuerLocation(https).jwsAlgorithm(SignatureAlgorithm.RS256).build();
+            d.setJwtValidator(validator);
+            return d;
+        });
     }
 
     /** Test seam: same validation, key supplied directly (synthetic keys; no network). */

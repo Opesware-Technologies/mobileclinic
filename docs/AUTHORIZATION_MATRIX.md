@@ -306,8 +306,6 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `POST /api/v1/governance/change-requests` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/change-requests/{id}` | platform-governance | api.governance | saas_admin, admin | scope platform-governance:read |  |
 | `POST /api/v1/governance/change-requests/{id}/transitions` | platform-governance | api.governance | admin | scope platform-governance:write |  |
-| `GET /api/v1/governance/document-branding` | platform-governance | api.governance | admin, cashier, clinician, lab_technician, pharmacist, radiographer, saas_admin, triage_nurse | scope platform-governance:read |  |
-| `PUT /api/v1/governance/document-branding/{facilityId}` | platform-governance | api.governance | admin | scope platform-governance:write |  |
 | `GET /api/v1/governance/document-templates` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
 | `POST /api/v1/governance/document-templates` | platform-governance | api.governance | admin, clinician | scope platform-governance:write |  |
 | `GET /api/v1/governance/document-templates/{id}` | platform-governance | api.governance | saas_admin, admin, clinician | scope platform-governance:read |  |
@@ -1553,16 +1551,16 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 464 of 1535
-- research_officer: 31 of 1535
-- admin: 1365 of 1535
-- clinician: 1037 of 1535
-- patient: 9 of 1535
-- fhir_partner: 13 of 1535
-- platform_admin: 65 of 1535
-- triage_nurse: 100 of 1535
-- pharmacist: 49 of 1535
-- cashier: 40 of 1535
-- lab_technician: 38 of 1535
-- radiographer: 29 of 1535
-- hr_payroll: 20 of 1535
+- saas_admin: 463 of 1533
+- research_officer: 31 of 1533
+- admin: 1363 of 1533
+- clinician: 1036 of 1533
+- patient: 9 of 1533
+- fhir_partner: 13 of 1533
+- platform_admin: 65 of 1533
+- triage_nurse: 99 of 1533
+- pharmacist: 48 of 1533
+- cashier: 39 of 1533
+- lab_technician: 37 of 1533
+- radiographer: 28 of 1533
+- hr_payroll: 20 of 1533

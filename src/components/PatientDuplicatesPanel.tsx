@@ -47,7 +47,7 @@ export const PatientDuplicatesPanel: React.FC<{ language?: AdminLanguage | strin
   };
 
   return (
-    <section lang={language} aria-label={t('Possible duplicate patients')} data-testid="duplicates-panel" className="mb-4 p-4 rounded-xl border bg-white dark:bg-slate-900 space-y-3 text-xs">
+    <section lang={language} aria-label={t('Possible duplicate patients')} data-testid="duplicates-panel" className="mb-4 p-4 rounded-xl border bg-white space-y-3 text-xs">
       <h2 className="text-sm font-bold flex items-center gap-2"><Users className="w-4 h-4 text-teal-700" aria-hidden="true" />{t('Possible duplicate patients')}</h2>
       <p className="text-slate-500">{MERGE_NOT_EXECUTED}</p>
       {(candidates.loadError || requests.loadError) && <div role="status" aria-live="polite" className="p-2 rounded bg-amber-50 border border-amber-200">Duplicates could not be loaded: {candidates.loadError || requests.loadError}</div>}

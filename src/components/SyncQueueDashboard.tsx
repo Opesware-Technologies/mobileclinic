@@ -481,17 +481,17 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
   const getEntityIcon = (entity: SyncEntity) => {
     switch (entity) {
       case 'patients':
-        return <User className="w-4 h-4 text-sky-600 dark:text-sky-400" />;
+        return <User className="w-4 h-4 text-sky-600" />;
       case 'clinical_encounters':
-        return <Stethoscope className="w-4 h-4 text-teal-600 dark:text-teal-400" />;
+        return <Stethoscope className="w-4 h-4 text-teal-600" />;
       case 'triage_vitals':
-        return <HeartPulse className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
+        return <HeartPulse className="w-4 h-4 text-rose-600" />;
       case 'preconsult_records':
-        return <ClipboardList className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
+        return <ClipboardList className="w-4 h-4 text-amber-600" />;
       case 'inventory_items':
-        return <PackageCheck className="w-4 h-4 text-violet-600 dark:text-violet-400" />;
+        return <PackageCheck className="w-4 h-4 text-violet-600" />;
       case 'follow_up_records':
-        return <CalendarCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
+        return <CalendarCheck className="w-4 h-4 text-emerald-600" />;
       default:
         return <Database className="w-4 h-4 text-slate-500" />;
     }
@@ -503,7 +503,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         return (
           <span
             title={txnId ? `PostgreSQL Txn: ${txnId}` : 'Synced'}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
           >
             <CheckCircle2 className="w-3 h-3" />
             <span>Synced</span>
@@ -511,21 +511,21 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         );
       case 'syncing':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-800">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
             <RefreshCw className="w-3 h-3 animate-spin" />
             <span>Uplinking...</span>
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
             <AlertTriangle className="w-3 h-3" />
             <span>Failed</span>
           </span>
         );
       case 'conflict':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">
             <GitMerge className="w-3 h-3" />
             <span>Sync Conflict</span>
           </span>
@@ -533,7 +533,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       case 'pending':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             <Clock className="w-3 h-3" />
             <span>Pending Sync</span>
           </span>
@@ -555,7 +555,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                 <span className="font-bold text-base sm:text-lg">
                   Internet Uplink Detected
                 </span>
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-teal-900 rounded-md">
+                <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider bg-teal-900 rounded-md">
                   PostgreSQL 16 Ready
                 </span>
               </div>
@@ -583,25 +583,25 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         <div
           className={`p-3.5 rounded-xl text-xs sm:text-sm flex items-center justify-between gap-3 border ${
             bannerNotice.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
               : bannerNotice.type === 'warning'
-              ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800'
-              : 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-800'
+              ? 'bg-amber-50 text-amber-800 border-amber-200'
+              : 'bg-blue-50 text-blue-800 border-blue-200'
           }`}
         >
           <div className="flex items-center gap-2">
             {bannerNotice.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : bannerNotice.type === 'warning' ? (
-              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
             ) : (
-              <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+              <Activity className="w-4 h-4 text-blue-600 shrink-0" />
             )}
             <span>{bannerNotice.message}</span>
           </div>
           <button
             onClick={() => setBannerNotice(null)}
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
+            className="text-slate-400 hover:text-slate-700 p-1"
           >
             ✕
           </button>
@@ -609,36 +609,36 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       )}
 
       {/* Main Header Card: Connection Status & Global Actions */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           {/* Title & Central Host Info */}
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-display">
                 {t.syncQueueTitle}
               </h1>
 
               {/* Status Badge */}
               {effectiveOnline ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
                   <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                   <span>Uplink Active (Online)</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
                   <span className="w-2 h-2 rounded-full bg-amber-500"></span>
                   <span>Van in Remote Field (Offline)</span>
                 </span>
               )}
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-500 max-w-3xl leading-relaxed">
               {t.syncQueueSubtitle}
             </p>
 
-            <div className="flex items-center gap-3 pt-1 text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+            <div className="flex items-center gap-3 pt-1 text-xs text-slate-600 font-mono">
               <span className="flex items-center gap-1">
-                <Server className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                <Server className="w-3.5 h-3.5 text-teal-600" />
                 <span>Target: postgresql://db.central-health.org:5432/mobileclinic_main</span>
               </span>
               <span>·</span>
@@ -658,18 +658,18 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
               }
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                 simulatedOffline
-                  ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
-                  : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  ? 'bg-amber-50 border-amber-300 text-amber-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
               }`}
             >
               {simulatedOffline ? (
                 <>
-                  <CloudOff className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  <CloudOff className="w-3.5 h-3.5 text-amber-600" />
                   <span>Field Offline Sim Active</span>
                 </>
               ) : (
                 <>
-                  <Cloud className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Cloud className="w-3.5 h-3.5 text-emerald-600" />
                   <span>{t.syncSimulateOffline}</span>
                 </>
               )}
@@ -678,9 +678,9 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             {/* Dry Run / Validate Schema */}
             <button
               onClick={handleRunDryRun}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+              <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
               <span>{t.syncDryRun}</span>
             </button>
 
@@ -688,10 +688,10 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             <button
               onClick={handleGenerateAndDownloadSqlBackup}
               title="Generate and download full backup of local SQLite database as a SQL file"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-900 transition cursor-pointer shadow-xs"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-teal-300 bg-teal-50 text-teal-800 hover:bg-teal-100 transition cursor-pointer shadow-xs"
             >
-              <Database className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-              <Download className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+              <Database className="w-3.5 h-3.5 text-teal-600" />
+              <Download className="w-3.5 h-3.5 text-teal-600" />
               <span>Full SQLite Backup (.sql)</span>
             </button>
 
@@ -715,9 +715,9 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
 
         {/* Live Batch Sync Progress Bar */}
         {isSyncing && syncProgress && (
-          <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div className="mt-5 pt-5 border-t border-slate-100 space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold">
-              <span className="text-teal-700 dark:text-teal-400 flex items-center gap-1.5">
+              <span className="text-teal-700 flex items-center gap-1.5">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                 <span>
                   Replicating record {syncProgress.current} of {syncProgress.total} (
@@ -729,7 +729,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
               </span>
             </div>
 
-            <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
+            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
               <div
                 className="bg-teal-600 h-2.5 rounded-full transition-all duration-300"
                 style={{
@@ -739,7 +739,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             </div>
 
             {/* Terminal Live Log */}
-            <div className="bg-slate-950 text-slate-300 font-mono text-[11px] p-2.5 rounded-lg border border-slate-800 max-h-24 overflow-y-auto space-y-0.5">
+            <div className="bg-slate-950 text-slate-300 font-mono text-xs p-2.5 rounded-lg border border-slate-800 max-h-24 overflow-y-auto space-y-0.5">
               {liveLogs.map((log, idx) => (
                 <div key={idx} className="truncate">
                   {log}
@@ -765,30 +765,30 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       {/* 4 Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Pending Queue */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
             <span>Pending Offline</span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">
+            <span className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono">
               {stats.pendingCount}
             </span>
             <span className="text-xs text-slate-500">records</span>
           </div>
-          <div className="mt-2 text-[11px] text-slate-500 flex flex-wrap gap-1">
+          <div className="mt-2 text-xs text-slate-500 flex flex-wrap gap-1">
             {stats.pendingByEntity.patients > 0 && (
-              <span className="px-1.5 py-0.5 bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 rounded text-[10px]">
+              <span className="px-1.5 py-0.5 bg-sky-50 text-sky-700 rounded text-xs">
                 {stats.pendingByEntity.patients} pts
               </span>
             )}
             {stats.pendingByEntity.clinical_encounters > 0 && (
-              <span className="px-1.5 py-0.5 bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 rounded text-[10px]">
+              <span className="px-1.5 py-0.5 bg-teal-50 text-teal-700 rounded text-xs">
                 {stats.pendingByEntity.clinical_encounters} encounters
               </span>
             )}
             {stats.pendingByEntity.inventory_items > 0 && (
-              <span className="px-1.5 py-0.5 bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 rounded text-[10px]">
+              <span className="px-1.5 py-0.5 bg-violet-50 text-violet-700 rounded text-xs">
                 {stats.pendingByEntity.inventory_items} rx stock
               </span>
             )}
@@ -796,23 +796,23 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         </div>
 
         {/* Card 2: Synced to Server */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
             <span>Server Confirmed</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">
+            <span className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono">
               {stats.syncedCount}
             </span>
             <span className="text-xs text-slate-500">records</span>
           </div>
-          <div className="mt-2 text-[11px] text-slate-500 flex items-center justify-between">
+          <div className="mt-2 text-xs text-slate-500 flex items-center justify-between">
             <span>Cloud committed</span>
             {stats.syncedCount > 0 && (
               <button
                 onClick={handlePurgeSynced}
-                className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer text-[10px]"
+                className="text-slate-400 hover:text-rose-600 transition cursor-pointer text-xs"
               >
                 Purge logs
               </button>
@@ -821,30 +821,30 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         </div>
 
         {/* Card 3: Batch Payload Size */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
             <span>Payload Size</span>
-            <HardDrive className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+            <HardDrive className="w-4 h-4 text-teal-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white font-mono">
+            <span className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono">
               {stats.totalSizeKb}
             </span>
             <span className="text-xs text-slate-500">KB</span>
           </div>
-          <div className="mt-2 text-[11px] text-slate-500">
+          <div className="mt-2 text-xs text-slate-500">
             <span>Compressed SQL & JSON</span>
           </div>
         </div>
 
         {/* Card 4: Last Replicated */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
             <span>Last Uplink Sync</span>
             <Activity className="w-4 h-4 text-blue-500" />
           </div>
           <div className="mt-2">
-            <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+            <span className="text-base sm:text-lg font-bold text-slate-900">
               {lastSyncTime
                 ? new Date(lastSyncTime).toLocaleTimeString([], {
                     hour: '2-digit',
@@ -852,18 +852,18 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                   })
                 : 'Pending'}
             </span>
-            <div className="text-[11px] text-slate-500 mt-0.5">
+            <div className="text-xs text-slate-500 mt-0.5">
               {lastSyncTime ? new Date(lastSyncTime).toLocaleDateString() : 'No sync recorded'}
             </div>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400 truncate">
+          <div className="mt-1 text-xs text-slate-400 truncate">
             pg-primary.opeshealth.net
           </div>
         </div>
       </div>
 
       {/* Filter Bar & Batch Select Actions */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-3">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Search Input */}
           <div className="relative flex-1">
@@ -873,7 +873,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search queue by patient, diagnosis, record ID, or SQL..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
 
@@ -883,7 +883,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             <select
               value={filterEntity}
               onChange={(e) => setFilterEntity(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
             >
               <option value="all">All Entities</option>
               <option value="patients">Patients</option>
@@ -898,7 +898,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
             >
               <option value="all">All Statuses</option>
               <option value="pending">Pending Only</option>
@@ -910,9 +910,9 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             <button
               onClick={handleExportManifest}
               title="Export SQL manifest for air-gapped physical courier transfer"
-              className="flex items-center gap-1.5 px-3 py-2 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+              <Download className="w-3.5 h-3.5 text-teal-600" />
               <span>Manifest (.sql)</span>
             </button>
 
@@ -920,7 +920,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             <button
               onClick={handleResetDemo}
               title="Reset queue to default 6 field outreach demo records"
-              className="flex items-center gap-1 px-2.5 py-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-xl transition text-xs cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-2 text-slate-400 hover:text-slate-700 rounded-xl transition text-xs cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Reset</span>
@@ -930,7 +930,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
 
         {/* Selected Batch Action Bar */}
         {selectedIds.size > 0 && (
-          <div className="bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 rounded-xl p-2.5 flex items-center justify-between text-xs text-teal-900 dark:text-teal-200">
+          <div className="bg-teal-50 border border-teal-200 rounded-xl p-2.5 flex items-center justify-between text-xs text-teal-900">
             <span className="font-semibold">
               {selectedIds.size} records selected
             </span>
@@ -944,7 +944,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
               </button>
               <button
                 onClick={() => setSelectedIds(new Set())}
-                className="px-2 py-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                className="px-2 py-1.5 text-slate-500 hover:text-slate-800"
               >
                 Deselect
               </button>
@@ -954,10 +954,10 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       </div>
 
       {/* Main Queue Records Table */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold text-[11px] uppercase tracking-wider">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold text-xs uppercase tracking-wider">
               <tr>
                 <th className="py-3 px-4 w-10">
                   <button
@@ -979,11 +979,11 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-100">
               {filteredQueue.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400">
-                    <Database className="w-8 h-8 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                    <Database className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                     <p className="font-semibold text-sm">No records match the current filters</p>
                     <p className="text-xs mt-1">Try clearing filters or search query</p>
                   </td>
@@ -994,8 +994,8 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                   return (
                     <tr
                       key={item.id}
-                      className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition ${
-                        isSelected ? 'bg-teal-50/50 dark:bg-teal-950/20' : ''
+                      className={`hover:bg-slate-50/80 transition ${
+                        isSelected ? 'bg-teal-50/50' : ''
                       }`}
                     >
                       {/* Checkbox */}
@@ -1017,10 +1017,10 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                         <div className="flex items-center gap-2">
                           {getEntityIcon(item.entity)}
                           <div>
-                            <span className="font-semibold text-slate-900 dark:text-white capitalize block text-xs">
+                            <span className="font-semibold text-slate-900 capitalize block text-xs">
                               {item.entity.replace(/_/g, ' ')}
                             </span>
-                            <span className="text-[10px] font-mono uppercase px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold">
+                            <span className="text-xs font-mono uppercase px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-bold">
                               {item.action}
                             </span>
                           </div>
@@ -1029,18 +1029,18 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
 
                       {/* Clinical summary */}
                       <td className="py-3.5 px-4 max-w-md">
-                        <p className="font-medium text-slate-800 dark:text-slate-200 line-clamp-1">
+                        <p className="font-medium text-slate-800 line-clamp-1">
                           {item.summary}
                         </p>
                         {item.errorMessage && (
-                          <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5 line-clamp-1">
+                          <p className="text-xs text-rose-600 mt-0.5 line-clamp-1">
                             Error: {item.errorMessage}
                           </p>
                         )}
                       </td>
 
                       {/* Record ID */}
-                      <td className="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-slate-600 dark:text-slate-400">
+                      <td className="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-slate-600">
                         {item.recordId}
                       </td>
 
@@ -1050,7 +1050,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
-                        <span className="block text-[10px] text-slate-400">
+                        <span className="block text-xs text-slate-400">
                           {new Date(item.timestamp).toLocaleDateString()}
                         </span>
                       </td>
@@ -1069,7 +1069,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                             setInspectorTab('sql');
                           }}
                           title="Inspect generated PostgreSQL statement and payload diff"
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-teal-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-teal-600 hover:bg-slate-100 transition cursor-pointer"
                         >
                           <Code2 className="w-4 h-4" />
                         </button>
@@ -1079,7 +1079,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                           <button
                             onClick={() => openConflictResolver(item)}
                             title="Open Manual Merge Resolver"
-                            className="p-1.5 rounded-lg text-orange-600 bg-orange-50 dark:bg-orange-950/30 hover:bg-orange-100 transition cursor-pointer"
+                            className="p-1.5 rounded-lg text-orange-600 bg-orange-50 hover:bg-orange-100 transition cursor-pointer"
                           >
                             <GitMerge className="w-4 h-4" />
                           </button>
@@ -1102,7 +1102,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                             onClick={() => handleSyncSingle(item)}
                             disabled={isSyncing}
                             title="Manually sync this record now"
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-40"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-40"
                           >
                             <ArrowUpRight className="w-4 h-4" />
                           </button>
@@ -1118,11 +1118,11 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       </div>
 
       {/* Historical Audit Logs */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-3">
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-teal-600" />
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-slate-900">
               {t.syncAuditHistory}
             </h3>
           </div>
@@ -1131,7 +1131,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
           </span>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-slate-100">
           {auditLogs.slice(0, 4).map((log) => (
             <div
               key={log.id}
@@ -1139,14 +1139,14 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             >
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
+                  <span className="font-mono font-bold text-slate-800">
                     {log.batchId}
                   </span>
                   <span
-                    className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase ${
+                    className={`px-1.5 py-0.2 rounded text-xs font-bold uppercase ${
                       log.status === 'success'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
                     }`}
                   >
                     {log.status}
@@ -1155,12 +1155,12 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                     {log.itemsCount} records ({log.durationMs}ms)
                   </span>
                 </div>
-                <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
+                <p className="text-slate-500 text-xs mt-0.5">
                   {log.details}
                 </p>
               </div>
 
-              <div className="text-slate-400 text-[11px] font-mono sm:text-right shrink-0">
+              <div className="text-slate-400 text-xs font-mono sm:text-right shrink-0">
                 {new Date(log.timestamp).toLocaleString()}
               </div>
             </div>
@@ -1180,7 +1180,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                 <h3 className="text-base font-bold text-white font-display">
                   {t.sqliteBackupSectionTitle}
                 </h3>
-                <span className="px-2 py-0.5 text-[10px] font-bold font-mono uppercase tracking-wider bg-teal-500/20 text-teal-300 rounded-full border border-teal-500/30">
+                <span className="px-2 py-0.5 text-xs font-bold font-mono uppercase tracking-wider bg-teal-500/20 text-teal-300 rounded-full border border-teal-500/30">
                   SQLite 3 / PostgreSQL 16
                 </span>
               </div>
@@ -1221,39 +1221,39 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
         {/* Database Schema & Tables Metric Breakdown */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-800">
           <div className="bg-slate-800/50 p-2.5 rounded-xl border border-slate-700/60">
-            <span className="text-[10px] font-mono text-slate-400 uppercase block">1. Patients</span>
+            <span className="text-xs font-mono text-slate-400 uppercase block">1. Patients</span>
             <span className="font-mono text-sm font-bold text-teal-400">{offlineDb.getPatients().length}</span>
-            <span className="text-[10px] text-slate-500 block">records</span>
+            <span className="text-xs text-slate-500 block">records</span>
           </div>
 
           <div className="bg-slate-800/50 p-2.5 rounded-xl border border-slate-700/60">
-            <span className="text-[10px] font-mono text-slate-400 uppercase block">2. Inventory</span>
+            <span className="text-xs font-mono text-slate-400 uppercase block">2. Inventory</span>
             <span className="font-mono text-sm font-bold text-teal-400">{offlineDb.getInventory().length}</span>
-            <span className="text-[10px] text-slate-500 block">items</span>
+            <span className="text-xs text-slate-500 block">items</span>
           </div>
 
           <div className="bg-slate-800/50 p-2.5 rounded-xl border border-slate-700/60">
-            <span className="text-[10px] font-mono text-slate-400 uppercase block">3. Pre-Consults</span>
+            <span className="text-xs font-mono text-slate-400 uppercase block">3. Pre-Consults</span>
             <span className="font-mono text-sm font-bold text-teal-400">{offlineDb.getPreconsultQueue().length}</span>
-            <span className="text-[10px] text-slate-500 block">intakes</span>
+            <span className="text-xs text-slate-500 block">intakes</span>
           </div>
 
           <div className="bg-slate-800/50 p-2.5 rounded-xl border border-slate-700/60">
-            <span className="text-[10px] font-mono text-slate-400 uppercase block">4. Encounters</span>
+            <span className="text-xs font-mono text-slate-400 uppercase block">4. Encounters</span>
             <span className="font-mono text-sm font-bold text-teal-400">{offlineDb.getEncounters().length}</span>
-            <span className="text-[10px] text-slate-500 block">visits</span>
+            <span className="text-xs text-slate-500 block">visits</span>
           </div>
 
           <div className="bg-slate-800/50 p-2.5 rounded-xl border border-slate-700/60">
-            <span className="text-[10px] font-mono text-slate-400 uppercase block">5. Follow-Ups</span>
+            <span className="text-xs font-mono text-slate-400 uppercase block">5. Follow-Ups</span>
             <span className="font-mono text-sm font-bold text-teal-400">{offlineDb.getFollowUps().length}</span>
-            <span className="text-[10px] text-slate-500 block">schedules</span>
+            <span className="text-xs text-slate-500 block">schedules</span>
           </div>
 
           <div className="bg-slate-800/50 p-2.5 rounded-xl border border-slate-700/60">
-            <span className="text-[10px] font-mono text-slate-400 uppercase block">6. Sync Changelog</span>
+            <span className="text-xs font-mono text-slate-400 uppercase block">6. Sync Changelog</span>
             <span className="font-mono text-sm font-bold text-teal-400">{queue.length}</span>
-            <span className="text-[10px] text-slate-500 block">events</span>
+            <span className="text-xs text-slate-500 block">events</span>
           </div>
         </div>
       </div>
@@ -1261,15 +1261,15 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       {/* SQL & Payload Inspector Modal */}
       {inspectingItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-sm border border-slate-200 max-h-[90vh] flex flex-col">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400">
+                <div className="p-2 rounded-lg bg-teal-50 text-teal-600">
                   <Code2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-slate-900">
                     {t.syncModalTitle}
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -1280,7 +1280,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
 
               <button
                 onClick={() => setInspectingItem(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1293,7 +1293,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                   inspectorTab === 'sql'
                     ? 'bg-teal-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 PostgreSQL SQL Query
@@ -1303,7 +1303,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                   inspectorTab === 'json'
                     ? 'bg-teal-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 Raw JSON Payload
@@ -1313,7 +1313,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                   inspectorTab === 'metadata'
                     ? 'bg-teal-600 text-white'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
                 Uplink Metadata
@@ -1354,39 +1354,39 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
 
               {inspectorTab === 'metadata' && (
                 <div className="space-y-3 text-xs">
-                  <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Change ID</span>
+                      <span className="text-slate-400 block text-xs">Change ID</span>
                       <span className="font-mono font-semibold">{inspectingItem.id}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Local Timestamp</span>
+                      <span className="text-slate-400 block text-xs">Local Timestamp</span>
                       <span>{new Date(inspectingItem.timestamp).toLocaleString()}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Uplink Status</span>
+                      <span className="text-slate-400 block text-xs">Uplink Status</span>
                       <span>{inspectingItem.status}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">PostgreSQL Txn ID</span>
-                      <span className="font-mono font-semibold text-teal-600 dark:text-teal-400">
+                      <span className="text-slate-400 block text-xs">PostgreSQL Txn ID</span>
+                      <span className="font-mono font-semibold text-teal-600">
                         {inspectingItem.pgTxnId || 'Pending Uplink'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Payload Size</span>
+                      <span className="text-slate-400 block text-xs">Payload Size</span>
                       <span className="font-mono">{inspectingItem.sizeBytes} bytes</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Retry Attempts</span>
+                      <span className="text-slate-400 block text-xs">Retry Attempts</span>
                       <span className="font-mono">{inspectingItem.retryCount}</span>
                     </div>
                   </div>
 
                   {inspectingItem.errorMessage && (
-                    <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-rose-700 dark:text-rose-300">
+                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700">
                       <span className="font-bold block">Last Error Message:</span>
-                      <span className="text-[11px]">{inspectingItem.errorMessage}</span>
+                      <span className="text-xs">{inspectingItem.errorMessage}</span>
                     </div>
                   )}
                 </div>
@@ -1394,7 +1394,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
               <div>
                 {inspectingItem.status !== 'synced' && (
                   <button
@@ -1412,7 +1412,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
 
               <button
                 onClick={() => setInspectingItem(null)}
-                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer"
               >
                 {t.syncModalClose}
               </button>
@@ -1424,11 +1424,11 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       {/* Dry Run Schema Check Modal */}
       {showDryRunModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-sm border border-slate-200">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-teal-600" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900">
                   Dry Run Schema Validation
                 </h3>
               </div>
@@ -1444,31 +1444,31 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
               {dryRunRunning ? (
                 <div className="py-8 text-center space-y-3">
                   <RefreshCw className="w-8 h-8 text-teal-600 animate-spin mx-auto" />
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                  <p className="text-xs text-slate-600">
                     Checking PostgreSQL relational constraints, foreign keys, and unique indexes...
                   </p>
                 </div>
               ) : dryRunResults ? (
                 <div className="space-y-3">
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center gap-3">
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-3">
                     <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
                     <div>
-                      <span className="font-bold text-xs text-emerald-800 dark:text-emerald-200 block">
+                      <span className="font-bold text-xs text-emerald-800 block">
                         Validation Succeeded — Zero Schema Conflicts
                       </span>
-                      <span className="text-[11px] text-emerald-700 dark:text-emerald-300">
+                      <span className="text-xs text-emerald-700">
                         All {dryRunResults.checkedRecords} pending records pass PostgreSQL constraints.
                       </span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="p-2.5 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                      <span className="text-slate-400 text-[10px] block">Checked Records</span>
+                    <div className="p-2.5 bg-slate-50 rounded-lg">
+                      <span className="text-slate-400 text-xs block">Checked Records</span>
                       <span className="font-bold text-sm font-mono">{dryRunResults.checkedRecords}</span>
                     </div>
-                    <div className="p-2.5 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                      <span className="text-slate-400 text-[10px] block">Foreign Keys Verified</span>
+                    <div className="p-2.5 bg-slate-50 rounded-lg">
+                      <span className="text-slate-400 text-xs block">Foreign Keys Verified</span>
                       <span className="font-bold text-sm font-mono">{dryRunResults.foreignKeysVerified}</span>
                     </div>
                   </div>
@@ -1480,10 +1480,10 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
               ) : null}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+            <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
               <button
                 onClick={() => setShowDryRunModal(false)}
-                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold"
+                className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
               >
                 Close
               </button>
@@ -1507,14 +1507,14 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       {/* Full SQLite Database SQL Script Modal */}
       {showSqlBackupModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-sm border border-slate-200 max-h-[90vh] flex flex-col space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400">
+                <div className="p-2 rounded-xl bg-teal-50 text-teal-600">
                   <Database className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-slate-900">
                     {t.sqliteBackupModalTitle}
                   </h3>
                   <p className="text-xs text-slate-500 font-mono">
@@ -1530,7 +1530,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                     setCopiedFullSql(true);
                     setTimeout(() => setCopiedFullSql(false), 2000);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
                   {copiedFullSql ? (
                     <>
@@ -1555,7 +1555,7 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
 
                 <button
                   onClick={() => setShowSqlBackupModal(false)}
-                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="p-1 text-slate-400 hover:text-slate-600"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1568,13 +1568,13 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
               </pre>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500">
+            <div className="pt-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500">
               <span>
                 Generated: {new Date().toLocaleString()} · {sqlDumpContent.split('\n').length} lines
               </span>
               <button
                 onClick={() => setShowSqlBackupModal(false)}
-                className="px-4 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold"
+                className="px-4 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-semibold"
               >
                 Close
               </button>
@@ -1586,30 +1586,30 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
       {/* Sync Conflict Resolver Modal */}
       {conflictingItem && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-sm border border-slate-200 max-h-[90vh] flex flex-col">
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-orange-100 dark:bg-orange-950 text-orange-600 dark:text-orange-400">
+                <div className="p-2 rounded-xl bg-orange-100 text-orange-600">
                   <GitMerge className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white uppercase tracking-tight">Manual Merge: Sync Conflict Detected</h3>
-                  <p className="text-[11px] text-slate-500 font-mono uppercase tracking-widest">
+                  <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">Manual Merge: Sync Conflict Detected</h3>
+                  <p className="text-xs text-slate-500 font-mono uppercase tracking-widest">
                     Record ID: {conflictingItem.recordId} · Entity: {conflictingItem.entity}
                   </p>
                 </div>
               </div>
-              <button onClick={() => setConflictingItem(null)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <button onClick={() => setConflictingItem(null)} className="p-1 text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Body */}
             <div className="flex-1 overflow-y-auto py-6 space-y-6">
-              <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-900/30 rounded-xl flex items-start gap-3">
+              <div className="p-4 bg-orange-50 border border-orange-200 rounded-xl flex items-start gap-3">
                 <AlertTriangle className="w-5 h-5 text-orange-600 mt-0.5 shrink-0" />
-                <p className="text-xs text-orange-800 dark:text-orange-300 leading-relaxed font-medium">
+                <p className="text-xs text-orange-800 leading-relaxed font-medium">
                   This record was modified on another device before your changes could be synchronized. Select which values to keep for each field to create a merged version.
                 </p>
               </div>
@@ -1620,23 +1620,23 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                   const hasConflict = serverValue !== undefined && JSON.stringify(localValue) !== JSON.stringify(serverValue);
                   
                   return (
-                    <div key={field} className={`p-4 rounded-xl border transition-all ${hasConflict ? 'border-orange-200 bg-orange-50/10 dark:border-orange-900/30' : 'border-slate-100 dark:border-slate-800 bg-slate-50/30'}`}>
+                    <div key={field} className={`p-4 rounded-xl border transition-all ${hasConflict ? 'border-orange-200 bg-orange-50/10' : 'border-slate-100 bg-slate-50/30'}`}>
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{field.replace(/([A-Z])/g, ' $1')}</span>
-                        {hasConflict && <span className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300 text-[8px] font-black uppercase tracking-tighter">Field Conflict</span>}
+                        <span className="text-xs font-black uppercase tracking-widest text-slate-400">{field.replace(/([A-Z])/g, ' $1')}</span>
+                        {hasConflict && <span className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 text-xs font-black uppercase tracking-tighter">Field Conflict</span>}
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {/* Local Option */}
                         <button 
                           onClick={() => toggleConflictField(field, localValue)}
-                          className={`text-left p-3 rounded-xl border transition-all ${resolutionPayload[field] === localValue ? 'border-teal-500 bg-teal-50/30 ring-1 ring-teal-500' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'}`}
+                          className={`text-left p-3 rounded-xl border transition-all ${resolutionPayload[field] === localValue ? 'border-teal-500 bg-teal-50/30 ring-1 ring-teal-500' : 'border-slate-200 hover:border-slate-300'}`}
                         >
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-[9px] font-bold uppercase tracking-tight text-slate-500">Your Local Version</span>
+                            <span className="text-xs font-bold uppercase tracking-tight text-slate-500">Your Local Version</span>
                             {resolutionPayload[field] === localValue && <CheckCircle2 className="w-3 h-3 text-teal-600" />}
                           </div>
-                          <div className="text-xs font-mono font-bold text-slate-900 dark:text-white truncate">
+                          <div className="text-xs font-mono font-bold text-slate-900 truncate">
                             {typeof localValue === 'object' ? JSON.stringify(localValue) : String(localValue)}
                           </div>
                         </button>
@@ -1645,13 +1645,13 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
                         {serverValue !== undefined && (
                           <button 
                             onClick={() => toggleConflictField(field, serverValue)}
-                            className={`text-left p-3 rounded-xl border transition-all ${resolutionPayload[field] === serverValue ? 'border-teal-500 bg-teal-50/30 ring-1 ring-teal-500' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'}`}
+                            className={`text-left p-3 rounded-xl border transition-all ${resolutionPayload[field] === serverValue ? 'border-teal-500 bg-teal-50/30 ring-1 ring-teal-500' : 'border-slate-200 hover:border-slate-300'}`}
                           >
                             <div className="flex items-center justify-between mb-1">
-                              <span className="text-[9px] font-bold uppercase tracking-tight text-slate-500">Cloud Server Version</span>
+                              <span className="text-xs font-bold uppercase tracking-tight text-slate-500">Cloud Server Version</span>
                               {resolutionPayload[field] === serverValue && <CheckCircle2 className="w-3 h-3 text-teal-600" />}
                             </div>
-                            <div className="text-xs font-mono font-bold text-slate-900 dark:text-white truncate">
+                            <div className="text-xs font-mono font-bold text-slate-900 truncate">
                               {typeof serverValue === 'object' ? JSON.stringify(serverValue) : String(serverValue)}
                             </div>
                           </button>
@@ -1664,23 +1664,23 @@ export const SyncQueueDashboard: React.FC<SyncQueueDashboardProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
               <button 
                 onClick={() => setConflictingItem(null)}
-                className="px-4 py-2 text-xs font-bold text-slate-500 uppercase tracking-widest hover:text-slate-800 dark:hover:text-slate-300"
+                className="px-4 py-2 text-xs font-bold text-slate-500 uppercase tracking-widest hover:text-slate-800"
               >
                 Cancel
               </button>
               <div className="flex gap-3">
                 <button 
                   onClick={() => setResolutionPayload({ ...(conflictingItem as any).serverPayload })}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-black uppercase tracking-widest hover:bg-slate-50"
                 >
                   Keep Server Entirely
                 </button>
                 <button 
                   onClick={handleResolveConflict}
-                  className="px-6 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[10px] font-black uppercase tracking-widest cursor-pointer"
+                  className="px-6 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black uppercase tracking-widest cursor-pointer"
                 >
                   Apply Merged Resolution
                 </button>

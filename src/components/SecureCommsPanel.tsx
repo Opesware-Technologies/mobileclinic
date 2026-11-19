@@ -51,7 +51,7 @@ export const SecureCommsPanel: React.FC = () => {
   const closeThread = () => active && api.closeThread(active.id, active.version).then((t) => { setActive(t); threads.reload(); }, fail('Thread not closed'));
 
   return (
-    <section aria-label="Secure clinical threads" data-testid="secure-comms-panel" className="p-4 rounded-xl border bg-white dark:bg-slate-900 space-y-3 text-xs">
+    <section aria-label="Secure clinical threads" data-testid="secure-comms-panel" className="p-4 rounded-xl border bg-white space-y-3 text-xs">
       <h2 className="font-bold">Secure clinical threads (server)</h2>
       {threads.loadError && <div role="alert">Could not load threads: {threads.loadError}</div>}
       {error && <div role="alert">{error}</div>}
