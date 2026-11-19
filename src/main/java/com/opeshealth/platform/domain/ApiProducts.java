@@ -81,6 +81,7 @@ public final class ApiProducts {
         for (String r : new String[] {"migrations", "audit-log-entries", "platform-audit-entries", "change-requests", "form-submissions", "forms", "terminology-concepts", "terminology-imports", "workflow-rules", "generated-documents", "e-signatures", "access-reviews"}) PREFIXES.put(api + "governance/" + r, "platform-governance");
         // configurable register modules (D650): product per module, whole module prefix
         PREFIXES.put(api + "governance/document-templates", "platform-governance");
+        PREFIXES.put(api + "governance/document-branding", "platform-governance");   // train 3: declared in openapi/opes-v1.json, was missing here
         PREFIXES.put(api + "data-master", "platform-governance");
         PREFIXES.put(api + "health-information-mgmt", "platform-governance");
         PREFIXES.put(api + "clinical-media", "clinical-records");
