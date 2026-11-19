@@ -14,5 +14,11 @@ public interface GeneratedDocumentRepository {
 
     Page<Document> list(String tenantId, String patientId, boolean includeVoided, Set<String> facilityScope, String cursor, int limit);
 
+    /** What a public verifier may learn about one code: no patient data. */
+    record Verification(String templateType, String issuedDate, Instant createdAt, boolean voided, String facilityName, String organisationName, String contentSha256, boolean digestOk) {}
+
+    /** Cross-tenant lookup by verification code via the narrow SECURITY DEFINER path; empty when unknown or ambiguous. */
+    Optional<Verification> verify(String code);
+
     boolean voidDocument(String tenantId, String id, Instant at, String actor, String reason, long expectedVersion);
 }

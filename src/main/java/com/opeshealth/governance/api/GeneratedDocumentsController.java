@@ -17,6 +17,8 @@ import tools.jackson.databind.json.JsonMapper;
 @RequestMapping("/api/v1/governance/generated-documents")
 @ConditionalOnProperty(name = "opes.api.v1.enabled", havingValue = "true")
 public class GeneratedDocumentsController extends GovernanceApi {
+    /** Public verification page encoded in the printed QR code. */
+    public static final String VERIFY_BASE = "https://medicabria.com/verify/";
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final GeneratedDocumentService service;
 
@@ -26,13 +28,13 @@ public class GeneratedDocumentsController extends GovernanceApi {
     }
 
     public record SaveRequest(String templateType, String title, String patientId, String nationalHealthId, String facilityName, String clinicianName, String minSanteId,
-                              String issuedDate, JsonNode contentData) {}
+                              String issuedDate, JsonNode contentData, String facilityId) {}
 
     public record VoidRequest(String reason, Long expectedVersion) {}
 
     public record View(String id, String facilityId, String templateType, String title, String patientId, String patientName, String nationalHealthId, String facilityName,
                        String clinicianName, String minSanteId, String issuedDate, JsonNode contentData, String verificationCode, String createdAt, String createdBy,
-                       String voidedAt, String voidedBy, String voidReason, long version) {}
+                       String voidedAt, String voidedBy, String voidReason, long version, String contentSha256, String verificationUrl) {}
 
     public record Page(List<View> items, String nextCursor) {}
 
@@ -41,7 +43,7 @@ public class GeneratedDocumentsController extends GovernanceApi {
     public View save(@RequestBody SaveRequest r, @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         var ctx = gate();
         return view(service.save(ctx, r == null ? null : new GeneratedDocumentService.SaveInput(r.templateType(), r.title(), r.patientId(), r.nationalHealthId(), r.facilityName(),
-                r.clinicianName(), r.minSanteId(), r.issuedDate(), r.contentData()), key));
+                r.clinicianName(), r.minSanteId(), r.issuedDate(), r.contentData(), r.facilityId()), key));
     }
 
     @GetMapping
@@ -65,6 +67,6 @@ public class GeneratedDocumentsController extends GovernanceApi {
         try { content = JSON.readTree(d.contentData()); } catch (RuntimeException e) { throw new GovernanceException(Kind.INVALID, "stored contentData is not JSON"); }
         return new View(d.id(), d.facilityId(), d.templateType(), d.title(), d.patientId(), d.patientName(), d.nationalHealthId(), d.facilityName(), d.clinicianName(),
                 d.minSanteId(), d.issuedDate(), content, d.verificationCode(), d.createdAt().toString(), d.createdBy(), d.voidedAt() == null ? null : d.voidedAt().toString(),
-                d.voidedBy(), d.voidReason(), d.version());
+                d.voidedBy(), d.voidReason(), d.version(), d.contentSha256(), VERIFY_BASE + d.verificationCode());
     }
 }

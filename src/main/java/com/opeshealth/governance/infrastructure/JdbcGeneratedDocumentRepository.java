@@ -19,7 +19,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /** JDBC adapter of generated documents; runs inside the tenant-scoped transaction (RLS). */
 public class JdbcGeneratedDocumentRepository implements GeneratedDocumentRepository {
     private static final String COLS = "id, facility_id, template_type, title, patient_id, patient_name, national_health_id, facility_name, clinician_name, min_sante_id, issued_date, "
-            + "content_data::text as content_data, verification_code, created_at, created_by, voided_at, voided_by, void_reason, version";
+            + "content_data::text as content_data, verification_code, created_at, created_by, voided_at, voided_by, void_reason, version, content_sha256";
 
     private final JdbcTemplate jdbc;
 
@@ -71,6 +71,14 @@ public class JdbcGeneratedDocumentRepository implements GeneratedDocumentReposit
         return new Page<>(rows, next);
     }
 
+    /** Public verification through the SECURITY DEFINER function (no tenant context, no patient data). */
+    @Override
+    public Optional<Verification> verify(String code) {
+        return jdbc.query("select * from governance.verify_generated_document(?)", (rs, n) -> new Verification(rs.getString("template_type"), rs.getString("issued_date"),
+                rs.getTimestamp("created_at").toInstant(), rs.getBoolean("voided"), rs.getString("facility_name"), rs.getString("organisation_name"), rs.getString("content_sha256"),
+                rs.getBoolean("digest_ok")), code).stream().findFirst();
+    }
+
     @Override
     public boolean voidDocument(String t, String id, Instant at, String actor, String reason, long expectedVersion) {
         return jdbc.update("update governance.generated_document set voided_at = ?, voided_by = ?, void_reason = ?, version = version + 1 "
@@ -82,6 +90,6 @@ public class JdbcGeneratedDocumentRepository implements GeneratedDocumentReposit
         return new Document(rs.getString("id"), rs.getString("facility_id"), rs.getString("template_type"), rs.getString("title"), rs.getString("patient_id"),
                 rs.getString("patient_name"), rs.getString("national_health_id"), rs.getString("facility_name"), rs.getString("clinician_name"), rs.getString("min_sante_id"),
                 rs.getString("issued_date"), rs.getString("content_data"), rs.getString("verification_code"), rs.getTimestamp("created_at").toInstant(), rs.getString("created_by"),
-                v == null ? null : v.toInstant(), rs.getString("voided_by"), rs.getString("void_reason"), rs.getLong("version"));
+                v == null ? null : v.toInstant(), rs.getString("voided_by"), rs.getString("void_reason"), rs.getLong("version"), rs.getString("content_sha256"));
     }
 }

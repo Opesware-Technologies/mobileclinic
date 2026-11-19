@@ -33,7 +33,10 @@ public class GeneratedDocumentService {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     public record SaveInput(String templateType, String title, String patientId, String nationalHealthId, String facilityName, String clinicianName, String minSanteId,
-                            String issuedDate, JsonNode contentData) {}
+                            String issuedDate, JsonNode contentData, String facilityId) {
+        public SaveInput(String templateType, String title, String patientId, String nationalHealthId, String facilityName, String clinicianName, String minSanteId,
+                         String issuedDate, JsonNode contentData) { this(templateType, title, patientId, nationalHealthId, facilityName, clinicianName, minSanteId, issuedDate, contentData, null); }
+    }
 
     private final TenantScopedTransactions tx;
     private final GeneratedDocumentRepository repo;
@@ -63,9 +66,13 @@ public class GeneratedDocumentService {
         if (in.contentData() == null || !in.contentData().isObject()) throw new GovernanceException(Kind.INVALID, "contentData must be a JSON object");
         String content = JSON.writeValueAsString(in.contentData());
         if (content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_CONTENT_BYTES) throw new GovernanceException(Kind.INVALID, "contentData is too large");
-        if (in.patientId() == null || in.patientId().isBlank()) throw new GovernanceException(Kind.INVALID, "patientId is required");
+        boolean noPatient = GeneratedDocuments.NON_PATIENT_TYPES.contains(in.templateType());
+        if (!noPatient && (in.patientId() == null || in.patientId().isBlank())) throw new GovernanceException(Kind.INVALID, "patientId is required");
+        if (noPatient && in.patientId() != null && !in.patientId().isBlank()) throw new GovernanceException(Kind.INVALID, "patientId is not allowed for " + in.templateType());
+        String givenFacility = optional(in.facilityId(), "facilityId", 64);
+        if (noPatient && givenFacility == null) throw new GovernanceException(Kind.INVALID, "facilityId is required for " + in.templateType());
         return tx.execute(ctx, () -> {
-            String hash = IdempotencyKeys.sha256("generated_document|" + in.templateType() + "|" + title + "|" + in.patientId() + "|" + nhi + "|" + facilityName + "|" + clinician + "|" + minSante + "|" + issued + "|" + content);
+            String hash = IdempotencyKeys.sha256("generated_document|" + in.templateType() + "|" + title + "|" + in.patientId() + "|" + nhi + "|" + facilityName + "|" + clinician + "|" + minSante + "|" + issued + "|" + content + "|" + givenFacility);
             String scoped = "generated_document:" + key;
             if (idempotency != null) {
                 var prior = idempotency.find(ctx.tenantId(), scoped);
@@ -74,14 +81,21 @@ public class GeneratedDocumentService {
                     return load(ctx, prior.get().resultId());   // replay re-checks facility access (D521)
                 }
             }
-            var pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new GovernanceException(Kind.NOT_FOUND, "patient not found"));
-            if (!ctx.canAccessFacility(pt.facilityId())) throw new GovernanceException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            String facility, patientId, patientName;
+            if (noPatient) {
+                facility = givenFacility; patientId = null; patientName = null;
+            } else {
+                var pt = patients.find(ctx, in.patientId()).orElseThrow(() -> new GovernanceException(Kind.NOT_FOUND, "patient not found"));
+                facility = pt.facilityId(); patientId = pt.id(); patientName = pt.fullName();
+            }
+            if (!ctx.canAccessFacility(facility)) throw new GovernanceException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
             Instant at = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
-            Document d = new Document("doc-" + UUID.randomUUID(), pt.facilityId(), in.templateType(), title, pt.id(), pt.fullName(), nhi, facilityName, clinician, minSante, issued,
-                    content, GeneratedDocuments.verificationCode(in.templateType(), Year.from(at.atZone(ZoneOffset.UTC))), at, ctx.actorId(), null, null, null, 1);
-            repo.insert(ctx.tenantId(), d);
+            Document d0 = new Document("doc-" + UUID.randomUUID(), facility, in.templateType(), title, patientId, patientName, nhi, facilityName, clinician, minSante, issued,
+                    content, GeneratedDocuments.verificationCode(in.templateType(), Year.from(at.atZone(ZoneOffset.UTC))), at, ctx.actorId(), null, null, null, 1, null);
+            repo.insert(ctx.tenantId(), d0);
+            Document d = repo.find(ctx.tenantId(), d0.id()).orElseThrow();   // carries the digest the database computed
             audit.record(ctx, d.facilityId(), "GENERATE_DOCUMENT", d.id(), "Generated document " + d.id() + " (" + d.templateType() + ")");
-            events.publish(ctx, d.facilityId(), d.id(), "generated_document", "governance.generated_document.saved", "{\"documentId\":\"" + d.id() + "\",\"patientId\":\"" + d.patientId() + "\"}");
+            events.publish(ctx, d.facilityId(), d.id(), "generated_document", "governance.generated_document.saved", "{\"documentId\":\"" + d.id() + "\",\"patientId\":" + (d.patientId() == null ? "null" : "\"" + d.patientId() + "\"") + "}");
             if (idempotency != null) idempotency.remember(ctx.tenantId(), scoped, hash, d.id());
             return d;
         });
@@ -112,6 +126,25 @@ public class GeneratedDocumentService {
             events.publish(ctx, cur.facilityId(), id, "generated_document", "governance.generated_document.voided", "{\"documentId\":\"" + id + "\"}");
             return load(ctx, id);
         });
+    }
+
+    /** Public verification result: status valid / void / unknown and non-identifying facts only (never patient, clinician or content). */
+    public record PublicVerification(String status, String documentType, String issueDate, String issuingFacility, String organisation, Boolean digestMatch) {
+        public static PublicVerification unknown() { return new PublicVerification("unknown", null, null, null, null, null); }
+    }
+
+    /**
+     * Unauthenticated verification of a printed code (https://medicabria.com/verify/<code>). digestMatch is the server's re-computation of the stored SHA-256
+     * over the stored document; when the caller also presents a digest (e.g. scanned from the print) it must equal the stored one as well.
+     */
+    public PublicVerification verifyPublic(String code, String presentedDigest) {
+        if (code == null) return PublicVerification.unknown();
+        String c = code.strip().toUpperCase(java.util.Locale.ROOT);
+        if (!GeneratedDocuments.CODE.matcher(c).matches()) return PublicVerification.unknown();
+        return repo.verify(c).map(v -> {
+            boolean match = v.digestOk() && (presentedDigest == null || presentedDigest.isBlank() || presentedDigest.strip().equalsIgnoreCase(v.contentSha256()));
+            return new PublicVerification(v.voided() ? "void" : "valid", v.templateType(), v.issuedDate(), v.facilityName(), v.organisationName(), match);
+        }).orElseGet(PublicVerification::unknown);
     }
 
     private Document load(TenantContext ctx, String id) {
