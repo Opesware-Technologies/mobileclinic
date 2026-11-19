@@ -112,6 +112,11 @@ const routes: [RegExp, () => unknown][] = [
   [/portal\/patients\//, () => ({ id: 'pp1', clinicNumber: 'DEMO-0001', fullName: 'Demo Patient', ageYears: 34, gender: 'female', preferredLanguage: 'en' })],
   [/portal\/patients/, () => ({ items: [{ id: 'pp1', clinicNumber: 'DEMO-0001', fullName: 'Demo Patient', ageYears: 34, gender: 'female', preferredLanguage: 'en' }] })],
   [/notifications/, () => ({ items: [], nextCursor: null })],
+  // app shell (W8): public config, policy already accepted, facility names, no privacy requests
+  [/app-config\/mobile$/, () => ({ minVersion: '1.0.0', latestVersion: '1.0.0', maintenance: false, maintenanceMessage: { en: '', fr: '' }, storeUrlIos: null, storeUrlAndroid: null })],
+  [/my-policy-acceptance$/, () => ({ audience: 'staff', currentVersion: '2026-11-01', policyUrl: null, acceptedVersion: '2026-11-01', acceptedAt: iso(3000), accepted: true })],
+  [/my-facilities$/, () => ({ items: [{ facilityId: 'FAC-DEMO-1', name: 'Demo District Hospital' }, { facilityId: 'FAC-DEMO-2', name: 'Demo Health Centre' }] })],
+  [/my-privacy-requests$/, () => ({ items: [] })],
 ];
 
 let lastPath = '';

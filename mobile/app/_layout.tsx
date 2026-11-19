@@ -1,12 +1,15 @@
 import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AppProvider, useApp, useSessionStatus } from '../src/AppProvider';
+import { AppProvider, session, useApp, useSessionStatus } from '../src/AppProvider';
 import { experienceFor } from '../src/auth/roles';
 import { stackOptions } from '../src/ui/nav';
 import { useI18n } from '../src/i18n';
+import { SHELL_PUBLIC, shellRoute } from '../src/shell/gate';
+import { useAppConfig, useAudience, useOnboarded, usePolicy } from '../src/shell/hooks';
+import { useST } from '../src/shell/strings';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -17,21 +20,31 @@ function Gate() {
   const router = useRouter();
   const { t } = useI18n();
   const navReady = !!useRootNavigationState()?.key;
+  const st = useST().t;
+  const endReason = useSyncExternalStore(session.subscribe, session.getEndReason, session.getEndReason);
+  const audience = useAudience();
+  const appCfg = useAppConfig();
+  const policy = usePolicy(status === 'signedIn' && audience !== null);
+  const onboarded = useOnboarded(status === 'signedIn' ? audience : null);
 
   useEffect(() => {
     if (status === 'loading' || !navReady) return;
     SplashScreen.hideAsync().catch(() => undefined);
     const top = segments[0] as string | undefined;
-    const publicRoutes = ['about'];
+    // app shell first: maintenance / required update / session expired / consent / first-run onboarding
+    const shell = shellRoute({ status, top, appState: appCfg.state, endReason, consent: policy.consent, onboarded, supportedExperience: audience !== null });
+    if (shell) { router.replace(shell as never); return; }
+    if (appCfg.state === 'maintenance' || appCfg.state === 'updateRequired') return;
+    const publicRoutes = SHELL_PUBLIC;
     if (status === 'signedOut') { if (top !== 'login' && !publicRoutes.includes(top ?? '')) router.replace('/login'); return; }
     if (status === 'locked') { if (top !== 'lock') router.replace('/lock'); return; }
     const exp = user ? experienceFor(user.roles) : 'unsupported';
     // only leave the entry/auth routes or the other experience's group; deep links inside the right group stay put
-    const entry = top === undefined || top === 'index' || top === 'login' || top === 'lock';
+    const entry = top === undefined || top === 'index' || top === 'login' || top === 'lock' || top === 'session-expired';
     if (exp === 'practitioner' && (entry || top === '(patient)')) router.replace('/(staff)/(tabs)');
     if (exp === 'patient' && (entry || top === '(staff)' || top === 'sync')) router.replace('/(patient)/(tabs)');
     if (exp === 'unsupported' && top !== 'login') router.replace('/login');
-  }, [status, user, segments, router, navReady]);
+  }, [status, user, segments, router, navReady, appCfg.state, endReason, policy.consent, onboarded, audience]);
 
   return (
     <Stack screenOptions={stackOptions}>
@@ -44,6 +57,16 @@ function Gate() {
       <Stack.Screen name="about" options={{ title: t('about') }} />
       <Stack.Screen name="sync" options={{ title: t('sync') }} />
       <Stack.Screen name="verify" options={{ title: t('verifyDocument') }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="consent/index" options={{ title: st('consentTitle'), headerBackVisible: false, gestureEnabled: false }} />
+      <Stack.Screen name="consent/rights" options={{ title: st('privacyRights') }} />
+      <Stack.Screen name="facility" options={{ title: st('facilityTitle') }} />
+      <Stack.Screen name="help/index" options={{ title: st('help') }} />
+      <Stack.Screen name="help/report" options={{ title: st('reportProblem') }} />
+      <Stack.Screen name="help/licences" options={{ title: st('licences') }} />
+      <Stack.Screen name="maintenance" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="update" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="session-expired" options={{ headerShown: false, gestureEnabled: false }} />
     </Stack>
   );
 }
