@@ -762,6 +762,14 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
             label={L('Search patients', 'Rechercher un patient')}
             placeholder={L('Name, clinic number, phone or village', 'Nom, n° de dossier, téléphone ou village')}
           />
+          <Button
+            tone="ghost"
+            onClick={() => setShowCameraScanner(true)}
+            aria-label={L('Scan a patient card into the search', 'Scanner une carte patient dans la recherche')}
+            title={L('Scan card', 'Scanner la carte')}
+          >
+            <ScanLine className="w-4 h-4" aria-hidden="true" />
+          </Button>
           <select
             value={alertsFilter}
             onChange={(e) => setAlertsFilter(e.target.value as typeof alertsFilter)}
@@ -933,8 +941,21 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                   ? `${L('Last', 'Dernière')} ${patientEncounters[0].date}`
                   : '';
 
+                const isScannedHighlight = patient.id === scannedHighlightedId;
+                const hasCriticalAlert = pAlerts.some((a) => a.severity === 'critical');
+                const hasWarningAlert = pAlerts.some((a) => a.severity === 'warning');
+                const rowCls = isSelected
+                  ? 'bg-teal-50/70'
+                  : isScannedHighlight
+                  ? 'bg-teal-50 outline outline-2 -outline-offset-2 outline-teal-500'
+                  : hasCriticalAlert
+                  ? 'shadow-[inset_3px_0_0_0_theme(colors.red.500)]'
+                  : hasWarningAlert
+                  ? 'shadow-[inset_3px_0_0_0_theme(colors.amber.500)]'
+                  : '';
+
                 return (
-                  <tr key={patient.id}>
+                  <tr key={patient.id} className={rowCls} aria-current={isScannedHighlight ? 'true' : undefined}>
                     <td>
                       <input
                         type="checkbox"
@@ -960,7 +981,10 @@ export const PatientDirectory: React.FC<PatientDirectoryProps> = ({
                     </td>
 
                     <td className="whitespace-nowrap text-slate-700 tabular-nums">
-                      {patient.age} {L('y', 'ans')} · {genderLabel(patient.gender)}
+                      <div>{patient.age} {L('y', 'ans')} · {genderLabel(patient.gender)}</div>
+                      <div className="text-xs text-slate-500">
+                        {patient.age < 15 ? L('Child (<15)', 'Enfant (<15)') : patient.age >= 65 ? L('Older adult (65+)', 'Senior (65+)') : L('Adult (15–64)', 'Adulte (15–64)')}
+                      </div>
                     </td>
 
                     <td className="text-slate-700">
