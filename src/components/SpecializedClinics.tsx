@@ -332,17 +332,17 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-400">
+          <div className="flex items-center gap-2 text-xs font-semibold text-teal-700">
             <span>MINSANTE Priority Public Health Programs</span>
             <span>·</span>
             <span className="font-mono">DSF · CNLS · PNLT</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-0.5">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
             Specialized Clinics & Longitudinal Registries
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
             Antenatal care (ANC / CPN), HIV/ART viral load cohort tracking, and Tuberculosis DOTS management.
           </p>
         </div>
@@ -363,9 +363,9 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
       )}
 
       {bannerMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-semibold text-emerald-800">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{bannerMessage}</span>
           </div>
           <button
@@ -378,7 +378,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
       )}
 
       {/* Program Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-px">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-px">
         {[
           {
             id: 'anc',
@@ -404,8 +404,8 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
               onClick={() => setActiveProgram(prog.id as ProgramType)}
               className={`px-4 py-2.5 border-b-2 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer ${
                 isActive
-                  ? 'border-teal-600 text-teal-700 dark:text-teal-400'
-                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'border-teal-600 text-teal-700'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -418,32 +418,32 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Left Sidebar: Program Metrics & Protocol Reference */}
         <div className="w-full lg:w-72 space-y-4 shrink-0">
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <h3 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Cohort Telemetry
             </h3>
             <div className="space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">
+                <span className="text-slate-500">
                   Enrolled Cohort
                 </span>
-                <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                <span className="font-mono font-bold text-slate-900 tabular-nums">
                   {currentProgramData.length} Patients
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">
+                <span className="text-slate-500">
                   Retention Rate (12m)
                 </span>
-                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                <span className="font-mono font-bold text-emerald-600 tabular-nums">
                   96.4%
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 dark:text-slate-400">
+                <span className="text-slate-500">
                   Protocol Compliance
                 </span>
-                <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
+                <span className="font-mono font-bold text-teal-700">
                   100% Certified
                 </span>
               </div>
@@ -457,8 +457,8 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
             </button>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-            <h3 className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               MINSANTE Clinical Protocols
             </h3>
             <div className="space-y-2">
@@ -470,10 +470,10 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                 <button
                   key={item.key}
                   onClick={() => setActiveProtocolKey(item.key)}
-                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-left hover:border-teal-600 transition-colors cursor-pointer"
+                  className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-left hover:border-teal-600 transition-colors cursor-pointer"
                 >
-                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                    <FileText className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                     <span>{item.label}</span>
                   </span>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -485,8 +485,8 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
 
         {/* Right Area: Enrolled Cohort List & Timeline */}
         <div className="flex-1 space-y-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+            <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-xs">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -494,7 +494,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search enrolled patient or clinic ID..."
-                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-teal-600"
+                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:border-teal-600"
                 />
               </div>
 
@@ -502,8 +502,8 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                 onClick={() => setFilterHighRiskOnly((prev) => !prev)}
                 className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   filterHighRiskOnly
-                    ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-400 text-amber-800 dark:text-amber-300'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'bg-amber-50 border-amber-400 text-amber-800'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 <Filter className="w-3.5 h-3.5" />
@@ -513,9 +513,9 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
               </button>
             </div>
 
-            <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+            <div className="divide-y divide-slate-200/70">
               {currentProgramData.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                <div className="p-8 text-center text-xs text-slate-500">
                   No enrolled patients match the current filter.
                 </div>
               ) : (
@@ -524,22 +524,22 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                   return (
                     <div
                       key={record.id}
-                      className="p-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                      className="p-5 hover:bg-slate-50/70 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
                     >
                       <div className="flex items-center gap-3.5">
-                        <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/80 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-teal-700 dark:text-teal-300 font-bold text-sm shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 border border-teal-200 flex items-center justify-center text-slate-700 font-bold text-sm shrink-0">
                           {pat?.fullName.charAt(0) || 'P'}
                         </div>
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                          <h4 className="text-sm font-bold text-slate-900">
                             {pat?.fullName || 'Patient Record'}
                           </h4>
                           <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs">
-                            <span className="font-mono text-slate-500 dark:text-slate-400">
+                            <span className="font-mono text-slate-500">
                               {pat?.clinicNumber}
                             </span>
-                            <span className="text-slate-300 dark:text-slate-700">·</span>
-                            <span className="font-semibold text-teal-700 dark:text-teal-400">
+                            <span className="text-slate-300">·</span>
+                            <span className="font-semibold text-teal-700">
                               {activeProgram === 'anc'
                                 ? `G${record.gravidity} P${record.parity}`
                                 : activeProgram === 'hiv'
@@ -554,18 +554,18 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                         {activeProgram === 'anc' ? (
                           <>
                             <div>
-                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                              <span className="text-xs font-semibold text-slate-400 uppercase block">
                                 Est. Delivery (EDD)
                               </span>
-                              <span className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200">
+                              <span className="text-xs font-mono font-bold text-slate-800">
                                 {record.expectedDeliveryDate}
                               </span>
                             </div>
                             <div>
-                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                              <span className="text-xs font-semibold text-slate-400 uppercase block">
                                 Risk Observations
                               </span>
-                              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                              <span className="text-xs font-semibold text-emerald-700">
                                 {(record.riskFactors || [])[0] || 'Low Risk'}
                               </span>
                             </div>
@@ -573,18 +573,18 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                         ) : activeProgram === 'hiv' ? (
                           <>
                             <div>
-                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                              <span className="text-xs font-semibold text-slate-400 uppercase block">
                                 Viral Load / CD4
                               </span>
-                              <span className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                              <span className="text-xs font-mono font-bold text-slate-800 tabular-nums">
                                 {record.latestViralLoad} c/mL · CD4 {record.latestCD4}
                               </span>
                             </div>
                             <div>
-                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                              <span className="text-xs font-semibold text-slate-400 uppercase block">
                                 Virologic Status
                               </span>
-                              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                              <span className="text-xs font-bold text-emerald-600">
                                 {record.latestViralLoad < 50
                                   ? 'Suppressed (<50)'
                                   : 'Monitoring'}
@@ -594,18 +594,18 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                         ) : (
                           <>
                             <div>
-                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                              <span className="text-xs font-semibold text-slate-400 uppercase block">
                                 Bacteriology / GeneXpert
                               </span>
-                              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                              <span className="text-xs font-semibold text-slate-800">
                                 {record.geneXpertStatus}
                               </span>
                             </div>
                             <div>
-                              <span className="text-[10px] font-semibold text-slate-400 uppercase block">
+                              <span className="text-xs font-semibold text-slate-400 uppercase block">
                                 DOTS Adherence
                               </span>
-                              <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                              <span className="text-xs font-mono font-bold text-emerald-600 tabular-nums">
                                 {record.adherencePct}% Verified
                               </span>
                             </div>
@@ -623,9 +623,9 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                               })
                             }
                             title="View Official MINSANTE Longitudinal Program Dossier"
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
                           >
-                            <FileText className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                            <FileText className="w-3.5 h-3.5 text-teal-600" />
                             <span>Dossier</span>
                           </button>
                           <button
@@ -647,12 +647,12 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
           </div>
 
           {/* Program Activity Log */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <History className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <History className="w-4 h-4 text-teal-600" />
               <span>Recent National Program Milestones</span>
             </h3>
-            <div className="divide-y divide-slate-200/70 dark:divide-slate-800 text-xs">
+            <div className="divide-y divide-slate-200/70 text-xs">
               {[
                 {
                   date: '2026-11-11',
@@ -675,14 +675,14 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                   className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div>
-                    <div className="font-bold text-slate-900 dark:text-white">
+                    <div className="font-bold text-slate-900">
                       {act.title}
                     </div>
-                    <div className="text-slate-500 dark:text-slate-400 mt-0.5">
+                    <div className="text-slate-500 mt-0.5">
                       {act.sub}
                     </div>
                   </div>
-                  <span className="font-mono text-[11px] text-slate-400 shrink-0">
+                  <span className="font-mono text-xs text-slate-400 shrink-0">
                     {act.date}
                   </span>
                 </div>
@@ -695,9 +695,9 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
       {/* MODAL 1: ENROLL PATIENT IN SPECIALIZED PROGRAM */}
       {isEnrollOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+          <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <h3 className="text-sm font-bold text-slate-900">
                 Enroll Patient in {activeProgram.toUpperCase()} Program
               </h3>
               <button
@@ -713,13 +713,13 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
             )}
             <form onSubmit={handleEnrollSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Select Patient *
                 </label>
                 <select
                   value={enrollPatientId}
                   onChange={(e) => setEnrollPatientId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none"
                 >
                   {patients.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -732,20 +732,20 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
               {activeProgram === 'anc' && (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       Expected Delivery Date (EDD) *
                     </label>
                     <input
                       type="date"
                       value={ancEdd}
                       onChange={(e) => setAncEdd(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
                       required
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         Gravidity (G)
                       </label>
                       <input
@@ -753,11 +753,11 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                         min={1}
                         value={ancGravidity}
                         onChange={(e) => setAncGravidity(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         Parity (P)
                       </label>
                       <input
@@ -765,19 +765,19 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                         min={0}
                         value={ancParity}
                         onChange={(e) => setAncParity(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       Clinical Notes / Risk Factors
                     </label>
                     <input
                       type="text"
                       value={ancRiskFactor}
                       onChange={(e) => setAncRiskFactor(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
                     />
                   </div>
                 </>
@@ -786,13 +786,13 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
               {activeProgram === 'hiv' && (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       ART Regimen (CNLS Protocol)
                     </label>
                     <select
                       value={hivRegimen}
                       onChange={(e) => setHivRegimen(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
                     >
                       <option value="TDF / 3TC / DTG (TLD 1ère Ligne)">
                         TDF / 3TC / DTG (TLD 1ère Ligne)
@@ -807,25 +807,25 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         Baseline Viral Load (c/mL)
                       </label>
                       <input
                         type="number"
                         value={hivViralLoad}
                         onChange={(e) => setHivViralLoad(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
                         Baseline CD4 (cells/mm³)
                       </label>
                       <input
                         type="number"
                         value={hivCd4}
                         onChange={(e) => setHivCd4(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono text-slate-900"
                       />
                     </div>
                   </div>
@@ -835,7 +835,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
               {activeProgram === 'tb' && (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       DOTS Treatment Phase
                     </label>
                     <select
@@ -843,7 +843,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                       required={!!api}
                       aria-label="DOTS phase"
                       onChange={(e) => (api ? setTbPhaseApi(e.target.value as any) : setTbPhase(e.target.value as any))}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
                     >
                       {api && <option value="">—</option>}
                       <option value="Intensive (2HRZE)">Intensive (2HRZE)</option>
@@ -851,7 +851,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
                       GeneXpert MTB/RIF Result
                     </label>
                     <select
@@ -859,7 +859,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                       required={!!api}
                       aria-label="GeneXpert result"
                       onChange={(e) => (api ? setTbGeneXpertApi(e.target.value as any) : setTbGeneXpert(e.target.value as any))}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
                     >
                       {api && <option value="">—</option>}
                       <option value="MTB Detected / RIF Sensitive">
@@ -873,11 +873,11 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                 </>
               )}
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsEnrollOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -896,13 +896,13 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
       {/* MODAL 2: NATIONAL PROTOCOL CLINICAL REFERENCE */}
       {activeProtocolKey && PROTOCOL_GUIDELINES[activeProtocolKey] && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div>
-                <div className="text-[11px] font-mono font-bold text-teal-700 dark:text-teal-400">
+                <div className="text-xs font-mono font-bold text-teal-700">
                   {PROTOCOL_GUIDELINES[activeProtocolKey].authority}
                 </div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h3 className="text-sm font-bold text-slate-900">
                   {PROTOCOL_GUIDELINES[activeProtocolKey].title}
                 </h3>
               </div>
@@ -915,28 +915,28 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
             </div>
 
             <div className="p-6 space-y-4 text-xs">
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-slate-600 leading-relaxed">
                 {PROTOCOL_GUIDELINES[activeProtocolKey].summary}
               </p>
 
               <div className="space-y-2">
-                <div className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px]">
+                <div className="font-bold text-slate-900 uppercase tracking-wider text-xs">
                   Mandatory Clinical Checkpoints:
                 </div>
                 {PROTOCOL_GUIDELINES[activeProtocolKey].checkpoints.map(
                   (pt, idx) => (
                     <div
                       key={idx}
-                      className="flex items-start gap-2 text-slate-700 dark:text-slate-300"
+                      className="flex items-start gap-2 text-slate-700"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <span>{pt}</span>
                     </div>
                   )
                 )}
               </div>
 
-              <div className="pt-3 flex justify-end border-t border-slate-200 dark:border-slate-800">
+              <div className="pt-3 flex justify-end border-t border-slate-200">
                 <button
                   onClick={() => setActiveProtocolKey(null)}
                   className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold cursor-pointer"
@@ -952,13 +952,13 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
       {/* Official MINSANTE Longitudinal Program Dossier Modal */}
       {viewingCohortCard && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-xl space-y-4 my-6">
-            <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="bg-white w-full max-w-xl rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-4 my-6">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
-                <div className="text-[10px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-widest">
+                <div className="text-xs font-bold text-teal-700 uppercase tracking-widest">
                   Republic of Cameroon · MINSANTE National Registry
                 </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-tight">
+                <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
                   {viewingCohortCard.program === 'anc'
                     ? 'Antenatal Care (CPN/ANC) Longitudinal Health Pass'
                     : viewingCohortCard.program === 'hiv'
@@ -972,16 +972,16 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
               <button
                 type="button"
                 onClick={() => setViewingCohortCard(null)}
-                className="p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="p-1 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 bg-slate-50/60 dark:bg-slate-800/40 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs">
+            <div className="grid grid-cols-2 gap-3 bg-slate-50/60 p-3.5 rounded-xl border border-slate-200/80 text-xs">
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold block">Regimen / Status:</span>
-                <span className="font-bold text-slate-900 dark:text-white text-xs">
+                <span className="text-xs text-slate-400 uppercase font-semibold block">Regimen / Status:</span>
+                <span className="font-bold text-slate-900 text-xs">
                   {viewingCohortCard.program === 'anc'
                     ? `Gravidity ${viewingCohortCard.record.gravidity} · Parity ${viewingCohortCard.record.parity}`
                     : viewingCohortCard.program === 'hiv'
@@ -990,10 +990,10 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 uppercase font-semibold block">
+                <span className="text-xs text-slate-400 uppercase font-semibold block">
                   {viewingCohortCard.program === 'anc' ? 'Expected Delivery (EDD)' : 'Biomarker Status'}
                 </span>
-                <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
+                <span className="font-mono font-bold text-teal-700">
                   {viewingCohortCard.program === 'anc'
                     ? viewingCohortCard.record.expectedDeliveryDate
                     : viewingCohortCard.program === 'hiv'
@@ -1004,7 +1004,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
             </div>
 
             <div className="space-y-2 text-xs">
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
                 Standard MINSANTE Clinical Milestones:
               </span>
               <div className="space-y-1.5">
@@ -1017,7 +1017,7 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
                   'Syphilis & Routine Serology Screen: Non-Reactive / Negative',
                   'Nutritional assessment & maternal/adherence counseling completed',
                 ].map((m, i) => (
-                  <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200">
+                  <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50/60 border border-emerald-200/60 text-emerald-900">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                     <span>{m}</span>
                   </div>
@@ -1025,8 +1025,8 @@ export const SpecializedClinics: React.FC<SpecializedClinicsProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
-              <span className="text-[11px] font-mono text-slate-500">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+              <span className="text-xs font-mono text-slate-500">
                 Registry ID: {viewingCohortCard.record.id.toUpperCase()}
               </span>
               <div className="flex gap-2">

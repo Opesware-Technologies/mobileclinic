@@ -117,20 +117,20 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
   const totalEncountersInClusters = clusters.reduce((acc, c) => acc + c.encounterCount, 0);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-xs">
+    <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Compass className="w-5 h-5 text-teal-600" />
               <span>Offline Field Coverage & Geographical Clusters Map</span>
             </h2>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 font-semibold">
+            <span className="text-xs font-mono px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200 font-semibold">
               No Internet Required · SVG Engine
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Visualizes visited patient clusters, health district outreach sites, and GPS coordinate density across Cameroon
           </p>
         </div>
@@ -141,7 +141,7 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
           <select
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-1 focus:ring-teal-500"
+            className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-teal-500"
           >
             <option value="all">All Cameroon Regions ({clusters.length} Clusters)</option>
             <option value="Littoral">Littoral (Douala & Bonassama)</option>
@@ -157,12 +157,12 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
         <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{dispatchError}</div>
       )}
       {dispatchBanner && (
-        <div className="p-3.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs font-bold flex items-center justify-between">
+        <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold flex items-center justify-between">
           <span>{dispatchBanner}</span>
           <button
             type="button"
             onClick={() => setDispatchBanner(null)}
-            className="text-[11px] underline cursor-pointer"
+            className="text-xs underline cursor-pointer"
           >
             Dismiss
           </button>
@@ -171,27 +171,27 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
 
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-        <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800">
-          <span className="text-[11px] text-slate-500 block">Outreach Clusters</span>
-          <span className="text-base font-black text-slate-900 dark:text-white">
+        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <span className="text-xs text-slate-500 block">Outreach Clusters</span>
+          <span className="text-base font-black text-slate-900">
             {filteredClusters.length} visited zones
           </span>
         </div>
-        <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800">
-          <span className="text-[11px] text-slate-500 block">Population Served</span>
-          <span className="text-base font-black text-teal-700 dark:text-teal-400">
+        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <span className="text-xs text-slate-500 block">Population Served</span>
+          <span className="text-base font-black text-teal-700">
             {totalPatientsInClusters} registered patients
           </span>
         </div>
-        <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800">
-          <span className="text-[11px] text-slate-500 block">Encounters Logged</span>
-          <span className="text-base font-black text-slate-900 dark:text-white">
+        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <span className="text-xs text-slate-500 block">Encounters Logged</span>
+          <span className="text-base font-black text-slate-900">
             {totalEncountersInClusters} mobile visits
           </span>
         </div>
-        <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800">
-          <span className="text-[11px] text-slate-500 block">Health Districts</span>
-          <span className="text-base font-black text-slate-900 dark:text-white">
+        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <span className="text-xs text-slate-500 block">Health Districts</span>
+          <span className="text-base font-black text-slate-900">
             5 Districts Active
           </span>
         </div>
@@ -200,9 +200,9 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
       {/* Main Map View & Detail Drawer Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* SVG Map Canvas */}
-        <div className="lg:col-span-8 bg-slate-900 rounded-xl border border-slate-800 p-4 relative overflow-hidden shadow-inner flex flex-col items-center">
+        <div className="lg:col-span-8 bg-slate-900 rounded-xl border border-slate-800 p-4 relative overflow-hidden flex flex-col items-center">
           {/* Top Map Controls */}
-          <div className="w-full flex items-center justify-between text-[11px] font-mono text-slate-400 mb-2 pb-2 border-b border-slate-800">
+          <div className="w-full flex items-center justify-between text-xs font-mono text-slate-400 mb-2 pb-2 border-b border-slate-800">
             <div className="flex items-center gap-2">
               <Navigation className="w-3.5 h-3.5 text-teal-400" />
               <span>Cameroon National Health Projection (EPSG:4326 Approx)</span>
@@ -210,7 +210,7 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
             <button
               type="button"
               onClick={() => setShowCoordinatesGrid(!showCoordinatesGrid)}
-              className="hover:text-white transition cursor-pointer text-[10px]"
+              className="hover:text-white transition cursor-pointer text-xs"
             >
               {showCoordinatesGrid ? 'Hide Coordinate Grids' : 'Show Coordinate Grids'}
             </button>
@@ -393,7 +393,7 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
           </svg>
 
           {/* Map Legend */}
-          <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800 text-xs text-slate-400">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block" />
@@ -408,18 +408,18 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
                 <span>Routine Acuity</span>
               </span>
             </div>
-            <span className="font-mono text-[10px] text-slate-500">
+            <span className="font-mono text-xs text-slate-500">
               Click any cluster node to inspect detailed health district telemetry
             </span>
           </div>
         </div>
 
         {/* Selected Cluster Detail Drawer */}
-        <div className="lg:col-span-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-          <div className="border-b border-slate-200 dark:border-slate-700 pb-3">
+        <div className="lg:col-span-4 bg-slate-50 rounded-xl border border-slate-200 p-5 space-y-4">
+          <div className="border-b border-slate-200 pb-3">
             <div className="flex items-center gap-2">
               <MapPin className="w-4 h-4 text-teal-600" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-slate-900">
                 {activeCluster.village}
               </h3>
             </div>
@@ -429,30 +429,30 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
           </div>
 
           {/* Coordinates Card */}
-          <div className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 font-mono text-xs space-y-1">
-            <span className="text-[11px] font-semibold text-slate-500 block uppercase tracking-wider">
+          <div className="p-3 bg-white rounded-lg border border-slate-200 font-mono text-xs space-y-1">
+            <span className="text-xs font-semibold text-slate-500 block uppercase tracking-wider">
               Field Coordinates & Elevation
             </span>
-            <div className="flex items-center justify-between text-slate-800 dark:text-slate-200 font-bold">
+            <div className="flex items-center justify-between text-slate-800 font-bold">
               <span>Latitude: {activeCluster.lat.toFixed(4)}° N</span>
               <span>Longitude: {activeCluster.lng.toFixed(4)}° E</span>
             </div>
-            <span className="text-[10px] text-teal-600 dark:text-teal-400 block pt-0.5">
+            <span className="text-xs text-teal-600 block pt-0.5">
               Verified SQLite Relational Geotag · Precision ±15m
             </span>
           </div>
 
           {/* Operational Metrics */}
           <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-            <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Registered Patients</span>
-              <span className="text-sm font-bold text-slate-900 dark:text-white">
+            <div className="p-2.5 bg-white rounded-lg border border-slate-200">
+              <span className="text-xs text-slate-400 block">Registered Patients</span>
+              <span className="text-sm font-bold text-slate-900">
                 {activeCluster.patientCount} patients
               </span>
             </div>
-            <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Clinical Encounters</span>
-              <span className="text-sm font-bold text-teal-700 dark:text-teal-400">
+            <div className="p-2.5 bg-white rounded-lg border border-slate-200">
+              <span className="text-xs text-slate-400 block">Clinical Encounters</span>
+              <span className="text-sm font-bold text-teal-700">
                 {activeCluster.encounterCount} visits
               </span>
             </div>
@@ -461,9 +461,9 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
           {/* Facility Assignment */}
           <div className="text-xs space-y-1">
             <span className="font-semibold text-slate-500 block">Facility Level Assignment</span>
-            <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+            <div className="p-2.5 bg-white rounded-lg border border-slate-200 flex items-center gap-2">
               <Building2 className="w-4 h-4 text-teal-600 shrink-0" />
-              <span className="font-medium text-slate-800 dark:text-slate-200">
+              <span className="font-medium text-slate-800">
                 {activeCluster.facilityLevel}
               </span>
             </div>
@@ -476,7 +476,7 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
               {activeCluster.topDiagnoses.map((diag, i) => (
                 <div
                   key={i}
-                  className="px-2.5 py-1.5 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 text-[11px] text-slate-700 dark:text-slate-300 flex items-center justify-between"
+                  className="px-2.5 py-1.5 bg-white rounded border border-slate-200 text-xs text-slate-700 flex items-center justify-between"
                 >
                   <span>{diag}</span>
                   <span className="w-2 h-2 rounded-full bg-teal-500" />
@@ -486,15 +486,15 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
           </div>
 
           {/* Acuity Status */}
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs font-mono">
+          <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs font-mono">
             <span className="text-slate-500">Predominant Acuity:</span>
             <span
-              className={`px-2 py-0.5 rounded uppercase font-bold text-[10px] ${
+              className={`px-2 py-0.5 rounded uppercase font-bold text-xs ${
                 activeCluster.primaryAcuity === 'emergency'
-                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200'
+                  ? 'bg-rose-100 text-rose-800'
                   : activeCluster.primaryAcuity === 'urgent'
-                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
-                  : 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200'
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-teal-100 text-teal-800'
               }`}
             >
               {activeCluster.primaryAcuity}
@@ -504,7 +504,7 @@ export const FieldCoverageMap: React.FC<FieldCoverageMapProps> = ({ language }) 
           {/* Mobile Clinic Fleet Dispatch Button */}
           <div className="pt-2">
             {dispatchedClusters[activeCluster.id] ? (
-              <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold text-center font-mono">
+              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold text-center font-mono">
                 Van Deployed · Mission #{dispatchedClusters[activeCluster.id]}
               </div>
             ) : (

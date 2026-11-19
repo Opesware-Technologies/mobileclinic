@@ -161,7 +161,7 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 px-4 py-3 rounded-xl bg-teal-800 text-white border border-teal-600 shadow-lg flex items-center gap-2 text-xs font-bold">
+        <div className="fixed top-20 right-6 z-50 px-4 py-3 rounded-xl bg-teal-800 text-white border border-teal-600 shadow-sm flex items-center gap-2 text-xs font-bold">
           <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -182,8 +182,8 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
       <div
         className={`p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs overflow-hidden relative ${
           criticalAlertsCount > 0
-            ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-100'
-            : 'bg-teal-50 dark:bg-teal-950/30 border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-100'
+            ? 'bg-rose-50 border-rose-200 text-rose-900'
+            : 'bg-teal-50 border-teal-200 text-teal-900'
         }`}
       >
         <div className="flex items-center gap-4 relative z-10">
@@ -201,7 +201,7 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
               <h2 className="text-lg font-black uppercase tracking-tight">
                 National Health Surveillance Hub (MINSANTE COUSP)
               </h2>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/80 dark:bg-slate-900/70 border border-current/15 font-mono text-[10px] font-bold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/80 border border-current/15 font-mono text-xs font-bold">
                 <Globe2 className="w-3 h-3" />
                 IDSR / SIMR v3.0
               </span>
@@ -218,7 +218,7 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
           <button
             type="button"
             onClick={() => setIsPublishModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Publish COUSP Advisory</span>
@@ -227,7 +227,7 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
       </div>
 
       {/* Category Filter Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all', label: `All Advisories (${alerts.length})` },
@@ -251,16 +251,16 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                 categoryFilter === tab.id
                   ? 'bg-teal-700 text-white'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-mono text-slate-500">
           Acknowledged Protocols:{' '}
-          <strong className="text-teal-700 dark:text-teal-400">
+          <strong className="text-teal-700">
             {acknowledgedIds.length} / {alerts.length}
           </strong>
         </div>
@@ -291,21 +291,21 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
           return (
             <div
               key={alert.id}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs flex flex-col hover:border-teal-500 transition-colors"
+              className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs flex flex-col hover:border-teal-500 transition-colors"
             >
               <div className="p-5 flex-1 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${severityColor}`}
+                      className={`px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider ${severityColor}`}
                     >
                       {alert.severity}
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-slate-100 text-slate-600">
                       {alert.category}
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">
+                  <span className="text-xs font-mono font-bold text-slate-400 uppercase">
                     {alert.publishedDate}
                   </span>
                 </div>
@@ -314,8 +314,8 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
                   <div
                     className={`p-2 rounded-xl shrink-0 ${
                       alert.severity === 'critical'
-                        ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        ? 'bg-rose-50 text-rose-600'
+                        : 'bg-slate-100 text-slate-600'
                     }`}
                   >
                     {React.createElement(categoryIcon, {
@@ -323,51 +323,51 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
                     })}
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight leading-tight">
+                    <h3 className="text-sm font-black text-slate-900 uppercase tracking-tight leading-tight">
                       {alert.title}
                     </h3>
-                    <p className="text-[10px] text-teal-700 dark:text-teal-400 font-bold uppercase tracking-wider mt-1 flex items-center gap-1">
+                    <p className="text-xs text-teal-700 font-bold uppercase tracking-wider mt-1 flex items-center gap-1">
                       <MapPin className="w-3 h-3" />
                       Region: {alert.region || 'National'}
                     </p>
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs text-slate-600 leading-relaxed">
                   {alert.description}
                 </p>
 
                 {alert.actionRequired && (
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/70 dark:border-slate-700 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 space-y-1">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
                       <Zap className="w-3 h-3 text-amber-500" />
                       Clinical Action Required:
                     </span>
-                    <p className="text-[11px] font-medium text-slate-800 dark:text-slate-200 leading-snug">
+                    <p className="text-xs font-medium text-slate-800 leading-snug">
                       {alert.actionRequired}
                     </p>
                   </div>
                 )}
               </div>
 
-              <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex items-center justify-between">
+              <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => setSelectedAlert(alert)}
-                  className="text-[11px] font-black uppercase tracking-wider text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-black uppercase tracking-wider text-teal-700 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <span>Full Protocol Detail</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
                 {isAck ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Acknowledged
                   </span>
                 ) : alert.severity === 'critical' ? (
-                  <div className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
+                  <div className="flex items-center gap-1 text-rose-600">
                     <ShieldAlert className="w-3.5 h-3.5" />
-                    <span className="text-[10px] font-black uppercase">
+                    <span className="text-xs font-black uppercase">
                       Mandatory Response
                     </span>
                   </div>
@@ -412,13 +412,13 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
                 key={i}
                 className="p-3 rounded-xl bg-slate-800 border border-slate-700 shrink-0 w-44 space-y-1"
               >
-                <span className="text-[10px] font-black text-teal-400 uppercase tracking-wider">
+                <span className="text-xs font-black text-teal-400 uppercase tracking-wider">
                   {camp.date}
                 </span>
                 <div className="text-xs font-bold uppercase truncate">
                   {camp.title}
                 </div>
-                <div className="text-[10px] text-slate-400 uppercase">
+                <div className="text-xs text-slate-400 uppercase">
                   {camp.region}
                 </div>
               </div>
@@ -430,11 +430,11 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
       {/* Protocol Detail & Case Definition Modal */}
       {selectedAlert && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-xl w-full p-6 space-y-5 shadow-xl">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-xl w-full p-6 space-y-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-rose-600 text-white">
+                  <span className="px-2 py-0.5 rounded text-xs font-black uppercase bg-rose-600 text-white">
                     {selectedAlert.severity}
                   </span>
                   <span className="text-xs font-mono text-slate-500">
@@ -442,63 +442,63 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
                     {selectedAlert.publishedDate}
                   </span>
                 </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white uppercase mt-1.5">
+                <h3 className="text-base font-black text-slate-900 uppercase mt-1.5">
                   {selectedAlert.title}
                 </h3>
-                <p className="text-xs font-bold text-teal-700 dark:text-teal-400">
+                <p className="text-xs font-bold text-teal-700">
                   Target Jurisdiction: {selectedAlert.region || 'National'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedAlert(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
-                <strong className="text-[11px] uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <strong className="text-xs uppercase tracking-wider text-slate-700 block">
                   1. Epidemiological Situation & Case Definition (SIMR / IDSR):
                 </strong>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-slate-600 leading-relaxed">
                   {selectedAlert.description}
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1">
-                <strong className="text-[11px] uppercase tracking-wider text-amber-900 dark:text-amber-300 block">
+              <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+                <strong className="text-xs uppercase tracking-wider text-amber-900 block">
                   2. Mandatory Clinical & Laboratory Protocol:
                 </strong>
-                <p className="text-amber-900 dark:text-amber-200 leading-relaxed">
+                <p className="text-amber-900 leading-relaxed">
                   {selectedAlert.actionRequired ||
                     'Isolate suspected patient immediately, collect biological specimens in triple packaging, and dispatch to Centre Pasteur du Cameroun (CPC) with SIMR Immediate Notification Form.'}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 font-mono text-[11px] p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="grid grid-cols-2 gap-3 font-mono text-xs p-3 rounded-xl border border-slate-200">
                 <div>
                   <span className="text-slate-400 block">Reference Lab:</span>
-                  <strong className="text-slate-800 dark:text-slate-200">
+                  <strong className="text-slate-800">
                     Centre Pasteur (CPC Yaoundé / Douala)
                   </strong>
                 </div>
                 <div>
                   <span className="text-slate-400 block">Reporting Window:</span>
-                  <strong className="text-rose-600 dark:text-rose-400">
+                  <strong className="text-rose-600">
                     Immediate (&lt; 24 Hours via DHIS2)
                   </strong>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setSelectedAlert(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
               >
                 Close
               </button>
@@ -518,20 +518,20 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
       {/* Publish New COUSP Surveillance Advisory Modal */}
       {isPublishModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4 shadow-sm">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white uppercase">
+                <h3 className="text-base font-black text-slate-900 uppercase">
                   Publish MINSANTE COUSP Surveillance Alert
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500">
                   Broadcast epidemic case definitions or vaccination advisories to all clinic stations
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsPublishModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -539,7 +539,7 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
 
             <form onSubmit={handlePublishAlert} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-bold text-slate-700 mb-1">
                   Advisory Title / Suspected Pathogen *
                 </label>
                 <input
@@ -548,19 +548,19 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
                   placeholder="e.g., Cholera Cluster Alert - Bonassama Health District"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-bold text-slate-700 mb-1">
                     Category
                   </label>
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as any)}
-                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
                   >
                     <option value="epidemic">Epidemic</option>
                     <option value="vaccination">Vaccination</option>
@@ -569,13 +569,13 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-bold text-slate-700 mb-1">
                     Severity Level
                   </label>
                   <select
                     value={newSeverity}
                     onChange={(e) => setNewSeverity(e.target.value as any)}
-                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
                   >
                     <option value="critical">Critical</option>
                     <option value="high">High</option>
@@ -585,20 +585,20 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-bold text-slate-700 mb-1">
                     Target Region
                   </label>
                   <input
                     type="text"
                     value={newRegion}
                     onChange={(e) => setNewRegion(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-bold text-slate-700 mb-1">
                   Epidemiological Bulletin & Case Definition *
                 </label>
                 <textarea
@@ -607,12 +607,12 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
                   placeholder="Describe clinical presentation, suspected transmission cluster, and surveillance thresholds..."
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-bold text-slate-700 mb-1">
                   Mandatory Clinical Action Required
                 </label>
                 <input
@@ -620,15 +620,15 @@ export const PublicHealthAlerts: React.FC<PublicHealthAlertsProps> = ({
                   placeholder="e.g., Collect stool specimen in Cary-Blair medium prior to antibiotic administration"
                   value={newActionRequired}
                   onChange={(e) => setNewActionRequired(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsPublishModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer"
                 >
                   Cancel
                 </button>
