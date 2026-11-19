@@ -25332,6 +25332,7 @@ export interface components {
             painScore: number;
             /** @description Acuity is computed by the server; it is never accepted from the client */
             vitals?: components["schemas"]["Vitals"] | null;
+            observations?: components["schemas"]["TriageObservations"];
         };
         TriageScore: {
             score: number;
@@ -25384,6 +25385,8 @@ export interface components {
             /** @enum {string} */
             acuity?: "emergency" | "urgent" | "routine";
             vitals?: components["schemas"]["Vitals"];
+            observations?: components["schemas"]["TriageObservations"];
+            news2?: components["schemas"]["TriageNews2"];
         } | null;
         TriageOutcome: {
             preconsult: components["schemas"]["Preconsult"];
@@ -25398,6 +25401,7 @@ export interface components {
             /** @description Rule policy version used for the alerts (0 = default legacy-ported) */
             alertsPolicyVersion: number;
             alertsPolicyLabel: string;
+            news2?: components["schemas"]["TriageNews2"];
         };
         QueueEntry: {
             preconsult: components["schemas"]["Preconsult"];
@@ -25560,6 +25564,8 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
             vitals: components["schemas"]["Vitals"];
+            observations?: components["schemas"]["TriageObservations"];
+            news2?: components["schemas"]["TriageNews2"];
         };
         VitalsHistoryPage: {
             items: components["schemas"]["VitalsHistoryPoint"][];
@@ -34092,6 +34098,7 @@ export interface components {
             updatedAt: string;
             /** Format: int64 */
             version: number;
+            notifyResponsibleClinician?: boolean;
         };
         News2Result: {
             score: number;
@@ -34123,6 +34130,8 @@ export interface components {
             responder: string;
             responseTime: string;
             signoffReference: string;
+            /** @description true: a recorded vitals set reaching this trigger notifies the responsible clinician (default false) */
+            notifyResponsibleClinician?: boolean | null;
         };
         Refund: {
             id: string;
@@ -40293,6 +40302,44 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        /** @description NEWS2 inputs recorded with the vitals; every choice explicit (nothing assumed) */
+        TriageObservations: {
+            /**
+             * @description ACVPU; C = new confusion
+             * @enum {string|null}
+             */
+            consciousness?: "A" | "C" | "V" | "P" | "U" | null;
+            onSupplementalO2?: boolean | null;
+            /** @enum {string|null} */
+            o2Device?: "nasal_cannula" | "simple_mask" | "venturi_mask" | "non_rebreather" | "high_flow" | "other" | null;
+            o2FlowLPerMin?: number | null;
+            /** @enum {string|null} */
+            spo2Scale?: "SCALE_1" | "SCALE_2" | null;
+            /**
+             * @description as recorded; never inferred
+             * @enum {string|null}
+             */
+            pregnancyStatus?: "PREGNANT" | "NOT_PREGNANT" | null;
+        } | null;
+        /** @description NEWS2 computed by the server when the vitals were saved, stored with them */
+        TriageNews2: {
+            /** @enum {string} */
+            status: "computed" | "not_enabled" | "not_applicable" | "not_configured" | "not_requested";
+            reason?: string | null;
+            score?: number | null;
+            /** @enum {string|null} */
+            riskLevel?: "low" | "medium" | "high" | null;
+            /** @enum {string|null} */
+            triggerCode?: "LOW" | "RED_SINGLE_PARAMETER" | "MEDIUM" | "HIGH" | null;
+            redParameters: string[];
+            /** @description clinic-configured response for the trigger; null = UNSET */
+            escalationResponder?: string | null;
+            escalationResponseTime?: string | null;
+            responsibleClinicianNotified: boolean;
+            policyVersion?: number | null;
+            policyLabel?: string | null;
+            notice: string;
+        } | null;
     };
     responses: {
         /** @description RFC 9457 problem details */

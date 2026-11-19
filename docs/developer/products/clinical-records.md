@@ -4492,6 +4492,7 @@ Request body: `TriageRequest`
 |---|---|---|
 | `durationUnit` | string (hours, days, weeks, months) | yes |
 | `durationValue` | integer | yes |
+| `observations` | TriageObservations | no |
 | `painScore` | integer | yes |
 | `patientId` | string | yes |
 | `priorMedicationDetails` | string or null | no |
@@ -4961,6 +4962,7 @@ Request body: `TriageRequest`
 |---|---|---|
 | `durationUnit` | string (hours, days, weeks, months) | yes |
 | `durationValue` | integer | yes |
+| `observations` | TriageObservations | no |
 | `painScore` | integer | yes |
 | `patientId` | string | yes |
 | `priorMedicationDetails` | string or null | no |
