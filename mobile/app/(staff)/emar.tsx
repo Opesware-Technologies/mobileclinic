@@ -82,7 +82,7 @@ export default function Emar() {
   const qc = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const in4h = new Date(Date.now() + 4 * 3600_000).toISOString();
+  const [in4h] = useState(() => new Date(Date.now() + 4 * 3600_000).toISOString());
   const q = useQuery({ queryKey: ['emar', 'due'], queryFn: () => ep.emarDue(in4h) });
   return (
     <RequireScreen id="emar">

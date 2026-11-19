@@ -2,9 +2,8 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useApp } from '../../../src/AppProvider';
 import { useI18n } from '../../../src/i18n';
-import { Card, Row, Screen, T } from '../../../src/ui/components';
+import { Card, Row, Screen, T , QueryView, Empty } from '../../../src/ui/components';
 import { usePortalPatients } from '../../../src/ui/portal';
-import { QueryView, Empty } from '../../../src/ui/components';
 import { space } from '../../../src/ui/theme';
 
 export default function PatientHome() {

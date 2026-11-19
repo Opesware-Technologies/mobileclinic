@@ -81,7 +81,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const prefs = useSyncExternalStore(session.subscribe, session.getPrefs, session.getPrefs);
   const [online, setOnline] = useState(true);
   const [facilityId, setFacilityId] = useState<string | null>(null);
-  const lastActive = useRef(Date.now());
+  const lastActive = useRef(0);
   const authInProgress = useRef(false);
 
   const deviceLang: Lang = getLocales()[0]?.languageCode === 'fr' ? 'fr' : 'en';
@@ -123,6 +123,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // auto-lock: inactivity timer + background
   const touch = useCallback(() => { lastActive.current = Date.now(); }, []);
   useEffect(() => {
+    touch();
     const iv = setInterval(() => {
       if (session.getStatus() === 'signedIn' && !DEMO && Date.now() - lastActive.current > session.getPrefs().autoLockMinutes * 60_000) session.lock();
     }, 15_000);

@@ -1,11 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Platform, useWindowDimensions } from 'react-native';
 import type { ReactNode } from 'react';
-import { GlassBackground } from './components';
+import { GlassBackground , Screen, ProblemView } from './components';
 import { colors, WIDE_BREAKPOINT } from './theme';
 import { useApp } from '../AppProvider';
 import { canOpen, type ScreenId } from '../auth/roles';
-import { Screen, ProblemView } from './components';
 import { ApiProblem } from '../api/problem';
 
 export const stackOptions = {

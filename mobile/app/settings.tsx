@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState , useSyncExternalStore } from 'react';
 import { Alert, Platform, Switch, View } from 'react-native';
 import { useApp, useQueueState } from '../src/AppProvider';
 import { useI18n } from '../src/i18n';
 import { Button, Card, Row, Screen, Section, Segmented, T } from '../src/ui/components';
 import { colors, space } from '../src/ui/theme';
-import { useSyncExternalStore } from 'react';
 
 const LOCK_OPTIONS = [1, 2, 5, 10, 15];
 

@@ -22,7 +22,7 @@ export default function Lock() {
     setBusy(false);
     if (r === 'expired') setMsg(t('sessionExpired'));
   }
-  useEffect(() => { unlock(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const h = setTimeout(unlock, 0); return () => clearTimeout(h); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Screen>

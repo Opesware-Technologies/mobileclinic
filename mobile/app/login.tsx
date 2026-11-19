@@ -1,8 +1,7 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
-import { Image } from 'react-native';
+import { Image , View } from 'react-native';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import { useApp } from '../src/AppProvider';
 import { tokenSetFrom } from '../src/auth/oidc';
 import { experienceFor } from '../src/auth/roles';

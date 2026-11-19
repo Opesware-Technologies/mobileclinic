@@ -25,7 +25,7 @@ export default function Patients() {
   const [sel, setSel] = useState<string | null>(null);
   const dq = useDebounced(q.trim(), 300);
   const res = useQuery({ queryKey: ['patients', dq], queryFn: () => ep.searchPatients(dq) });
-  useEffect(() => { if (wide && !sel && res.data?.items[0]) setSel(res.data.items[0].id); }, [wide, sel, res.data]);
+  const selected = sel ?? (wide ? res.data?.items[0]?.id ?? null : null);
 
   const list = (
     <View style={{ gap: space.m }}>
@@ -33,7 +33,7 @@ export default function Patients() {
       <Section>
         <QueryView q={res}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} icon="search-outline" /> : <>{d.items.map((p, i) => (
           <Row key={p.id} last={i === d.items.length - 1} leading={<Avatar name={p.fullName} />} title={p.fullName} subtitle={`${p.clinicNumber} · ${p.age} · ${p.gender}`}
-            right={(p.knownAllergies ?? []).length ? <Badge text={t('allergyLabel')} tone="danger" /> : (wide && sel === p.id ? <Badge text="●" tone="info" /> : undefined)}
+            right={(p.knownAllergies ?? []).length ? <Badge text={t('allergyLabel')} tone="danger" /> : (wide && selected === p.id ? <Badge text="●" tone="info" /> : undefined)}
             onPress={() => (wide ? setSel(p.id) : router.push(`/(staff)/patient/${p.id}`))} />
         ))}</>}</QueryView>
       </Section>
@@ -46,7 +46,7 @@ export default function Patients() {
         {wide ? (
           <View style={{ flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' }}>
             <View style={{ flex: 2, minWidth: 280 }}>{list}</View>
-            <View style={{ flex: 3 }}>{sel ? <PatientDetail id={sel} /> : <Card><Empty text={t('searchPatients')} /></Card>}</View>
+            <View style={{ flex: 3 }}>{selected ? <PatientDetail id={selected} /> : <Card><Empty text={t('searchPatients')} /></Card>}</View>
           </View>
         ) : list}
       </Screen>

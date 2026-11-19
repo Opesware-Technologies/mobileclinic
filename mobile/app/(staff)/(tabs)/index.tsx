@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useApp } from '../../../src/AppProvider';
@@ -15,7 +16,7 @@ export default function Dashboard() {
   const waiting = wq.pendingCount();
   const roles = user?.roles ?? [];
   const role = primaryRole(roles);
-  const in4h = new Date(Date.now() + 4 * 3600_000).toISOString();
+  const [in4h] = useState(() => new Date(Date.now() + 4 * 3600_000).toISOString());
 
   const queue = useQuery({ queryKey: ['tickets', 'waiting'], queryFn: () => ep.tickets({ status: 'waiting' }), enabled: canOpen(roles, 'queue') });
   const emar = useQuery({ queryKey: ['emar', 'due'], queryFn: () => ep.emarDue(in4h), enabled: canOpen(roles, 'emar') });
