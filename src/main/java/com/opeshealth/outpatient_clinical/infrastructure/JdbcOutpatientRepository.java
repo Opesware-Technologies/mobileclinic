@@ -36,7 +36,6 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
     static final String N2_NULLS = "null::varchar, null::boolean, null::varchar, null::numeric, null::varchar, null::varchar, null::varchar, null::varchar, null::integer, null::varchar, "
             + "null::varchar, null::varchar, null::varchar, null::varchar, null::boolean, null::integer, null::varchar";
 
-    private static Double dbl(ResultSet rs, String c) throws SQLException { BigDecimal b = rs.getBigDecimal(c); return b == null ? null : b.doubleValue(); }
     private static Integer integer(ResultSet rs, String c) throws SQLException { int i = rs.getInt(c); return rs.wasNull() ? null : i; }
     private static Boolean bool(ResultSet rs, String c) throws SQLException { boolean b = rs.getBoolean(c); return rs.wasNull() ? null : b; }
 
