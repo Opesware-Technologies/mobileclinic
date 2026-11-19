@@ -29,7 +29,7 @@ export function demoRole(): string {
 export function demoTokens(): TokenSet {
   const role = demoRole();
   const payload = {
-    sub: 'demo-user', name: role === 'patient' ? 'Demo Patient' : 'Demo Nurse', preferred_username: 'demo',
+    sub: 'demo-user', name: ({ patient: 'Demo Patient', clinician: 'Dr Demo', triage_nurse: 'Demo Nurse', pharmacist: 'Demo Pharmacist', lab_technician: 'Demo Lab Tech' } as Record<string, string>)[role] ?? 'Demo User', preferred_username: 'demo',
     realm_access: { roles: role.split(',') }, tenant_id: 'demo-tenant', allowed_facility_ids: ['FAC-DEMO-1'], amr: ['pwd', 'otp'],
   };
   return { accessToken: `x.${b64url(JSON.stringify(payload))}.x`, refreshToken: 'demo-refresh', idToken: null, expiresAt: Date.now() + 3600_000 };
@@ -69,6 +69,11 @@ const routes: [RegExp, () => unknown][] = [
   [/clinician-inbox-tasks\/summary/, () => ({ counts: [{ taskType: 'result_sign_off', status: 'pending', count: 3 }] })],
   [/clinician-inbox-tasks/, () => ({ items: [{ id: 'i1', taskType: 'result_sign_off', priority: 'high', summaryEn: 'Sign off malaria RDT (demo)', summaryFr: 'Valider TDR paludisme (démo)', status: 'pending', createdAt: iso(30), version: 1 }], nextCursor: null })],
   [/invoices/, () => ({ items: [{ id: 'v1', invoiceNumber: 'INV-DEMO-1', patientName: 'Jean Exemple', status: 'issued', totalAmount: 15000, balanceDue: 5000, issuedAt: iso(300) }], nextCursor: null })],
+  [/portal\/patients\/[^/]+\/appointments$/, () => ({ items: [{ id: 'a1', startsAt: iso(-60 * 24 * 3), visitType: 'Follow-up', providerName: 'Dr Demo', status: 'booked' }] })],
+  [/portal\/patients\/[^/]+\/lab-results$/, () => ({ items: [{ id: 'r1', testName: 'Full blood count', releasedAt: iso(3000), results: 'Within reference range (synthetic)', hasCriticalResult: false }] })],
+  [/portal\/patients\/[^/]+\/prescriptions$/, () => ({ items: [{ id: 'rx1', drugName: 'Amoxicillin (demo)', dose: '500 mg', frequency: '3× daily', status: 'dispensed', createdAt: iso(3000) }] })],
+  [/portal\/patients\/[^/]+\/invoices$/, () => ({ items: [{ id: 'v1', invoiceNumber: 'INV-DEMO-1', status: 'issued', totalAmount: 15000, balanceDue: 5000 }] })],
+  [/portal\/patients\/[^/]+\/documents$/, () => ({ items: [{ id: 'd1', title: 'Consultation summary', issuedAt: iso(3000), verificationCode: 'DEMO-CODE' }] })],
   [/portal\/patients\//, () => ({ id: 'pp1', clinicNumber: 'DEMO-0001', fullName: 'Demo Patient', ageYears: 34, gender: 'female', preferredLanguage: 'en' })],
   [/portal\/patients/, () => ({ items: [{ id: 'pp1', clinicNumber: 'DEMO-0001', fullName: 'Demo Patient', ageYears: 34, gender: 'female', preferredLanguage: 'en' }] })],
   [/notifications/, () => ({ items: [], nextCursor: null })],

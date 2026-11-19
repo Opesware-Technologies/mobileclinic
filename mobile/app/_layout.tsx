@@ -1,4 +1,4 @@
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -16,19 +16,22 @@ function Gate() {
   const segments = useSegments();
   const router = useRouter();
   const { t } = useI18n();
+  const navReady = !!useRootNavigationState()?.key;
 
   useEffect(() => {
-    if (status === 'loading') return;
+    if (status === 'loading' || !navReady) return;
     SplashScreen.hideAsync().catch(() => undefined);
     const top = segments[0] as string | undefined;
     const publicRoutes = ['about'];
     if (status === 'signedOut') { if (top !== 'login' && !publicRoutes.includes(top ?? '')) router.replace('/login'); return; }
     if (status === 'locked') { if (top !== 'lock') router.replace('/lock'); return; }
     const exp = user ? experienceFor(user.roles) : 'unsupported';
-    if (exp === 'practitioner' && top !== '(staff)' && !['settings', 'about', 'sync', 'verify'].includes(top ?? '')) router.replace('/(staff)/(tabs)');
-    if (exp === 'patient' && top !== '(patient)' && !['settings', 'about', 'verify'].includes(top ?? '')) router.replace('/(patient)/(tabs)');
+    // only leave the entry/auth routes or the other experience's group; deep links inside the right group stay put
+    const entry = top === undefined || top === 'index' || top === 'login' || top === 'lock';
+    if (exp === 'practitioner' && (entry || top === '(patient)')) router.replace('/(staff)/(tabs)');
+    if (exp === 'patient' && (entry || top === '(staff)' || top === 'sync')) router.replace('/(patient)/(tabs)');
     if (exp === 'unsupported' && top !== 'login') router.replace('/login');
-  }, [status, user, segments, router]);
+  }, [status, user, segments, router, navReady]);
 
   return (
     <Stack screenOptions={stackOptions}>

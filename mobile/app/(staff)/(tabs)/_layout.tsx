@@ -7,7 +7,8 @@ import { icon, tabOptions } from '../../../src/ui/nav';
 export default function StaffTabs() {
   const { t } = useI18n();
   const { user } = useApp();
-  const allowed = staffTabsFor(user?.roles ?? []);
+  if (!user) return null; // roles decide which tabs exist; wait for them so deep links resolve
+  const allowed = staffTabsFor(user.roles);
   const hide = (k: Parameters<typeof allowed.includes>[0]) => (allowed.includes(k) ? {} : { href: null });
   return (
     <Tabs screenOptions={tabOptions}>

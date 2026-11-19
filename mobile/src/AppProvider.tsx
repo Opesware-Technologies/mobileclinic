@@ -17,7 +17,7 @@ import { biometric, secureStore } from './auth/platform';
 import { createSession, type Session, type SessionUser } from './auth/session';
 import { createTokenEndpoint, keycloakEndpoints } from './auth/oidc';
 import { API_BASE_URL, KEYCLOAK_CLIENT_ID, KEYCLOAK_ISSUER } from './config';
-import { DEMO, demoFetch, demoTokens } from './demo/demo';
+import { DEMO, demoFetch, demoRole, demoTokens } from './demo/demo';
 import { I18nProvider, translate, type Lang } from './i18n';
 import { createWriteQueue, type WriteQueue } from './offline/queue';
 
@@ -97,9 +97,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const ep = useMemo(() => endpoints(api), [api]);
 
   useEffect(() => {
-    session.init().then(() => {
-      if (DEMO) return session.completeLogin(demoTokens());
-    });
+    if (DEMO && demoRole() !== 'signedout') { session.completeLogin(demoTokens()); return; }
+    session.init();
   }, []);
 
   // connectivity -> TanStack onlineManager

@@ -41,7 +41,7 @@ export function PortalSection<T>({ title, queryKey, fetcher, render }: {
   if (q.error && q.data === undefined) return <ProblemView error={q.error} onRetry={() => q.refetch()} />;
   return (
     <Card title={title}>
-      <QueryView q={q}>{(d) => d.items.length === 0 ? <Empty text={t('noResults')} /> : <>{d.items.map((x) => render(x))}</>}</QueryView>
+      <QueryView q={q}>{(d) => (d.items ?? []).length === 0 ? <Empty text={t("noResults")} /> : <>{(d.items ?? []).map((x) => render(x))}</>}</QueryView>
     </Card>
   );
 }
