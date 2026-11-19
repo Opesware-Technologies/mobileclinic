@@ -74,7 +74,7 @@ export function HomeScreen() {
         <Stat icon="wallet-outline" label={t('amountDue')} value={due === undefined ? '—' : money(due, lang)} tone={due ? 'warning' : 'success'}
           chip={due ? t('balance') : undefined} okText={t('allPaid')} onPress={() => router.push('/(patient)/(tabs)/bills')} />
         <Stat icon="mail-outline" label={t('messages')} value={unread === undefined ? '—' : String(unread)} chip={unread ? t('unread') : undefined} okText={t('inbox')} tone="info"
-          onPress={() => router.push('/(patient)/inbox')} />
+          onPress={() => router.push('/(patient)/messages')} />
       </Grid>
 
       <View style={{ gap: space.s }}>

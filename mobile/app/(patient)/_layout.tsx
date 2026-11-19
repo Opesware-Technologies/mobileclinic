@@ -15,10 +15,10 @@ export default function PatientLayout() {
         <Stack.Screen name="document/[id]" options={{ title: t('documents') }} />
         <Stack.Screen name="bill/[id]" options={{ title: t('invoice') }} />
         <Stack.Screen name="receipt/[id]" options={{ title: t('receipt') }} />
-        <Stack.Screen name="inbox" options={{ title: t('inbox') }} />
+        <Stack.Screen name="messages" options={{ title: t('inbox') }} />
         <Stack.Screen name="message/[id]" options={{ title: t('message') }} />
         <Stack.Screen name="compose" options={{ title: t('compose'), presentation: 'modal' }} />
-        <Stack.Screen name="settings" options={{ title: t('settings') }} />
+        <Stack.Screen name="preferences" options={{ title: t('settings') }} />
       </Stack>
     </PatientSelectionProvider>
   );

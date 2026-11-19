@@ -54,8 +54,8 @@ export function MeScreen() {
       {upd.error ? (isUnavailable(upd.error) ? <NotAvailable what={t('contact')} /> : <ProblemView error={upd.error} />) : null}
 
       <Section>
-        <Row title={t('messages')} leading={<Avatar icon="mail-outline" tone="teal" />} onPress={() => router.push('/(patient)/inbox')} />
-        <Row title={t('settings')} leading={<Avatar icon="settings-outline" tone="teal" />} onPress={() => router.push('/(patient)/settings')} last />
+        <Row title={t('messages')} leading={<Avatar icon="mail-outline" tone="teal" />} onPress={() => router.push('/(patient)/messages')} />
+        <Row title={t('settings')} leading={<Avatar icon="settings-outline" tone="teal" />} onPress={() => router.push('/(patient)/preferences')} last />
       </Section>
     </Screen>
   );

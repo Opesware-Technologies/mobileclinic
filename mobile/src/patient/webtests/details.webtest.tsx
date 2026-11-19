@@ -28,7 +28,7 @@ describe('Document detail', () => {
     setApi({}); await render(<DocumentDetail id="d1" mode="page" />);
     expect(text()).toContain('MB7Q-K2DX-49TA'); expect(text()).toContain('https://medicabria.com/verify/MB7Q-K2DX-49TA');
     expect(document.querySelector('[aria-label="Verification QR: https://medicabria.com/verify/MB7Q-K2DX-49TA"]')).not.toBeNull();
-    expect(byLabel('Open verification page')).not.toBeNull();
+    expect(byLabel('Verify online')).not.toBeNull();
   });
 });
 

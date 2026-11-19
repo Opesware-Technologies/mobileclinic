@@ -155,7 +155,7 @@ export function DocumentDetail({ id, mode }: { id: string; mode: Mode }) {
   const actions = (
     <>
       <Button kind="secondary" title={t('share')} icon="share-outline" onPress={() => Share.share({ message: `${d.title} — ${link}`, url: link }).catch(() => undefined)} style={{ flex: 1 }} />
-      <Button title={t('openVerify')} icon="shield-checkmark-outline" onPress={() => WebBrowser.openBrowserAsync(link).catch(() => undefined)} style={{ flex: 1.4 }} />
+      <Button title={t('verifyShort')} accessibilityHint={t('openVerify')} icon="shield-checkmark-outline" onPress={() => WebBrowser.openBrowserAsync(link).catch(() => undefined)} style={{ flex: 1.4 }} />
     </>
   );
   return (
