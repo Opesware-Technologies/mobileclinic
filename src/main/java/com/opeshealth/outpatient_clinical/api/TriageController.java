@@ -35,7 +35,7 @@ public class TriageController extends OutpatientApi {
     public VitalsHistoryPage vitalsHistory(@PathVariable String patientId, @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "50") int limit) {
         var page = service.vitalsHistory(gate(), patientId, cursor, bounded(limit));
         return new VitalsHistoryPage(page.items().stream().map(p -> new VitalsHistoryPointView(p.source(), p.id(), p.facilityId(), p.patientId(), p.recordedBy(), p.recordedByRole(),
-                p.recordedAt().toString(), OutpatientDtos.dto(p.vitals()))).toList(), page.nextCursor());
+                p.recordedAt().toString(), OutpatientDtos.dto(p.vitals()), OutpatientDtos.dto(p.observations()), OutpatientDtos.view(p.news2()))).toList(), page.nextCursor());
     }
 
     @PostMapping("/decision-support/alerts")

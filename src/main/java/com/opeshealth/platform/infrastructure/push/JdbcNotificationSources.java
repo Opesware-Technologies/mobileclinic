@@ -70,6 +70,7 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
             case "payroll" -> outbox(t, List.of("workforce.payslip.submitted"), afterAt, afterId, limit, this::payroll);
             case "referral" -> referrals(t, afterAt, afterId, limit);
             case "emar_overdue" -> emarOverdue(t, afterAt, afterId, limit, now);
+            case "news2_escalation" -> outbox(t, List.of("outpatient_clinical.news2.escalation_required"), afterAt, afterId, limit, this::news2Escalation);
             default -> List.of();
         };
     }
@@ -102,6 +103,20 @@ public class JdbcNotificationSources implements NotificationSources, StaffNotifi
         Long admitted = jdbc.queryForObject("select count(*) from inpatient_acute.admission where tenant_id = ? and patient_id = ? and status = 'admitted'", Long.class, t, l.patientId());
         if (admitted != null && admitted > 0 && l.facilityId() != null) to = union(to, staff(t, NURSE, l.facilityId()));
         return List.of(new Signal("evt:" + e.eventId(), "result", "result.critical_available", "lab_order", l.id(), l.facilityId(), to));
+    }
+
+    /** C-10: the responsible clinician of a NEWS2 escalation. Generic key only; the score and patient stay in the record. */
+    private List<NotificationSources.Signal> news2Escalation(String t, Ev e) {
+        record V(String id, String facilityId, String patientId, String recordedBy) {}
+        var v = jdbc.query("select id, facility_id, patient_id, recorded_by from outpatient_clinical.triage_vitals where tenant_id = ? and id = ?",
+                (rs, n) -> new V(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)), t, e.aggregateId()).stream().findFirst();
+        if (v.isEmpty()) return List.of();
+        V x = v.get();
+        List<String> to = jdbc.queryForList("select admitted_by_actor from inpatient_acute.admission where tenant_id = ? and patient_id = ? and status = 'admitted' order by admitted_by_actor limit 5",
+                String.class, t, x.patientId());
+        if (to.isEmpty() && x.facilityId() != null) to = staff(t, CLINICIAN, x.facilityId());
+        List<String> recipients = to.stream().filter(r -> r != null && !r.equals(x.recordedBy())).distinct().toList();
+        return recipients.isEmpty() ? List.of() : List.of(new Signal("evt:" + e.eventId(), "task", "news2.escalation_required", "triage_vitals", x.id(), x.facilityId(), recipients));
     }
 
     private List<NotificationSources.Signal> imaging(String t, Ev e) {
