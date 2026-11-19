@@ -55,10 +55,6 @@ public class JdbcOutpatientRepository implements OutpatientRepository {
     }
 
     private static BigDecimal bd(Double d) { return d == null ? null : BigDecimal.valueOf(d); }
-    /** The C-10 columns as typed nulls, for the encounter half of the vitals-history union (encounter vitals carry no NEWS2 inputs). */
-    static final String N2_NULLS = "null::varchar, null::boolean, null::varchar, null::numeric, null::varchar, null::varchar, null::varchar, null::varchar, null::integer, null::varchar, "
-            + "null::varchar, null::varchar, null::varchar, null::varchar, null::boolean, null::integer, null::varchar";
-
     private static Double dbl(ResultSet rs, String c) throws SQLException { BigDecimal b = rs.getBigDecimal(c); return b == null ? null : b.doubleValue(); }
 
     private static VitalSigns vitals(ResultSet rs) throws SQLException {
