@@ -29,6 +29,9 @@ public class BillingPortalService {
 
     public BillingPortalService(TenantScopedTransactions tx, Reads reads, PortalLinks links) { this.tx = tx; this.reads = reads; this.links = links; }
 
+    /** The portal-link port, for the mobile-money initiation in payments.CollectionService. */
+    public PortalLinks links() { return links; }
+
     public void authorize(TenantContext ctx) {
         if (ctx.roles().stream().noneMatch(PORTAL_ROLES::contains)) throw new RevenueException(RevenueException.Kind.FORBIDDEN, "role not permitted");
     }

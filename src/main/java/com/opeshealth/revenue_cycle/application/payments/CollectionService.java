@@ -60,6 +60,31 @@ public class CollectionService {
     /** Starts a collection. Returns it 'pending' (or 'failed' when the provider rejected it); success is never reported here. */
     public Collection request(TenantContext ctx, String invoiceId, long amount, String providerName, String payerMsisdn, String key) {
         if (ctx.roles().stream().noneMatch(ROLES::contains)) throw new RevenueException(Kind.FORBIDDEN, "role not permitted");
+        return start(ctx, invoiceId, amount, providerName, payerMsisdn, key, () -> {}, false, inv -> {
+            if (!ctx.canAccessFacility(inv.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+        });
+    }
+
+    public static final Set<String> PORTAL_ROLES = Set.of("patient");
+
+    /**
+     * Patient portal: the caller pays one of its OWN linked patient's invoices by mobile money (role patient; the portal link is checked inside the transaction and
+     * the invoice must belong to that patient, otherwise 404). Same pending-until-provider-confirms rules as the cashier path.
+     */
+    public Collection requestForPatient(TenantContext ctx, String patientId, String invoiceId, long amount, String providerName, String payerMsisdn, String key,
+                                        com.opeshealth.revenue_cycle.application.PortalLinks links) {
+        if (ctx.roles().stream().noneMatch(PORTAL_ROLES::contains)) throw new RevenueException(Kind.FORBIDDEN, "role not permitted");
+        java.util.function.Consumer<String> ownInvoice = invId -> {
+            Invoice inv = repo.findInvoice(ctx.tenantId(), invId, false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "invoice not found"));
+            if (!inv.patientId().equals(patientId)) throw new RevenueException(Kind.NOT_FOUND, "invoice not found");
+        };
+        return start(ctx, invoiceId, amount, providerName, payerMsisdn, key, () -> { links.requireLinked(ctx, patientId); ownInvoice.accept(invoiceId); }, true, inv -> {
+            if (!inv.patientId().equals(patientId)) throw new RevenueException(Kind.NOT_FOUND, "invoice not found");
+        });
+    }
+
+    private Collection start(TenantContext ctx, String invoiceId, long amount, String providerName, String payerMsisdn, String key, Runnable firstInTx,
+                             boolean portal, java.util.function.Consumer<Invoice> invoiceGuard) {
         if (key == null || key.isBlank()) throw new RevenueException(Kind.INVALID, "Idempotency-Key header is required");
         PaymentProvider provider = providers.get(providerName);
         if (provider == null) throw new RevenueException(Kind.INVALID, "no adapter is configured for provider " + providerName);
@@ -69,15 +94,17 @@ public class CollectionService {
         String hash = IdempotencyKeys.sha256("collection|" + invoiceId + "|" + amount + "|" + providerName + "|" + msisdn);
         String id = UUID.randomUUID().toString();
         Collection pending = tx.execute(ctx, () -> {
+            firstInTx.run();
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new RevenueException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
                 Collection c = find(ctx.tenantId(), prior.get().resultId()).orElseThrow();
-                if (!ctx.canAccessFacility(c.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+                // staff: facility re-check; portal: firstInTx already proved the link and that this invoice (part of the hash) is the patient's own
+                if (!portal && !ctx.canAccessFacility(c.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
                 return c;
             }
             Invoice inv = repo.findInvoice(ctx.tenantId(), invoiceId, false).orElseThrow(() -> new RevenueException(Kind.NOT_FOUND, "invoice not found"));
-            if (!ctx.canAccessFacility(inv.facilityId())) throw new RevenueException(Kind.FACILITY_FORBIDDEN, "facility not allowed");
+            invoiceGuard.accept(inv);
             if (amount > inv.balanceDue()) throw new RevenueException(Kind.INVALID, "amount exceeds the balance due");
             Instant at = now();
             jdbc.update("insert into revenue_cycle.payment_collection (tenant_id, id, facility_id, invoice_id, provider, amount, currency, payer_masked, status, requested_by, requested_at, updated_at) values (?,?,?,?,?,?,?,?,'pending',?,?,?)",

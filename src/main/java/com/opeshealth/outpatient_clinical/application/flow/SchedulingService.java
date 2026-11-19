@@ -68,7 +68,7 @@ public class SchedulingService {
 
     public Appointment portalGet(TenantContext ctx, String patientId, String id) {
         requireRole(ctx, PORTAL_ROLES);
-        return tx.execute(ctx, () -> portalLoad(ctx, patientId, id));
+        return tx.execute(ctx, () -> loadOwn(ctx, patientId, id));
     }
 
     /** A patient asks for a visit: status requested, channel portal; the clinic confirms. Idempotent on the key. */
@@ -83,7 +83,7 @@ public class SchedulingService {
             portal.requireLinked(ctx, patientId);
             if (!s.isAfter(now())) throw invalid("startsAt must be in the future");
             String hash = IdempotencyKeys.sha256("portal-appt|" + patientId + "|" + fac + "|" + vt + "|" + s + "|" + e);
-            var prior = replay(idempotency, ctx, key, hash, id -> portalLoad(ctx, patientId, id));
+            var prior = replay(idempotency, ctx, key, hash, id -> loadOwn(ctx, patientId, id));
             if (prior.isPresent()) return prior.get();
             activeVisitType(ctx, vt);
             Instant now = now();
@@ -100,7 +100,7 @@ public class SchedulingService {
         if (ifMatch == null) throw new Failure(Kind.INVALID, "If-Match header is required");
         String why = required(reason, 300, "reason");
         return tx.execute(ctx, () -> {
-            Appointment cur = portalLoad(ctx, patientId, id);
+            Appointment cur = loadOwn(ctx, patientId, id);
             if (cur.status() != Status.REQUESTED && cur.status() != Status.CONFIRMED) throw conflict("an appointment in status " + cur.status().db() + " cannot be cancelled");
             checkVersion(cur.version(), ifMatch);
             Appointment n = cur.transition(Status.CANCELLED, why, now());
@@ -118,7 +118,7 @@ public class SchedulingService {
         if (startsAt == null || endsAt == null || !endsAt.isAfter(startsAt)) throw invalid("startsAt and endsAt are required and endsAt must be after startsAt");
         String why = optional(reason, 300, "reason");
         return tx.execute(ctx, () -> {
-            Appointment cur = portalLoad(ctx, patientId, id);
+            Appointment cur = loadOwn(ctx, patientId, id);
             if (cur.status() != Status.REQUESTED && cur.status() != Status.CONFIRMED) throw conflict("an appointment in status " + cur.status().db() + " cannot be rescheduled from the portal");
             if (!startsAt.isAfter(now())) throw invalid("startsAt must be in the future");
             checkVersion(cur.version(), ifMatch);
@@ -133,7 +133,7 @@ public class SchedulingService {
         });
     }
 
-    private Appointment portalLoad(TenantContext ctx, String patientId, String id) {
+    private Appointment loadOwn(TenantContext ctx, String patientId, String id) {
         portal.requireLinked(ctx, patientId);
         Appointment a = repo.find(ctx.tenantId(), id).orElseThrow(() -> new Failure(Kind.NOT_FOUND, "appointment not found"));
         if (!a.patientId().equals(patientId)) throw new Failure(Kind.NOT_FOUND, "appointment not found");

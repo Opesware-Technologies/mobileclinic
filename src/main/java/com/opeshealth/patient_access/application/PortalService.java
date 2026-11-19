@@ -98,6 +98,61 @@ public class PortalService {
         });
     }
 
+    /** Contact details a patient may see and change themselves (with the version for If-Match). */
+    public record PortalContact(String patientId, String phone, String village, String region, String emergencyContact, String preferredLanguage, long version) {}
+    public record ContactChange(String phone, String village, String region, String emergencyContact, String preferredLanguage) {}
+
+    public PortalContact myContact(TenantContext ctx, String patientId) {
+        requireRole(ctx, PORTAL_ROLES);
+        return tx.execute(ctx, () -> { requireLinkedJoined(ctx, patientId); return contact(loadLinked(ctx, patientId)); });
+    }
+
+    /**
+     * The patient updates their OWN contact details (phone, village, region, emergency contact, preferred language). Identity and clinical fields never change
+     * here. If-Match guarded, audited (UPDATE_PATIENT, actor = the patient account) and published to the outbox.
+     */
+    public PortalContact updateMyContact(TenantContext ctx, String patientId, Long ifMatch, ContactChange in) {
+        requireRole(ctx, PORTAL_ROLES);
+        if (ifMatch == null) throw new PatientAccessException(Kind.INVALID, "If-Match header is required");
+        if (in == null) throw new PatientAccessException(Kind.INVALID, "body is required");
+        String phone = text(in.phone(), 60, "phone", true), village = text(in.village(), 200, "village", false), region = text(in.region(), 200, "region", false),
+                emergency = text(in.emergencyContact(), 300, "emergencyContact", false);
+        Patient.Language lang;
+        try { lang = in.preferredLanguage() == null ? null : Patient.Language.fromDb(in.preferredLanguage()); }
+        catch (IllegalArgumentException e) { throw new PatientAccessException(Kind.INVALID, "invalid preferredLanguage"); }
+        return tx.execute(ctx, () -> {
+            requireLinkedJoined(ctx, patientId);
+            Patient cur = loadLinked(ctx, patientId);
+            if (cur.version() != ifMatch) throw new PatientAccessException(Kind.VERSION_CONFLICT, "version mismatch");
+            Patient next;
+            try {
+                next = new Patient(cur.id(), cur.facilityId(), cur.clinicNumber(), cur.nationalHealthId(), cur.fullName(), cur.ageYears(), cur.gender(), phone,
+                        village != null ? village : cur.village(), region != null ? region : cur.region(), cur.healthDistrict(), cur.coordinates(),
+                        emergency != null ? emergency : cur.emergencyContact(), cur.knownAllergies(), cur.chronicConditions(), lang != null ? lang : cur.preferredLanguage(), cur.registeredAt(), ifMatch + 1);
+            } catch (RuntimeException e) {
+                throw new PatientAccessException(Kind.INVALID, e.getMessage());
+            }
+            if (!patients.update(ctx.tenantId(), next, ifMatch)) throw new PatientAccessException(Kind.VERSION_CONFLICT, "version mismatch");
+            events.publish(ctx, cur.facilityId(), patientId, "patient_access.patient.updated", "{\"patientId\":\"" + patientId + "\",\"source\":\"portal\"}");
+            audit.record(ctx, cur.facilityId(), "UPDATE_PATIENT", patientId, "Portal: patient updated own contact details");
+            return contact(next);
+        });
+    }
+
+    private Patient loadLinked(TenantContext ctx, String patientId) {
+        return patients.find(ctx.tenantId(), patientId, false).orElseThrow(() -> new PatientAccessException(Kind.NOT_FOUND, "patient not found"));
+    }
+
+    private static PortalContact contact(Patient p) {
+        return new PortalContact(p.id(), p.phone(), p.village(), p.region(), p.emergencyContact(), p.preferredLanguage() == null ? null : p.preferredLanguage().db(), p.version());
+    }
+
+    private static String text(String v, int max, String what, boolean required) {
+        if (v == null || v.isBlank()) { if (required) throw new PatientAccessException(Kind.INVALID, what + " is required"); return null; }
+        if (v.trim().length() > max) throw new PatientAccessException(Kind.INVALID, what + " too long (max " + max + ")");
+        return v.trim();
+    }
+
     /**
      * Guard for every OTHER module that opens a portal read: call it inside the tenant transaction before returning a patient's data. Throws NOT_FOUND
      * (never FORBIDDEN) unless the caller has role patient AND an active link to the patient.
@@ -112,6 +167,8 @@ public class PortalService {
     }
 
     private Instant now() { return Instant.now(clock).truncatedTo(ChronoUnit.MICROS); }
+
+    public void requirePortalRole(TenantContext ctx) { requireRole(ctx, PORTAL_ROLES); }
 
     private static void requireRole(TenantContext ctx, Set<String> allowed) {
         if (ctx.roles().stream().noneMatch(allowed::contains)) throw new PatientAccessException(Kind.FORBIDDEN, "role not permitted");
