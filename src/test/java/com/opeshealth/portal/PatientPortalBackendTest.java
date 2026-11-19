@@ -427,7 +427,7 @@ class PatientPortalBackendTest {
     }
 
     private static void invoice(String id, String pid, long balance) {
-        owner.update("insert into revenue_cycle.invoice (tenant_id, id, invoice_number, patient_id, patient_name, issued_at, due_date, status, subtotal, tax, discount, total_amount, balance_due, created_by_actor) values (?,?,?,?,'Synthetic',now(),current_date,'issued',?,0,0,?,?,'cash')",
+        owner.update("insert into revenue_cycle.invoice (tenant_id, id, invoice_number, patient_id, patient_name, issued_at, due_date, status, subtotal, tax, discount, total_amount, balance_due, created_by_actor) values (?,?,?,?,'Synthetic',now(),current_date,'unpaid',?,0,0,?,?,'cash')",
                 T, id, "N-" + id, pid, balance, balance, balance);
     }
 

@@ -940,10 +940,14 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 | `GET /api/v1/patient-access/portal-links` | patient-health-id | api.patient_access | admin | scope patient-health-id:read |  |
 | `POST /api/v1/patient-access/portal-links` | patient-health-id | api.patient_access | admin | scope patient-health-id:write |  |
 | `POST /api/v1/patient-access/portal-links/{id}/revoke` | patient-health-id | api.patient_access | admin | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/portal-policy` | patient-health-id | api.patient_access | admin | scope patient-health-id:read |  |
+| `PUT /api/v1/patient-access/portal-policy` | patient-health-id | api.patient_access | admin | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/portal/patients` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
 | `GET /api/v1/patient-access/portal/patients/{id}` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
 | `GET /api/v1/patient-access/portal/patients/{id}/contact` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
 | `PUT /api/v1/patient-access/portal/patients/{id}/contact` | patient-health-id | api.patient_access | patient | scope patient-health-id:write |  |
+| `GET /api/v1/patient-access/portal/patients/{id}/links` | patient-health-id | api.patient_access | patient | scope patient-health-id:read |  |
+| `POST /api/v1/patient-access/portal/patients/{id}/links/{linkId}/revoke` | patient-health-id | api.patient_access | patient | scope patient-health-id:write |  |
 | `GET /api/v1/patient-access/wristbands/{code}` | patient-health-id | api.mobile_practitioner | admin, clinician, lab_technician, pharmacist, triage_nurse | scope patient-health-id:read |  |
 | `GET /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:read |  |
 | `POST /api/v1/patient-engagement/contact-opt-outs` | patient-messaging | api.patient_engagement | admin, clinician | scope patient-messaging:write |  |
@@ -1632,17 +1636,17 @@ Roles tested: saas_admin, research_officer, admin, clinician, patient, fhir_part
 
 ## Operations reachable per role
 
-- saas_admin: 475 of 1614
-- research_officer: 33 of 1614
-- admin: 1418 of 1614
-- clinician: 1064 of 1614
-- patient: 32 of 1614
-- fhir_partner: 13 of 1614
-- platform_admin: 67 of 1614
-- triage_nurse: 118 of 1614
-- pharmacist: 64 of 1614
-- cashier: 42 of 1614
-- lab_technician: 51 of 1614
-- radiographer: 34 of 1614
-- hr_payroll: 54 of 1614
-- accountant: 52 of 1614
+- saas_admin: 475 of 1618
+- research_officer: 33 of 1618
+- admin: 1420 of 1618
+- clinician: 1064 of 1618
+- patient: 34 of 1618
+- fhir_partner: 13 of 1618
+- platform_admin: 67 of 1618
+- triage_nurse: 118 of 1618
+- pharmacist: 64 of 1618
+- cashier: 42 of 1618
+- lab_technician: 51 of 1618
+- radiographer: 34 of 1618
+- hr_payroll: 54 of 1618
+- accountant: 52 of 1618
