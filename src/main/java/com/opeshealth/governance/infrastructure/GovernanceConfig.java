@@ -24,6 +24,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class GovernanceConfig {
     @Bean @ConditionalOnMissingBean Clock governanceClock() { return Clock.systemUTC(); }
     @Bean @ConditionalOnMissingBean(IdempotencyKeys.class) IdempotencyKeys governanceIdempotencyKeys(JdbcTemplate jdbc, org.springframework.beans.factory.ObjectProvider<com.opeshealth.platform.application.OpesMetrics> metrics) { return new JdbcIdempotencyKeys(jdbc, metrics.getIfAvailable(() -> com.opeshealth.platform.application.OpesMetrics.NOOP)); }
+    @Bean com.opeshealth.governance.application.DocumentsPortalService documentsPortalService(TenantScopedTransactions tx, JdbcTemplate jdbc, com.opeshealth.patient_access.application.PortalService portal) {
+        return new com.opeshealth.governance.application.DocumentsPortalService(tx, new JdbcDocumentsPortalReads(jdbc), new PatientAccessPortalLinks(portal));
+    }
     @Bean GovernanceRepository governanceRepository(JdbcTemplate jdbc) { return new JdbcGovernanceRepository(jdbc); }
     @Bean GovernanceEvents governanceEvents(JdbcTemplate jdbc) { return new OutboxGovernanceEvents(jdbc); }
     @Bean(name = "governancePatientDirectory") PatientDirectory governancePatientDirectory(PatientService patients) { return new PatientAccessPatientDirectory(patients); }
