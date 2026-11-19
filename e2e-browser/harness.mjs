@@ -130,6 +130,8 @@ export async function scenario(name, api, who, fn) {
 }
 
 export async function nav(page, label) {
+  // Optional-module groups in the sidebar are collapsed by default: open them so every entry is clickable.
+  for (const t of await page.locator('[data-nav-toggle][aria-expanded="false"]').all()) if (await t.isVisible()) await t.click();
   await page.getByRole('button', { name: label, exact: false }).first().click();
 }
 

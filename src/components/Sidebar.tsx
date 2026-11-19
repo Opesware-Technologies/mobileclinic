@@ -5,8 +5,8 @@
  * Developed by Opes Health Systems
  */
 
-import React from 'react';
-import { X } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, X } from 'lucide-react';
 import { Language, AppRole } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { useApiFlag } from '../api/apiFlags';
@@ -32,7 +32,7 @@ interface SidebarProps {
 }
 
 interface NavItem { id: string; label: string; icon: React.ComponentType<{ className?: string }>; disabled?: boolean; badge?: number }
-interface NavSection { title: string; items: NavItem[] }
+interface NavSection { title: string; items: NavItem[]; collapsible?: boolean }
 
 /** Reads the four module flags the navigation needs (hooks are always called in the same order). */
 export function useNavFlags(): (flag: string) => boolean {
@@ -98,21 +98,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
     .filter((m) => canSeeTab(allRoles, `reg-${m.module}`))
     .map((m) => ({ id: `reg-${m.module}`, label: registerModuleName(m.module, regLang), icon: regPrefix.icon }))
     .sort((a, b) => a.label.localeCompare(b.label, regLang));
-  if (clinicalItems.length) sections.push({ title: clinT(regLang)('Clinical modules'), items: clinicalItems });
-  if (moreItems.length) sections.push({ title: regT(regLang)('More modules'), items: moreItems });
+  // Optional modules a clinic switched on: grouped and collapsed, so the daily menu above stays short. One entry per module.
+  const unique = (items: NavItem[]) => items.filter((it, i) => items.findIndex((o) => o.id === it.id) === i);
+  if (clinicalItems.length) sections.push({ title: clinT(regLang)('Clinical modules'), items: unique(clinicalItems), collapsible: true });
+  if (moreItems.length) sections.push({ title: regT(regLang)('More modules'), items: unique(moreItems), collapsible: true });
 
   const active = canonicalTab(currentTab);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const handleSelect = (id: string) => {
     onSelectTab(id);
     if (onCloseMobile) onCloseMobile();
   };
 
+  const isOpen = (section: NavSection) => !section.collapsible || !!openGroups[section.title] || section.items.some((i) => i.id === active);
+
   const renderNavContent = () => (
     <nav aria-label={fr ? 'Navigation principale' : 'Main navigation'} className="flex-1 py-5 px-3 space-y-6">
       {sections.map((section) => (
         <div key={section.title} className="space-y-1.5" data-testid="nav-section">
-          <h3 className="px-3 text-xs font-medium text-slate-500">{section.title}</h3>
-          <ul className="space-y-1">
+          {section.collapsible ? (
+            <button
+              type="button"
+              data-nav-toggle
+              aria-expanded={isOpen(section)}
+              onClick={() => setOpenGroups((g) => ({ ...g, [section.title]: !isOpen(section) }))}
+              className="w-full min-h-9 px-3 flex items-center justify-between gap-2 rounded-lg text-xs font-medium text-slate-500 hover:bg-white/70 hover:text-slate-800 cursor-pointer"
+            >
+              <span>{section.title} ({section.items.length})</span>
+              <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform ${isOpen(section) ? 'rotate-180' : ''}`} />
+            </button>
+          ) : (
+            <h3 className="px-3 text-xs font-medium text-slate-500">{section.title}</h3>
+          )}
+          <ul className={isOpen(section) ? 'space-y-1' : 'hidden'}>
             {section.items.map((item) => {
               const isActive = active === item.id;
               const Icon = item.icon;
