@@ -189,7 +189,7 @@ describe('FacilityManagementHub payroll DataSource switch (api.workforce)', () =
     ...over,
   });
   const renderPayroll = () => render(<FacilityManagementHub language="en" initialTab="payroll" />);
-  const openForm = async () => fireEvent.click(await screen.findByText(/Generate Monthly Payslip/));
+  const openForm = async () => fireEvent.click(await screen.findByRole('button', { name: 'New payslip' }));
   const submitForm = () => fireEvent.submit(screen.getByLabelText('Base salary').closest('form')!);
 
   it('(a) flag OFF: offline generateEmployeePayslip, no workforce request', async () => {

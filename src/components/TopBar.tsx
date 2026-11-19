@@ -122,6 +122,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [cmdSearch, showCommandModal]);
 
   const fr = language === 'fr';
+  // Emergency broadcast and the sync count belong to hospital staff, not to patients or the platform operator.
+  const hospitalStaff = role !== 'patient' && role !== 'saas_admin' && role !== 'platform_admin';
   const myRoles: AppRole[] = currentUser?.roles?.length ? currentUser.roles : [role];
   const canSearchPatients = ['directory', 'triage', 'consult', 'desk-cashier', 'billing'].some((id) => canSeeTab(myRoles, id));
   /** Where a patient result leads: the patient list when the account has it, otherwise its first patient-facing screen. */
@@ -243,7 +245,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </span>
             )}
 
-            {role !== 'patient' && pendingSyncCount > 0 && (
+            {hospitalStaff && pendingSyncCount > 0 && (
               <button
                 onClick={() => onSelectTab('sync')}
                 title={`${pendingSyncCount} records waiting to sync`}
@@ -255,7 +257,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </button>
             )}
 
-            {role !== 'patient' && onOpenEmergencyModal && (
+            {hospitalStaff && onOpenEmergencyModal && (
               <button
                 onClick={onOpenEmergencyModal}
                 title="Broadcast a hospital emergency"

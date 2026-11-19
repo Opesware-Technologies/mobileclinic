@@ -23,7 +23,7 @@ describe('Sidebar per role', () => {
 
   it('hides platform screens from clinicians', () => {
     const { container } = render(<Sidebar currentTab="" onSelectTab={() => {}} language="en" role="clinician" />);
-    expect(container.textContent).not.toMatch(/SaaS platform admin|Data engine|Admin and facility hub|Payroll|Launch auditor|Interoperability gateway|Sync manager|Form builder/);
+    expect(container.textContent).not.toMatch(/Platform overview|SaaS platform admin|Data engine|Admin and facility hub|Payroll|Launch auditor|Interoperability gateway|Sync manager|Form builder/);
   });
 
   it('leaves out a screen whose module is OFF: no dead or disabled entries', () => {

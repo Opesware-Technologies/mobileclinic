@@ -49,6 +49,7 @@ describe('TenantFlagsPanel', () => {
   it('(b) ON: confirmation required, PUT with Idempotency-Key, audited result shown', async () => {
     const reqs = installApi(['platform_admin'], (r) => ({ status: 200, body: { tenantId: 'ten-1', flag: { module: 'diagnostics', enabled: r.body.enabled, explicit: true }, previous: { module: 'diagnostics', enabled: false, explicit: false }, replayed: false } }));
     view();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Features' }));
     fireEvent.click(await screen.findByLabelText('Turn on api.diagnostics'));
     expect(writes(reqs)).toHaveLength(0);
     fireEvent.click(screen.getByText('Confirm change'));
@@ -63,6 +64,7 @@ describe('TenantFlagsPanel', () => {
   it('(c) ON: 403 refusal visible; retrying the same confirmation reuses the key; clear uses DELETE', async () => {
     const reqs = installApi(['platform_admin'], () => ({ status: 403, body: { title: 'Forbidden', status: 403, detail: 'not a platform admin' } }));
     view();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Features' }));
     fireEvent.click(await screen.findByLabelText('Clear api.revenue_cycle'));
     fireEvent.click(screen.getByText('Confirm change'));
     expect(await screen.findByText(/Flag not changed: refused \(403\)/)).toBeInTheDocument();

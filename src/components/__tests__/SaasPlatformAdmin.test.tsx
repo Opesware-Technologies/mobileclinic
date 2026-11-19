@@ -121,7 +121,7 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
     expect(currentFacility.region).toBe('West');
   });
 
-  it('renders SaasPlatformAdmin UI and displays tenant cards', () => {
+  it('renders the platform overview with the hospitals list first', () => {
     render(
       <SaasPlatformAdmin
         language="en"
@@ -130,10 +130,10 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
       />
     );
 
-    expect(screen.getByText(/SaaS Platform Multi-Tenant Master Operations/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Platform overview' })).toBeInTheDocument();
     expect(screen.getAllByText(/Hôpital Général de Yaoundé/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Hôpital Laquintinie de Douala/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Onboarding Wizard/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Add hospital' })).toBeInTheDocument();
   });
 
   it('provisions new facility with database schema, admin credentials, and audit log', () => {
@@ -207,7 +207,7 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
     expect(sampleEncounter.facilityCode).toBeDefined();
   });
 
-  it('renders the Data Licensing Hub tab in SaasPlatformAdmin and switches views', () => {
+  it('renders the Data licensing view in SaasPlatformAdmin and switches views', () => {
     render(
       <SaasPlatformAdmin
         language="en"
@@ -216,16 +216,15 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
       />
     );
 
-    const licensingTabButton = screen.getByRole('button', { name: /Data Licensing Hub/i });
+    const licensingTabButton = screen.getByRole('tab', { name: 'Data licensing' });
     expect(licensingTabButton).toBeInTheDocument();
 
     fireEvent.click(licensingTabButton);
 
-    expect(screen.getByText(/Hospital Data Licensing & Value Exchange Hub/i)).toBeInTheDocument();
-    expect(screen.getByText(/1. Toggle HIPAA Data License Type/i)).toBeInTheDocument();
-    expect(screen.getByText(/2. Define Preferred Compensation & Value Return Method/i)).toBeInTheDocument();
-    expect(screen.getByText(/3. Review HIPAA-Compliant Data Sharing Agreement & Ratification/i)).toBeInTheDocument();
-    expect(screen.getByText(/4. In-Kind Deliveries & Physical Supply Tracking Ledger/i)).toBeInTheDocument();
+    expect(licensingTabButton).toHaveAttribute('aria-selected', 'true');
+    for (const title of ['Data licensing', 'Licence type', 'Compensation method', 'Agreement', 'Deliveries']) {
+      expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+    }
   });
 
   it('allows hospital owners to toggle between license types (research, public health, commercial)', () => {
@@ -237,10 +236,10 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Data Licensing Hub/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data licensing' }));
 
     // Toggle to Commercial License
-    const selectCommercialBtn = screen.getByRole('button', { name: /Select Commercial/i });
+    const selectCommercialBtn = screen.getByRole('button', { name: 'Select commercial' });
     fireEvent.click(selectCommercialBtn);
 
     // Verify persistence in offlineDb
@@ -250,7 +249,7 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
     expect(agreement.purposesAllowed).toContain('commercial_ai_training');
 
     // Toggle to Public Health License
-    const selectPublicHealthBtn = screen.getByRole('button', { name: /Select Public Health/i });
+    const selectPublicHealthBtn = screen.getByRole('button', { name: 'Select public health' });
     fireEvent.click(selectPublicHealthBtn);
 
     const refreshedAgreement = offlineDb.getFacilityLicensingAgreement(tenants[0].id);
@@ -267,10 +266,10 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Data Licensing Hub/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data licensing' }));
 
     // Choose Medical Supplies
-    const chooseSuppliesBtn = screen.getByRole('button', { name: /Choose Supplies/i });
+    const chooseSuppliesBtn = screen.getByRole('button', { name: 'Choose supplies' });
     fireEvent.click(chooseSuppliesBtn);
 
     const tenants = offlineDb.getTenantHospitals();
@@ -279,7 +278,7 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
     expect(agreement.preferredInKindCategory).toBe('Medications');
 
     // Choose Equipment
-    const chooseEquipmentBtn = screen.getByRole('button', { name: /Choose Equipment/i });
+    const chooseEquipmentBtn = screen.getByRole('button', { name: 'Choose equipment' });
     fireEvent.click(chooseEquipmentBtn);
 
     agreement = offlineDb.getFacilityLicensingAgreement(tenants[0].id);
@@ -287,7 +286,7 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
     expect(agreement.preferredInKindCategory).toBe('Beds & Furniture');
 
     // Choose Cash
-    const chooseCashBtn = screen.getByRole('button', { name: /Choose Cash/i });
+    const chooseCashBtn = screen.getByRole('button', { name: 'Choose cash' });
     fireEvent.click(chooseCashBtn);
 
     agreement = offlineDb.getFacilityLicensingAgreement(tenants[0].id);
@@ -303,14 +302,14 @@ describe('SaaS Multi-Tenant Platform Engine & Admin', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Data Licensing Hub/i }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Data licensing' }));
 
     // Find the agreement checkbox and sign button
     const checkbox = screen.getByRole('checkbox', { name: /I, as the authorized representative/i });
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();
 
-    const signButton = screen.getByRole('button', { name: /(Sign & Ratify Agreement Now|Update & Re-ratify Covenants)/i });
+    const signButton = screen.getByRole('button', { name: /^(Sign agreement|Update signature)$/ });
     expect(signButton).not.toBeDisabled();
     fireEvent.click(signButton);
 

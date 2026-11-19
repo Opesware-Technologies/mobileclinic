@@ -37,7 +37,7 @@ const cpHandler = (writes: (r: Req) => { status: number; body: unknown }) => (r:
   if (r.path.startsWith(`${CP}/plans`)) return { status: 200, body: [] };
 };
 const view = () => render(<SaasPlatformAdmin language="en" onSelectTab={() => {}} onDataMutated={() => {}} />);
-const openRegistry = () => fireEvent.click(screen.getByText('Facility Registry & Actions'));
+const openRegistry = () => fireEvent.click(screen.getByRole('tab', { name: /^Hospitals/ }));
 
 beforeEach(() => { window.localStorage.clear(); setDemoSeedOverride(true); offlineDb.resetToDefault(); });
 afterEach(() => { setDemoSeedOverride(null); configureApiRuntime(null); vi.restoreAllMocks(); });
@@ -49,7 +49,7 @@ describe('SaasPlatformAdmin -> control plane', () => {
     view();
     await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
     openRegistry();
-    fireEvent.click(screen.getAllByTitle('Suspend Facility Account')[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Suspend / })[0]);
     expect(spy).toHaveBeenCalledTimes(1);
     expect(reqs.filter((r) => r.path.startsWith(CP))).toHaveLength(0);
   });
@@ -57,6 +57,7 @@ describe('SaasPlatformAdmin -> control plane', () => {
   it('ON: exactly one Subscription payments panel on the platform admin screen', async () => {
     installApi(['platform_admin'], cpHandler(() => ({ status: 200, body: {} })));
     view();
+    fireEvent.click(screen.getByRole('tab', { name: 'Subscriptions' }));
     await waitFor(() => expect(screen.getAllByTestId('subscription-payments-panel')).toHaveLength(1));
   });
 
@@ -71,18 +72,18 @@ describe('SaasPlatformAdmin -> control plane', () => {
     view();
     openRegistry();
     expect((await screen.findAllByText('Server Tenant Clinic')).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByTitle('Suspend Facility Account'));
+    fireEvent.click(screen.getByRole('button', { name: 'Suspend Server Tenant Clinic' }));
     await waitFor(() => expect(reqs.some((r) => r.method === 'PUT' && r.path === `${CP}/tenants/srv-tenant/subscription`)).toBe(true));
     expect(reqs.find((r) => r.method === 'PUT')!.body).toEqual({ status: 'suspended' });
 
-    fireEvent.click(screen.getByTitle('Impersonate & Enter Hospital EMR Console'));
-    const start = screen.getByText('Start time-boxed session');
+    fireEvent.click(screen.getByRole('button', { name: 'Open Server Tenant Clinic' }));
+    const start = screen.getByRole('button', { name: 'Start session' });
     expect(start).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Impersonation reason'), { target: { value: 'Support ticket 42: verify ward setup' } });
     fireEvent.click(start);
     expect(await screen.findByText(/session imp-1/)).toBeInTheDocument();
     expect(reqs.find((r) => r.path.endsWith('/impersonations'))!.body).toEqual({ reason: 'Support ticket 42: verify ward setup' });
-    fireEvent.click(screen.getByText('End impersonation'));
+    fireEvent.click(screen.getByRole('button', { name: 'End session' }));
     await waitFor(() => expect(reqs.some((r) => r.path === `${CP}/impersonations/imp-1/end`)).toBe(true));
     expect(spy).not.toHaveBeenCalled();
     expect(imp).not.toHaveBeenCalled();
@@ -95,7 +96,7 @@ describe('SaasPlatformAdmin -> control plane', () => {
     view();
     openRegistry();
     await screen.findAllByText('Server Tenant Clinic');
-    fireEvent.click(screen.getByTitle('Suspend Facility Account'));
+    fireEvent.click(screen.getByRole('button', { name: 'Suspend Server Tenant Clinic' }));
     expect(await screen.findByText(/Status not changed/)).toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled();
   });

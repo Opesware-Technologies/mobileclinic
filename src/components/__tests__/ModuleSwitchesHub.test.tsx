@@ -93,9 +93,9 @@ describe('FacilityManagementHub staff directory switch (workforce)', () => {
   const emp = { id: 'e-srv', employeeNumber: 'EMP-2026-001', fullName: 'Server Employee', role: 'Triage Nurse', systemAppRole: 'clinician', department: 'Clinical OPD', status: 'active', annualLeaveDaysRemaining: 10, version: 1 };
   const fillName = (name: string) => fireEvent.change(screen.getAllByRole('textbox').find((e) => (e as HTMLInputElement).required)!, { target: { value: name } });
   const onboard = (name: string) => {
-    fireEvent.click(screen.getByText('Onboard New Employee'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add staff member' }));
     fillName(name);
-    fireEvent.click(screen.getByText('Save Staff Record'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   };
   const listOnly = (r: Req) => (r.method === 'GET' && r.path.startsWith('/api/v1/workforce/staff-employees') ? { status: 200, body: { items: [emp], nextCursor: null } } : undefined);
 
@@ -104,9 +104,9 @@ describe('FacilityManagementHub staff directory switch (workforce)', () => {
     const spy = vi.spyOn(offlineDb, 'createStaffEmployee');
     render(<FacilityManagementHub language="en" initialTab="hr" />);
     await waitFor(() => expect(reqs.length).toBeGreaterThan(0));
-    fireEvent.click(screen.getByText('Onboard New Employee'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add staff member' }));
     fillName('Offline Hire');
-    fireEvent.click(screen.getByText('Save Staff Record'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(moduleReqs(reqs, '/api/v1/workforce')).toHaveLength(0);
   });
@@ -129,11 +129,11 @@ describe('FacilityManagementHub staff directory switch (workforce)', () => {
     const spy = vi.spyOn(offlineDb, 'createStaffEmployee');
     render(<FacilityManagementHub language="en" initialTab="hr" />);
     expect(await screen.findByText(/Could not load staff from the server/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Onboard New Employee'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add staff member' }));
     fillName('Will Fail');
-    fireEvent.click(screen.getByText('Save Staff Record'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('licence number invalid')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Save Staff Record'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(posts(reqs)).toHaveLength(2));
     expect(posts(reqs)[0].headers['Idempotency-Key']).toBe(posts(reqs)[1].headers['Idempotency-Key']);
     expect(spy).not.toHaveBeenCalled();

@@ -101,7 +101,7 @@ export const TABS: TabDef[] = [
   { id: 'rule-policies', en: 'Rule policies', fr: 'Politiques de règles', icon: BookOpen, roles: ['admin', 'clinician', 'saas_admin', 'platform_admin'], endpoints: ['platform/rule-policies'] },
 
   // Platform and integration.
-  { id: 'platform-admin', en: 'SaaS platform admin', fr: 'Administration de la plateforme SaaS', icon: Globe2, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
+  { id: 'platform-admin', en: 'Platform overview', fr: 'Vue d’ensemble de la plateforme', icon: Globe2, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'tenant-onboarding', en: 'Tenant onboarding', fr: 'Intégration des locataires', icon: Rocket, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'platform-pricing', en: 'Platform pricing', fr: 'Tarification de la plateforme', icon: Coins, roles: ['saas_admin', 'platform_admin'], endpoints: ['platform/control-plane', 'governance/platform-audit-entries'] },
   { id: 'deid-exports', en: 'De-identified research exports', fr: 'Exports de recherche anonymisés', icon: FlaskConical, roles: ['admin', 'clinician', 'saas_admin', 'research_officer'], endpoints: ['research-ctms/deid-exports'] },

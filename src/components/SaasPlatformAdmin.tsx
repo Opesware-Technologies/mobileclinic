@@ -1,65 +1,16 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * SaaS Platform Super Admin & Multi-Tenant Headquarters Dashboard
- * Includes:
- * 1. Omniscient Master Multi-Tenant Clinical Observatory (Patients, Consultations, Notes, Prescriptions, Encounters, etc.)
- * 2. Automated Facility Onboarding Wizard (Schema & Admin Provisioning)
- * 3. Enterprise Audit Dashboard (Visual Charts & Drill-Down)
- * 4. Facility Registry (Status toggling, Tier, Last Login, Quick Actions)
- * 5. Global Data Audit Log (Secure Cryptographic Trail)
- * Developed by Opes Health Systems
+ * Platform overview: the platform administrator's home screen.
+ * Hospitals (status, plan, open, suspend, remove), subscriptions, activity, clinical records across hospitals,
+ * audit log and data licensing. Built on the UI kit (docs/UI_STYLE_GUIDE.md).
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
-import {
-  Globe2,
-  Building2,
-  ShieldCheck,
-  Users,
-  Bed,
-  CreditCard,
-  Plus,
-  Search,
-  Filter,
-  CheckCircle2,
-  AlertTriangle,
-  Trash2,
-  Edit,
-  ExternalLink,
-  RefreshCw,
-  Server,
-  Activity,
-  Layers,
-  Database,
-  Sliders,
-  DollarSign,
-  TrendingUp,
-  FileSpreadsheet,
-  X,
-  Check,
-  Phone,
-  Mail,
-  MapPin,
-  Calendar,
-  Stethoscope,
-  Pill,
-  ClipboardList,
-  TestTube2,
-  Eye,
-  KeyRound,
-  Lock,
-  PauseCircle,
-  PlayCircle,
-  History,
-  FileText,
-  ChevronRight,
-  Sparkles,
-  BarChart3,
-  PieChart,
-  Truck,
-  Scale,
-} from 'lucide-react';
+import React, { useState, useMemo, useEffect, useId } from 'react';
+import { Building2, CreditCard, Plus, CheckCircle2, AlertTriangle, RefreshCw, Calendar } from 'lucide-react';
+import { Badge, Button, EmptyState, FormField, PageHeader, Table, controlCls, type BadgeTone } from './ui';
+import { Page, Panel, Segmented, StatGrid, StatTile, Toolbar } from './ui/page';
+import { Pagination, SearchInput, useDebouncedValue, usePagination } from './ui/list';
 import {
   Language,
   TenantHospital,
@@ -96,7 +47,60 @@ function fromCpTenant(t: CpTenant): TenantHospital {
 }
 
 /** Shown for SaaS console actions the control-plane API does not offer (licensing hub writes). */
-export const CONTROL_PLANE_REFUSED = 'This action is not available in the server control plane yet; nothing was changed.';
+export const CONTROL_PLANE_REFUSED = 'This action is not available yet; nothing was changed.';
+
+// ---- Presentation helpers (no data access) ----
+const inputCls = `${controlCls} min-h-10`;
+const selCls = 'border border-slate-300 bg-white text-slate-900 max-w-full';
+/** "past_due" / "IN_TRANSIT" -> "Past due" / "In transit". */
+const sentence = (s: unknown): string => {
+  const t = String(s ?? '').replace(/_/g, ' ').trim().toLowerCase();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : '—';
+};
+const has = (q: string, ...parts: unknown[]): boolean => {
+  const needle = q.trim().toLowerCase();
+  return !needle || parts.filter(Boolean).join(' ').toLowerCase().includes(needle);
+};
+const statusTone = (s: string): BadgeTone =>
+  s === 'active' ? 'ok' : s === 'suspended' || s === 'deprovisioned' ? 'danger' : s === 'past_due' || s === 'pending' ? 'warn' : s === 'trial' ? 'info' : 'neutral';
+
+/** Table cell: one primary line and at most one secondary line. */
+const Two: React.FC<{ a: React.ReactNode; b?: React.ReactNode }> = ({ a, b }) => (
+  <>
+    <div className="font-medium text-slate-900">{a}</div>
+    {b ? <div className="text-xs text-slate-500">{b}</div> : null}
+  </>
+);
+const Fact: React.FC<{ label: string; value: React.ReactNode; hint?: React.ReactNode }> = ({ label, value, hint }) => (
+  <div className="min-w-0">
+    <dt className="text-xs text-slate-500">{label}</dt>
+    <dd className="text-sm font-medium text-slate-900 break-words">{value}</dd>
+    {hint ? <dd className="text-xs text-slate-500 break-words">{hint}</dd> : null}
+  </div>
+);
+const noticeCls = { warn: 'bg-amber-50 border-amber-200 text-amber-900', danger: 'bg-red-50 border-red-200 text-red-900', info: 'bg-blue-50 border-blue-200 text-blue-900' };
+const Notice: React.FC<{ tone: keyof typeof noticeCls; role: 'alert' | 'status'; children: React.ReactNode }> = ({ tone, role, children }) => (
+  <div role={role} className={`p-3 rounded-xl border text-sm ${noticeCls[tone]}`}>{children}</div>
+);
+/** Dialog: solid white, one title, actions bottom right. Renders a form when onSubmit is given. */
+const Modal: React.FC<{ title: string; footer: React.ReactNode; wide?: boolean; onSubmit?: (e: React.FormEvent) => void; children: React.ReactNode }> = ({ title, footer, wide, onSubmit, children }) => {
+  const id = useId();
+  const cls = `bg-white rounded-2xl border border-slate-200 w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4`;
+  const body = (
+    <>
+      <h2 id={id} className="text-base font-semibold text-slate-900 break-words">{title}</h2>
+      {children}
+      <div className="flex flex-wrap justify-end gap-2 pt-2">{footer}</div>
+    </>
+  );
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+      {onSubmit
+        ? <form role="dialog" aria-modal="true" aria-labelledby={id} onSubmit={onSubmit} className={cls}>{body}</form>
+        : <div role="dialog" aria-modal="true" aria-labelledby={id} className={cls}>{body}</div>}
+    </div>
+  );
+};
 
 interface SaasPlatformAdminProps {
   language: Language;
@@ -112,8 +116,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   const planPrices = usePlanPrices();
   // Navigation tabs within SaasPlatformAdmin
   const [activeTab, setActiveTab] = useState<
-    'observatory' | 'analytics' | 'registry' | 'audit' | 'subscriptions' | 'licensing-hub'
-  >('observatory');
+    'observatory' | 'analytics' | 'registry' | 'audit' | 'subscriptions' | 'licensing-hub' | 'flags'
+  >('registry');
 
   // Multi-tenant state
   const [offlineTenants, setTenants] = useState<TenantHospital[]>(() => offlineDb.getTenantHospitals());
@@ -251,7 +255,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     setLastRefreshedAt(
       new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     );
-    triggerToast('Platform-wide data and cross-facility records synchronized in real time');
+    triggerToast('Data refreshed');
     if (onDataMutated) onDataMutated();
   };
 
@@ -268,7 +272,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     });
     setLicensingAgreements(offlineDb.getFacilityLicensingAgreements());
     setAuditLogs(offlineDb.getGlobalAuditLogs());
-    triggerToast(`License type updated to "${type}" for ${updated.facilityName}`);
+    triggerToast(`Licence type updated for ${updated.facilityName}`);
     if (onDataMutated) onDataMutated();
   };
 
@@ -286,7 +290,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     });
     setLicensingAgreements(offlineDb.getFacilityLicensingAgreements());
     setAuditLogs(offlineDb.getGlobalAuditLogs());
-    triggerToast(`Compensation model set to "${model.replace(/_/g, ' ').toUpperCase()}" for ${updated.facilityName}`);
+    triggerToast(`Compensation method updated for ${updated.facilityName}`);
     if (onDataMutated) onDataMutated();
   };
 
@@ -294,7 +298,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     e.preventDefault();
     if (cpRefuse()) return;
     if (!signatoryNameInput.trim()) {
-      triggerToast('Please specify the authorized signatory Director name');
+      triggerToast('Enter the name of the signatory');
       return;
     }
     const signed = offlineDb.signFacilityLicensingAgreement(
@@ -305,7 +309,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     setLicensingAgreements(offlineDb.getFacilityLicensingAgreements());
     setAuditLogs(offlineDb.getGlobalAuditLogs());
     setIsSigningModalOpen(false);
-    triggerToast(`HIPAA Data Licensing Agreement signed and ratified for ${signed.facilityName}!`);
+    triggerToast(`Agreement signed for ${signed.facilityName}`);
     if (onDataMutated) onDataMutated();
   };
 
@@ -333,7 +337,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       triggerToast(`Order placed for ${claimQuantity}x ${selectedCatalogProduct.name} (Tracking: ${result.delivery.trackingNumber})`);
       if (onDataMutated) onDataMutated();
     } else {
-      triggerToast(result.error || 'Failed to order equipment/medications');
+      triggerToast(result.error || 'The order could not be placed');
     }
   };
 
@@ -357,10 +361,10 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       setLicensingAgreements(offlineDb.getFacilityLicensingAgreements());
       setAuditLogs(offlineDb.getGlobalAuditLogs());
       setIsCashPayoutModalOpen(false);
-      triggerToast(`Disbursed ${payoutAmountXaf.toLocaleString()} XAF via ${payoutChannel} to ${payoutRecipient}`);
+      triggerToast(`Payout of ${payoutAmountXaf.toLocaleString()} XAF requested for ${payoutRecipient}`);
       if (onDataMutated) onDataMutated();
     } else {
-      triggerToast(result.error || 'Failed to process cash payout');
+      triggerToast(result.error || 'The payout could not be requested');
     }
   };
 
@@ -370,7 +374,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       setCpError(null);
       cp.changeSubscription(tenant.id, { status: newStatus }).then(() => {
         cpTenants.reload(); cpMetrics.reload();
-        triggerToast(`Facility ${tenant.name} status updated to "${newStatus.toUpperCase()}"`);
+        triggerToast(`${tenant.name} is now ${newStatus.replace(/_/g, ' ')}`);
         if (onDataMutated) onDataMutated();
       }, cpFail('Status not changed'));
       return;
@@ -378,7 +382,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     offlineDb.toggleFacilityStatus(tenant.id, newStatus);
     setTenants(offlineDb.getTenantHospitals());
     setAuditLogs(offlineDb.getGlobalAuditLogs());
-    triggerToast(`Facility ${tenant.name} status updated to "${newStatus.toUpperCase()}"`);
+    triggerToast(`${tenant.name} is now ${newStatus.replace(/_/g, ' ')}`);
     if (onDataMutated) onDataMutated();
   };
 
@@ -389,7 +393,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     if (cp) {
       // No password is sent (identity provider owns credentials); plan must exist on the server; fee only if typed (D191).
       const plan = (cpPlans.items ?? []).find((pl) => pl.name === wizardForm.subscriptionPlan || pl.id === wizardForm.subscriptionPlan);
-      if (!plan) { setCpError(`Facility not provisioned: plan "${wizardForm.subscriptionPlan}" is not configured on the server.`); return; }
+      if (!plan) { setCpError(`Hospital not added: the plan "${wizardForm.subscriptionPlan}" is not set up yet.`); return; }
       const tenantId = wizardForm.code.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
       const input: CpProvisionRequest = {
         tenantId, displayName: wizardForm.name, legalEntity: wizardForm.legalEntity || null, minsanteCode: wizardForm.code,
@@ -402,9 +406,9 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
       cpProvisionWrite(input, (key) => cp.provisionTenant(input, key)).then((t) => {
         cpTenants.reload(); cpMetrics.reload();
         setIsOnboardingWizardOpen(false); setOnboardingStep(1);
-        triggerToast(`Provisioned ${t.displayName} (tenant ${t.tenantId}); feature flags start OFF.`);
+        triggerToast(`${t.displayName} added. Its features start switched off.`);
         if (onDataMutated) onDataMutated();
-      }, cpFail('Facility not provisioned'));
+      }, cpFail('Hospital not added'));
       return;
     }
 
@@ -433,7 +437,7 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     setIsOnboardingWizardOpen(false);
     setOnboardingStep(1);
     triggerToast(
-      `Provisioned clinic ${result.tenant.name} with SQLite schema key [${result.schemaKey}] and Admin [${result.adminUser.email}]`
+      `${result.tenant.name} added. Administrator: ${result.adminUser.email}`
     );
     if (onDataMutated) onDataMutated();
   };
@@ -442,21 +446,21 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     if (!deletingTenant) return;
     if (cp) {
       // Soft, final de-provisioning with a required reason; the tenant row is kept (no hard delete).
-      if (deprovisionReason.trim().length < 10) { setCpError('A de-provisioning reason of at least 10 characters is required.'); return; }
+      if (deprovisionReason.trim().length < 10) { setCpError('A reason of at least 10 characters is required.'); return; }
       const t = deletingTenant;
       setCpError(null);
       cp.changeSubscription(t.id, { status: 'deprovisioned', reason: deprovisionReason.trim() }).then(() => {
         cpTenants.reload(); cpMetrics.reload();
-        triggerToast(`De-provisioned ${t.name} (record kept)`);
+        triggerToast(`${t.name} closed (record kept)`);
         setDeletingTenant(null); setDeprovisionReason('');
         if (onDataMutated) onDataMutated();
-      }, cpFail('Tenant not de-provisioned'));
+      }, cpFail('Hospital not removed'));
       return;
     }
     offlineDb.deleteTenantHospital(deletingTenant.id);
     setTenants(offlineDb.getTenantHospitals());
     setAuditLogs(offlineDb.getGlobalAuditLogs());
-    triggerToast(`De-provisioned and removed ${deletingTenant.name}`);
+    triggerToast(`${deletingTenant.name} removed`);
     setDeletingTenant(null);
     if (onDataMutated) onDataMutated();
   };
@@ -468,18 +472,18 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     cp.startImpersonation(t.id, { reason: impersonationReason.trim() }).then((g) => {
       setActiveGrant({ ...g, tenantName: t.name });
       setImpersonating(null); setImpersonationReason('');
-    }, cpFail('Impersonation refused'));
+    }, cpFail('Session refused'));
   };
 
   const handleEndImpersonation = () => {
     if (!cp || !activeGrant) return;
-    cp.endImpersonation(activeGrant.sessionId).then(() => setActiveGrant(null), cpFail('Impersonation not ended'));
+    cp.endImpersonation(activeGrant.sessionId).then(() => setActiveGrant(null), cpFail('Session not ended'));
   };
 
   const handleImpersonateTenant = (tenant: TenantHospital) => {
     if (cp) { setCpError(null); setImpersonating(tenant); return; }
     offlineDb.impersonateTenant(tenant.id);
-    triggerToast(`Switched active workspace to ${tenant.name}. Loading facility console...`);
+    triggerToast(`Opening ${tenant.name}`);
     setTimeout(() => {
       onSelectTab('facility');
     }, 600);
@@ -513,2969 +517,1086 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     });
   }, [auditLogs, auditActionFilter, selectedFacilityScope]);
 
+  // ---- Presentation only below: labels, list filters and pagination. Counts always come from the full lists. ----
+  const L = (en: string, fr: string) => (language === 'fr' ? fr : en);
+  const barLang = language === 'fr' ? 'fr' : 'en';
+  const xaf = (n: number) => `${(n || 0).toLocaleString()} XAF`;
+  const day = (iso?: string | null) => (iso ? iso.replace('T', ' ').slice(0, 16) : '—');
+  const openWizard = () => { setOnboardingStep(1); setIsOnboardingWizardOpen(true); };
+  const statusLabel = (s: string) => ({
+    active: L('Active', 'Actif'), suspended: L('Suspended', 'Suspendu'), pending: L('Pending', 'En attente'), trial: L('Trial', 'Essai'),
+    past_due: L('Past due', 'En retard'), deprovisioned: L('Removed', 'Retiré'), pending_signature: L('Not signed', 'Non signé'),
+  } as Record<string, string>)[s] ?? sentence(s);
+  const eventLabel = (a: string) => ({
+    FACILITY_PROVISIONED: L('Hospital added', 'Hôpital ajouté'), ADMIN_LOGIN: L('Administrator sign-in', 'Connexion administrateur'),
+    CONFIG_UPDATED: L('Settings changed', 'Paramètres modifiés'), STATUS_TOGGLED: L('Status changed', 'Statut modifié'),
+    CLINICAL_ACCESS: L('Record viewed', 'Dossier consulté'), SCHEMA_MIGRATION: L('System update', 'Mise à jour du système'),
+  } as Record<string, string>)[a] ?? sentence(a);
+  const hospitalOptions = tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>);
+  const scopeSelect = (
+    <select aria-label={L('Hospital', 'Hôpital')} value={selectedFacilityScope} onChange={(e) => setSelectedFacilityScope(e.target.value)} className={selCls}>
+      <option value="all">{L('All hospitals', 'Tous les hôpitaux')}</option>
+      {hospitalOptions}
+    </select>
+  );
+
+  const [subQuery, setSubQuery] = useState('');
+  const [subStatus, setSubStatus] = useState('all');
+  const [usageQuery, setUsageQuery] = useState('');
+  const [obsQuery, setObsQuery] = useState('');
+  const [auditQuery, setAuditQuery] = useState('');
+  const subQ = useDebouncedValue(subQuery);
+  const usageQ = useDebouncedValue(usageQuery);
+  const obsQ = useDebouncedValue(obsQuery);
+  const auditQ = useDebouncedValue(auditQuery);
+
+  const subRows = useMemo(
+    () => tenants.filter((t) => (subStatus === 'all' || t.subscriptionStatus === subStatus) && has(subQ, t.name, t.code, t.subscriptionPlan)),
+    [tenants, subQ, subStatus],
+  );
+  const usageRows = useMemo(
+    () => tenants.filter((t) => (selectedFacilityScope === 'all' || t.id === selectedFacilityScope) && has(usageQ, t.name, t.code)),
+    [tenants, usageQ, selectedFacilityScope],
+  );
+  const maxPatients = useMemo(() => Math.max(1, ...tenants.map((t) => t.monthlyPatients || 0)), [tenants]);
+  const planRows = useMemo(() => {
+    const m = new Map<string, { plan: string; count: number; fee: number }>();
+    for (const t of tenants) {
+      const key = t.subscriptionPlan || '—';
+      const r = m.get(key) ?? { plan: key, count: 0, fee: 0 };
+      r.count += 1; r.fee += t.monthlyFeeXaf || 0; m.set(key, r);
+    }
+    return Array.from(m.values());
+  }, [tenants]);
+  const obsAll: any[] =
+    observatorySection === 'patients' ? masterData.patients
+    : observatorySection === 'prescriptions' ? masterData.prescriptions
+    : observatorySection === 'triage' ? masterData.preconsults
+    : observatorySection === 'lab' ? masterData.labOrders
+    : observatorySection === 'admissions' ? masterData.admissions
+    : masterData.encounters;
+  const obsRows = useMemo(
+    () => obsAll.filter((r) => has(obsQ, r.patientName, r.fullName, r.facilityName, r.facilityCode, r.medicationName, r.testName, r.primaryDiagnosis, r.clinicianName)),
+    [obsAll, obsQ],
+  );
+  const auditRows = useMemo(
+    () => filteredAuditLogs.filter((l) => has(auditQ, l.actorName, l.facilityName, l.details, l.actionType)),
+    [filteredAuditLogs, auditQ],
+  );
+  const deliveries = currentAgreement.deliveries;
+
+  const pgTenants = usePagination(filteredTenants, { pageSize: 20, resetKey: `${searchQuery}|${statusFilter}|${regionFilter}` });
+  const pgSubs = usePagination(subRows, { pageSize: 20, resetKey: `${subQ}|${subStatus}` });
+  const pgUsage = usePagination(usageRows, { pageSize: 20, resetKey: `${usageQ}|${selectedFacilityScope}` });
+  const pgObs = usePagination(obsRows, { pageSize: 20, resetKey: `${observatorySection}|${selectedFacilityScope}|${obsQ}` });
+  const pgAudit = usePagination(auditRows, { pageSize: 20, resetKey: `${auditQ}|${auditActionFilter}|${selectedFacilityScope}` });
+  const pgDeliveries = usePagination(deliveries, { pageSize: 20, resetKey: selectedLicensingFacilityId });
+
+  const lic = currentAgreement.licenseType;
+  const comp = currentAgreement.compensationModel;
+  const licenceOptions = [
+    {
+      key: 'research', on: lic.includes('Research') && !lic.includes('Commercial'),
+      name: L('Research', 'Recherche'), about: L('Universities and clinical studies, non-commercial.', 'Universités et études cliniques, sans but commercial.'),
+      rate: L('500 XAF per 100 records', '500 XAF pour 100 dossiers'), action: L('Select research', 'Choisir recherche'),
+      pick: () => handleToggleLicenseType('Academic & Clinical Research License', ['academic_clinical_research']),
+    },
+    {
+      key: 'public', on: lic.includes('Public Health') || lic.includes('Surveillance'),
+      name: L('Public health', 'Santé publique'), about: L('Health ministry and disease surveillance.', 'Ministère de la santé et surveillance des maladies.'),
+      rate: L('500 XAF per 100 records, priority for supplies', '500 XAF pour 100 dossiers, priorité d’approvisionnement'), action: L('Select public health', 'Choisir santé publique'),
+      pick: () => handleToggleLicenseType('Public Health & Epidemiological Surveillance License', ['epidemiological_surveillance', 'pharmacovigilance_amr']),
+    },
+    {
+      key: 'commercial', on: lic.includes('Commercial'),
+      name: L('Commercial', 'Commercial'), about: L('Companies developing medicines and diagnostic tools.', 'Entreprises développant des médicaments et des outils de diagnostic.'),
+      rate: L('650 XAF per 100 records', '650 XAF pour 100 dossiers'), action: L('Select commercial', 'Choisir commercial'),
+      pick: () => handleToggleLicenseType('Commercial Life Sciences & AI Training License', ['commercial_ai_training', 'supply_chain_logistics']),
+    },
+  ];
+  const compensationOptions = [
+    {
+      key: 'cash', on: comp === 'cash_xaf', name: L('Cash', 'Espèces'),
+      about: L('Paid to the hospital by bank transfer or mobile money.', 'Versé à l’hôpital par virement ou mobile money.'),
+      action: L('Choose cash', 'Choisir espèces'), pick: () => handleToggleCompensationModel('cash_xaf'),
+    },
+    {
+      key: 'supplies', on: comp === 'medication_shipment', name: L('Medical supplies', 'Fournitures médicales'),
+      about: L('Medicines delivered by a partner distributor.', 'Médicaments livrés par un distributeur partenaire.'),
+      action: L('Choose supplies', 'Choisir fournitures'), pick: () => handleToggleCompensationModel('medication_shipment', 'Medications', 'partner-laborex'),
+    },
+    {
+      key: 'equipment', on: comp === 'hospital_beds' || comp === 'diagnostic_equipment', name: L('Equipment and beds', 'Équipement et lits'),
+      about: L('Beds and monitoring equipment delivered by a partner.', 'Lits et équipements de surveillance livrés par un partenaire.'),
+      action: L('Choose equipment', 'Choisir équipement'), pick: () => handleToggleCompensationModel('hospital_beds', 'Beds & Furniture', 'partner-biomed'),
+    },
+    {
+      key: 'hybrid', on: comp === 'hybrid_split', name: L('Half cash, half supplies', 'Moitié espèces, moitié fournitures'),
+      about: L('Half paid in cash, half delivered as medicines and equipment.', 'Moitié en espèces, moitié en médicaments et équipements.'),
+      action: L('Choose hybrid', 'Choisir mixte'), pick: () => handleToggleCompensationModel('hybrid_split', 'Medications', 'partner-laborex'),
+    },
+  ];
+  const compensationName = compensationOptions.find((o) => o.on)?.name ?? sentence(comp);
+  const licenceName = licenceOptions.find((o) => o.on)?.name ?? lic;
+  const agreementSigned = currentAgreement.status !== 'pending_signature';
+
+  const dialogOpen = !!impersonating || !!deletingTenant || isOnboardingWizardOpen;
+  const cpAlert = cpError ? <Notice tone="danger" role="alert">{cpError}</Notice> : null;
+  const flagsAvailable = !!cp && !!cpTenants.items;
+  const view = activeTab === 'flags' && !flagsAvailable ? 'registry' : activeTab;
+  const viewOptions: Array<{ value: typeof activeTab; label: string; count?: number }> = [
+    { value: 'registry', label: L('Hospitals', 'Hôpitaux'), count: tenants.length },
+    { value: 'subscriptions', label: L('Subscriptions', 'Abonnements') },
+    { value: 'analytics', label: L('Activity', 'Activité') },
+    { value: 'observatory', label: L('Clinical records', 'Dossiers cliniques') },
+    { value: 'audit', label: L('Audit log', 'Journal d’audit') },
+    { value: 'licensing-hub', label: L('Data licensing', 'Licences de données') },
+    ...(flagsAvailable ? [{ value: 'flags' as const, label: L('Features', 'Fonctionnalités') }] : []),
+  ];
+  const hospitalCell = (r: any) => <Two a={r.facilityName} b={r.facilityCode} />;
+
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
+    <Page lang={barLang} data-testid="platform-overview">
+      <PageHeader
+        title={L('Platform overview', 'Vue d’ensemble de la plateforme')}
+        subtitle={L('Every hospital on the platform, its subscription and its activity.', 'Tous les hôpitaux de la plateforme, leur abonnement et leur activité.')}
+        actions={
+          <>
+            <Button tone="plain" onClick={handleRefresh} title={L(`Last refreshed at ${lastRefreshedAt}`, `Dernière actualisation à ${lastRefreshedAt}`)}>
+              <RefreshCw className="w-4 h-4" aria-hidden="true" /> {L('Refresh', 'Actualiser')}
+            </Button>
+            <Button onClick={openWizard}><Plus className="w-4 h-4" aria-hidden="true" /> {L('Add hospital', 'Ajouter un hôpital')}</Button>
+          </>
+        }
+      />
+
       {(cpTenants.loadError || cpMetrics.loadError) && (
-        <div role="alert" className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-          Control plane unavailable ({cpTenants.loadError || cpMetrics.loadError}). Showing the offline copy on this device.
-        </div>
+        <Notice tone="warn" role="alert">
+          {L('The server could not be reached', 'Le serveur est injoignable')} ({cpTenants.loadError || cpMetrics.loadError}). {L('Showing the copy saved on this device.', 'Affichage de la copie enregistrée sur cet appareil.')}
+        </Notice>
       )}
-      {cpError && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">{cpError}</div>
-      )}
+      {!dialogOpen && cpAlert}
       {activeGrant && (
-        <div role="status" className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex items-center justify-between gap-3">
-          <span>Impersonating <strong>{activeGrant.tenantName}</strong> (session {activeGrant.sessionId}) until <strong>{new Date(activeGrant.expiresAt).toLocaleString()}</strong>; roles: {activeGrant.grantedRoles.join(', ')}.</span>
-          <button type="button" onClick={handleEndImpersonation} className="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-bold">End impersonation</button>
-        </div>
-      )}
-      {impersonating && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl p-6 max-w-md w-full space-y-3">
-            <h3 className="text-base font-bold">Impersonate {impersonating.name}</h3>
-            <p className="text-xs text-slate-600">A reason (10-300 characters) is required and audited. The session is time-boxed by the server.</p>
-            <textarea aria-label="Impersonation reason" value={impersonationReason} onChange={(e) => setImpersonationReason(e.target.value)} className="w-full border rounded-lg p-2 text-xs" maxLength={300} />
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setImpersonating(null)} className="px-3 py-2 text-xs border rounded-lg">Cancel</button>
-              <button type="button" disabled={impersonationReason.trim().length < 10} onClick={handleStartImpersonation} className="px-3 py-2 text-xs rounded-lg bg-teal-700 text-white font-bold disabled:opacity-50">Start time-boxed session</button>
-            </div>
+        <Notice tone="info" role="status">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              {L('Support session', 'Session d’assistance')} {activeGrant.sessionId} {L('open for', 'ouverte pour')} <strong>{activeGrant.tenantName}</strong> {L('until', 'jusqu’au')} {new Date(activeGrant.expiresAt).toLocaleString()}. {L('Roles', 'Rôles')}: {activeGrant.grantedRoles.join(', ')}.
+            </span>
+            <Button tone="plain" onClick={handleEndImpersonation}>{L('End session', 'Terminer la session')}</Button>
           </div>
-        </div>
-      )}
-      {cp && cpTenants.items && (
-        <TenantFlagsPanel cp={cp} tenants={cpTenants.items.map((t) => ({ id: t.id, name: t.name }))} />
-      )}
-      {/* api.platform_admin ON only: both render nothing when OFF */}
-      <BillingTermsPanel language={language} tenants={cpTenants.items?.map((t) => ({ id: t.id, name: t.name }))} />
-      <SubscriptionPaymentsPanel language={language} tenants={cpTenants.items?.map((t) => ({ id: t.id, name: t.name }))} />
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 p-3.5 rounded-xl bg-teal-900 text-white border border-teal-700 shadow-sm flex items-center gap-2.5 text-xs font-semibold animate-in fade-in slide-in-from-bottom-2">
-          <CheckCircle2 className="w-4 h-4 text-teal-300 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
+        </Notice>
       )}
 
-      {/* Global Super Admin Header Banner */}
-      <div className="glass-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">
-              <Globe2 className="w-3.5 h-3.5" /> Opes Health Systems Global Cloud HQ
-            </span>
-            <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-              Omniscient Super Admin Mode (All Facilities)
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
-            SaaS Platform Multi-Tenant Master Operations
-          </h1>
-          <p className="text-xs text-slate-600">
-            Cross-facility clinical observatory, automated facility onboarding wizard, enterprise audit analytics, and secure cryptographic logs.
-          </p>
-        </div>
+      <StatGrid>
+        <StatTile label={L('Hospitals', 'Hôpitaux')} value={metrics.totalHospitals} icon={Building2} />
+        <StatTile label={L('Active subscriptions', 'Abonnements actifs')} value={metrics.activeHospitals} icon={CheckCircle2} tone="ok" />
+        <StatTile label={L('On trial', 'En essai')} value={metrics.trialHospitals} icon={Calendar} />
+        <StatTile label={L('Past due', 'En retard de paiement')} value={metrics.pastDueHospitals} icon={AlertTriangle} tone={metrics.pastDueHospitals > 0 ? 'danger' : 'neutral'} />
+        <StatTile label={L('Monthly revenue', 'Revenu mensuel')} value={(metrics.totalMrrXaf || 0).toLocaleString()} hint="XAF" icon={CreditCard} />
+      </StatGrid>
 
-        {/* Global Facility Scope Filter & Actions */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white shadow-xs">
-            <Building2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            <span className="text-xs font-semibold text-slate-600">Scope:</span>
-            <select
-              value={selectedFacilityScope}
-              onChange={(e) => setSelectedFacilityScope(e.target.value)}
-              className="text-xs font-bold text-slate-900 bg-transparent border-none outline-none cursor-pointer"
-            >
-              <option value="all">🌐 All 10 Facilities (Global Federation)</option>
-              {tenants.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} ({t.code})
-                </option>
-              ))}
+      <Segmented value={view} onChange={setActiveTab} options={viewOptions} label={L('Platform views', 'Vues de la plateforme')} />
+
+      {/* Hospitals */}
+      {view === 'registry' && (
+        <Panel title={L('Hospitals', 'Hôpitaux')}>
+          <Toolbar>
+            <SearchInput value={searchQuery} onChange={setSearchQuery} label={L('Search hospitals', 'Rechercher un hôpital')} />
+            <select aria-label={L('Status', 'Statut')} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={selCls}>
+              <option value="all">{L('All statuses', 'Tous les statuts')}</option>
+              {['active', 'suspended', 'pending', 'trial', 'past_due'].map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
             </select>
-          </div>
-
-          <button
-            onClick={handleRefresh}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-            title="Refresh telemetry and clinical caches"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-teal-600" />
-            <span>Sync ({lastRefreshedAt})</span>
-          </button>
-
-          <button
-            onClick={() => {
-              setOnboardingStep(1);
-              setIsOnboardingWizardOpen(true);
-            }}
-            className="px-3.5 py-1.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-teal-300" />
-            <span>Facility Onboarding Wizard</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Primary Module Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
-        <button
-          onClick={() => setActiveTab('observatory')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'observatory'
-              ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          <Stethoscope className="w-4 h-4 text-teal-300" />
-          <span>Cross-Facility Master Clinical Vault</span>
-          <span className="px-1.5 py-0.2 rounded-full text-xs font-mono bg-teal-950 text-teal-200">
-            {masterData.encounters.length} Encounters
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('analytics')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'analytics'
-              ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4 text-indigo-400" />
-          <span>Enterprise Audit Dashboard (Visual Charts)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('registry')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'registry'
-              ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          <Building2 className="w-4 h-4 text-emerald-400" />
-          <span>Facility Registry & Actions</span>
-          <span className="px-1.5 py-0.2 rounded-full text-xs font-mono bg-slate-200 text-slate-700">
-            {tenants.length} Clinics
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('audit')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'audit'
-              ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          <History className="w-4 h-4 text-amber-400" />
-          <span>Global Data Audit Log (SHA-256 Trail)</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('subscriptions')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'subscriptions'
-              ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          <DollarSign className="w-4 h-4 text-emerald-400" />
-          <span>MRR &amp; Subscription Invoices</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('licensing-hub')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'licensing-hub'
-              ? 'bg-teal-800 text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span>Data Licensing Hub</span>
-          <span className="px-1.5 py-0.2 rounded-full text-xs font-mono bg-emerald-950 text-emerald-200">
-            HIPAA DUA
-          </span>
-        </button>
-
-        <button
-          onClick={() => onSelectTab('pharmacy-data-engine')}
-          className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer bg-teal-700 text-white hover:bg-teal-800"
-        >
-          <Pill className="w-4 h-4 text-teal-300" />
-          <span>Pharmacy Data Engine &amp; Ingestion</span>
-          <span className="px-1.5 py-0.2 rounded-full text-xs font-mono bg-white/20 text-white">
-            HIPAA Safe Harbor
-          </span>
-        </button>
-      </div>
-
-      {/* =========================================================================
-          MODULE 1: MASTER MULTI-TENANT CLINICAL OBSERVATORY
-          (Super Admin can see EVERYTHING in every facility: patients, consultations,
-           consultation nodes, prescriptions, encounters, triage, labs, admissions)
-         ========================================================================= */}
-      {activeTab === 'observatory' && (
-        <div className="space-y-4">
-          {/* Sub-navigation pill selector */}
-          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-              <button
-                onClick={() => setObservatorySection('consultations')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  observatorySection === 'consultations'
-                    ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                <Stethoscope className="w-3.5 h-3.5" />
-                <span>Consultations & Encounter Nodes ({masterData.encounters.length})</span>
-              </button>
-
-              <button
-                onClick={() => setObservatorySection('patients')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  observatorySection === 'patients'
-                    ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Patients Received ({masterData.patients.length})</span>
-              </button>
-
-              <button
-                onClick={() => setObservatorySection('prescriptions')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  observatorySection === 'prescriptions'
-                    ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                <Pill className="w-3.5 h-3.5" />
-                <span>Prescriptions & Pharmacy ({masterData.prescriptions.length})</span>
-              </button>
-
-              <button
-                onClick={() => setObservatorySection('triage')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  observatorySection === 'triage'
-                    ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                <Activity className="w-3.5 h-3.5" />
-                <span>Triage Intakes & Vitals ({masterData.preconsults.length})</span>
-              </button>
-
-              <button
-                onClick={() => setObservatorySection('lab')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  observatorySection === 'lab'
-                    ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                <TestTube2 className="w-3.5 h-3.5" />
-                <span>Lab Orders ({masterData.labOrders.length})</span>
-              </button>
-
-              <button
-                onClick={() => setObservatorySection('admissions')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  observatorySection === 'admissions'
-                    ? 'bg-teal-800 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                <Bed className="w-3.5 h-3.5" />
-                <span>Inpatient Wards ({masterData.admissions.length})</span>
-              </button>
-            </div>
-
-            <span className="text-xs font-mono text-slate-500">
-              Viewing scope:{' '}
-              <strong className="text-teal-700">
-                {selectedFacilityScope === 'all'
-                  ? 'All Facilities (National)'
-                  : tenants.find((t) => t.id === selectedFacilityScope)?.name || selectedFacilityScope}
-              </strong>
-            </span>
-          </div>
-
-          {/* SECTION A: CONSULTATIONS & ENCOUNTER NODES */}
-          {observatorySection === 'consultations' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Stethoscope className="w-4 h-4 text-teal-700" />
-                    Doctor Consultation Records & Clinical Examination Nodes
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Live clinical encounter logs across tenant hospitals, including ICD diagnoses, chief complaints, and examination notes.
-                  </p>
-                </div>
-                <span className="text-xs font-mono font-bold text-teal-800">
-                  {masterData.encounters.length} Active Records
-                </span>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                    <tr>
-                      <th className="py-3 px-4">Facility & Code</th>
-                      <th className="py-3 px-4">Patient & Clinic ID</th>
-                      <th className="py-3 px-4">Attending Doctor</th>
-                      <th className="py-3 px-4">Primary Diagnosis (ICD)</th>
-                      <th className="py-3 px-4">Chief Complaint & Notes</th>
-                      <th className="py-3 px-4">Vitals Summary</th>
-                      <th className="py-3 px-4">Date</th>
-                      <th className="py-3 px-4 text-right">Super Admin Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {masterData.encounters.map((enc) => (
-                      <tr key={enc.id} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4">
-                          <span className="font-semibold text-slate-900 block max-w-[160px] truncate">
-                            {enc.facilityName}
-                          </span>
-                          <span className="font-mono text-xs text-teal-700 font-bold">
-                            {enc.facilityCode}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">
-                            {enc.patientName}
-                          </div>
-                          <div className="font-mono text-xs text-slate-500">
-                            {enc.clinicNumber}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="font-medium text-slate-800">
-                            {enc.clinicianName}
-                          </div>
-                          <div className="text-xs text-slate-400 capitalize">
-                            {enc.clinicianRole}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-block text-xs">
-                            {enc.primaryDiagnosis}
-                          </span>
-                          {enc.secondaryDiagnosis && (
-                            <div className="text-xs text-slate-500 mt-0.5">
-                              + {enc.secondaryDiagnosis}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 max-w-xs">
-                          <div className="font-medium text-slate-900 truncate">
-                            {enc.chiefComplaint}
-                          </div>
-                          <div className="text-xs text-slate-500 line-clamp-1 italic">
-                            &quot;{enc.examinationNotes}&quot;
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 font-mono text-xs text-slate-700">
-                          {enc.vitals?.systolicBp}/{enc.vitals?.diastolicBp} mmHg &bull;{' '}
-                          {enc.vitals?.temperatureC || 37.0}&deg;C
-                        </td>
-                        <td className="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">
-                          {enc.date}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            onClick={() => setInspectingEncounter(enc)}
-                            className="px-2.5 py-1 text-xs font-semibold rounded bg-teal-800 text-white hover:bg-teal-900 cursor-pointer inline-flex items-center gap-1"
-                          >
-                            <Eye className="w-3 h-3" /> Inspect Node
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION B: PATIENTS RECEIVED */}
-          {observatorySection === 'patients' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Users className="w-4 h-4 text-teal-700" />
-                    All Patients Received Across Facilities
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Master Patient Index (MPI) federation mapping national health IDs, chronic conditions, and facility registrations.
-                  </p>
-                </div>
-                <span className="text-xs font-mono font-bold text-teal-800">
-                  {masterData.patients.length} Patient Records
-                </span>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                    <tr>
-                      <th className="py-3 px-4">Facility</th>
-                      <th className="py-3 px-4">Full Legal Name</th>
-                      <th className="py-3 px-4">National Health ID (INS)</th>
-                      <th className="py-3 px-4">Age & Gender</th>
-                      <th className="py-3 px-4">Village / District</th>
-                      <th className="py-3 px-4">Known Allergies</th>
-                      <th className="py-3 px-4">Chronic Illnesses</th>
-                      <th className="py-3 px-4 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {masterData.patients.map((pat) => (
-                      <tr key={pat.id} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4">
-                          <span className="font-semibold text-slate-900 block max-w-[150px] truncate">
-                            {pat.facilityName}
-                          </span>
-                          <span className="font-mono text-xs text-teal-700">
-                            {pat.facilityCode}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 font-bold text-slate-900">
-                          {pat.fullName}
-                        </td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-700">
-                          {pat.nationalHealthId || 'INS-PENDING'}
-                        </td>
-                        <td className="py-3 px-4 capitalize">
-                          {pat.age}y &bull; {pat.gender}
-                        </td>
-                        <td className="py-3 px-4 text-slate-600">
-                          {pat.village}
-                        </td>
-                        <td className="py-3 px-4">
-                          {pat.knownAllergies?.length > 0 ? (
-                            <span className="px-2 py-0.5 rounded font-mono text-xs bg-rose-50 text-rose-700 border border-rose-200">
-                              {pat.knownAllergies.join(', ')}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">None</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          {pat.chronicConditions?.length > 0 ? (
-                            <span className="px-2 py-0.5 rounded font-mono text-xs bg-amber-50 text-amber-700 border border-amber-200">
-                              {pat.chronicConditions.join(', ')}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">None</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            onClick={() => setInspectingPatient(pat)}
-                            className="px-2.5 py-1 text-xs font-semibold rounded bg-teal-800 text-white hover:bg-teal-900 cursor-pointer"
-                          >
-                            Inspect Dossier
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION C: PRESCRIPTIONS ACROSS ALL HOSPITALS */}
-          {observatorySection === 'prescriptions' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Pill className="w-4 h-4 text-teal-700" />
-                    All Prescriptions & Medication Dispensations
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Comprehensive pharmaceutical tracking across all 10 hospital dispensaries and mobile clinic van stocks.
-                  </p>
-                </div>
-                <span className="text-xs font-mono font-bold text-teal-800">
-                  {masterData.prescriptions.length} Active Prescriptions
-                </span>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                    <tr>
-                      <th className="py-3 px-4">Facility</th>
-                      <th className="py-3 px-4">Medication & Form</th>
-                      <th className="py-3 px-4">Patient Name</th>
-                      <th className="py-3 px-4">Dosage & Frequency</th>
-                      <th className="py-3 px-4">Qty Dispensed</th>
-                      <th className="py-3 px-4">Prescribing Doctor</th>
-                      <th className="py-3 px-4">Clinical Instructions</th>
-                      <th className="py-3 px-4">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {masterData.prescriptions.map((rx) => (
-                      <tr key={rx.id} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4 font-semibold text-slate-900">
-                          <div>{rx.facilityName}</div>
-                          <span className="text-xs font-mono text-teal-700">{rx.facilityCode}</span>
-                        </td>
-                        <td className="py-3 px-4 font-bold text-teal-800">
-                          {rx.medicationName}
-                        </td>
-                        <td className="py-3 px-4 font-medium text-slate-800">
-                          {rx.patientName}
-                        </td>
-                        <td className="py-3 px-4 font-mono">
-                          {rx.dosage} &bull; {rx.frequency}
-                        </td>
-                        <td className="py-3 px-4 font-mono font-bold tabular-nums">
-                          {rx.quantityDispensed} units
-                        </td>
-                        <td className="py-3 px-4 text-slate-600">
-                          {rx.clinicianName}
-                        </td>
-                        <td className="py-3 px-4 text-slate-500 max-w-xs truncate italic">
-                          &quot;{rx.instructions}&quot;
-                        </td>
-                        <td className="py-3 px-4 font-mono text-slate-400 whitespace-nowrap">
-                          {rx.date}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION D: TRIAGE INTAKES & VITALS */}
-          {observatorySection === 'triage' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-200">
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-teal-700" />
-                  Pre-Consultation Triage & Acuity Queues
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Real-time vital signs and Modified Early Warning Scores (MEWS) logged at nursing intake stations.
-                </p>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                    <tr>
-                      <th className="py-3 px-4">Facility</th>
-                      <th className="py-3 px-4">Patient</th>
-                      <th className="py-3 px-4">Reason for Visit</th>
-                      <th className="py-3 px-4">Acuity Status</th>
-                      <th className="py-3 px-4">Pain Score</th>
-                      <th className="py-3 px-4">Vitals Summary</th>
-                      <th className="py-3 px-4">Created At</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {masterData.preconsults.map((pc) => (
-                      <tr key={pc.id} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4 font-semibold">
-                          <div>{pc.facilityName}</div>
-                          <span className="text-xs font-mono text-teal-700">{pc.facilityCode}</span>
-                        </td>
-                        <td className="py-3 px-4 font-bold text-slate-900">
-                          {pc.patientName}
-                        </td>
-                        <td className="py-3 px-4 text-slate-700">
-                          {pc.reasonForVisit}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${
-                              pc.triageAcuity === 'emergency'
-                                ? 'bg-rose-100 text-rose-800'
-                                : pc.triageAcuity === 'urgent'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-emerald-100 text-emerald-800'
-                            }`}
-                          >
-                            {pc.triageAcuity}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 font-mono font-bold">
-                          {pc.painScore} / 10
-                        </td>
-                        <td className="py-3 px-4 font-mono text-xs text-slate-600">
-                          {pc.vitals?.systolicBp ? `${pc.vitals.systolicBp}/${pc.vitals.diastolicBp} mmHg` : 'Standard'}
-                        </td>
-                        <td className="py-3 px-4 font-mono text-slate-400">
-                          {pc.createdAt.split('T')[0]}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* SECTION E: LAB ORDERS */}
-          {observatorySection === 'lab' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
-                <TestTube2 className="w-4 h-4 text-teal-700" />
-                Laboratory & Diagnostic Test Orders Across Facilities
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {masterData.labOrders.map((lo) => (
-                  <div
-                    key={lo.id}
-                    className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 text-xs space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{lo.patientName}</span>
-                      <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-teal-100 text-teal-800">
-                        {lo.status}
-                      </span>
-                    </div>
-                    <div className="text-xs text-slate-500 font-mono">
-                      Facility: {lo.facilityName} ({lo.facilityCode})
-                    </div>
-                    <div className="text-xs text-slate-600">
-                      Test: {lo.testName || 'Comprehensive Metabolic Panel'} ({lo.testCategory || 'General'})
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      Requested by: {lo.requestedBy || 'Attending Physician'} &bull; Urgency: {lo.urgency}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* SECTION F: INPATIENT ADMISSIONS */}
-          {observatorySection === 'admissions' && (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
-                <Bed className="w-4 h-4 text-teal-700" />
-                Inpatient Ward Admissions Across Facilities
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {masterData.admissions.map((adm: any) => (
-                  <div
-                    key={adm.id}
-                    className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 text-xs space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{adm.patientName}</span>
-                      <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-emerald-100 text-emerald-800">
-                        {adm.status}
-                      </span>
-                    </div>
-                    <div className="text-xs text-slate-500 font-mono">
-                      {adm.facilityName} &bull; Bed: {adm.bedId}
-                    </div>
-                    <div className="text-xs text-slate-700">
-                      Diagnosis: {adm.provisionalDiagnosis}
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      Admitted: {adm.admittedAt.split('T')[0]} by {adm.admittedBy}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* =========================================================================
-          MODULE 2: ENTERPRISE AUDIT DASHBOARD (VISUAL CHARTS & DRILL-DOWN)
-         ========================================================================= */}
-      {activeTab === 'analytics' && (
-        <div className="space-y-6">
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
-              <div>
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5 text-teal-700" />
-                  Enterprise Multi-Tenant Audit Dashboard
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Comparative consultation volumes, intake acuity breakdown, and revenue collection across all 10 facilities.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-600">Drill-Down Facility:</span>
-                <select
-                  value={selectedFacilityScope}
-                  onChange={(e) => setSelectedFacilityScope(e.target.value)}
-                  className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-slate-50 text-slate-900"
-                >
-                  <option value="all">All 10 Facilities (National Federation)</option>
-                  {tenants.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Visual Chart 1: Consultation Volume Comparison Bar Chart */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
-                <span>Facility Consultation Volume Comparison (Monthly Encounters)</span>
-                <span className="text-slate-400 font-mono">Total Throughput: {metrics.totalMonthlyPatients === null ? 'n/a' : metrics.totalMonthlyPatients.toLocaleString()} / mo</span>
-              </h3>
-
-              <div className="space-y-2 pt-2">
-                {tenants.map((tenant) => {
-                  const maxVolume = 12200; // HLD max
-                  const pct = Math.round((tenant.monthlyPatients / maxVolume) * 100);
-                  const isIsolated = selectedFacilityScope === 'all' || selectedFacilityScope === tenant.id;
-
-                  return (
-                    <div
-                      key={tenant.id}
-                      onClick={() => setSelectedFacilityScope(tenant.id)}
-                      className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
-                        isIsolated
-                          ? 'bg-slate-50 border-slate-200 hover:border-teal-600'
-                          : 'opacity-40 border-transparent'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-xs mb-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-200">
-                            {tenant.code}
-                          </span>
-                          <span className="font-bold text-slate-900">
-                            {tenant.name}
-                          </span>
-                        </div>
-                        <div className="font-mono font-bold text-slate-800">
-                          {tenant.monthlyPatients.toLocaleString()} patients &bull;{' '}
-                          <span className="text-teal-700">
-                            {tenant.monthlyFeeXaf.toLocaleString()} XAF
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Bar fill */}
-                      <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
-                        <div
-                          className="bg-teal-700 h-full rounded-full transition-all duration-500"
-                          style={{ width: `${Math.max(pct, 5)}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Visual Chart 2: Grid of Acuity & Revenue Proportions */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-200">
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 flex items-center justify-between">
-                  <span>Patient Intake Acuity Distribution</span>
-                  <PieChart className="w-4 h-4 text-teal-600" />
-                </h4>
-                <div className="space-y-2 text-xs">
-                  <div>
-                    <div className="flex justify-between text-slate-600 mb-1">
-                      <span>Routine Primary Care</span>
-                      <span className="font-mono font-bold">68%</span>
-                    </div>
-                    <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                      <div className="bg-emerald-600 h-full rounded-full" style={{ width: '68%' }} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-slate-600 mb-1">
-                      <span>Urgent Care / High Fever</span>
-                      <span className="font-mono font-bold">24%</span>
-                    </div>
-                    <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                      <div className="bg-amber-500 h-full rounded-full" style={{ width: '24%' }} />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-slate-600 mb-1">
-                      <span>Critical / Emergency STAT</span>
-                      <span className="font-mono font-bold">8%</span>
-                    </div>
-                    <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                      <div className="bg-rose-600 h-full rounded-full" style={{ width: '8%' }} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 flex items-center justify-between">
-                  <span>SaaS Subscription Tier Distribution</span>
-                  <DollarSign className="w-4 h-4 text-emerald-600" />
-                </h4>
-                <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between p-2 rounded bg-white border border-slate-200">
-                    <span className="font-medium">Enterprise Referral Tier (950k - 1.2M XAF)</span>
-                    <span className="font-mono font-bold text-teal-800">2 Facilities</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2 rounded bg-white border border-slate-200">
-                    <span className="font-medium">Regional Network Tier (450k - 550k XAF)</span>
-                    <span className="font-mono font-bold text-teal-800">3 Facilities</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2 rounded bg-white border border-slate-200">
-                    <span className="font-medium">Standard Clinic & CSI Tier (150k - 250k XAF)</span>
-                    <span className="font-mono font-bold text-teal-800">4 Facilities</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2 rounded bg-white border border-slate-200">
-                    <span className="font-medium">Mobile Outreach Subsidized Free</span>
-                    <span className="font-mono font-bold text-emerald-600">1 Fleet Van</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          MODULE 3: FACILITY REGISTRY (STATUS, TIER, LAST LOGIN, QUICK ACTIONS)
-         ========================================================================= */}
-      {activeTab === 'registry' && (
-        <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  placeholder="Filter by facility name, code, district, director..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
-                />
-              </div>
-
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
-              >
-                <option value="all">All Statuses</option>
-                <option value="active">Active</option>
-                <option value="suspended">Suspended</option>
-                <option value="pending">Pending</option>
-                <option value="trial">Trial</option>
-                <option value="past_due">Past Due</option>
-              </select>
-
-              <select
-                value={regionFilter}
-                onChange={(e) => setRegionFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
-              >
-                <option value="all">All Regions</option>
-                <option value="Centre">Centre</option>
-                <option value="Littoral">Littoral</option>
-                <option value="West">West</option>
-                <option value="North">North</option>
-                <option value="Far North">Far North</option>
-                <option value="Adamawa">Adamawa</option>
-                <option value="South">South</option>
-              </select>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono text-slate-500">
-                {filteredTenants.length} of {tenants.length} Clinics
-              </span>
-              <button
-                onClick={() => {
-                  setOnboardingStep(1);
-                  setIsOnboardingWizardOpen(true);
-                }}
-                className="px-3 py-1.5 rounded-lg bg-teal-800 text-white text-xs font-bold hover:bg-teal-900 flex items-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <Plus className="w-3.5 h-3.5" /> Register Clinic
-              </button>
-            </div>
-          </div>
-
-          {/* Full Registry Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                  <tr>
-                    <th className="py-3 px-4">MINSANTE Code</th>
-                    <th className="py-3 px-4">Clinic / Hospital Name</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Subscription Tier</th>
-                    <th className="py-3 px-4">Last Login Time</th>
-                    <th className="py-3 px-4">Beds / Staff</th>
-                    <th className="py-3 px-4">Monthly Fee</th>
-                    <th className="py-3 px-4 text-right">Quick Account Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredTenants.map((tenant) => (
-                    <tr key={tenant.id} className="hover:bg-slate-50/60">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-800">
-                        {tenant.code}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-900">
-                          {tenant.name}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {tenant.district} &bull; {tenant.region} Region
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${
-                            tenant.subscriptionStatus === 'active'
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-                              : tenant.subscriptionStatus === 'suspended'
-                              ? 'bg-rose-50 text-rose-800 border border-rose-300'
-                              : tenant.subscriptionStatus === 'pending'
-                              ? 'bg-amber-50 text-amber-800 border border-amber-300'
-                              : tenant.subscriptionStatus === 'trial'
-                              ? 'bg-indigo-50 text-indigo-800 border border-indigo-300'
-                              : 'bg-orange-50 text-orange-800 border border-orange-300'
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              tenant.subscriptionStatus === 'active'
-                                ? 'bg-emerald-500'
-                                : tenant.subscriptionStatus === 'suspended'
-                                ? 'bg-rose-500'
-                                : tenant.subscriptionStatus === 'pending'
-                                ? 'bg-amber-500'
-                                : 'bg-indigo-500'
-                            }`}
-                          />
-                          {tenant.subscriptionStatus}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-800">
-                          {tenant.subscriptionPlan}
-                        </div>
-                        <div className="text-xs text-slate-400 font-mono">
-                          {tenant.billingCycle} cycle
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-slate-600">
-                        {(tenant.lastLoginTime || tenant.lastSyncTimestamp || '2025-05-14T10:00:00Z').replace('T', ' ').slice(0, 16)} UTC
-                      </td>
-                      <td className="py-3 px-4 font-mono font-medium">
-                        {tenant.bedCapacity} beds / {tenant.activeStaff} staff
-                      </td>
-                      <td className="py-3 px-4 font-mono font-bold text-teal-800 tabular-nums">
-                        {tenant.monthlyFeeXaf.toLocaleString()} XAF
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {/* Impersonate Button */}
-                          <button
-                            onClick={() => handleImpersonateTenant(tenant)}
-                            className="px-2.5 py-1 text-xs font-semibold rounded bg-teal-800 text-white hover:bg-teal-900 cursor-pointer inline-flex items-center gap-1"
-                            title="Impersonate & Enter Hospital EMR Console"
-                          >
-                            <ExternalLink className="w-3 h-3" />
-                            <span>Enter EMR</span>
-                          </button>
-
-                          {/* Status Toggle Button (Active <-> Suspended) */}
-                          {tenant.subscriptionStatus === 'active' ? (
-                            <button
-                              onClick={() => handleToggleStatus(tenant, 'suspended')}
-                              className="p-1 rounded text-amber-600 hover:text-amber-800 hover:bg-amber-50 cursor-pointer"
-                              title="Suspend Facility Account"
-                            >
-                              <PauseCircle className="w-4 h-4" />
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleToggleStatus(tenant, 'active')}
-                              className="p-1 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 cursor-pointer"
-                              title="Activate / Reinstate Facility"
-                            >
-                              <PlayCircle className="w-4 h-4" />
-                            </button>
-                          )}
-
-                          <button
-                            onClick={() => setEditingTenant(tenant)}
-                            className="p-1 rounded text-slate-500 hover:text-slate-900 cursor-pointer"
-                            title="Edit Settings"
-                          >
-                            <Edit className="w-3.5 h-3.5" />
-                          </button>
-
-                          <button
-                            onClick={() => setDeletingTenant(tenant)}
-                            className="p-1 rounded text-rose-500 hover:text-rose-700 cursor-pointer"
-                            title="De-provision (Delete)"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          MODULE 4: GLOBAL DATA AUDIT LOG (SHA-256 TRAIL)
-         ========================================================================= */}
-      {activeTab === 'audit' && (
-        <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <History className="w-4 h-4 text-teal-700" />
-                Global Data Audit Log (Cryptographically Verified Activity Trail)
-              </h3>
-              <p className="text-xs text-slate-500">
-                Immutable activity trail tracking facility provisioning, configuration changes, administrative logins, and clinical accesses.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-600">Filter Event:</span>
-              <select
-                value={auditActionFilter}
-                onChange={(e) => setAuditActionFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
-              >
-                <option value="all">All Platform Events</option>
-                <option value="FACILITY_PROVISIONED">Facility Provisioned</option>
-                <option value="ADMIN_LOGIN">Admin Login</option>
-                <option value="CONFIG_UPDATED">Config Updated</option>
-                <option value="STATUS_TOGGLED">Status Toggled</option>
-                <option value="CLINICAL_ACCESS">Clinical Access</option>
-                <option value="SCHEMA_MIGRATION">Schema Migration</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
-                  <tr>
-                    <th className="py-3 px-4">Timestamp (UTC)</th>
-                    <th className="py-3 px-4">Event Type</th>
-                    <th className="py-3 px-4">Actor & Role</th>
-                    <th className="py-3 px-4">Target Facility</th>
-                    <th className="py-3 px-4">Activity Description</th>
-                    <th className="py-3 px-4">IP Address</th>
-                    <th className="py-3 px-4">SHA-256 Security Hash</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
-                  {filteredAuditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-slate-50/50">
-                      <td className="py-2.5 px-4 text-slate-600 whitespace-nowrap">
-                        {log.timestamp.replace('T', ' ').slice(0, 19)}
-                      </td>
-                      <td className="py-2.5 px-4 font-sans">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                            log.actionType === 'FACILITY_PROVISIONED'
-                              ? 'bg-teal-100 text-teal-800'
-                              : log.actionType === 'ADMIN_LOGIN'
-                              ? 'bg-indigo-100 text-indigo-800'
-                              : log.actionType === 'STATUS_TOGGLED'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-slate-100 text-slate-800'
-                          }`}
-                        >
-                          {log.actionType}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-4 font-sans font-semibold text-slate-900">
-                        <div>{log.actorName}</div>
-                        <div className="text-xs text-slate-400 font-normal">{log.actorRole}</div>
-                      </td>
-                      <td className="py-2.5 px-4 font-sans text-slate-700">
-                        {log.facilityName || 'Global Cloud'}
-                      </td>
-                      <td className="py-2.5 px-4 font-sans text-slate-600 max-w-sm">
-                        {log.details}
-                      </td>
-                      <td className="py-2.5 px-4 text-slate-500 whitespace-nowrap">
-                        {log.ipAddress || '194.230.14.88'}
-                      </td>
-                      <td className="py-2.5 px-4 text-slate-400 font-mono text-xs max-w-[120px] truncate" title={log.securityHash}>
-                        {log.securityHash.slice(0, 16)}...
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          MODULE 5: MRR & SUBSCRIPTION INVOICING
-         ========================================================================= */}
-      {activeTab === 'subscriptions' && (
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4 text-teal-700" />
-                Monthly Recurring Revenue (MRR) Ledger
-              </h3>
-              <p className="text-xs text-slate-500">
-                Real-time subscription billing schedule collected via MTN MoMo and Orange Money corporate channels.
-              </p>
-            </div>
-            <div className="text-right">
-              <div className="text-xs text-slate-500">Aggregated Platform MRR</div>
-              <div className="text-lg font-bold font-mono text-teal-800">
-                {metrics.totalMrrXaf.toLocaleString()} XAF / month
-              </div>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
+            <select aria-label={L('Region', 'Région')} value={regionFilter} onChange={(e) => setRegionFilter(e.target.value)} className={selCls}>
+              <option value="all">{L('All regions', 'Toutes les régions')}</option>
+              {['Centre', 'Littoral', 'West', 'North', 'Far North', 'Adamawa', 'South'].map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </Toolbar>
+          {filteredTenants.length === 0 ? (
+            <EmptyState
+              title={L('No hospital matches these filters.', 'Aucun hôpital ne correspond à ces filtres.')}
+              action={<Button tone="plain" onClick={() => { setSearchQuery(''); setStatusFilter('all'); setRegionFilter('all'); }}>{L('Clear filters', 'Effacer les filtres')}</Button>}
+            />
+          ) : (
+            <Table label={L('Hospitals', 'Hôpitaux')}>
+              <thead>
                 <tr>
-                  <th className="py-2.5 px-3">Hospital</th>
-                  <th className="py-2.5 px-3">Plan Tier</th>
-                  <th className="py-2.5 px-3">Billing Cycle</th>
-                  <th className="py-2.5 px-3">Monthly Fee (XAF)</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
+                  <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                  <th scope="col">{L('Status', 'Statut')}</th>
+                  <th scope="col">{L('Plan', 'Formule')}</th>
+                  <th scope="col">{L('Size', 'Taille')}</th>
+                  <th scope="col" className="text-right">{L('Monthly fee', 'Tarif mensuel')}</th>
+                  <th scope="col">{L('Last sign-in', 'Dernière connexion')}</th>
+                  <th scope="col" className="text-right">{L('Actions', 'Actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {tenants.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/50">
-                    <td className="py-2 px-3 font-sans font-semibold text-slate-900">
-                      {t.name}
+              <tbody>
+                {pgTenants.pageItems.map((tenant) => (
+                  <tr key={tenant.id} className="h-11">
+                    <td>
+                      <button type="button" onClick={() => setEditingTenant(tenant)} className="font-medium text-slate-900 text-left hover:underline cursor-pointer">{tenant.name}</button>
+                      <div className="text-xs text-slate-500">{[tenant.code, tenant.district, tenant.region].filter(Boolean).join(' · ')}</div>
                     </td>
-                    <td className="py-2 px-3 font-sans text-slate-600">
-                      {t.subscriptionPlan}
-                    </td>
-                    <td className="py-2 px-3 uppercase text-slate-500">{t.billingCycle}</td>
-                    <td className="py-2 px-3 font-bold text-slate-900 tabular-nums">
-                      {t.monthlyFeeXaf.toLocaleString()}
-                    </td>
-                    <td className="py-2 px-3">
-                      <span
-                        className={`px-2 py-0.5 rounded text-xs font-sans font-bold uppercase ${
-                          t.subscriptionStatus === 'active'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : t.subscriptionStatus === 'trial'
-                            ? 'bg-blue-100 text-blue-800'
-                            : 'bg-rose-100 text-rose-800'
-                        }`}
-                      >
-                        {t.subscriptionStatus}
-                      </span>
-                    </td>
-                    <td className="py-2 px-3 text-right font-sans">
-                      <button
-                        onClick={() =>
-                          triggerToast(`Generated OHADA subscription receipt invoice for ${t.name}`)
-                        }
-                        className="px-2 py-1 text-xs text-teal-800 font-semibold hover:underline cursor-pointer"
-                      >
-                        Generate Receipt
-                      </button>
+                    <td><Badge tone={statusTone(tenant.subscriptionStatus)}>{statusLabel(tenant.subscriptionStatus)}</Badge></td>
+                    <td><Two a={tenant.subscriptionPlan || '—'} b={sentence(tenant.billingCycle)} /></td>
+                    <td className="whitespace-nowrap text-slate-700">{tenant.bedCapacity} {L('beds', 'lits')} · {tenant.activeStaff} {L('staff', 'agents')}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{xaf(tenant.monthlyFeeXaf)}</td>
+                    <td className="tabular-nums whitespace-nowrap text-slate-700">{day(tenant.lastLoginTime || tenant.lastSyncTimestamp)}</td>
+                    <td>
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" onClick={() => handleImpersonateTenant(tenant)} aria-label={`${L('Open', 'Ouvrir')} ${tenant.name}`}>{L('Open', 'Ouvrir')}</Button>
+                        {tenant.subscriptionStatus === 'active' ? (
+                          <Button size="sm" tone="plain" onClick={() => handleToggleStatus(tenant, 'suspended')} aria-label={`${L('Suspend', 'Suspendre')} ${tenant.name}`}>{L('Suspend', 'Suspendre')}</Button>
+                        ) : (
+                          <Button size="sm" tone="plain" onClick={() => handleToggleStatus(tenant, 'active')} aria-label={`${L('Activate', 'Activer')} ${tenant.name}`}>{L('Activate', 'Activer')}</Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-        </div>
+            </Table>
+          )}
+          <Pagination {...pgTenants.bar} language={barLang} />
+        </Panel>
       )}
 
-      {/* =========================================================================
-          MODULE 6: DATA LICENSING HUB (HIPAA-COMPLIANT VALUE EXCHANGE)
-          (Hospital owners review, select, and sign HIPAA-compliant data sharing agreements.
-           Toggle between license types: research, public health, commercial.
-           Define preferred compensation method: cash, medical supplies, equipment).
-         ========================================================================= */}
-      {activeTab === 'licensing-hub' && (
-        <div className="space-y-6">
-          {/* Facility Selector & Legal Status Banner */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    <ShieldCheck className="w-3.5 h-3.5" /> HIPAA Safe Harbor 18-Point Certified
-                  </span>
-                  <span
-                    className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${
-                      currentAgreement.status === 'active'
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                        : currentAgreement.status === 'pending_signature'
-                        ? 'bg-amber-100 text-amber-800 border-amber-300'
-                        : 'bg-rose-100 text-rose-800 border-rose-300'
-                    }`}
-                  >
-                    {currentAgreement.status === 'active'
-                      ? '✓ Ratified & Active Agreement'
-                      : currentAgreement.status === 'pending_signature'
-                      ? '⚠ Pending Director Signature'
-                      : 'Agreement Suspended'}
-                  </span>
-                </div>
-                <h2 className="text-xl font-bold text-slate-900 mt-1.5">
-                  Hospital Data Licensing &amp; Value Exchange Hub
-                </h2>
-                <p className="text-xs text-slate-600">
-                  Select, review, and digitally sign HIPAA Safe Harbor data agreements. Allocate compensation to cash remittances, pharmaceutical shipments, or hospital beds.
-                </p>
-              </div>
-
-              {/* Institution Facility Switcher */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 shadow-xs">
-                  <Building2 className="w-4 h-4 text-teal-600 shrink-0" />
-                  <div className="flex flex-col">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Managing Facility Agreement
-                    </span>
-                    <select
-                      value={selectedLicensingFacilityId}
-                      onChange={(e) => setSelectedLicensingFacilityId(e.target.value)}
-                      className="text-xs font-bold text-slate-900 bg-transparent border-none outline-none cursor-pointer pr-4"
-                    >
-                      {tenants.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name} ({t.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {currentAgreement.status === 'pending_signature' ? (
-                  <button
-                    onClick={() => setIsSigningModalOpen(true)}
-                    className="px-3.5 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-teal-300" />
-                    <span>Ratify &amp; Sign Agreement</span>
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setIsSigningModalOpen(true)}
-                    className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs hover:bg-slate-50 transition-colors"
-                  >
-                    <Edit className="w-3.5 h-3.5 text-teal-600" />
-                    <span>Amend Legal Signatory</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Cryptographic Seal & Signatory Sub-bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <div className="flex items-center gap-2">
-                <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="font-semibold text-slate-700">DUA/BAA Seal:</span>
-                <span className="font-mono text-xs text-slate-900">
-                  {currentAgreement.legalContractHash}
-                </span>
-              </div>
-              <div className="flex items-center gap-4 text-xs">
-                <span>
-                  <strong className="text-slate-900">Director Signatory:</strong>{' '}
-                  {currentAgreement.signatoryDirectorName || 'Pending'} ({currentAgreement.signatoryTitle})
-                </span>
-                <span>
-                  <strong className="text-slate-900">Ratified Date:</strong>{' '}
-                  {new Date(currentAgreement.signedDate).toLocaleDateString()}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Accrued Value Exchange & Compensation Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-slate-500 text-xs">
-                  <span>Accrued Value Balance</span>
-                  <DollarSign className="w-4 h-4 text-teal-600" />
-                </div>
-                <div className="text-xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
-                  {currentAgreement.accruedCompensationBalanceXaf.toLocaleString()} XAF
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Generated from {currentAgreement.totalRecordsContributed.toLocaleString()} scrubbed records
-                </div>
-              </div>
-              <button
-                onClick={() => setIsCashPayoutModalOpen(true)}
-                disabled={currentAgreement.accruedCompensationBalanceXaf <= 0}
-                className="mt-3 w-full py-1.5 px-3 rounded-lg text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition-colors disabled:opacity-40 cursor-pointer text-center"
-              >
-                Request Cash Payout &rarr;
-              </button>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-slate-500 text-xs">
-                  <span>Active License Tier</span>
-                  <Scale className="w-4 h-4 text-indigo-600" />
-                </div>
-                <div className="text-sm font-bold text-slate-900 mt-1 line-clamp-1">
-                  {currentAgreement.licenseType.includes('Commercial')
-                    ? 'Commercial R&D'
-                    : currentAgreement.licenseType.includes('Public Health')
-                    ? 'Public Health'
-                    : 'Research License'}
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  {currentAgreement.purposesAllowed.length} permitted study &amp; monitoring scopes
-                </div>
-              </div>
-              <div className="mt-3 text-xs font-mono text-indigo-700 font-semibold bg-indigo-50 p-1.5 rounded-lg border border-indigo-200 text-center">
-                {currentAgreement.complianceStandard}
-              </div>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-slate-500 text-xs">
-                  <span>Compensation Method</span>
-                  <Building2 className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div className="text-sm font-bold text-slate-900 mt-1 capitalize">
-                  {currentAgreement.compensationModel.replace(/_/g, ' ')}
-                </div>
-                <div className="text-xs text-slate-500 mt-1 line-clamp-1">
-                  Partner: {currentAgreement.preferredPartnerName || 'Direct Treasury Wire'}
-                </div>
-              </div>
-              <button
-                onClick={() => setIsClaimProductModalOpen(true)}
-                className="mt-3 w-full py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors cursor-pointer text-center"
-              >
-                Order Supplies / Beds &rarr;
-              </button>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-slate-500 text-xs">
-                  <span>Disbursed &amp; In-Kind Value</span>
-                  <Truck className="w-4 h-4 text-amber-600" />
-                </div>
-                <div className="text-xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
-                  {(
-                    currentAgreement.totalCashDisbursedXaf + currentAgreement.totalInKindClaimedValueXaf
-                  ).toLocaleString()}{' '}
-                  XAF
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  {currentAgreement.totalCashDisbursedXaf.toLocaleString()} XAF cash &bull;{' '}
-                  {currentAgreement.deliveries.length} physical shipments
-                </div>
-              </div>
-              <div className="mt-3 text-xs text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-200 text-center">
-                Net 30-Day Auto Settlement
-              </div>
-            </div>
-          </div>
-
-          {/* =====================================================================
-              FEATURE 1: LICENSE TYPE TOGGLE (Research, Public Health, Commercial)
-             ===================================================================== */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Scale className="w-4 h-4 text-teal-600" />
-                  <span>1. Toggle HIPAA Data License Type</span>
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Select the scope of authorized data utilization for research partners, public health authorities, and life sciences innovators.
-                </p>
-              </div>
-              <span className="text-xs font-mono text-teal-800 font-bold bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
-                Safe Harbor Rule &bull; 18 Identifiers Purged
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Option A: Academic & Clinical Research */}
-              <div
-                onClick={() =>
-                  handleToggleLicenseType('Academic & Clinical Research License', [
-                    'academic_clinical_research',
-                  ])
-                }
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  currentAgreement.licenseType.includes('Research') &&
-                  !currentAgreement.licenseType.includes('Commercial')
-                    ? 'bg-teal-50/50 border-teal-600 ring-2 ring-slate-200'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
-                      Academic &amp; Studies
-                    </span>
-                    {currentAgreement.licenseType.includes('Research') &&
-                      !currentAgreement.licenseType.includes('Commercial') && (
-                        <CheckCircle2 className="w-4 h-4 text-teal-600" />
-                      )}
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-900 mt-2">
-                    Research License
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Academic institutions, clinical trials consortia, and university medical faculties. Strictly observational, non-commercial peer-reviewed studies.
-                  </p>
-
-                  <div className="mt-3 space-y-1.5 text-xs text-slate-500">
-                    <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                      <span>Observational cohorts &amp; disease modeling</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                      <span>Co-authorship &amp; citation attribution</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                      <span>IRB Ethical Review mandated</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-slate-900">
-                    500 XAF / 100 records
-                  </span>
-                  <button
-                    type="button"
-                    className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
-                      currentAgreement.licenseType.includes('Research') &&
-                      !currentAgreement.licenseType.includes('Commercial')
-                        ? 'bg-teal-800 text-white'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {currentAgreement.licenseType.includes('Research') &&
-                    !currentAgreement.licenseType.includes('Commercial')
-                      ? 'Active License'
-                      : 'Select Research'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Option B: Public Health & Epidemiological Surveillance */}
-              <div
-                onClick={() =>
-                  handleToggleLicenseType('Public Health & Epidemiological Surveillance License', [
-                    'epidemiological_surveillance',
-                    'pharmacovigilance_amr',
-                  ])
-                }
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  currentAgreement.licenseType.includes('Public Health') ||
-                  currentAgreement.licenseType.includes('Surveillance')
-                    ? 'bg-emerald-50/50 border-emerald-600 ring-2 ring-slate-200'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      MINSANTE &amp; WHO
-                    </span>
-                    {(currentAgreement.licenseType.includes('Public Health') ||
-                      currentAgreement.licenseType.includes('Surveillance')) && (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-900 mt-2">
-                    Public Health License
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1">
-                    National health ministries (MINSANTE), WHO Africa CDC, and municipal surveillance. Real-time outbreak alerting and Antimicrobial Resistance (AMR) tracking.
-                  </p>
-
-                  <div className="mt-3 space-y-1.5 text-xs text-slate-500">
-                    <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Cholera, Malaria, Dengue early warning</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Pharmacovigilance &amp; drug resistance</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Priority disaster medical allocation</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-slate-900">
-                    500 XAF + Supply Priority
-                  </span>
-                  <button
-                    type="button"
-                    className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
-                      currentAgreement.licenseType.includes('Public Health') ||
-                      currentAgreement.licenseType.includes('Surveillance')
-                        ? 'bg-emerald-800 text-white'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {currentAgreement.licenseType.includes('Public Health') ||
-                    currentAgreement.licenseType.includes('Surveillance')
-                      ? 'Active License'
-                      : 'Select Public Health'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Option C: Commercial Life Sciences & AI Training */}
-              <div
-                onClick={() =>
-                  handleToggleLicenseType('Commercial Life Sciences & AI Training License', [
-                    'commercial_ai_training',
-                    'supply_chain_logistics',
-                  ])
-                }
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  currentAgreement.licenseType.includes('Commercial')
-                    ? 'bg-indigo-50/50 border-indigo-600 ring-2 ring-slate-200'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
-                      Commercial AI &amp; R&amp;D
-                    </span>
-                    {currentAgreement.licenseType.includes('Commercial') && (
-                      <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-900 mt-2">
-                    Commercial License
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Life sciences enterprises, clinical AI algorithm training, and pharmaceutical R&amp;D. Highest monetization tier with strict non-reidentification covenants.
-                  </p>
-
-                  <div className="mt-3 space-y-1.5 text-xs text-slate-500">
-                    <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                      <span>Diagnostic model &amp; LLM training rights</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                      <span>$500,000 Liquidated damages clause</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                      <span>Perpetual institutional royalty credit</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-slate-900">
-                    650 XAF / 100 records
-                  </span>
-                  <button
-                    type="button"
-                    className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
-                      currentAgreement.licenseType.includes('Commercial')
-                        ? 'bg-indigo-800 text-white'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {currentAgreement.licenseType.includes('Commercial')
-                      ? 'Active License'
-                      : 'Select Commercial'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* =====================================================================
-              FEATURE 2: COMPENSATION METHOD CONFIGURATOR
-              (Cash, Medical Supplies, Equipment, Hybrid)
-             ===================================================================== */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-emerald-600" />
-                  <span>2. Define Preferred Compensation &amp; Value Return Method</span>
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Hospital owners select how value generated from de-identified data is delivered to their healthcare facility.
-                </p>
-              </div>
-              <span className="text-xs font-mono text-slate-600">
-                Verified Logistics Partners: Laborex &bull; CENAME &bull; Biomed Africa
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Method 1: Cash Remittances */}
-              <div
-                onClick={() => handleToggleCompensationModel('cash_xaf')}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  currentAgreement.compensationModel === 'cash_xaf'
-                    ? 'bg-emerald-50/50 border-emerald-600 ring-2 ring-slate-200'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      Direct Cash
-                    </span>
-                    {currentAgreement.compensationModel === 'cash_xaf' && (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-900 mt-2">
-                    Direct Cash Remittances
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Automated electronic wire transfer to hospital treasury via Bank (UBA, Ecobank) or MTN / Orange Mobile Money.
-                  </p>
-
-                  <div className="mt-3 space-y-1 text-xs text-slate-500">
-                    <div>&bull; Monthly automated payouts</div>
-                    <div>&bull; Zero currency conversion fee</div>
-                    <div>&bull; Treasury receipt generated</div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-200">
-                  <button
-                    type="button"
-                    className={`w-full py-1 text-xs font-bold rounded-lg text-center ${
-                      currentAgreement.compensationModel === 'cash_xaf'
-                        ? 'bg-emerald-800 text-white'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {currentAgreement.compensationModel === 'cash_xaf' ? 'Active Selected' : 'Choose Cash'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Method 2: Medical Supplies */}
-              <div
-                onClick={() =>
-                  handleToggleCompensationModel('medication_shipment', 'Medications', 'partner-laborex')
-                }
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  currentAgreement.compensationModel === 'medication_shipment'
-                    ? 'bg-teal-50/50 border-teal-600 ring-2 ring-slate-200'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200">
-                      Pharmaceuticals
-                    </span>
-                    {currentAgreement.compensationModel === 'medication_shipment' && (
-                      <CheckCircle2 className="w-4 h-4 text-teal-600" />
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-900 mt-2">
-                    Medical Supplies
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Receive shipments of essential medications from Laborex Cameroun (Eurapharma) and CENAME National Store.
-                  </p>
-
-                  <div className="mt-3 space-y-1 text-xs text-slate-500">
-                    <div>&bull; ACT Antimalarials &amp; Antibiotics</div>
-                    <div>&bull; IV Fluids &amp; Surgical consumables</div>
-                    <div>&bull; Cold-chain delivery guaranteed</div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-200">
-                  <button
-                    type="button"
-                    className={`w-full py-1 text-xs font-bold rounded-lg text-center ${
-                      currentAgreement.compensationModel === 'medication_shipment'
-                        ? 'bg-teal-800 text-white'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {currentAgreement.compensationModel === 'medication_shipment'
-                      ? 'Active Selected'
-                      : 'Choose Supplies'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Method 3: Hospital Equipment & Beds */}
-              <div
-                onClick={() =>
-                  handleToggleCompensationModel('hospital_beds', 'Beds & Furniture', 'partner-biomed')
-                }
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  currentAgreement.compensationModel === 'hospital_beds' ||
-                  currentAgreement.compensationModel === 'diagnostic_equipment'
-                    ? 'bg-indigo-50/50 border-indigo-600 ring-2 ring-slate-200'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
-                      Capital Assets
-                    </span>
-                    {(currentAgreement.compensationModel === 'hospital_beds' ||
-                      currentAgreement.compensationModel === 'diagnostic_equipment') && (
-                      <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-900 mt-2">
-                    Hospital Equipment &amp; Beds
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Equip clinical wards with 3-crank hydraulic beds, vital signs monitors, and auto-analyzers via Biomed Africa.
-                  </p>
-
-                  <div className="mt-3 space-y-1 text-xs text-slate-500">
-                    <div>&bull; Hydraulic Inpatient Beds</div>
-                    <div>&bull; Multi-Parameter Monitors</div>
-                    <div>&bull; 2-Year warranty &amp; installation</div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-200">
-                  <button
-                    type="button"
-                    className={`w-full py-1 text-xs font-bold rounded-lg text-center ${
-                      currentAgreement.compensationModel === 'hospital_beds' ||
-                      currentAgreement.compensationModel === 'diagnostic_equipment'
-                        ? 'bg-indigo-800 text-white'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {currentAgreement.compensationModel === 'hospital_beds' ||
-                    currentAgreement.compensationModel === 'diagnostic_equipment'
-                      ? 'Active Selected'
-                      : 'Choose Equipment'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Method 4: Hybrid Value Split */}
-              <div
-                onClick={() =>
-                  handleToggleCompensationModel('hybrid_split', 'Medications', 'partner-laborex')
-                }
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  currentAgreement.compensationModel === 'hybrid_split'
-                    ? 'bg-amber-50/50 border-amber-600 ring-2 ring-slate-200'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
-                      Dual Split
-                    </span>
-                    {currentAgreement.compensationModel === 'hybrid_split' && (
-                      <CheckCircle2 className="w-4 h-4 text-amber-600" />
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-900 mt-2">
-                    Hybrid 50/50 Allocation
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Balanced value: 50% credited as cash remittances to treasury, and 50% allocated to physical medicines and beds.
-                  </p>
-
-                  <div className="mt-3 space-y-1 text-xs text-slate-500">
-                    <div>&bull; 50% Direct Cash wire</div>
-                    <div>&bull; 50% Physical equipment/supplies</div>
-                    <div>&bull; Flexible quarterly rebalance</div>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-slate-200">
-                  <button
-                    type="button"
-                    className={`w-full py-1 text-xs font-bold rounded-lg text-center ${
-                      currentAgreement.compensationModel === 'hybrid_split'
-                        ? 'bg-amber-800 text-white'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {currentAgreement.compensationModel === 'hybrid_split'
-                      ? 'Active Selected'
-                      : 'Choose Hybrid'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* =====================================================================
-              FEATURE 3: HIPAA-COMPLIANT DATA SHARING AGREEMENT REVIEW & SIGN
-             ===================================================================== */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-teal-600" />
-                  <span>3. Review HIPAA-Compliant Data Sharing Agreement &amp; Ratification</span>
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Formal Data Use Agreement (DUA) and Business Associate Agreement (BAA) governing de-identified data exchange.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  Title 45 CFR §164.514(b)
-                </span>
-              </div>
-            </div>
-
-            {/* Legal Agreement Document Viewer */}
-            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3 font-sans text-xs text-slate-700 max-h-72 overflow-y-auto">
-              <div className="text-center border-b border-slate-200 pb-2">
-                <h5 className="font-bold text-slate-900 uppercase tracking-wider text-xs">
-                  DATA USE &amp; VALUE EXCHANGE MASTER AGREEMENT (DUA/BAA)
-                </h5>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  BETWEEN MEDICABRIA (OPES HEALTH SYSTEMS) &bull; AND {currentAgreement.facilityName.toUpperCase()} ({currentAgreement.facilityCode})
-                </p>
-              </div>
-
-              <div>
-                <strong className="text-slate-900 block mb-0.5">
-                  1. Statutory Safe Harbor De-identification Covenants
-                </strong>
-                <p className="text-xs leading-relaxed text-slate-600">
-                  The Platform certifies that all clinical records, encounters, and pharmaceutical dispensations contributed by {currentAgreement.facilityName} are processed through the automated Clinical De-identifier Engine. All eighteen (18) statutory personal identifiers specified under Title 45 CFR §164.514(b)(2) are irreversibly expunged. Ages over 89 years are consolidated into the &apos;90+&apos; category, and free-text clinical notes undergo multi-pass NLP scrubbing prior to research ingestion.
-                </p>
-              </div>
-
-              <div>
-                <strong className="text-slate-900 block mb-0.5">
-                  2. Strict Non-Reidentification Obligation &amp; Liquidated Damages
-                </strong>
-                <p className="text-xs leading-relaxed text-slate-600">
-                  Any licensed recipient of data under this agreement is strictly prohibited from re-identifying, reverse engineering, or linking research subject tokens to any living individual. Attempted re-identification constitutes a material contractual breach incurring automatic liquidated damages of $500,000 USD per violation and immediate revocation of access tokens.
-                </p>
-              </div>
-
-              <div>
-                <strong className="text-slate-900 block mb-0.5">
-                  3. Compensation Allocation &amp; Partner Delivery Guarantees
-                </strong>
-                <p className="text-xs leading-relaxed text-slate-600">
-                  {currentAgreement.facilityName} elects to receive compensation via{' '}
-                  <span className="font-bold underline text-slate-900">
-                    {currentAgreement.compensationModel.replace(/_/g, ' ').toUpperCase()}
-                  </span>
-                  . In-kind deliveries of pharmaceuticals and capital hospital equipment are fulfilled by certified distribution partners (Laborex Cameroun, CENAME, Biomed Africa) within 5-10 business days of requisition. Cash remittances are disbursed on a net-30 schedule.
-                </p>
-              </div>
-
-              <div>
-                <strong className="text-slate-900 block mb-0.5">
-                  4. Regulatory Alignment &amp; National Sovereignty
-                </strong>
-                <p className="text-xs leading-relaxed text-slate-600">
-                  This agreement operates under the regulatory supervision of the Cameroon Ministry of Public Health (MINSANTE) and the African Union Data Protection Convention. Master clinical keys remain encrypted within the host tenant jurisdiction.
-                </p>
-              </div>
-            </div>
-
-            {/* Ratification & Digital Signing Form */}
-            <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-4">
-              {currentAgreement.status === 'pending_signature' ? (
-                <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                  <div className="text-xs">
-                    <span className="font-bold text-amber-900">
-                      Pending Ratification:
-                    </span>{' '}
-                    <span className="text-amber-800">
-                      This facility has not yet completed the digital signature ratification. The Medical Director or authorized executive must sign below to activate value exchange disbursements.
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-xl flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                  <div className="text-xs">
-                    <span className="font-bold text-emerald-900">
-                      Legally Ratified &amp; Active:
-                    </span>{' '}
-                    <span className="text-emerald-800">
-                      Signed by {currentAgreement.signatoryDirectorName} ({currentAgreement.signatoryTitle}) on{' '}
-                      {new Date(currentAgreement.signedDate).toLocaleDateString()}. Cryptographic integrity seal:{' '}
-                      <code className="font-mono text-xs bg-white px-1 py-0.5 rounded border border-emerald-300">
-                        {currentAgreement.legalContractHash}
-                      </code>
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              <form onSubmit={handleSignAgreement} className="space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                      Authorized Medical Director Full Name
-                    </label>
-                    <input
-                      type="text"
-                      value={signatoryNameInput}
-                      onChange={(e) => setSignatoryNameInput(e.target.value)}
-                      placeholder="e.g. Dr. Joseph Ndongo"
-                      required
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-teal-700"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                      Signatory Legal Executive Title
-                    </label>
-                    <input
-                      type="text"
-                      value={signatoryTitleInput}
-                      onChange={(e) => setSignatoryTitleInput(e.target.value)}
-                      placeholder="e.g. Directeur Général / Medical Director"
-                      required
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 outline-none focus:border-teal-700"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5 pt-1">
-                  <input
-                    type="checkbox"
-                    id="duaComplianceCheckbox"
-                    checked={hasAgreedToDuaTerms}
-                    onChange={(e) => setHasAgreedToDuaTerms(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-800 focus:ring-0 cursor-pointer"
-                  />
-                  <label
-                    htmlFor="duaComplianceCheckbox"
-                    className="text-xs text-slate-600 cursor-pointer select-none"
-                  >
-                    I, as the authorized representative of <strong>{currentAgreement.facilityName}</strong>, hereby ratify this HIPAA-compliant data sharing agreement. I confirm the selected license type (<strong>{currentAgreement.licenseType}</strong>) and preferred compensation method (<strong>{currentAgreement.compensationModel.replace(/_/g, ' ')}</strong>).
-                  </label>
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-2">
-                  <button
-                    type="submit"
-                    disabled={!hasAgreedToDuaTerms || !signatoryNameInput.trim()}
-                    className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-teal-800 hover:bg-teal-900 disabled:opacity-40 transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-teal-300" />
-                    <span>
-                      {currentAgreement.status === 'active'
-                        ? 'Update & Re-ratify Covenants'
-                        : 'Sign & Ratify Agreement Now'}
-                    </span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-
-          {/* =====================================================================
-              FEATURE 4: IN-KIND DELIVERIES & ACCRUED VALUE COMPENSATION LEDGER
-             ===================================================================== */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-amber-600" />
-                  <span>4. In-Kind Deliveries &amp; Physical Supply Tracking Ledger</span>
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Track physical shipments of hospital beds, medications, and laboratory hardware dispatched to {currentAgreement.facilityName}.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setIsClaimProductModalOpen(true)}
-                  className="px-3 py-1.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Order from Catalog</span>
-                </button>
-                <button
-                  onClick={() => setIsCashPayoutModalOpen(true)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs hover:bg-slate-50 transition-colors"
-                >
-                  <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Disburse Cash Payout</span>
-                </button>
-              </div>
-            </div>
-
-            {currentAgreement.deliveries.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500">
-                <Truck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                No physical equipment or medication shipments dispatched yet for this facility.
-                <div className="mt-2">
-                  <button
-                    onClick={() => setIsClaimProductModalOpen(true)}
-                    className="text-teal-700 font-bold hover:underline cursor-pointer"
-                  >
-                    Click here to order hospital beds or essential medicines from the partner catalog.
-                  </button>
-                </div>
-              </div>
+      {/* Subscriptions */}
+      {view === 'subscriptions' && (
+        <>
+          <Panel title={L('Subscriptions', 'Abonnements')}>
+            <Toolbar>
+              <SearchInput value={subQuery} onChange={setSubQuery} label={L('Search subscriptions', 'Rechercher un abonnement')} />
+              <select aria-label={L('Status', 'Statut')} value={subStatus} onChange={(e) => setSubStatus(e.target.value)} className={selCls}>
+                <option value="all">{L('All statuses', 'Tous les statuts')}</option>
+                {['active', 'suspended', 'pending', 'trial', 'past_due'].map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
+              </select>
+            </Toolbar>
+            {subRows.length === 0 ? (
+              <EmptyState
+                title={L('No subscription matches these filters.', 'Aucun abonnement ne correspond à ces filtres.')}
+                action={<Button tone="plain" onClick={() => { setSubQuery(''); setSubStatus('all'); }}>{L('Clear filters', 'Effacer les filtres')}</Button>}
+              />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-sans font-semibold">
+              <Table label={L('Subscriptions', 'Abonnements')}>
+                <thead>
+                  <tr>
+                    <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                    <th scope="col">{L('Plan', 'Formule')}</th>
+                    <th scope="col">{L('Billing', 'Facturation')}</th>
+                    <th scope="col" className="text-right">{L('Monthly fee', 'Tarif mensuel')}</th>
+                    <th scope="col">{L('Status', 'Statut')}</th>
+                    <th scope="col" className="text-right">{L('Actions', 'Actions')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pgSubs.pageItems.map((t) => (
+                    <tr key={t.id} className="h-11">
+                      <td><Two a={t.name} b={t.code} /></td>
+                      <td className="text-slate-700">{t.subscriptionPlan || '—'}</td>
+                      <td className="text-slate-700">{sentence(t.billingCycle)}</td>
+                      <td className="text-right tabular-nums whitespace-nowrap">{xaf(t.monthlyFeeXaf)}</td>
+                      <td><Badge tone={statusTone(t.subscriptionStatus)}>{statusLabel(t.subscriptionStatus)}</Badge></td>
+                      <td className="text-right">
+                        <Button size="sm" tone="plain" onClick={() => triggerToast(L(`Receipt created for ${t.name}`, `Reçu créé pour ${t.name}`))}>{L('Receipt', 'Reçu')}</Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+            <Pagination {...pgSubs.bar} language={barLang} />
+          </Panel>
+          {/* Server mode only: both render nothing otherwise */}
+          <BillingTermsPanel language={language} tenants={cpTenants.items?.map((t) => ({ id: t.id, name: t.name }))} />
+          <SubscriptionPaymentsPanel language={language} tenants={cpTenants.items?.map((t) => ({ id: t.id, name: t.name }))} />
+        </>
+      )}
+
+      {/* Activity */}
+      {view === 'analytics' && (
+        <>
+          <Panel title={L('Activity by hospital', 'Activité par hôpital')}>
+            <Toolbar>
+              <SearchInput value={usageQuery} onChange={setUsageQuery} label={L('Search hospitals', 'Rechercher un hôpital')} />
+              {scopeSelect}
+            </Toolbar>
+            <p className="text-sm text-slate-600 mb-3">
+              {L('Patients per month, all hospitals', 'Patients par mois, tous les hôpitaux')}: <strong className="text-slate-900 tabular-nums">{metrics.totalMonthlyPatients === null ? L('not available', 'non disponible') : metrics.totalMonthlyPatients.toLocaleString()}</strong>
+            </p>
+            {usageRows.length === 0 ? (
+              <EmptyState
+                title={L('No hospital matches this search.', 'Aucun hôpital ne correspond à cette recherche.')}
+                action={<Button tone="plain" onClick={() => { setUsageQuery(''); setSelectedFacilityScope('all'); }}>{L('Clear filters', 'Effacer les filtres')}</Button>}
+              />
+            ) : (
+              <Table label={L('Activity by hospital', 'Activité par hôpital')}>
+                <thead>
+                  <tr>
+                    <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                    <th scope="col" className="w-2/5">{L('Patients per month', 'Patients par mois')}</th>
+                    <th scope="col" className="text-right">{L('Monthly fee', 'Tarif mensuel')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pgUsage.pageItems.map((t) => (
+                    <tr key={t.id} className="h-11">
+                      <td><Two a={t.name} b={t.code} /></td>
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 min-w-16 h-2 rounded-full bg-slate-200 overflow-hidden" aria-hidden="true">
+                            <div className="h-full rounded-full bg-slate-500" style={{ width: `${Math.round(((t.monthlyPatients || 0) / maxPatients) * 100)}%` }} />
+                          </div>
+                          <span className="tabular-nums w-16 text-right">{(t.monthlyPatients || 0).toLocaleString()}</span>
+                        </div>
+                      </td>
+                      <td className="text-right tabular-nums whitespace-nowrap">{xaf(t.monthlyFeeXaf)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+            <Pagination {...pgUsage.bar} language={barLang} />
+          </Panel>
+          <Panel title={L('Hospitals by plan', 'Hôpitaux par formule')}>
+            <Table label={L('Hospitals by plan', 'Hôpitaux par formule')}>
+              <thead>
+                <tr>
+                  <th scope="col">{L('Plan', 'Formule')}</th>
+                  <th scope="col" className="text-right">{L('Hospitals', 'Hôpitaux')}</th>
+                  <th scope="col" className="text-right">{L('Monthly fees', 'Tarifs mensuels')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {planRows.map((r) => (
+                  <tr key={r.plan} className="h-11">
+                    <td className="font-medium text-slate-900">{r.plan}</td>
+                    <td className="text-right tabular-nums">{r.count}</td>
+                    <td className="text-right tabular-nums whitespace-nowrap">{xaf(r.fee)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Panel>
+        </>
+      )}
+
+      {/* Clinical records */}
+      {view === 'observatory' && (
+        <Panel title={L('Clinical records', 'Dossiers cliniques')}>
+          <Toolbar>
+            <SearchInput value={obsQuery} onChange={setObsQuery} label={L('Search records', 'Rechercher un dossier')} />
+            <select aria-label={L('Record type', 'Type de dossier')} value={observatorySection} onChange={(e) => setObservatorySection(e.target.value as typeof observatorySection)} className={selCls}>
+              <option value="consultations">{L('Consultations', 'Consultations')} ({masterData.encounters.length})</option>
+              <option value="patients">{L('Patients', 'Patients')} ({masterData.patients.length})</option>
+              <option value="prescriptions">{L('Prescriptions', 'Ordonnances')} ({masterData.prescriptions.length})</option>
+              <option value="triage">{L('Triage', 'Triage')} ({masterData.preconsults.length})</option>
+              <option value="lab">{L('Lab orders', 'Demandes de laboratoire')} ({masterData.labOrders.length})</option>
+              <option value="admissions">{L('Admissions', 'Hospitalisations')} ({masterData.admissions.length})</option>
+            </select>
+            {scopeSelect}
+          </Toolbar>
+          {obsRows.length === 0 ? (
+            <EmptyState
+              title={L('No record matches this search.', 'Aucun dossier ne correspond à cette recherche.')}
+              action={<Button tone="plain" onClick={() => { setObsQuery(''); setSelectedFacilityScope('all'); }}>{L('Clear filters', 'Effacer les filtres')}</Button>}
+            />
+          ) : (
+            <Table label={L('Clinical records', 'Dossiers cliniques')}>
+              {observatorySection === 'consultations' && (
+                <>
+                  <thead>
                     <tr>
-                      <th className="py-2.5 px-3">Order Tracking</th>
-                      <th className="py-2.5 px-3">Product / Equipment</th>
-                      <th className="py-2.5 px-3">Distributor Partner</th>
-                      <th className="py-2.5 px-3">Quantity</th>
-                      <th className="py-2.5 px-3">Value (XAF)</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3">Est. Delivery</th>
+                      <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                      <th scope="col">{L('Patient', 'Patient')}</th>
+                      <th scope="col">{L('Clinician', 'Clinicien')}</th>
+                      <th scope="col">{L('Diagnosis', 'Diagnostic')}</th>
+                      <th scope="col">{L('Complaint', 'Motif')}</th>
+                      <th scope="col">{L('Date', 'Date')}</th>
+                      <th scope="col" className="text-right">{L('Actions', 'Actions')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {currentAgreement.deliveries.map((del) => (
-                      <tr key={del.id} className="hover:bg-slate-50/50">
-                        <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                          {del.trackingNumber}
-                        </td>
-                        <td className="py-2.5 px-3 font-sans font-medium text-slate-800">
-                          {del.productName}
-                        </td>
-                        <td className="py-2.5 px-3 font-sans text-slate-600">
-                          {del.partnerName}
-                        </td>
-                        <td className="py-2.5 px-3 font-mono font-semibold text-slate-900">
-                          {del.quantity} unit(s)
-                        </td>
-                        <td className="py-2.5 px-3 font-mono text-emerald-700 font-bold tabular-nums">
-                          {del.totalEquivalentValueXaf.toLocaleString()}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs font-sans font-bold uppercase ${
-                              del.status === 'delivered'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : del.status === 'in_transit'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {del.status.replace('_', ' ')}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 font-sans text-slate-500">
-                          {new Date(del.estimatedArrival).toLocaleDateString()}
-                        </td>
+                  <tbody>
+                    {pgObs.pageItems.map((enc) => (
+                      <tr key={enc.id} className="h-11">
+                        <td>{hospitalCell(enc)}</td>
+                        <td><Two a={enc.patientName} b={enc.clinicNumber} /></td>
+                        <td><Two a={enc.clinicianName} b={sentence(enc.clinicianRole)} /></td>
+                        <td><Two a={enc.primaryDiagnosis} b={enc.secondaryDiagnosis} /></td>
+                        <td className="max-w-xs"><div className="truncate text-slate-700">{enc.chiefComplaint}</div></td>
+                        <td className="tabular-nums whitespace-nowrap text-slate-700">{enc.date}</td>
+                        <td className="text-right"><Button size="sm" tone="plain" onClick={() => setInspectingEncounter(enc)}>{L('View', 'Voir')}</Button></td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          MODAL 1: AUTOMATED FACILITY ONBOARDING WIZARD
-          (Registers clinic, configures initial settings, automatically provisions
-           database schema with key and admin account in one automated flow)
-         ========================================================================= */}
-      {isOnboardingWizardOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCompleteOnboardingWizard}
-            className="bg-white rounded-2xl border border-slate-300 p-6 max-w-2xl w-full shadow-sm space-y-5 max-h-[90vh] overflow-y-auto"
-          >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div>
-                <span className="text-xs font-bold uppercase font-mono text-teal-700">
-                  Step {onboardingStep} of 3 &bull; Automated Deployment Engine
-                </span>
-                <h3 className="text-base font-bold text-slate-900">
-                  Automated Clinic & Hospital Onboarding Wizard
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsOnboardingWizardOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Stepper Progress */}
-            <div className="grid grid-cols-3 gap-2 text-xs font-semibold text-center">
-              <div
-                className={`p-2 rounded-lg border ${
-                  onboardingStep >= 1
-                    ? 'bg-teal-50 border-teal-700 text-teal-800'
-                    : 'bg-slate-50 border-slate-200 text-slate-400'
-                }`}
-              >
-                1. Organization & MINSANTE
-              </div>
-              <div
-                className={`p-2 rounded-lg border ${
-                  onboardingStep >= 2
-                    ? 'bg-teal-50 border-teal-700 text-teal-800'
-                    : 'bg-slate-50 border-slate-200 text-slate-400'
-                }`}
-              >
-                2. Parameters & Tier
-              </div>
-              <div
-                className={`p-2 rounded-lg border ${
-                  onboardingStep >= 3
-                    ? 'bg-teal-50 border-teal-700 text-teal-800'
-                    : 'bg-slate-50 border-slate-200 text-slate-400'
-                }`}
-              >
-                3. Admin Account & Schema
-              </div>
-            </div>
-
-            {/* STEP 1: LEGAL & ACCREDITATION */}
-            {onboardingStep === 1 && (
-              <div className="space-y-4 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="sm:col-span-2">
-                    <label className="block font-semibold mb-1">Facility Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Centre Médical d'Arrondissement de Sangmélima"
-                      value={wizardForm.name}
-                      onChange={(e) => setWizardForm({ ...wizardForm, name: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold mb-1">Legal Entity Registered Name</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Établissement Public de Santé CMA"
-                      value={wizardForm.legalEntity}
-                      onChange={(e) => setWizardForm({ ...wizardForm, legalEntity: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold mb-1">MINSANTE Accreditation Code *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="MIN-SGM-012"
-                      value={wizardForm.code}
-                      onChange={(e) => setWizardForm({ ...wizardForm, code: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold mb-1">Category</label>
-                    <select
-                      value={wizardForm.category}
-                      onChange={(e) =>
-                        setWizardForm({
-                          ...wizardForm,
-                          category: e.target.value as TenantHospital['category'],
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
-                    >
-                      <option value="District Hospital">District Hospital</option>
-                      <option value="Regional Hospital">Regional Hospital</option>
-                      <option value="National Referral">National Referral</option>
-                      <option value="Sub-Divisional (CMA)">Sub-Divisional (CMA)</option>
-                      <option value="Integrated Health Centre (CSI)">Integrated Health Centre (CSI)</option>
-                      <option value="Mobile Outreach Fleet">Mobile Outreach Fleet</option>
-                      <option value="Faith-Based Mission">Faith-Based Mission</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-semibold mb-1">Region</label>
-                    <select
-                      value={wizardForm.region}
-                      onChange={(e) => setWizardForm({ ...wizardForm, region: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
-                    >
-                      <option value="Centre">Centre</option>
-                      <option value="Littoral">Littoral</option>
-                      <option value="West">West</option>
-                      <option value="North">North</option>
-                      <option value="Far North">Far North</option>
-                      <option value="Adamawa">Adamawa</option>
-                      <option value="East">East</option>
-                      <option value="South">South</option>
-                      <option value="North West">North West</option>
-                      <option value="South West">South West</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 2: OPERATIONAL & SUBSCRIPTION */}
-            {onboardingStep === 2 && (
-              <div className="space-y-4 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold mb-1">Health District</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Sangmélima Health District"
-                      value={wizardForm.district}
-                      onChange={(e) => setWizardForm({ ...wizardForm, district: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold mb-1">Bed Capacity</label>
-                    <input
-                      type="number"
-                      value={wizardForm.bedCapacity}
-                      onChange={(e) =>
-                        setWizardForm({
-                          ...wizardForm,
-                          bedCapacity: parseInt(e.target.value, 10) || 0,
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold mb-1">Subscription Plan</label>
-                    <select
-                      value={wizardForm.subscriptionPlan}
-                      onChange={(e) => {
-                        const plan = e.target.value as TenantSubscriptionPlan;
-                        const configured = planPrices.priceFor(plan); // set by the platform administrator; null = not configured
-                        setWizardForm({
-                          ...wizardForm,
-                          subscriptionPlan: plan,
-                          monthlyFeeXaf: configured ?? 0,
-                        });
-                      }}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
-                    >
-                      <option value="Enterprise Health System">Enterprise Health System</option>
-                      <option value="Regional Network Tier">Regional Network Tier</option>
-                      <option value="District Hospital Tier">District Hospital Tier</option>
-                      <option value="Standard Clinic Tier">Standard Clinic Tier</option>
-                      <option value="Mobile Outreach Free">Mobile Outreach Free</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-semibold mb-1">Monthly Billing Fee (XAF)</label>
-                    <input
-                      type="number"
-                      value={wizardForm.monthlyFeeXaf}
-                      onChange={(e) =>
-                        setWizardForm({
-                          ...wizardForm,
-                          monthlyFeeXaf: parseInt(e.target.value, 10) || 0,
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono tabular-nums font-bold"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3: ADMIN ACCOUNT & AUTOMATED SCHEMA DEPLOYMENT */}
-            {onboardingStep === 3 && (
-              <div className="space-y-4 text-xs">
-                <div className="p-3.5 bg-teal-50 rounded-xl border border-teal-200 space-y-1.5 text-teal-900">
-                  <div className="font-bold flex items-center gap-1.5">
-                    <KeyRound className="w-4 h-4 text-teal-700" />
-                    Automated SQLite Edge Schema & Admin Provisioning
-                  </div>
-                  <p className="text-xs leading-relaxed">
-                    Completing this step will automatically generate the facility encryption key, seed the full MINSANTE table schemas, and provision an administrator user account.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold mb-1">Facility Administrator Full Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Dr. Thomas Manga"
-                      value={wizardForm.adminName}
-                      onChange={(e) => setWizardForm({ ...wizardForm, adminName: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold mb-1">Admin Email Address *</label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="admin@sangmelima-cma.cm"
-                      value={wizardForm.adminEmail}
-                      onChange={(e) => setWizardForm({ ...wizardForm, adminEmail: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block font-semibold mb-1">Temporary Security Password</label>
-                    <input
-                      type="text"
-                      placeholder="Auto-generated secure password"
-                      value={wizardForm.adminPassword || 'SaaSAdmin#2026!Secure'}
-                      onChange={(e) => setWizardForm({ ...wizardForm, adminPassword: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Stepper Navigation Buttons */}
-            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
-              <button
-                type="button"
-                disabled={onboardingStep === 1}
-                onClick={() => setOnboardingStep((s) => s - 1)}
-                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 disabled:opacity-40 cursor-pointer"
-              >
-                Previous
-              </button>
-
-              {onboardingStep < 3 ? (
-                <button
-                  type="button"
-                  onClick={() => setOnboardingStep((s) => s + 1)}
-                  className="px-4 py-2 text-xs font-bold rounded-lg bg-teal-800 text-white hover:bg-teal-900 cursor-pointer"
-                >
-                  Continue
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  className="px-5 py-2 text-xs font-bold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Execute Automated Provisioning</span>
-                </button>
+                </>
               )}
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* =========================================================================
-          MODAL 2: CLINICAL ENCOUNTER DEEP-DIVE INSPECTOR
-         ========================================================================= */}
-      {inspectingEncounter && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-300 p-6 max-w-xl w-full shadow-sm space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div>
-                <span className="text-xs font-mono text-teal-700 uppercase font-bold">
-                  {inspectingEncounter.facilityName} ({inspectingEncounter.facilityCode})
-                </span>
-                <h3 className="text-base font-bold text-slate-900">
-                  Clinical Encounter Deep-Dive Audit
-                </h3>
-              </div>
-              <button
-                onClick={() => setInspectingEncounter(null)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                <div className="font-bold text-sm text-slate-900">
-                  Patient: {inspectingEncounter.patientName} ({inspectingEncounter.clinicNumber})
-                </div>
-                <div className="text-slate-500">
-                  Attending Clinician: {inspectingEncounter.clinicianName} ({inspectingEncounter.clinicianRole}) &bull; Date: {inspectingEncounter.date}
-                </div>
-              </div>
-
-              <div>
-                <div className="font-semibold text-slate-700 mb-1">
-                  Primary Diagnosis:
-                </div>
-                <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                  {inspectingEncounter.primaryDiagnosis}
-                </div>
-              </div>
-
-              <div>
-                <div className="font-semibold text-slate-700 mb-1">
-                  Examination & Clinical Notes:
-                </div>
-                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 leading-relaxed">
-                  {inspectingEncounter.examinationNotes}
-                </div>
-              </div>
-
-              {inspectingEncounter.prescriptions?.length > 0 && (
-                <div>
-                  <div className="font-semibold text-slate-700 mb-1">
-                    Dispensed Prescriptions ({inspectingEncounter.prescriptions.length}):
-                  </div>
-                  <div className="space-y-1.5">
-                    {inspectingEncounter.prescriptions.map((rx: any, idx: number) => (
-                      <div
-                        key={idx}
-                        className="p-2 rounded bg-slate-50 border border-slate-200 flex items-center justify-between font-mono"
-                      >
-                        <span className="font-bold text-teal-800">
-                          {rx.medicationName} ({rx.dosage})
-                        </span>
-                        <span>{rx.quantityDispensed} units</span>
-                      </div>
+              {observatorySection === 'patients' && (
+                <>
+                  <thead>
+                    <tr>
+                      <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                      <th scope="col">{L('Patient', 'Patient')}</th>
+                      <th scope="col">{L('National health ID', 'Identifiant national de santé')}</th>
+                      <th scope="col">{L('Village', 'Village')}</th>
+                      <th scope="col">{L('Allergies', 'Allergies')}</th>
+                      <th scope="col">{L('Long-term conditions', 'Maladies chroniques')}</th>
+                      <th scope="col" className="text-right">{L('Actions', 'Actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pgObs.pageItems.map((pat) => (
+                      <tr key={pat.id} className="h-11">
+                        <td>{hospitalCell(pat)}</td>
+                        <td><Two a={pat.fullName} b={`${pat.age} ${L('years', 'ans')} · ${pat.gender}`} /></td>
+                        <td className="tabular-nums text-slate-700">{pat.nationalHealthId || L('Not assigned', 'Non attribué')}</td>
+                        <td className="text-slate-700">{pat.village}</td>
+                        <td>{pat.knownAllergies?.length > 0 ? <Badge tone="danger">{pat.knownAllergies.join(', ')}</Badge> : <span className="text-slate-500">{L('None', 'Aucune')}</span>}</td>
+                        <td>{pat.chronicConditions?.length > 0 ? <Badge tone="warn">{pat.chronicConditions.join(', ')}</Badge> : <span className="text-slate-500">{L('None', 'Aucune')}</span>}</td>
+                        <td className="text-right"><Button size="sm" tone="plain" onClick={() => setInspectingPatient(pat)}>{L('View', 'Voir')}</Button></td>
+                      </tr>
                     ))}
-                  </div>
-                </div>
+                  </tbody>
+                </>
               )}
-            </div>
-
-            <div className="pt-3 border-t border-slate-200 flex justify-end">
-              <button
-                onClick={() => setInspectingEncounter(null)}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-teal-800 text-white"
-              >
-                Close Inspector
-              </button>
-            </div>
-          </div>
-        </div>
+              {observatorySection === 'prescriptions' && (
+                <>
+                  <thead>
+                    <tr>
+                      <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                      <th scope="col">{L('Medicine', 'Médicament')}</th>
+                      <th scope="col">{L('Patient', 'Patient')}</th>
+                      <th scope="col" className="text-right">{L('Quantity', 'Quantité')}</th>
+                      <th scope="col">{L('Prescriber', 'Prescripteur')}</th>
+                      <th scope="col">{L('Instructions', 'Instructions')}</th>
+                      <th scope="col">{L('Date', 'Date')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pgObs.pageItems.map((rx) => (
+                      <tr key={rx.id} className="h-11">
+                        <td>{hospitalCell(rx)}</td>
+                        <td><Two a={rx.medicationName} b={[rx.dosage, rx.frequency].filter(Boolean).join(' · ')} /></td>
+                        <td className="text-slate-700">{rx.patientName}</td>
+                        <td className="text-right tabular-nums">{rx.quantityDispensed}</td>
+                        <td className="text-slate-700">{rx.clinicianName}</td>
+                        <td className="max-w-xs"><div className="truncate text-slate-700">{rx.instructions}</div></td>
+                        <td className="tabular-nums whitespace-nowrap text-slate-700">{rx.date}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </>
+              )}
+              {observatorySection === 'triage' && (
+                <>
+                  <thead>
+                    <tr>
+                      <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                      <th scope="col">{L('Patient', 'Patient')}</th>
+                      <th scope="col">{L('Urgency', 'Urgence')}</th>
+                      <th scope="col" className="text-right">{L('Pain score', 'Douleur')}</th>
+                      <th scope="col">{L('Blood pressure', 'Tension artérielle')}</th>
+                      <th scope="col">{L('Date', 'Date')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pgObs.pageItems.map((pc) => (
+                      <tr key={pc.id} className="h-11">
+                        <td>{hospitalCell(pc)}</td>
+                        <td><Two a={pc.patientName} b={pc.reasonForVisit} /></td>
+                        <td><Badge tone={pc.triageAcuity === 'emergency' ? 'danger' : pc.triageAcuity === 'urgent' ? 'warn' : 'ok'}>{sentence(pc.triageAcuity)}</Badge></td>
+                        <td className="text-right tabular-nums">{pc.painScore} / 10</td>
+                        <td className="tabular-nums whitespace-nowrap text-slate-700">{pc.vitals?.systolicBp ? `${pc.vitals.systolicBp}/${pc.vitals.diastolicBp} mmHg` : '—'}</td>
+                        <td className="tabular-nums whitespace-nowrap text-slate-700">{String(pc.createdAt ?? '').split('T')[0]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </>
+              )}
+              {observatorySection === 'lab' && (
+                <>
+                  <thead>
+                    <tr>
+                      <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                      <th scope="col">{L('Patient', 'Patient')}</th>
+                      <th scope="col">{L('Test', 'Analyse')}</th>
+                      <th scope="col">{L('Requested by', 'Demandé par')}</th>
+                      <th scope="col">{L('Status', 'Statut')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pgObs.pageItems.map((lo) => (
+                      <tr key={lo.id} className="h-11">
+                        <td>{hospitalCell(lo)}</td>
+                        <td className="font-medium text-slate-900">{lo.patientName}</td>
+                        <td><Two a={lo.testName || '—'} b={lo.testCategory} /></td>
+                        <td><Two a={lo.requestedBy || '—'} b={lo.urgency ? sentence(lo.urgency) : undefined} /></td>
+                        <td><Badge tone={lo.status === 'completed' ? 'ok' : 'neutral'}>{sentence(lo.status)}</Badge></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </>
+              )}
+              {observatorySection === 'admissions' && (
+                <>
+                  <thead>
+                    <tr>
+                      <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                      <th scope="col">{L('Patient', 'Patient')}</th>
+                      <th scope="col">{L('Bed', 'Lit')}</th>
+                      <th scope="col">{L('Diagnosis', 'Diagnostic')}</th>
+                      <th scope="col">{L('Admitted', 'Admission')}</th>
+                      <th scope="col">{L('Status', 'Statut')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pgObs.pageItems.map((adm) => (
+                      <tr key={adm.id} className="h-11">
+                        <td>{hospitalCell(adm)}</td>
+                        <td className="font-medium text-slate-900">{adm.patientName}</td>
+                        <td className="text-slate-700">{adm.bedId}</td>
+                        <td className="text-slate-700">{adm.provisionalDiagnosis}</td>
+                        <td><Two a={String(adm.admittedAt ?? '').split('T')[0]} b={adm.admittedBy} /></td>
+                        <td><Badge tone={adm.status === 'discharged' ? 'neutral' : 'info'}>{sentence(adm.status)}</Badge></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </>
+              )}
+            </Table>
+          )}
+          <Pagination {...pgObs.bar} language={barLang} />
+        </Panel>
       )}
 
-      {/* =========================================================================
-          MODAL 3: PATIENT DOSSIER INSPECTOR
-         ========================================================================= */}
-      {inspectingPatient && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-300 p-6 max-w-lg w-full shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div>
-                <span className="text-xs font-mono text-teal-700 font-bold uppercase">
-                  {inspectingPatient.facilityName} ({inspectingPatient.facilityCode})
-                </span>
-                <h3 className="text-base font-bold text-slate-900">
-                  Patient Medical Dossier
-                </h3>
-              </div>
-              <button
-                onClick={() => setInspectingPatient(null)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 rounded-xl">
-                <div>
-                  <span className="text-slate-500 block text-xs">Full Name:</span>
-                  <span className="font-bold text-sm text-slate-900">
-                    {inspectingPatient.fullName}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-xs">National Health ID (INS):</span>
-                  <span className="font-mono font-bold text-teal-700">
-                    {inspectingPatient.nationalHealthId || 'INS-PENDING'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-xs">Demographics:</span>
-                  <span>
-                    {inspectingPatient.age} years &bull; {inspectingPatient.gender}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-xs">Village & District:</span>
-                  <span>
-                    {inspectingPatient.village} ({inspectingPatient.healthDistrict})
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <div className="font-semibold mb-1">Known Allergies:</div>
-                <div className="p-2 bg-slate-50 rounded border border-slate-200">
-                  {inspectingPatient.knownAllergies?.join(', ') || 'No known allergies'}
-                </div>
-              </div>
-
-              <div>
-                <div className="font-semibold mb-1">Chronic Conditions:</div>
-                <div className="p-2 bg-slate-50 rounded border border-slate-200">
-                  {inspectingPatient.chronicConditions?.join(', ') || 'No chronic conditions registered'}
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-200 flex justify-end">
-              <button
-                onClick={() => setInspectingPatient(null)}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-teal-800 text-white"
-              >
-                Close Dossier
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Audit log */}
+      {view === 'audit' && (
+        <Panel title={L('Audit log', 'Journal d’audit')}>
+          <Toolbar>
+            <SearchInput value={auditQuery} onChange={setAuditQuery} label={L('Search the audit log', 'Rechercher dans le journal')} />
+            <select aria-label={L('Event', 'Évènement')} value={auditActionFilter} onChange={(e) => setAuditActionFilter(e.target.value)} className={selCls}>
+              <option value="all">{L('All events', 'Tous les évènements')}</option>
+              {['FACILITY_PROVISIONED', 'ADMIN_LOGIN', 'CONFIG_UPDATED', 'STATUS_TOGGLED', 'CLINICAL_ACCESS', 'SCHEMA_MIGRATION'].map((a) => <option key={a} value={a}>{eventLabel(a)}</option>)}
+            </select>
+            {scopeSelect}
+          </Toolbar>
+          {auditRows.length === 0 ? (
+            <EmptyState
+              title={L('No event matches these filters.', 'Aucun évènement ne correspond à ces filtres.')}
+              action={<Button tone="plain" onClick={() => { setAuditQuery(''); setAuditActionFilter('all'); setSelectedFacilityScope('all'); }}>{L('Clear filters', 'Effacer les filtres')}</Button>}
+            />
+          ) : (
+            <Table label={L('Audit log', 'Journal d’audit')}>
+              <thead>
+                <tr>
+                  <th scope="col">{L('Time', 'Heure')}</th>
+                  <th scope="col">{L('Event', 'Évènement')}</th>
+                  <th scope="col">{L('User', 'Utilisateur')}</th>
+                  <th scope="col">{L('Hospital', 'Hôpital')}</th>
+                  <th scope="col">{L('Details', 'Détails')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pgAudit.pageItems.map((log) => (
+                  <tr key={log.id} className="h-11">
+                    <td className="tabular-nums whitespace-nowrap text-slate-700">{log.timestamp.replace('T', ' ').slice(0, 19)}</td>
+                    <td><Badge tone={log.actionType === 'STATUS_TOGGLED' ? 'warn' : log.actionType === 'FACILITY_PROVISIONED' ? 'ok' : 'neutral'}>{eventLabel(log.actionType)}</Badge></td>
+                    <td><Two a={log.actorName} b={log.actorRole} /></td>
+                    <td className="text-slate-700">{log.facilityName || L('Platform', 'Plateforme')}</td>
+                    <td className="max-w-md text-slate-700">{log.details}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+          <Pagination {...pgAudit.bar} language={barLang} />
+        </Panel>
       )}
 
-      {/* =========================================================================
-          MODAL 4: DELETE / DE-PROVISION TENANT
-         ========================================================================= */}
-      {deletingTenant && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-300 p-6 max-w-md w-full shadow-sm space-y-4">
-            <div className="w-10 h-10 rounded-full bg-white border border-slate-200 text-slate-700 flex items-center justify-center">
-              <Trash2 className="w-5 h-5" />
+      {/* Data licensing */}
+      {view === 'licensing-hub' && (
+        <>
+          <Panel
+            title={L('Data licensing', 'Licences de données')}
+            actions={<Button tone={agreementSigned ? 'plain' : 'primary'} onClick={() => setIsSigningModalOpen(true)}>{agreementSigned ? L('Change signatory', 'Changer le signataire') : L('Sign agreement', 'Signer l’accord')}</Button>}
+          >
+            <div className="flex flex-wrap items-end gap-3 mb-4">
+              <div className="flex-1 min-w-56 max-w-md">
+                <FormField label={L('Hospital', 'Hôpital')}>
+                  {(p) => (
+                    <select {...p} value={selectedLicensingFacilityId} onChange={(e) => setSelectedLicensingFacilityId(e.target.value)} className={inputCls}>
+                      {tenants.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.code})</option>)}
+                    </select>
+                  )}
+                </FormField>
+              </div>
+              <Badge tone={currentAgreement.status === 'active' ? 'ok' : agreementSigned ? 'danger' : 'warn'}>
+                {currentAgreement.status === 'active' ? L('Agreement signed', 'Accord signé') : agreementSigned ? L('Agreement suspended', 'Accord suspendu') : L('Agreement not signed', 'Accord non signé')}
+              </Badge>
             </div>
-
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                De-provision Clinic / Hospital?
-              </h3>
-              <p className="text-xs text-slate-600 mt-1">
-                Are you sure you want to delete <strong>{deletingTenant.name}</strong> ({deletingTenant.code})? This will immediately remove this clinic and its database partition.
+            <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 pt-4 border-t border-slate-200/70">
+              <Fact label={L('Balance', 'Solde')} value={xaf(currentAgreement.accruedCompensationBalanceXaf)} hint={`${currentAgreement.totalRecordsContributed.toLocaleString()} ${L('records shared', 'dossiers partagés')}`} />
+              <Fact label={L('Licence', 'Licence')} value={licenceName} />
+              <Fact label={L('Compensation', 'Compensation')} value={compensationName} hint={currentAgreement.preferredPartnerName || undefined} />
+              <Fact label={L('Paid out', 'Déjà versé')} value={xaf(currentAgreement.totalCashDisbursedXaf + currentAgreement.totalInKindClaimedValueXaf)} hint={`${xaf(currentAgreement.totalCashDisbursedXaf)} ${L('in cash', 'en espèces')}`} />
+            </dl>
+            {agreementSigned && (
+              <p className="text-xs text-slate-500 mt-4">
+                {L('Signed by', 'Signé par')} {currentAgreement.signatoryDirectorName || '—'} ({currentAgreement.signatoryTitle}) · {new Date(currentAgreement.signedDate).toLocaleDateString()} · {L('Reference', 'Référence')} <span className="break-all">{currentAgreement.legalContractHash}</span>
               </p>
-              {cp && (
-                <textarea aria-label="De-provisioning reason" placeholder="Reason (required, kept in the audit trail)" value={deprovisionReason}
-                  onChange={(e) => setDeprovisionReason(e.target.value)} className="mt-2 w-full border rounded-lg p-2 text-xs" maxLength={500} />
-              )}
-            </div>
+            )}
+          </Panel>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setDeletingTenant(null)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteTenant}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-rose-600 text-white hover:bg-rose-700 cursor-pointer"
-              >
-                Yes, Delete Clinic
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          <Panel title={L('Licence type', 'Type de licence')}>
+            <ul className="divide-y divide-slate-200/70">
+              {licenceOptions.map((o) => (
+                <li key={o.key} className="py-3 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-slate-900">{o.name}</div>
+                    <div className="text-xs text-slate-500">{o.about} {o.rate}.</div>
+                  </div>
+                  {o.on ? <Badge tone="ok">{L('Current', 'Actuelle')}</Badge> : <Button tone="plain" onClick={o.pick}>{o.action}</Button>}
+                </li>
+              ))}
+            </ul>
+          </Panel>
 
-      {/* =========================================================================
-          MODAL 5: DIGITAL SIGNATURE & RATIFICATION MODAL
-         ========================================================================= */}
-      {isSigningModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSignAgreement}
-            className="bg-white rounded-2xl border border-slate-300 p-6 max-w-lg w-full shadow-sm space-y-4 max-h-[90vh] overflow-y-auto"
+          <Panel title={L('Compensation method', 'Mode de compensation')}>
+            <ul className="divide-y divide-slate-200/70">
+              {compensationOptions.map((o) => (
+                <li key={o.key} className="py-3 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-slate-900">{o.name}</div>
+                    <div className="text-xs text-slate-500">{o.about}</div>
+                  </div>
+                  {o.on ? <Badge tone="ok">{L('Current', 'Actuel')}</Badge> : <Button tone="plain" onClick={o.pick}>{o.action}</Button>}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+
+          <Panel title={L('Agreement', 'Accord')}>
+            <div className="space-y-3 text-sm text-slate-700 max-w-prose">
+              <p className="font-medium text-slate-900">
+                {L('Data use agreement between Medicabria (Opes Health Systems) and', 'Accord d’utilisation des données entre Medicabria (Opes Health Systems) et')} {currentAgreement.facilityName} ({currentAgreement.facilityCode})
+              </p>
+              <p>
+                <strong className="text-slate-900">1. {L('De-identification.', 'Dé-identification.')}</strong>{' '}
+                All clinical records, encounters and dispensations contributed by {currentAgreement.facilityName} are de-identified before any use. All eighteen (18) personal identifiers specified under Title 45 CFR §164.514(b)(2) are irreversibly removed. Ages over 89 years are grouped as &apos;90+&apos;, and free-text clinical notes are scrubbed before research use.
+              </p>
+              <p>
+                <strong className="text-slate-900">2. {L('No re-identification.', 'Interdiction de ré-identification.')}</strong>{' '}
+                Any licensed recipient of data under this agreement is strictly prohibited from re-identifying, reverse engineering, or linking research subject tokens to any living individual. Attempted re-identification constitutes a material contractual breach incurring automatic liquidated damages of $500,000 USD per violation and immediate revocation of access.
+              </p>
+              <p>
+                <strong className="text-slate-900">3. {L('Compensation.', 'Compensation.')}</strong>{' '}
+                {currentAgreement.facilityName} elects to receive compensation as <strong className="text-slate-900">{compensationName}</strong>. Deliveries of medicines and hospital equipment are fulfilled by certified distribution partners (Laborex Cameroun, CENAME, Biomed Africa) within 5-10 business days of requisition. Cash is paid on a net-30 schedule.
+              </p>
+              <p>
+                <strong className="text-slate-900">4. {L('Regulation.', 'Réglementation.')}</strong>{' '}
+                This agreement operates under the supervision of the Cameroon Ministry of Public Health (MINSANTE) and the African Union Data Protection Convention. Clinical data stays encrypted within the hospital&apos;s own jurisdiction.
+              </p>
+            </div>
+            <form onSubmit={handleSignAgreement} className="grid gap-4 mt-4 pt-4 border-t border-slate-200/70">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label={L('Signatory name', 'Nom du signataire')} required>
+                  {(p) => <input {...p} type="text" value={signatoryNameInput} onChange={(e) => setSignatoryNameInput(e.target.value)} required className={inputCls} />}
+                </FormField>
+                <FormField label={L('Signatory title', 'Fonction du signataire')} required>
+                  {(p) => <input {...p} type="text" value={signatoryTitleInput} onChange={(e) => setSignatoryTitleInput(e.target.value)} required className={inputCls} />}
+                </FormField>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <input type="checkbox" id="duaComplianceCheckbox" checked={hasAgreedToDuaTerms} onChange={(e) => setHasAgreedToDuaTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-teal-700 cursor-pointer" />
+                <label htmlFor="duaComplianceCheckbox" className="text-sm text-slate-700 cursor-pointer">
+                  I, as the authorized representative of <strong>{currentAgreement.facilityName}</strong>, sign this data use agreement with the licence type <strong>{licenceName}</strong> and the compensation method <strong>{compensationName}</strong>.
+                </label>
+              </div>
+              <div className="flex justify-end">
+                <Button type="submit" disabled={!hasAgreedToDuaTerms || !signatoryNameInput.trim()}>
+                  {currentAgreement.status === 'active' ? L('Update signature', 'Mettre à jour la signature') : L('Sign agreement', 'Signer l’accord')}
+                </Button>
+              </div>
+            </form>
+          </Panel>
+
+          <Panel
+            title={L('Deliveries', 'Livraisons')}
+            actions={
+              <>
+                <Button tone="plain" disabled={currentAgreement.accruedCompensationBalanceXaf <= 0} onClick={() => setIsCashPayoutModalOpen(true)}>{L('Request payout', 'Demander un versement')}</Button>
+                <Button onClick={() => setIsClaimProductModalOpen(true)}>{L('Order supplies', 'Commander des fournitures')}</Button>
+              </>
+            }
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-teal-700" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Ratify HIPAA Data Sharing Agreement
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSigningModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs space-y-1">
-              <div className="font-bold text-teal-900">
-                Facility: {currentAgreement.facilityName} ({currentAgreement.facilityCode})
-              </div>
-              <div className="text-teal-800">
-                License: <strong>{currentAgreement.licenseType}</strong> &bull; Compensation: <strong>{currentAgreement.compensationModel.replace(/_/g, ' ').toUpperCase()}</strong>
-              </div>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold mb-1 text-slate-700">
-                  Authorized Signatory Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={signatoryNameInput}
-                  onChange={(e) => setSignatoryNameInput(e.target.value)}
-                  placeholder="e.g. Dr. Joseph Ndongo"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1 text-slate-700">
-                  Legal Executive Title *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={signatoryTitleInput}
-                  onChange={(e) => setSignatoryTitleInput(e.target.value)}
-                  placeholder="e.g. Medical Director / Directeur Général"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900"
-                />
-              </div>
-
-              <div className="flex items-start gap-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="modalSignCheck"
-                  checked={hasAgreedToDuaTerms}
-                  onChange={(e) => setHasAgreedToDuaTerms(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-800"
-                />
-                <label htmlFor="modalSignCheck" className="text-slate-600 text-xs">
-                  I certify that I have legal executive power to bind this facility to the HIPAA Safe Harbor Data Use Agreement, covenants, and selected compensation framework.
-                </label>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setIsSigningModalOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={!hasAgreedToDuaTerms || !signatoryNameInput.trim()}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-teal-800 hover:bg-teal-900 text-white disabled:opacity-40"
-              >
-                Ratify &amp; Generate SHA-256 Seal
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* =========================================================================
-          MODAL 6: IN-KIND EQUIPMENT & PHARMACEUTICAL CATALOG ORDER MODAL
-         ========================================================================= */}
-      {isClaimProductModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleClaimProduct}
-            className="bg-white rounded-2xl border border-slate-300 p-6 max-w-xl w-full shadow-sm space-y-4 max-h-[90vh] overflow-y-auto"
-          >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <Truck className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Order Hospital Equipment &amp; Medical Supplies
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsClaimProductModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-3 bg-slate-50 rounded-xl flex items-center justify-between text-xs">
-              <div>
-                <span className="text-slate-500 block">Available Accrued Balance</span>
-                <span className="text-base font-bold font-mono text-emerald-700">
-                  {currentAgreement.accruedCompensationBalanceXaf.toLocaleString()} XAF
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-slate-500 block">Facility Destination</span>
-                <span className="font-semibold text-slate-900">
-                  {currentAgreement.facilityName}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold mb-1 text-slate-700">
-                  Select Equipment / Pharmaceutical Product *
-                </label>
-                <select
-                  required
-                  value={selectedCatalogProduct?.id || ''}
-                  onChange={(e) => {
-                    const prod = inKindCatalog.find((p) => p.id === e.target.value) || null;
-                    setSelectedCatalogProduct(prod);
-                  }}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium"
-                >
-                  <option value="">-- Choose from Verified Partner Catalog --</option>
-                  {inKindCatalog.map((prod) => (
-                    <option key={prod.id} value={prod.id}>
-                      [{prod.category}] {prod.name} ({prod.partnerName}) &bull; {prod.unitValueXaf.toLocaleString()} XAF
-                    </option>
+            {deliveries.length === 0 ? (
+              <EmptyState title={L('No deliveries for this hospital yet.', 'Aucune livraison pour cet hôpital.')} />
+            ) : (
+              <Table label={L('Deliveries', 'Livraisons')}>
+                <thead>
+                  <tr>
+                    <th scope="col">{L('Product', 'Produit')}</th>
+                    <th scope="col">{L('Partner', 'Partenaire')}</th>
+                    <th scope="col" className="text-right">{L('Quantity', 'Quantité')}</th>
+                    <th scope="col" className="text-right">{L('Value', 'Valeur')}</th>
+                    <th scope="col">{L('Status', 'Statut')}</th>
+                    <th scope="col">{L('Expected', 'Prévue le')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pgDeliveries.pageItems.map((del) => (
+                    <tr key={del.id} className="h-11">
+                      <td><Two a={del.productName} b={del.trackingNumber} /></td>
+                      <td className="text-slate-700">{del.partnerName}</td>
+                      <td className="text-right tabular-nums">{del.quantity}</td>
+                      <td className="text-right tabular-nums whitespace-nowrap">{xaf(del.totalEquivalentValueXaf)}</td>
+                      <td><Badge tone={del.status === 'delivered' ? 'ok' : del.status === 'in_transit' ? 'warn' : 'neutral'}>{sentence(del.status)}</Badge></td>
+                      <td className="tabular-nums whitespace-nowrap text-slate-700">{new Date(del.estimatedArrival).toLocaleDateString()}</td>
+                    </tr>
                   ))}
-                </select>
+                </tbody>
+              </Table>
+            )}
+            <Pagination {...pgDeliveries.bar} language={barLang} />
+          </Panel>
+        </>
+      )}
+
+      {/* Features (server mode only) */}
+      {view === 'flags' && cp && cpTenants.items && (
+        <TenantFlagsPanel cp={cp} tenants={cpTenants.items.map((t) => ({ id: t.id, name: t.name }))} />
+      )}
+
+      {/* ---- Dialogs ---- */}
+      {impersonating && (
+        <Modal
+          title={`${L('Open', 'Ouvrir')} ${impersonating.name}`}
+          footer={
+            <>
+              <Button tone="plain" onClick={() => setImpersonating(null)}>{L('Cancel', 'Annuler')}</Button>
+              <Button disabled={impersonationReason.trim().length < 10} onClick={handleStartImpersonation}>{L('Start session', 'Démarrer la session')}</Button>
+            </>
+          }
+        >
+          {cpAlert}
+          <FormField label={L('Reason', 'Motif')} hint={L('10 to 300 characters. The reason is recorded and the session ends by itself.', '10 à 300 caractères. Le motif est enregistré et la session se termine d’elle-même.')} required>
+            {(p) => <textarea {...p} aria-label="Impersonation reason" value={impersonationReason} onChange={(e) => setImpersonationReason(e.target.value)} className={`${controlCls} min-h-24`} maxLength={300} />}
+          </FormField>
+        </Modal>
+      )}
+
+      {editingTenant && (
+        <Modal
+          title={editingTenant.name}
+          footer={
+            <>
+              <Button tone="danger" onClick={() => { setDeletingTenant(editingTenant); setEditingTenant(null); }}>{L('Remove hospital', 'Retirer l’hôpital')}</Button>
+              <Button tone="plain" onClick={() => setEditingTenant(null)}>{L('Close', 'Fermer')}</Button>
+            </>
+          }
+        >
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            <Fact label={L('Code', 'Code')} value={editingTenant.code || '—'} />
+            <Fact label={L('Status', 'Statut')} value={statusLabel(editingTenant.subscriptionStatus)} />
+            <Fact label={L('Category', 'Catégorie')} value={editingTenant.category || '—'} />
+            <Fact label={L('Location', 'Lieu')} value={[editingTenant.district, editingTenant.region].filter(Boolean).join(', ') || '—'} hint={editingTenant.address || undefined} />
+            <Fact label={L('Director', 'Directeur')} value={editingTenant.directorName || '—'} hint={[editingTenant.directorPhone, editingTenant.directorEmail].filter(Boolean).join(' · ') || undefined} />
+            <Fact label={L('Plan', 'Formule')} value={editingTenant.subscriptionPlan || '—'} hint={`${xaf(editingTenant.monthlyFeeXaf)} · ${sentence(editingTenant.billingCycle)}`} />
+            <Fact label={L('Beds', 'Lits')} value={editingTenant.bedCapacity} />
+            <Fact label={L('Staff', 'Personnel')} value={editingTenant.activeStaff} />
+          </dl>
+          {editingTenant.activeModules?.length > 0 && (
+            <p className="text-sm text-slate-700"><span className="text-slate-500">{L('Services', 'Services')}:</span> {editingTenant.activeModules.join(', ')}</p>
+          )}
+        </Modal>
+      )}
+
+      {deletingTenant && (
+        <Modal
+          title={L('Remove this hospital?', 'Retirer cet hôpital ?')}
+          footer={
+            <>
+              <Button tone="plain" onClick={() => setDeletingTenant(null)}>{L('Cancel', 'Annuler')}</Button>
+              <Button tone="danger" onClick={handleDeleteTenant}>{L('Remove hospital', 'Retirer l’hôpital')}</Button>
+            </>
+          }
+        >
+          {cpAlert}
+          <p className="text-sm text-slate-700">
+            <strong>{deletingTenant.name}</strong> ({deletingTenant.code}) {cp
+              ? L('will be closed. Its record is kept.', 'sera fermé. Sa fiche est conservée.')
+              : L('and its data will be removed from the platform. This cannot be undone.', 'et ses données seront retirés de la plateforme. Cette action est définitive.')}
+          </p>
+          {cp && (
+            <FormField label={L('Reason', 'Motif')} hint={L('At least 10 characters. Kept in the audit log.', 'Au moins 10 caractères. Conservé dans le journal d’audit.')} required>
+              {(p) => <textarea {...p} aria-label="De-provisioning reason" value={deprovisionReason} onChange={(e) => setDeprovisionReason(e.target.value)} className={`${controlCls} min-h-24`} maxLength={500} />}
+            </FormField>
+          )}
+        </Modal>
+      )}
+
+      {isOnboardingWizardOpen && (
+        <Modal
+          wide
+          title={L('Add hospital', 'Ajouter un hôpital')}
+          onSubmit={handleCompleteOnboardingWizard}
+          footer={
+            <>
+              <Button tone="plain" onClick={() => setIsOnboardingWizardOpen(false)}>{L('Cancel', 'Annuler')}</Button>
+              {onboardingStep > 1 && <Button tone="plain" onClick={() => setOnboardingStep((s) => s - 1)}>{L('Back', 'Retour')}</Button>}
+              {onboardingStep < 3
+                ? <Button onClick={() => setOnboardingStep((s) => s + 1)}>{L('Continue', 'Continuer')}</Button>
+                : <Button type="submit">{L('Create hospital', 'Créer l’hôpital')}</Button>}
+            </>
+          }
+        >
+          <p className="text-sm text-slate-600">
+            {L('Step', 'Étape')} {onboardingStep} {L('of', 'sur')} 3 · {[L('Hospital', 'Hôpital'), L('Size and plan', 'Taille et formule'), L('Administrator', 'Administrateur')][onboardingStep - 1]}
+          </p>
+          {cpAlert}
+          {onboardingStep === 1 && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <FormField label={L('Hospital name', 'Nom de l’hôpital')} required>
+                  {(p) => <input {...p} type="text" required value={wizardForm.name} onChange={(e) => setWizardForm({ ...wizardForm, name: e.target.value })} className={inputCls} />}
+                </FormField>
               </div>
-
-              {selectedCatalogProduct && (
-                <div className="p-3 bg-teal-50/60 border border-teal-200 rounded-xl text-xs space-y-1.5">
-                  <div className="flex justify-between">
-                    <span className="font-bold text-slate-900">
-                      {selectedCatalogProduct.name}
-                    </span>
-                    <span className="font-mono font-bold text-teal-800">
-                      {selectedCatalogProduct.unitValueXaf.toLocaleString()} XAF / unit
-                    </span>
-                  </div>
-                  <div className="text-slate-600 text-xs">
-                    {selectedCatalogProduct.specifications}
-                  </div>
-                  <div className="text-slate-500 text-xs">
-                    Fulfilled by: <strong>{selectedCatalogProduct.partnerName}</strong> &bull; Lead time: 5-7 business days
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="block font-semibold mb-1 text-slate-700">
-                  Quantity Required
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="50"
-                  value={claimQuantity}
-                  onChange={(e) => setClaimQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono"
-                />
-              </div>
-
-              {selectedCatalogProduct && (
-                <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-xs font-semibold">
-                  <span>Total Order Cost:</span>
-                  <span
-                    className={`font-mono text-sm font-bold ${
-                      selectedCatalogProduct.unitValueXaf * claimQuantity >
-                      currentAgreement.accruedCompensationBalanceXaf
-                        ? 'text-rose-600'
-                        : 'text-emerald-700'
-                    }`}
+              <FormField label={L('Legal entity', 'Entité juridique')}>
+                {(p) => <input {...p} type="text" value={wizardForm.legalEntity} onChange={(e) => setWizardForm({ ...wizardForm, legalEntity: e.target.value })} className={inputCls} />}
+              </FormField>
+              <FormField label={L('Ministry code', 'Code du ministère')} required>
+                {(p) => <input {...p} type="text" required placeholder="MIN-SGM-012" value={wizardForm.code} onChange={(e) => setWizardForm({ ...wizardForm, code: e.target.value })} className={inputCls} />}
+              </FormField>
+              <FormField label={L('Category', 'Catégorie')}>
+                {(p) => (
+                  <select {...p} value={wizardForm.category} onChange={(e) => setWizardForm({ ...wizardForm, category: e.target.value as TenantHospital['category'] })} className={inputCls}>
+                    {['District Hospital', 'Regional Hospital', 'National Referral', 'Sub-Divisional (CMA)', 'Integrated Health Centre (CSI)', 'Mobile Outreach Fleet', 'Faith-Based Mission'].map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                )}
+              </FormField>
+              <FormField label={L('Region', 'Région')}>
+                {(p) => (
+                  <select {...p} value={wizardForm.region} onChange={(e) => setWizardForm({ ...wizardForm, region: e.target.value })} className={inputCls}>
+                    {['Centre', 'Littoral', 'West', 'North', 'Far North', 'Adamawa', 'East', 'South', 'North West', 'South West'].map((r) => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                )}
+              </FormField>
+            </div>
+          )}
+          {onboardingStep === 2 && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={L('Health district', 'District de santé')}>
+                {(p) => <input {...p} type="text" value={wizardForm.district} onChange={(e) => setWizardForm({ ...wizardForm, district: e.target.value })} className={inputCls} />}
+              </FormField>
+              <FormField label={L('Beds', 'Lits')}>
+                {(p) => <input {...p} type="number" value={wizardForm.bedCapacity} onChange={(e) => setWizardForm({ ...wizardForm, bedCapacity: parseInt(e.target.value, 10) || 0 })} className={`${inputCls} tabular-nums`} />}
+              </FormField>
+              <FormField label={L('Plan', 'Formule')}>
+                {(p) => (
+                  <select
+                    {...p}
+                    value={wizardForm.subscriptionPlan}
+                    onChange={(e) => {
+                      const plan = e.target.value as TenantSubscriptionPlan;
+                      const configured = planPrices.priceFor(plan); // set by the platform administrator; null = not configured
+                      setWizardForm({ ...wizardForm, subscriptionPlan: plan, monthlyFeeXaf: configured ?? 0 });
+                    }}
+                    className={inputCls}
                   >
-                    {(selectedCatalogProduct.unitValueXaf * claimQuantity).toLocaleString()} XAF
-                  </span>
+                    <option value="Enterprise Health System">Enterprise Health System</option>
+                    <option value="Regional Network Tier">Regional Network Tier</option>
+                    <option value="District Hospital Tier">District Hospital Tier</option>
+                    <option value="Standard Clinic Tier">Standard Clinic Tier</option>
+                    <option value="Mobile Outreach Free">Mobile Outreach Free</option>
+                  </select>
+                )}
+              </FormField>
+              <FormField label={L('Monthly fee (XAF)', 'Tarif mensuel (XAF)')}>
+                {(p) => <input {...p} type="number" value={wizardForm.monthlyFeeXaf} onChange={(e) => setWizardForm({ ...wizardForm, monthlyFeeXaf: parseInt(e.target.value, 10) || 0 })} className={`${inputCls} tabular-nums`} />}
+              </FormField>
+            </div>
+          )}
+          {onboardingStep === 3 && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={L('Administrator name', 'Nom de l’administrateur')} required>
+                {(p) => <input {...p} type="text" required value={wizardForm.adminName} onChange={(e) => setWizardForm({ ...wizardForm, adminName: e.target.value })} className={inputCls} />}
+              </FormField>
+              <FormField label={L('Administrator email', 'E-mail de l’administrateur')} required>
+                {(p) => <input {...p} type="email" required value={wizardForm.adminEmail} onChange={(e) => setWizardForm({ ...wizardForm, adminEmail: e.target.value })} className={inputCls} />}
+              </FormField>
+              {!cp && (
+                <div className="sm:col-span-2">
+                  <FormField label={L('Temporary password', 'Mot de passe temporaire')} hint={L('Leave empty to use the default temporary password.', 'Laisser vide pour utiliser le mot de passe temporaire par défaut.')}>
+                    {(p) => <input {...p} type="text" autoComplete="off" value={wizardForm.adminPassword} onChange={(e) => setWizardForm({ ...wizardForm, adminPassword: e.target.value })} className={inputCls} />}
+                  </FormField>
                 </div>
               )}
             </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setIsClaimProductModalOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={
-                  !selectedCatalogProduct ||
-                  selectedCatalogProduct.unitValueXaf * claimQuantity >
-                    currentAgreement.accruedCompensationBalanceXaf
-                }
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-teal-800 hover:bg-teal-900 text-white disabled:opacity-40"
-              >
-                Confirm Dispatch Order
-              </button>
-            </div>
-          </form>
-        </div>
+          )}
+        </Modal>
       )}
 
-      {/* =========================================================================
-          MODAL 7: CASH COMPENSATION DISBURSEMENT MODAL
-         ========================================================================= */}
+      {inspectingEncounter && (
+        <Modal
+          title={L('Consultation', 'Consultation')}
+          footer={<Button tone="plain" onClick={() => setInspectingEncounter(null)}>{L('Close', 'Fermer')}</Button>}
+        >
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            <Fact label={L('Patient', 'Patient')} value={inspectingEncounter.patientName} hint={inspectingEncounter.clinicNumber} />
+            <Fact label={L('Hospital', 'Hôpital')} value={inspectingEncounter.facilityName} hint={inspectingEncounter.facilityCode} />
+            <Fact label={L('Clinician', 'Clinicien')} value={inspectingEncounter.clinicianName} hint={sentence(inspectingEncounter.clinicianRole)} />
+            <Fact label={L('Date', 'Date')} value={inspectingEncounter.date} />
+            <Fact label={L('Diagnosis', 'Diagnostic')} value={inspectingEncounter.primaryDiagnosis} hint={inspectingEncounter.secondaryDiagnosis || undefined} />
+            {inspectingEncounter.vitals?.systolicBp ? (
+              <Fact label={L('Blood pressure', 'Tension artérielle')} value={`${inspectingEncounter.vitals.systolicBp}/${inspectingEncounter.vitals.diastolicBp} mmHg`} hint={inspectingEncounter.vitals.temperatureC ? `${inspectingEncounter.vitals.temperatureC} °C` : undefined} />
+            ) : null}
+          </dl>
+          <div>
+            <div className="text-xs text-slate-500">{L('Complaint and notes', 'Motif et notes')}</div>
+            <p className="text-sm text-slate-800 mt-1">{inspectingEncounter.chiefComplaint}</p>
+            <p className="text-sm text-slate-700 mt-1">{inspectingEncounter.examinationNotes}</p>
+          </div>
+          {inspectingEncounter.prescriptions?.length > 0 && (
+            <div>
+              <div className="text-xs text-slate-500">{L('Prescriptions', 'Ordonnances')} ({inspectingEncounter.prescriptions.length})</div>
+              <ul className="mt-1 divide-y divide-slate-200/70 text-sm">
+                {inspectingEncounter.prescriptions.map((rx: any, idx: number) => (
+                  <li key={idx} className="py-2 flex items-center justify-between gap-3">
+                    <span className="text-slate-900">{rx.medicationName} ({rx.dosage})</span>
+                    <span className="tabular-nums text-slate-600">{rx.quantityDispensed}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Modal>
+      )}
+
+      {inspectingPatient && (
+        <Modal
+          title={inspectingPatient.fullName}
+          footer={<Button tone="plain" onClick={() => setInspectingPatient(null)}>{L('Close', 'Fermer')}</Button>}
+        >
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            <Fact label={L('Hospital', 'Hôpital')} value={inspectingPatient.facilityName} hint={inspectingPatient.facilityCode} />
+            <Fact label={L('National health ID', 'Identifiant national de santé')} value={inspectingPatient.nationalHealthId || L('Not assigned', 'Non attribué')} />
+            <Fact label={L('Age and sex', 'Âge et sexe')} value={`${inspectingPatient.age} ${L('years', 'ans')} · ${inspectingPatient.gender}`} />
+            <Fact label={L('Village', 'Village')} value={inspectingPatient.village} hint={inspectingPatient.healthDistrict} />
+            <Fact label={L('Allergies', 'Allergies')} value={inspectingPatient.knownAllergies?.join(', ') || L('None known', 'Aucune connue')} />
+            <Fact label={L('Long-term conditions', 'Maladies chroniques')} value={inspectingPatient.chronicConditions?.join(', ') || L('None recorded', 'Aucune enregistrée')} />
+          </dl>
+        </Modal>
+      )}
+
+      {isSigningModalOpen && (
+        <Modal
+          title={L('Sign the data use agreement', 'Signer l’accord d’utilisation des données')}
+          onSubmit={handleSignAgreement}
+          footer={
+            <>
+              <Button tone="plain" onClick={() => setIsSigningModalOpen(false)}>{L('Cancel', 'Annuler')}</Button>
+              <Button type="submit" disabled={!hasAgreedToDuaTerms || !signatoryNameInput.trim()}>{L('Sign', 'Signer')}</Button>
+            </>
+          }
+        >
+          <p className="text-sm text-slate-700">
+            {currentAgreement.facilityName} ({currentAgreement.facilityCode}) · {licenceName} · {compensationName}
+          </p>
+          <FormField label={L('Signatory name', 'Nom du signataire')} required>
+            {(p) => <input {...p} type="text" required value={signatoryNameInput} onChange={(e) => setSignatoryNameInput(e.target.value)} className={inputCls} />}
+          </FormField>
+          <FormField label={L('Signatory title', 'Fonction du signataire')} required>
+            {(p) => <input {...p} type="text" required value={signatoryTitleInput} onChange={(e) => setSignatoryTitleInput(e.target.value)} className={inputCls} />}
+          </FormField>
+          <div className="flex items-start gap-2.5">
+            <input type="checkbox" id="modalSignCheck" checked={hasAgreedToDuaTerms} onChange={(e) => setHasAgreedToDuaTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-teal-700" />
+            <label htmlFor="modalSignCheck" className="text-sm text-slate-700">
+              {L('I certify that I am authorised to sign this agreement for the hospital.', 'Je certifie être habilité à signer cet accord pour l’hôpital.')}
+            </label>
+          </div>
+        </Modal>
+      )}
+
+      {isClaimProductModalOpen && (
+        <Modal
+          title={L('Order supplies', 'Commander des fournitures')}
+          onSubmit={handleClaimProduct}
+          footer={
+            <>
+              <Button tone="plain" onClick={() => setIsClaimProductModalOpen(false)}>{L('Cancel', 'Annuler')}</Button>
+              <Button type="submit" disabled={!selectedCatalogProduct || selectedCatalogProduct.unitValueXaf * claimQuantity > currentAgreement.accruedCompensationBalanceXaf}>{L('Place order', 'Passer la commande')}</Button>
+            </>
+          }
+        >
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+            <Fact label={L('Balance', 'Solde')} value={xaf(currentAgreement.accruedCompensationBalanceXaf)} />
+            <Fact label={L('Deliver to', 'Livrer à')} value={currentAgreement.facilityName} />
+          </dl>
+          <FormField label={L('Product', 'Produit')} required>
+            {(p) => (
+              <select {...p} required value={selectedCatalogProduct?.id || ''} onChange={(e) => setSelectedCatalogProduct(inKindCatalog.find((x) => x.id === e.target.value) || null)} className={inputCls}>
+                <option value="">{L('Choose a product', 'Choisir un produit')}</option>
+                {inKindCatalog.map((prod) => (
+                  <option key={prod.id} value={prod.id}>{prod.name} · {prod.partnerName} · {xaf(prod.unitValueXaf)}</option>
+                ))}
+              </select>
+            )}
+          </FormField>
+          {selectedCatalogProduct && (
+            <p className="text-xs text-slate-500">{selectedCatalogProduct.specifications} {L('Supplied by', 'Fourni par')} {selectedCatalogProduct.partnerName}.</p>
+          )}
+          <FormField label={L('Quantity', 'Quantité')}>
+            {(p) => <input {...p} type="number" min="1" max="50" value={claimQuantity} onChange={(e) => setClaimQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))} className={`${inputCls} tabular-nums`} />}
+          </FormField>
+          {selectedCatalogProduct && (
+            <p className="flex items-center justify-between text-sm pt-3 border-t border-slate-200/70">
+              <span className="text-slate-600">{L('Total', 'Total')}</span>
+              <span className={`font-semibold tabular-nums ${selectedCatalogProduct.unitValueXaf * claimQuantity > currentAgreement.accruedCompensationBalanceXaf ? 'text-red-700' : 'text-slate-900'}`}>
+                {xaf(selectedCatalogProduct.unitValueXaf * claimQuantity)}
+              </span>
+            </p>
+          )}
+        </Modal>
+      )}
+
       {isCashPayoutModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCashPayout}
-            className="bg-white rounded-2xl border border-slate-300 p-6 max-w-md w-full shadow-sm space-y-4"
-          >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div className="flex items-center gap-2">
-                <DollarSign className="w-5 h-5 text-emerald-600" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Request Cash Disbursement
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsCashPayoutModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+        <Modal
+          title={L('Request payout', 'Demander un versement')}
+          onSubmit={handleCashPayout}
+          footer={
+            <>
+              <Button tone="plain" onClick={() => setIsCashPayoutModalOpen(false)}>{L('Cancel', 'Annuler')}</Button>
+              <Button type="submit" disabled={payoutAmountXaf <= 0 || payoutAmountXaf > currentAgreement.accruedCompensationBalanceXaf || !payoutRecipient.trim()}>{L('Request payout', 'Demander le versement')}</Button>
+            </>
+          }
+        >
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+            <Fact label={L('Balance', 'Solde')} value={xaf(currentAgreement.accruedCompensationBalanceXaf)} />
+            <Fact label={L('Pay to', 'Bénéficiaire')} value={currentAgreement.facilityName} />
+          </dl>
+          <FormField label={L('Amount (XAF)', 'Montant (XAF)')} required>
+            {(p) => <input {...p} type="number" required min="500" max={currentAgreement.accruedCompensationBalanceXaf} value={payoutAmountXaf} onChange={(e) => setPayoutAmountXaf(parseInt(e.target.value, 10) || 0)} className={`${inputCls} tabular-nums`} />}
+          </FormField>
+          <FormField label={L('Paid by', 'Moyen de paiement')} required>
+            {(p) => (
+              <select {...p} value={payoutChannel} onChange={(e) => setPayoutChannel(e.target.value as any)} className={inputCls}>
+                <option value="mtn_momo">MTN Mobile Money</option>
+                <option value="orange_money">Orange Money</option>
+                <option value="bank_transfer">{L('Bank transfer', 'Virement bancaire')}</option>
+              </select>
+            )}
+          </FormField>
+          <FormField label={L('Account or phone number', 'Compte ou numéro de téléphone')} required>
+            {(p) => <input {...p} type="text" required value={payoutRecipient} onChange={(e) => setPayoutRecipient(e.target.value)} className={inputCls} />}
+          </FormField>
+        </Modal>
+      )}
 
-            <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Available Accrued Balance:</span>
-                <span className="font-bold font-mono text-emerald-700">
-                  {currentAgreement.accruedCompensationBalanceXaf.toLocaleString()} XAF
-                </span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-slate-500">Beneficiary Institution:</span>
-                <span className="font-semibold text-slate-800">
-                  {currentAgreement.facilityName}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold mb-1 text-slate-700">
-                  Disbursement Amount (XAF) *
-                </label>
-                <input
-                  type="number"
-                  required
-                  min="500"
-                  max={currentAgreement.accruedCompensationBalanceXaf}
-                  value={payoutAmountXaf}
-                  onChange={(e) => setPayoutAmountXaf(parseInt(e.target.value, 10) || 0)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1 text-slate-700">
-                  Payout Remittance Channel *
-                </label>
-                <select
-                  value={payoutChannel}
-                  onChange={(e) => setPayoutChannel(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium"
-                >
-                  <option value="mtn_momo">MTN Mobile Money Cameroon</option>
-                  <option value="orange_money">Orange Money Cameroon</option>
-                  <option value="bank_transfer">Direct Treasury Wire (UBA / Ecobank)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1 text-slate-700">
-                  Destination Account / Phone Number *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={payoutRecipient}
-                  onChange={(e) => setPayoutRecipient(e.target.value)}
-                  placeholder="e.g. +237 677 888 999 or CM21 1000 5000 ..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setIsCashPayoutModalOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={
-                  payoutAmountXaf <= 0 ||
-                  payoutAmountXaf > currentAgreement.accruedCompensationBalanceXaf ||
-                  !payoutRecipient.trim()
-                }
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white disabled:opacity-40"
-              >
-                Disburse Payout
-              </button>
-            </div>
-          </form>
+      {toastMessage && (
+        <div role="status" className="fixed bottom-6 right-4 left-4 sm:left-auto sm:right-6 z-50 sm:max-w-md px-4 py-3 rounded-xl bg-slate-900 text-white text-sm flex items-start gap-2.5">
+          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{toastMessage}</span>
         </div>
       )}
-    </div>
+    </Page>
   );
 };
