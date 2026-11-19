@@ -8,7 +8,9 @@ import com.opeshealth.research_ctms.application.CategoryDatasets;
 import com.opeshealth.research_ctms.application.CategoryExportJob;
 import com.opeshealth.research_ctms.application.CategoryExportRepository;
 import com.opeshealth.research_ctms.application.CategoryExportService;
+import com.opeshealth.research_ctms.application.DispensationDataset;
 import com.opeshealth.research_ctms.application.ExportService;
+import com.opeshealth.research_ctms.application.PharmacyExportRepository;
 import com.opeshealth.research_ctms.application.ResearchCategoryDatasets;
 import com.opeshealth.research_ctms.application.ResearchRepository;
 import java.time.Clock;
@@ -29,8 +31,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class ExportJobEngineConfig {
     @Bean CategoryExportRepository categoryExportRepository(JdbcTemplate jdbc) { return new JdbcCategoryExportRepository(jdbc); }
 
-    /** Seam: further producers (e.g. the pharmacy-dispensation datasets) are added to this map, keyed {@code category/domain}. */
-    @Bean CategoryDatasets categoryDatasets(ExportService.ExportSource patients) { return new ResearchCategoryDatasets(patients, Map.of()); }
+    /** Seam: further producers are added to this map, keyed {@code category/domain}. The stored dispensations feed the FHIR R4 export (MedicationDispense) only. */
+    @Bean CategoryDatasets categoryDatasets(ExportService.ExportSource patients, TenantScopedTransactions tx, PharmacyExportRepository pharmacy, Clock clock) {
+        return new ResearchCategoryDatasets(patients, Map.of(), new DispensationDataset(tx, pharmacy, clock));
+    }
 
     @Bean
     CategoryExportService categoryExportService(TenantScopedTransactions tx, CategoryExportRepository repo, ResearchRepository research, CategoryDatasets datasets, IdempotencyKeys idem, AuditRecorder audit, Clock clock,

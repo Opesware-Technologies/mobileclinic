@@ -1324,6 +1324,9 @@ export interface DeidentificationPipelineConfig {
     clampOver89: boolean;
   };
   customRules: CustomPiiRule[];
+  /** Java pipeline this local pipeline is saved as (api.research_ctms), and the server version for If-Match. */
+  serverId?: string;
+  serverVersion?: number;
   createdAt: string;
   updatedAt: string;
 }

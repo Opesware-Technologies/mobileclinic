@@ -30,11 +30,35 @@ public class ResearchCategoryDatasets implements CategoryDatasets {
 
     private final ExportService.ExportSource patients;
     private final Map<String, Producer> extra;
+    private final Producer dispensations;
 
     /** {@code extra}: further producers keyed {@code category/domain} (the seam for the pharmacy datasets). */
-    public ResearchCategoryDatasets(ExportService.ExportSource patients, Map<String, Producer> extra) {
+    public ResearchCategoryDatasets(ExportService.ExportSource patients, Map<String, Producer> extra) { this(patients, extra, null); }
+
+    /**
+     * {@code dispensations}: the de-identified pharmacy dispensations (stored, FHIR-ingested), used ONLY for the FHIR R4 export (MedicationDispense); null when not wired. The tabular pharmacy categories are
+     * still refused through {@link #resolve} (PRODUCER_NOT_WIRED): their datasets keep their own engine (pharmacy exports).
+     */
+    public ResearchCategoryDatasets(ExportService.ExportSource patients, Map<String, Producer> extra, Producer dispensations) {
         this.patients = patients;
         this.extra = extra == null ? Map.of() : Map.copyOf(extra);
+        this.dispensations = dispensations;
+    }
+
+    /**
+     * FHIR R4 Bundle export. Only resources with a Java source: {@code patients_cohort} of {@code clinical_medicine_research} (Patient) and {@code pharmacy_dispensations} of the clinical, pharmacology and
+     * surveillance categories (Patient + MedicationDispense). Everything else (encounters, vitals, observations, costs, the AI-training set) is refused with 409 SOURCE_NOT_MODELLED.
+     */
+    @Override
+    public Producer resolveFhir(String category, String domain) {
+        if (!com.opeshealth.research_ctms.domain.CategoryExports.CATEGORIES.contains(category)) throw new ExportEngineException(ExportEngineException.Kind.INVALID, "UNKNOWN_CATEGORY", "unknown exportCategory");
+        if ("clinical_medicine_research".equals(category) && "patients_cohort".equals(domain)) return this::cohort;
+        if ("pharmacy_dispensations".equals(domain) && Set.of("clinical_medicine_research", "drug_betterment_pharmacology", "epidemiological_surveillance").contains(category)) {
+            if (dispensations == null) throw new Unavailable("PRODUCER_NOT_WIRED", "the pharmacy dispensations are not wired to the export job engine");
+            return dispensations;
+        }
+        throw new Unavailable("SOURCE_NOT_MODELLED", "a FHIR bundle can only be built from the patient cohort (Patient) or the pharmacy dispensations (Patient + MedicationDispense); '" + category + "/" + domain
+                + "' needs resources (encounters, observations, costs) that have no Java source");
     }
 
     @Override

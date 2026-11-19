@@ -16105,7 +16105,7 @@
         ],
         "operationId": "updateDeidPipeline",
         "x-opes-product": "de-identified-research-data",
-        "description": "Full replacement of the editable fields; the origin never changes and an omitted salt keeps the stored one.",
+        "description": "Admin or research officer (role checked before the body). Full replacement of the editable fields in place; the origin never changes and an omitted salt keeps the stored one. If-Match (the pipeline version) is required: 428 without it, 412 when it is stale. Audited.",
         "parameters": [
           {
             "name": "id",
@@ -16114,6 +16114,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The pipeline version"
           }
         ],
         "requestBody": {
@@ -16148,6 +16157,12 @@
           },
           "404": {
             "$ref": "#/components/responses/Problem"
+          },
+          "412": {
+            "description": "Stale If-Match"
+          },
+          "428": {
+            "description": "If-Match missing"
           },
           "default": {
             "$ref": "#/components/responses/Problem"
@@ -82099,6 +82114,11 @@
                   "type": "object"
                 }
               },
+              "application/fhir+json": {
+                "schema": {
+                  "type": "object"
+                }
+              },
               "text/csv": {
                 "schema": {
                   "type": "string"
@@ -136839,9 +136859,11 @@
             "type": "string",
             "enum": [
               "json",
-              "csv"
+              "csv",
+              "fhir"
             ],
-            "default": "json"
+            "default": "json",
+            "description": "fhir: a de-identified FHIR R4 Bundle (type collection); only clinical_medicine_research/patients_cohort (Patient) and pharmacy_dispensations (Patient + MedicationDispense) accept it, anything else is 409 SOURCE_NOT_MODELLED"
           },
           "irbProtocol": {
             "type": "string",
@@ -136918,7 +136940,8 @@
             "type": "string",
             "enum": [
               "json",
-              "csv"
+              "csv",
+              "fhir"
             ]
           },
           "irbProtocol": {

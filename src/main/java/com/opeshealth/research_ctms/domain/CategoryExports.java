@@ -40,7 +40,8 @@ public final class CategoryExports {
     public static final Set<String> CATEGORIES = Set.of("clinical_medicine_research", "ai_machine_learning_training", "drug_betterment_pharmacology", "epidemiological_surveillance", "health_economics_supply_chain");
     /** The TypeScript domains. */
     public static final Set<String> DOMAINS = Set.of("all_combined", "clinical_encounters", "patients_cohort", "pharmacy_dispensations");
-    public static final Set<String> FORMATS = Set.of("json", "csv");
+    /** {@code fhir}: a FHIR R4 Bundle (type collection) of the released records, see {@link ResearchFhirBundle}; only datasets with a FHIR mapping accept it. */
+    public static final Set<String> FORMATS = Set.of("json", "csv", "fhir");
 
     /** Failure codes stored on a failed job. None of them stores or returns any record. */
     public static final class Failure {
@@ -81,10 +82,13 @@ public final class CategoryExports {
     /** Filename: category, date and a short job id only (never a facility, patient or actor). */
     public static String filename(String category, String jobId, Instant at, String format) {
         String day = at.toString().substring(0, 10);
-        return "opes-" + category.replace('_', '-') + "-" + day + "-" + jobId.substring(0, Math.min(8, jobId.length())) + "." + format;
+        return "opes-" + category.replace('_', '-') + "-" + day + "-" + jobId.substring(0, Math.min(8, jobId.length())) + "." + ("fhir".equals(format) ? "fhir.json" : format);
     }
 
-    public static String mimeType(String format) { return "csv".equals(format) ? "text/csv;charset=utf-8" : "application/json;charset=utf-8"; }
+    public static String mimeType(String format) {
+        if ("fhir".equals(format)) return "application/fhir+json;charset=utf-8";
+        return "csv".equals(format) ? "text/csv;charset=utf-8" : "application/json;charset=utf-8";
+    }
 
     /** RFC 4180 CSV of flat records with the given columns. */
     public static String csv(List<String> columns, List<Map<String, Object>> records) {

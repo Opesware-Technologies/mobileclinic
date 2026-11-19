@@ -5571,6 +5571,17 @@ class OfflineSqlEngine {
   /**
    * Creates or updates a configurable de-identification pipeline with custom PII removal rules.
    */
+  /** Remembers which server pipeline (id + version) a local pipeline was saved as; no local audit entry (the server audits). */
+  public linkDeidentificationPipelineToServer(id: string, serverId: string, serverVersion: number): DeidentificationPipelineConfig | null {
+    const existing = this.getDeidentificationPipelines();
+    const idx = existing.findIndex((p) => p.id === id);
+    if (idx < 0) return null;
+    existing[idx] = { ...existing[idx], serverId, serverVersion };
+    this.state.deidentificationPipelines = [...existing];
+    this.saveState();
+    return existing[idx];
+  }
+
   public saveDeidentificationPipeline(pipeline: DeidentificationPipelineConfig): DeidentificationPipelineConfig {
     const existing = this.getDeidentificationPipelines();
     const updated: DeidentificationPipelineConfig = {

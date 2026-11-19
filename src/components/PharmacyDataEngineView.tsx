@@ -4,7 +4,7 @@
  * Multi-Tenant Pharmacy Data Engine, HIPAA Safe Harbor De-identifier & Licensing Marketplace
  * Opes Health Systems
  */
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Pill,
   ShieldCheck,
@@ -59,9 +59,14 @@ import { problemMessage } from '../api/moduleSource';
 import { auth } from '../lib/firebase.ts';
 import { useModuleApi } from '../api/dataSourceCommon';
 import {
-  createResearchExportsApi, createExportJobsApi, createNerScrubApi, facilityIdsFor, javaExportFormat,
-  type CategoryExportJob, type ScrubbingLogRequest, type DeidPipelineRequest,
+  createResearchExportsApi, createExportJobsApi, createNerScrubApi, facilityIdsFor, javaExportFormat, needsFacilityPick, savePipelineOnServer,
+  type CategoryExportJob, type ScrubbingLogRequest,
 } from '../api/researchExportsApi';
+import { createIdentityApi } from '../api/identityApi';
+import { ApiProblem } from '../api/opesClient';
+import { useRuntimeApi } from '../api/kernelSource';
+import { checkIdentifiedExportMfa, isMfaRefusal, mfaSignInAgainMessage, pickFacilityMessage } from '../api/identifiedExportMfa';
+import { PharmacyExportsServerPanel } from './PharmacyExportsServerPanel';
 import { createResearchOpsApi } from '../api/researchOpsApi';
 import {
   IngestedPharmacyRecord,
@@ -275,6 +280,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   const researchOpsJava = useModuleApi('research_ctms', createResearchOpsApi);
   const exportJobsJava = useModuleApi('export_jobs', createExportJobsApi);
   const nerJava = useModuleApi('analytics_ai', createNerScrubApi);
+  // Identified-PHI mode relies on the identity provider's MFA (no Node step-up route any more); null = no Java runtime (offline behaviour).
+  const identityJava = useRuntimeApi(createIdentityApi);
+  const [mfaSignInRequired, setMfaSignInRequired] = useState<boolean>(false);
+  // "All facilities" + a Java call: ask the user to pick ONE facility instead of silently staying offline.
+  const [facilityPick, setFacilityPick] = useState<{ action: 'export_job' | 'fhir_ingest' | 'privacy_audit' | 'secure_download'; format?: ResearchExportFileFormat } | null>(null);
+  const [facilityPickChoice, setFacilityPickChoice] = useState<string>('');
 
   const hasValidStepUpSession = Boolean(
     stepUpSession?.token &&
@@ -324,6 +335,19 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
   // Load live data from offlineDb
   const tenantHospitals = useMemo(() => offlineDb.getTenantHospitals(), []);
+  // Facilities the server says this user may use (Java runtime only; '*' = whole tenant is not a facility to pick).
+  const [serverFacilityIds, setServerFacilityIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!identityJava || !(researchJava || exportJobsJava)) return;
+    let live = true;
+    identityJava.me().then((r) => { if (live) setServerFacilityIds((r.facilityIds ?? []).filter((id) => id && id !== '*')); }, () => {});
+    return () => { live = false; };
+  }, [identityJava, researchJava, exportJobsJava]);
+  const pickableFacilities = useMemo(() => {
+    const known = tenantHospitals.map((th) => ({ id: th.id, name: th.name, code: th.code as string | undefined }));
+    for (const id of serverFacilityIds) if (!known.some((k) => k.id === id)) known.push({ id, name: id, code: undefined });
+    return known;
+  }, [tenantHospitals, serverFacilityIds]);
   const partners = useMemo(() => offlineDb.getDistributionPartners(), []);
   const inKindCatalog = useMemo(() => offlineDb.getInKindCatalog(), []);
   const agreements = useMemo(() => offlineDb.getFacilityLicensingAgreements(), []);
@@ -505,44 +529,12 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       return;
     }
 
-    if (typeof fetch === 'function') {
-      try {
-        const headers = await getApiAuthHeaders();
-        const res = await fetch('/api/auth/step-up', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ mfaCode: code }),
-        });
-        if (res.ok) {
-          const data = (await res.json()) as {
-            token: string;
-            expiresAt: string;
-            verifiedAt: string;
-            actorEmail: string;
-          };
-          setStepUpSession({
-            token: data.token,
-            expiresAt: data.expiresAt,
-            verifiedAt: data.verifiedAt,
-            actorEmail: data.actorEmail || currentUser?.email || '',
-            actorRole: currentUser?.role || 'admin',
-            scope: 'CLINICAL_PHI_EXPORT',
-          });
-          setExportMode('identified');
-          setStepUpModalOpen(false);
-          setStepUpOtpInput('');
-          setCopiedNotification('Step-Up MFA verified (15 min lease). Identified Clinical PHI mode unlocked.');
-          setTimeout(() => setCopiedNotification(null), 4000);
-          return;
-        }
-        if (res.status >= 400 && res.status < 500) {
-          const errJson = (await res.json().catch(() => ({}))) as { error?: string };
-          setStepUpError(errJson.error || 'MFA verification rejected by server.');
-          return;
-        }
-      } catch {
-        // Fallback for offline/unit-test environments without a live Express backend
-      }
+    // The Node POST /api/auth/step-up route is removed (it accepted any 4-8 digit code). With a Java runtime the second factor comes
+    // from the identity provider only; this local code path is the offline build's behaviour and sends nothing.
+    if (identityJava) {
+      setMfaSignInRequired(true);
+      setStepUpError(mfaSignInAgainMessage(language));
+      return;
     }
 
     const now = Date.now();
@@ -646,10 +638,18 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   };
 
   // Secure Research Export Pre-Download Schema Validation Step
-  const handleSecureResearchDownload = (format: ResearchExportFileFormat) => {
+  const handleSecureResearchDownload = (format: ResearchExportFileFormat, scopeOverride?: string) => {
     if (!exportDuaAcknowledged) {
       setCopiedNotification('Please confirm acknowledgment of the HIPAA Data Use Agreement (DUA).');
       setTimeout(() => setCopiedNotification(null), 3500);
+      return;
+    }
+    const scope = scopeOverride ?? exportFacilityScope;
+    // FHIR R4 bundle: the Java export-job engine (api.export_jobs) builds it; "all facilities" first asks for one facility.
+    const javaFhir = format === 'fhir_json' && Boolean(exportJobsJava);
+    if (javaFhir && needsFacilityPick(true, scope)) {
+      setFacilityPickChoice('');
+      setFacilityPick({ action: 'secure_download', format });
       return;
     }
 
@@ -657,7 +657,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       exportCategory: selectedExportCategory,
       domain: exportDatasetDomain,
       format,
-      facilityId: exportFacilityScope,
+      facilityId: scope,
       categoryFilter: selectedCategory,
       irbProtocol: exportIrbProtocol,
       intendedUse: exportIntendedUse,
@@ -686,8 +686,62 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     setSchemaValidationReport(validation);
     setSchemaValidationModalOpen(true);
 
+    // Java FHIR R4 bundle (api.export_jobs ON): job -> poll -> short-lived download reference -> de-identified Bundle.
+    // A refusal (e.g. 409 SOURCE_NOT_MODELLED, privacy config unset) keeps the local package; nothing is invented.
+    const fhirJobs = exportJobsJava;
+    const fhirFacilities = facilityIdsFor(scope);
+    if (javaFhir && fhirJobs && fhirFacilities) {
+      void (async () => {
+        try {
+          let job = await fhirJobs.createJob({
+            exportCategory: selectedExportCategory,
+            domain: exportDatasetDomain as CategoryExportJob['domain'],
+            format: 'fhir',
+            irbProtocol: exportIrbProtocol,
+            intendedUse: exportIntendedUse,
+            facilityIds: fhirFacilities,
+          });
+          for (let attempt = 0; attempt < 20 && (job.status === 'queued' || job.status === 'running'); attempt++) {
+            await new Promise((r) => setTimeout(r, 500));
+            job = await fhirJobs.getJob(job.id);
+          }
+          if (job.status !== 'succeeded') {
+            setCopiedNotification(`Server FHIR export ${job.status}${job.errorCode ? ` (${job.errorCode})` : ''}; the local package is shown.`);
+            setTimeout(() => setCopiedNotification(null), 5000);
+            return;
+          }
+          const link = await fhirJobs.issueDownloadLink(job.id);
+          const body = await fhirJobs.download(job.id, link.ref);
+          const data = typeof body === 'string' ? body : JSON.stringify(body, null, 2);
+          const serverValidation = offlineDb.validateResearchExportIntegrity({
+            exportCategory: selectedExportCategory,
+            format,
+            data,
+            filename: job.filename || exportResult.filename,
+            recordCount: job.recordCount ?? 0,
+            actorName: activeActorName,
+          });
+          setPendingExportPackage({
+            data,
+            filename: job.filename || exportResult.filename,
+            format,
+            recordCount: job.recordCount ?? 0,
+            certificate: exportResult.certificate,
+            serverVerified: true,
+          });
+          setSchemaValidationReport(serverValidation);
+        } catch (e) {
+          setCopiedNotification(
+            isMfaRefusal(e) ? mfaSignInAgainMessage(language) : `Server FHIR export refused: ${e instanceof Error ? e.message : 'unavailable'}; the local package is shown.`
+          );
+          setTimeout(() => setCopiedNotification(null), 5000);
+        }
+      })();
+      return;
+    }
+
     // Execute authoritative server-side de-identification, HMAC-SHA256 study salt, k-anonymity & schema gate
-    if (typeof fetch === 'function') {
+    if (typeof fetch === 'function' && !(format === 'fhir_json' && exportJobsJava)) {
       const endpoint = format === 'fhir_json' ? '/api/exports/fhir-bundle' : '/api/exports/generate';
       void getApiAuthHeaders().then((headers) =>
         fetch(endpoint, {
@@ -698,7 +752,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             exportCategory: selectedExportCategory,
             domain: exportDatasetDomain,
             format,
-            facilityId: exportFacilityScope,
+            facilityId: scope,
             categoryFilter: selectedCategory,
             irbProtocol: exportIrbProtocol,
             intendedUse: exportIntendedUse,
@@ -932,15 +986,21 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   };
 
   // Queue Background Async Bulk Export Job
-  const handleQueueAsyncExportJob = async () => {
+  const handleQueueAsyncExportJob = async (scopeOverride?: string) => {
     if (!exportDuaAcknowledged) {
       setCopiedNotification('Please confirm acknowledgment of the HIPAA Data Use Agreement (DUA).');
       setTimeout(() => setCopiedNotification(null), 3500);
       return;
     }
-    setAsyncJobLoading(true);
-    const javaFacilities = facilityIdsFor(exportFacilityScope);
+    const scope = scopeOverride ?? exportFacilityScope;
     const javaFormat = javaExportFormat(selectedExportFormat);
+    if (needsFacilityPick(Boolean(exportJobsJava && javaFormat), scope)) {
+      setFacilityPickChoice('');
+      setFacilityPick({ action: 'export_job' });
+      return;
+    }
+    setAsyncJobLoading(true);
+    const javaFacilities = facilityIdsFor(scope);
     if (exportJobsJava && javaFacilities && javaFormat) {
       const toRecord = (j: CategoryExportJob) => ({
         jobId: j.id,
@@ -975,8 +1035,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
         }
         setAsyncJobLoading(false);
         return;
-      } catch {
+      } catch (e) {
         // Java refused (e.g. 409 SOURCE_NOT_MODELLED) or offline: use the offline engine below
+        if (isMfaRefusal(e)) {
+          setCopiedNotification(mfaSignInAgainMessage(language));
+          setAsyncJobLoading(false);
+          return;
+        }
       }
     }
     try {
@@ -989,7 +1054,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
             exportCategory: selectedExportCategory,
             domain: exportDatasetDomain,
             format: selectedExportFormat,
-            facilityId: exportFacilityScope,
+            facilityId: scope,
             categoryFilter: selectedCategory,
             irbProtocol: exportIrbProtocol,
             intendedUse: exportIntendedUse,
@@ -1029,7 +1094,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       exportCategory: selectedExportCategory,
       domain: exportDatasetDomain,
       format: selectedExportFormat,
-      facilityId: exportFacilityScope,
+      facilityId: scope,
       categoryFilter: selectedCategory,
       irbProtocol: exportIrbProtocol,
       intendedUse: exportIntendedUse,
@@ -1062,7 +1127,13 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   };
 
   // Partner Hospital FHIR R4 Bundle Ingestion Handler (Idempotent + Dead-Letter Queue)
-  const handleSubmitFhirIngest = async () => {
+  const handleSubmitFhirIngest = async (scopeOverride?: string) => {
+    const scope = scopeOverride ?? exportFacilityScope;
+    if (needsFacilityPick(Boolean(researchJava), scope)) {
+      setFacilityPickChoice('');
+      setFacilityPick({ action: 'fhir_ingest' });
+      return;
+    }
     setFhirIngestError(null);
     let parsed: unknown;
     try {
@@ -1085,7 +1156,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
         `${localResult.errors.join(' ')}${localResult.deadLetterEntry ? ` (DLQ ID: ${localResult.deadLetterEntry.id})` : ''}`
       );
       if (researchJava) {
-        const fid = facilityIdsFor(exportFacilityScope);
+        const fid = facilityIdsFor(scope);
         if (fid) void researchJava.ingestFhir({ facilityId: fid[0], bundle: parsed as Record<string, unknown> }).catch(() => {});
       } else if (typeof fetch === 'function') {
         void getApiAuthHeaders().then((headers) =>
@@ -1099,7 +1170,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       return;
     }
 
-    const fhirFacility = facilityIdsFor(exportFacilityScope);
+    const fhirFacility = facilityIdsFor(scope);
     if (researchJava && fhirFacility) {
       try {
         await researchJava.ingestFhir({ facilityId: fhirFacility[0], bundle: parsed as Record<string, unknown> });
@@ -1178,11 +1249,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
   };
 
   // Category-Driven Privacy Audit Report Generator
-  const handleRunPrivacyAudit = () => {
+  const handleRunPrivacyAudit = (scopeOverride?: string) => {
+    const scope = scopeOverride ?? exportFacilityScope;
+    if (needsFacilityPick(Boolean(researchJava), scope)) {
+      setFacilityPickChoice('');
+      setFacilityPick({ action: 'privacy_audit' });
+      return;
+    }
     const report = offlineDb.generateCategoryPrivacyAudit({
       exportCategory: selectedExportCategory,
       outputFormat: selectedExportFormat,
-      facilityScope: exportFacilityScope,
+      facilityScope: scope,
       irbProtocol: exportIrbProtocol,
       auditorName: activeActorName,
     });
@@ -1193,7 +1270,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
     );
     setTimeout(() => setCopiedNotification(null), 4000);
 
-    const auditFacilities = facilityIdsFor(exportFacilityScope);
+    const auditFacilities = facilityIdsFor(scope);
     if (researchJava) {
       // Server-side audit record (Java shape differs; the on-screen report stays the offline engine's)
       if (auditFacilities) {
@@ -1209,7 +1286,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
           body: JSON.stringify({
             exportCategory: selectedExportCategory,
             outputFormat: selectedExportFormat,
-            facilityScope: exportFacilityScope,
+            facilityScope: scope,
             irbProtocol: exportIrbProtocol,
           }),
         })
@@ -1413,8 +1490,21 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
 
   const syncPipelineToServer = (pipeline: DeidentificationPipelineConfig) => {
     if (researchJava) {
-      const { id: _id, createdAt: _c, updatedAt: _u, ...body } = pipeline;
-      void researchJava.createPipeline(body as unknown as DeidPipelineRequest, `pipeline-${pipeline.id}-${pipeline.updatedAt}`).catch(() => {});
+      // Update the linked server pipeline in place (If-Match = its version); create only the first time.
+      void savePipelineOnServer(researchJava, pipeline as unknown as Parameters<typeof savePipelineOnServer>[1])
+        .then((server) => {
+          const linked = offlineDb.linkDeidentificationPipelineToServer(pipeline.id, server.id, server.version);
+          if (linked) {
+            setSavedPipelines([...offlineDb.getDeidentificationPipelines()]);
+            setActivePipelineConfig((cur) => (cur.id === linked.id ? { ...cur, serverId: server.id, serverVersion: server.version } : cur));
+          }
+        })
+        .catch((e) => {
+          if (e instanceof ApiProblem && e.status === 412) {
+            setCopiedNotification('The pipeline changed on the server since you loaded it; reload it before saving again.');
+            setTimeout(() => setCopiedNotification(null), 5000);
+          }
+        });
     } else if (typeof fetch === 'function') {
       void getApiAuthHeaders().then((headers) =>
         fetch('/api/pipelines', {
@@ -1918,10 +2008,32 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                       if (!canExportIdentifiedPhi || zeroPhiIsolationMode) return;
                       if (hasValidStepUpSession) {
                         setExportMode('identified');
-                      } else {
-                        setStepUpError(null);
-                        setStepUpModalOpen(true);
+                        return;
                       }
+                      void checkIdentifiedExportMfa(identityJava).then((gate) => {
+                        if (gate === 'allowed') {
+                          const now = Date.now();
+                          setStepUpSession({
+                            token: `idp-mfa-${now.toString(36)}`,
+                            expiresAt: new Date(now + 900_000).toISOString(),
+                            verifiedAt: new Date(now).toISOString(),
+                            actorEmail: currentUser?.email || '',
+                            actorRole: currentUser?.role || 'admin',
+                            scope: 'CLINICAL_PHI_EXPORT',
+                          });
+                          setExportMode('identified');
+                          setCopiedNotification('Signed in with two-factor authentication: identified mode active.');
+                          setTimeout(() => setCopiedNotification(null), 4000);
+                        } else if (gate === 'mfa_required') {
+                          setMfaSignInRequired(true);
+                          setStepUpError(mfaSignInAgainMessage(language));
+                          setStepUpModalOpen(true);
+                        } else {
+                          setMfaSignInRequired(false);
+                          setStepUpError(null);
+                          setStepUpModalOpen(true);
+                        }
+                      });
                     }}
                     className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                       !canExportIdentifiedPhi || zeroPhiIsolationMode
@@ -3097,6 +3209,17 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
          ===================================================================== */}
       {activeTab === 'export' && (
         <div className="space-y-6">
+          {researchJava && (
+            <PharmacyExportsServerPanel
+              api={researchJava}
+              language={language}
+              facilities={pickableFacilities}
+              initialFacilityId={exportFacilityScope}
+              drugCategory={selectedCategory}
+              irbProtocol={exportIrbProtocol}
+              intendedUse={exportIntendedUse}
+            />
+          )}
           {/* Security & Authorization Clearance Header Banner */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
@@ -3127,7 +3250,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 <button
                   type="button"
                   data-testid="privacy-audit-btn"
-                  onClick={handleRunPrivacyAudit}
+                  onClick={() => handleRunPrivacyAudit()}
                   className="px-4 py-2.5 text-xs font-bold rounded-xl bg-slate-900 dark:bg-teal-700 hover:bg-slate-800 dark:hover:bg-teal-800 text-white cursor-pointer flex items-center gap-2 shadow-xs whitespace-nowrap"
                 >
                   <ShieldCheck className="w-4 h-4 text-emerald-300" />
@@ -6684,6 +6807,66 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
       {/* =====================================================================
           MODAL 8: STEP-UP MFA CHALLENGE FOR IDENTIFIED CLINICAL PHI ACCESS
          ===================================================================== */}
+      {facilityPick && (
+        <div
+          data-testid="facility-pick-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="facility-pick-title"
+          lang={language}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+        >
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-5 space-y-3 text-xs">
+            <h3 id="facility-pick-title" className="text-base font-bold text-slate-900 dark:text-white">{pickFacilityMessage(language).title}</h3>
+            <p className="text-slate-600 dark:text-slate-400">{pickFacilityMessage(language).body}</p>
+            <label className="block font-semibold text-slate-700 dark:text-slate-300">
+              {pickFacilityMessage(language).label}
+              <select
+                data-testid="facility-pick-select"
+                value={facilityPickChoice}
+                onChange={(e) => setFacilityPickChoice(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              >
+                <option value="">-</option>
+                {pickableFacilities.map((th) => (
+                  <option key={th.id} value={th.id}>
+                    {th.name}{th.code ? ` (${th.code})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setFacilityPick(null)}
+                className="px-4 py-2 font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
+              >
+                {pickFacilityMessage(language).cancel}
+              </button>
+              <button
+                type="button"
+                data-testid="facility-pick-continue"
+                disabled={!facilityPickChoice}
+                onClick={() => {
+                  const pick = facilityPick;
+                  const fid = facilityPickChoice;
+                  if (!pick || !fid) return;
+                  setFacilityPick(null);
+                  setExportFacilityScope(fid);
+                  if (pick.action === 'export_job') void handleQueueAsyncExportJob(fid);
+                  else if (pick.action === 'fhir_ingest') void handleSubmitFhirIngest(fid);
+                  else if (pick.action === 'privacy_audit') handleRunPrivacyAudit(fid);
+                  else handleSecureResearchDownload(pick.format ?? selectedExportFormat, fid);
+                }}
+                className="px-4 py-2 font-bold rounded-xl bg-indigo-600 text-white disabled:opacity-50 cursor-pointer"
+              >
+                {pickFacilityMessage(language).go}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {stepUpModalOpen && (
         <div
           data-testid="stepup-mfa-modal"
@@ -6724,6 +6907,11 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 </div>
               )}
 
+              {mfaSignInRequired ? (
+                <p data-testid="stepup-mfa-signin-again" className="text-slate-700 dark:text-slate-300 font-semibold">
+                  {mfaSignInAgainMessage(language)}
+                </p>
+              ) : (
               <div>
                 <label htmlFor="stepupMfaOtpInput" className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Authenticator 6-Digit OTP
@@ -6739,6 +6927,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white font-mono text-sm tracking-widest outline-none focus:border-amber-600"
                 />
               </div>
+              )}
             </div>
 
             <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-end gap-2">
@@ -6749,6 +6938,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
               >
                 Cancel
               </button>
+              {!mfaSignInRequired && (
               <button
                 type="submit"
                 data-testid="submit-stepup-mfa-btn"
@@ -6757,6 +6947,7 @@ export const PharmacyDataEngineView: React.FC<PharmacyDataEngineViewProps> = ({
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>Verify &amp; Unlock PHI</span>
               </button>
+              )}
             </div>
           </form>
         </div>

@@ -34,7 +34,7 @@ public class ResearchConfig {
     @Bean InKindCatalog inKindCatalog() { return InKindCatalog.fromClasspath(); }
 
     @Bean
-    ResearchService researchService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idem, InKindCatalog catalog, Clock clock) { return new ResearchService(tx, repo, events, idem, catalog, clock); }
+    ResearchService researchService(TenantScopedTransactions tx, ResearchRepository repo, ResearchEvents events, IdempotencyKeys idem, InKindCatalog catalog, Clock clock, com.opeshealth.platform.application.AuditRecorder audit) { return new ResearchService(tx, repo, events, idem, catalog, clock, audit); }
 
     @Bean @ConditionalOnMissingBean(com.opeshealth.platform.application.migration.MigrationRuns.class)
     com.opeshealth.platform.application.migration.MigrationRuns researchMigrationRuns(JdbcTemplate jdbc) { return new com.opeshealth.platform.infrastructure.persistence.JdbcMigrationRuns(jdbc); }
