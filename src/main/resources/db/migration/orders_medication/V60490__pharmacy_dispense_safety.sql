@@ -15,6 +15,7 @@ CREATE TABLE orders_medication.product_identifier (
 -- one barcode names one product per facility; a drug code may be shared by several items (strengths, brands)
 CREATE UNIQUE INDEX product_identifier_barcode_uq ON orders_medication.product_identifier (tenant_id, facility_id, value) WHERE kind = 'barcode';
 CREATE UNIQUE INDEX product_identifier_item_uq ON orders_medication.product_identifier (tenant_id, facility_id, lower(item_name), kind, value);
+CREATE INDEX product_identifier_time_idx ON orders_medication.product_identifier (tenant_id, facility_id, created_at DESC, id DESC);
 CREATE INDEX product_identifier_item_idx ON orders_medication.product_identifier (tenant_id, facility_id, lower(item_name));
 
 -- 2. Pharmacist verification overrides: every medication-safety alert shown at verification and the reason the pharmacist gave to proceed. Insert-only.

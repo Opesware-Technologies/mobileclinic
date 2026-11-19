@@ -60,7 +60,9 @@ public class ProductIdentifierService {
             var prior = idempotency.find(ctx.tenantId(), key);
             if (prior.isPresent()) {
                 if (!prior.get().requestHash().equals(hash)) throw new StockException(Kind.IDEMPOTENCY_CONFLICT, "Idempotency-Key reused with a different request");
-                return repo.find(ctx.tenantId(), in.facilityId(), in.itemName().trim(), kind, value).orElseThrow();
+                Identifier replayed = repo.find(ctx.tenantId(), in.facilityId(), in.itemName().trim(), kind, value).orElseThrow();
+                if (!ctx.canAccessFacility(replayed.facilityId())) throw new StockException(Kind.FACILITY_FORBIDDEN, "facility not allowed");   // D521: replay re-checks facility access
+                return replayed;
             }
             if (kind.equals("barcode")) {
                 var taken = repo.findBarcode(ctx.tenantId(), Set.of(in.facilityId()), value);

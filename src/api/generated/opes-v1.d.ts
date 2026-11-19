@@ -15148,7 +15148,7 @@ export interface paths {
         put?: never;
         /**
          * verifyPrescriptionOrder
-         * @description Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state.
+         * @description Only a pharmacist. ordered -> pharmacist_verified. Dispensing through the prescription workflow requires this state. C-14: optional body {overrides:[{alertKey, reason}]}: every medication-safety alert of the dispense review that needs a reason must have one (422 OVERRIDE_REQUIRED); each override is stored and audited.
          */
         post: operations["verifyPrescriptionOrder"];
         delete?: never;
@@ -15235,6 +15235,106 @@ export interface paths {
          * @description Only a pharmacist, with a reason per item. The ONLY way dispensed stock is reversed: an append-only return movement on the stock ledger plus a return record, audited. Billing is not reversed here.
          */
         post: operations["returnPrescriptionDispensing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/dispense-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getPrescriptionDispenseReview
+         * @description C-14. Pharmacist, admin or clinician. Patient banner (age, allergies as recorded), all active medications, medication-safety alerts from the clinic dataset with severity and whether an override reason is required, what was NOT checked, FEFO lot suggestion, tariff price and registered barcodes per line, dispensings still inside the undo window.
+         */
+        get: operations["getPrescriptionDispenseReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/confirmed-dispensings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * dispensePrescriptionOrderConfirmed
+         * @description C-14 CLINICAL-RISK. Only a pharmacist. As dispensePrescriptionOrder, from the confirm sheet: each line needs the scanned product barcode (checked against the clinic's barcode register) or the reason the scan was skipped; an optional non-FEFO lot needs a reason (blocked lots refused). Idempotent.
+         */
+        post: operations["dispensePrescriptionOrderConfirmed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/prescription-orders/{id}/dispensings/{dispensingId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * voidPrescriptionDispensing
+         * @description C-14. Only a pharmacist, with a reason, within the clinic's undo window (opes.pharmacy.void-window-minutes, default 10). In ONE transaction: stock goes back to the very lots it came from, the invoice line is reversed (refused when the invoice can no longer change: use a credit note), a void record points at the dispensing, the order state is recomputed. Audited, idempotent.
+         */
+        post: operations["voidPrescriptionDispensing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/product-identifiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * registerProductIdentifier
+         * @description C-14. Admin or pharmacist. Links a product barcode or a drug code (ATC / SNOMED CT) to a stock item, entered by the clinic (nothing seeded). Idempotent; audited.
+         */
+        post: operations["registerProductIdentifier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders-medication/product-identifiers/barcodes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * getProductByBarcode
+         * @description C-14. Admin, clinician, triage_nurse or pharmacist. The product a scanned barcode names, within the caller's facilities.
+         */
+        get: operations["getProductByBarcode"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -35606,7 +35706,7 @@ export interface components {
             orderId: string;
             lineNo: number;
             /** @enum {string} */
-            kind: "dispense" | "return";
+            kind: "dispense" | "return" | "void";
             /** @description The quantity ACTUALLY supplied (or returned) */
             quantity: number;
             /** @description What the pharmacist asked for; larger than quantity when stock ran short */
@@ -35646,6 +35746,112 @@ export interface components {
             unpriced: boolean;
             /** @description true when the same Idempotency-Key was already applied: nothing was supplied or billed again */
             replay: boolean;
+        };
+        DispenseReviewAlert: {
+            key: string;
+            type: string;
+            /** @description From the clinic's dataset; never invented */
+            severity: string;
+            message: string;
+            overrideRequired: boolean;
+        };
+        PrescriptionDispenseReview: {
+            order: components["schemas"]["PrescriptionOrder"];
+            patient?: {
+                patientId?: string;
+                fullName?: string;
+                ageYears?: number | null;
+                sex?: string;
+                mrn?: string;
+                allergies?: string[];
+                allergiesRecorded?: boolean;
+                /** @description null: no weight on the platform record (never estimated) */
+                weightKg?: number | null;
+            } | null;
+            activeMedications: {
+                orderId?: string;
+                state?: string;
+                medicationName?: string;
+                dosage?: string;
+                frequency?: string;
+                /** Format: date-time */
+                orderedAt?: string;
+            }[];
+            safety: {
+                /** @enum {string} */
+                status?: "checked" | "not_configured" | "not_enabled" | "not_permitted";
+                datasetId?: string | null;
+                datasetVersion?: number | null;
+                alerts?: components["schemas"]["DispenseReviewAlert"][];
+                notChecked?: string[];
+                review?: string;
+            };
+            lines: {
+                lineNo?: number;
+                itemName?: string | null;
+                unit?: string | null;
+                remaining?: number;
+                suggestedLot?: {
+                    lotId?: string;
+                    batchNumber?: string;
+                    /** Format: date */
+                    expiryDate?: string;
+                    onHand?: number;
+                } | null;
+                usableLots?: number;
+                /**
+                 * Format: int64
+                 * @description Clinic tariff; null = unpriced
+                 */
+                unitPriceXaf?: number | null;
+                barcodes?: string[];
+                drugCodes?: string[];
+            }[];
+            /** Format: int64 */
+            voidWindowMinutes: number;
+            overrides: {
+                alertKey?: string;
+                alertType?: string;
+                severity?: string;
+                message?: string;
+                reason?: string;
+                actor?: string;
+                /** Format: date-time */
+                occurredAt?: string;
+            }[];
+            voidable: components["schemas"]["PrescriptionDispensing"][];
+        };
+        PrescriptionConfirmedDispenseRequest: {
+            items: {
+                lineNo: number;
+                /** @description At most what is left on the line (partial allowed) */
+                quantity: number;
+                /** @description Scanned product barcode; must name the line's product (422 WRONG_PRODUCT) */
+                barcode?: string | null;
+                /** @description Required when no barcode is given */
+                scanSkippedReason?: string | null;
+                /** @description A lot other than the FEFO suggestion */
+                lotId?: string | null;
+                lotOverrideReason?: string | null;
+            }[];
+        };
+        ProductIdentifier: {
+            id: string;
+            facilityId: string;
+            itemName: string;
+            /** @enum {string} */
+            kind: "barcode" | "atc" | "snomed";
+            value: string;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        ProductIdentifierRequest: {
+            facilityId: string;
+            itemName: string;
+            /** @enum {string} */
+            kind: "barcode" | "atc" | "snomed";
+            value: string;
         };
         PrescriptionMigrationRequest: {
             /**
@@ -68469,7 +68675,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    overrides?: {
+                        alertKey: string;
+                        reason: string;
+                    }[];
+                };
+            };
+        };
         responses: {
             /** @description Verified */
             200: {
@@ -68484,6 +68699,7 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -68654,6 +68870,162 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPrescriptionDispenseReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionDispenseReview"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    dispensePrescriptionOrderConfirmed: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionConfirmedDispenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Dispensed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionDispenseOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    voidPrescriptionDispensing: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Current version of the order (optimistic concurrency; 412 on mismatch) */
+                "If-Match": number;
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+                dispensingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrescriptionOrderReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Undone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrescriptionDispenseOutcome"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            412: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    registerProductIdentifier: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductIdentifierRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductIdentifier"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getProductByBarcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Product */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductIdentifier"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

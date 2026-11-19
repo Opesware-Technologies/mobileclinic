@@ -549,10 +549,8 @@ public class RxService {
                 else for (var i : safety.identifiers().forItem(ctx.tenantId(), o.facilityId(), t)) if (!i.kind().equals("barcode"))
                     allergyCodes.add(new com.opeshealth.orders_medication.domain.safety.SafetyDataset.Code(i.kind().equals("atc") ? "ATC" : "SNOMEDCT", i.value()));
             }
-            if (prop.isEmpty()) {
-                status = "checked";
-                notChecked.add("dataset: no line of this order has a drug code, nothing was compared");
-            } else {
+            {
+                if (prop.isEmpty()) notChecked.add("dataset: no line of this order has a drug code, nothing was compared");
                 var out = safety.safetyChecks().check(ctx, new com.opeshealth.orders_medication.domain.safety.MedicationSafetyEngine.Request(prop, cur, allergyCodes, null, null));
                 status = "checked";
                 datasetId = out.dataset().id();

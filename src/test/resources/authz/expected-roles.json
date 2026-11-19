@@ -1834,6 +1834,11 @@
   "clinician",
   "pharmacist"
  ],
+ "GET /api/v1/orders-medication/prescription-orders/{id}/dispense-review": [
+  "admin",
+  "clinician",
+  "pharmacist"
+ ],
  "GET /api/v1/orders-medication/prescription-orders/{id}/dispensings": [
   "saas_admin",
   "admin",
@@ -1849,6 +1854,12 @@
   "saas_admin",
   "admin",
   "clinician"
+ ],
+ "GET /api/v1/orders-medication/product-identifiers/barcodes/{code}": [
+  "admin",
+  "clinician",
+  "triage_nurse",
+  "pharmacist"
  ],
  "GET /api/v1/orders-medication/refill-requests": [
   "saas_admin",
@@ -4988,7 +4999,13 @@
  "POST /api/v1/orders-medication/prescription-orders/{id}/cancellation": [
   "clinician"
  ],
+ "POST /api/v1/orders-medication/prescription-orders/{id}/confirmed-dispensings": [
+  "pharmacist"
+ ],
  "POST /api/v1/orders-medication/prescription-orders/{id}/dispensings": [
+  "pharmacist"
+ ],
+ "POST /api/v1/orders-medication/prescription-orders/{id}/dispensings/{dispensingId}/void": [
   "pharmacist"
  ],
  "POST /api/v1/orders-medication/prescription-orders/{id}/rejection": [
@@ -5003,6 +5020,10 @@
  "POST /api/v1/orders-medication/prescriptions": [
   "admin",
   "clinician"
+ ],
+ "POST /api/v1/orders-medication/product-identifiers": [
+  "admin",
+  "pharmacist"
  ],
  "POST /api/v1/orders-medication/refill-requests": [
   "admin",
