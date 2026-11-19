@@ -76,6 +76,7 @@ import {
 } from '../types/index.ts';
 import { offlineDb } from '../db/offlineSqlEngine.ts';
 import { usePlanPrices } from '../pricing/usePlanPrices.ts';
+import { createResearchOpsApi } from '../api/researchOpsApi';
 import { useModuleApi, useApiRead, useIdempotentWrite, problemMessage } from '../api/moduleSource';
 import { TenantFlagsPanel } from './TenantFlagsPanel.tsx';
 import { BillingTermsPanel, SubscriptionPaymentsPanel } from './BillingAdminPanel.tsx';
@@ -118,6 +119,8 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   const [offlineTenants, setTenants] = useState<TenantHospital[]>(() => offlineDb.getTenantHospitals());
   // D191: api.platform_admin ON => control plane (tenants, metrics, plans, subscription, provision, impersonation). OFF => offline console.
   const cp = useModuleApi('platform_admin', createControlPlaneApi);
+  // api.research_ctms ON => compensation claims/payouts are server-authoritative (LicensingAgreementsController); offline balance untouched.
+  const researchApi = useModuleApi('research_ctms', createResearchOpsApi);
   const cpTenants = useApiRead(cp, async (a) => (await a.listTenants({ limit: 200 })).items.map(fromCpTenant));
   const cpMetrics = useApiRead(cp, async (a) => [await a.getMetrics()]);
   const cpPlans = useApiRead(cp, async (a) => await a.listPlans());
@@ -310,6 +313,14 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
     e.preventDefault();
     if (cpRefuse()) return;
     if (!selectedCatalogProduct) return;
+    if (researchApi) {
+      const product = selectedCatalogProduct;
+      researchApi.claimInKind(selectedLicensingFacilityId, { productId: product.id, quantity: claimQuantity }).then(
+        (entry) => { setIsClaimProductModalOpen(false); triggerToast(`Claim recorded for ${claimQuantity}x ${product.name} (Ref: ${entry.reference ?? entry.id})`); if (onDataMutated) onDataMutated(); },
+        (e) => triggerToast(problemMessage(e)),
+      );
+      return;
+    }
     const result = offlineDb.claimInKindCompensation(
       selectedLicensingFacilityId,
       selectedCatalogProduct.id,
@@ -329,6 +340,13 @@ export const SaasPlatformAdmin: React.FC<SaasPlatformAdminProps> = ({
   const handleCashPayout = (e: React.FormEvent) => {
     e.preventDefault();
     if (cpRefuse()) return;
+    if (researchApi) {
+      researchApi.requestCashPayout(selectedLicensingFacilityId, { amountXaf: payoutAmountXaf, payoutMethod: payoutChannel, accountDetails: payoutRecipient }).then(
+        (entry) => { setIsCashPayoutModalOpen(false); triggerToast(`Payout instruction recorded: ${payoutAmountXaf.toLocaleString()} XAF (Ref: ${entry.reference ?? entry.id})`); if (onDataMutated) onDataMutated(); },
+        (e) => triggerToast(problemMessage(e)),
+      );
+      return;
+    }
     const result = offlineDb.claimCashCompensationPayout(
       selectedLicensingFacilityId,
       payoutAmountXaf,
