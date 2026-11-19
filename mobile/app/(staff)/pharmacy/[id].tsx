@@ -56,7 +56,7 @@ function ReviewBody({ r, ph, itemId, medicationId, isPharmacist, onChanged }: { 
   const [undoing, setUndoing] = useState<RxDispensing | null>(null);
   const [undoReason, setUndoReason] = useState('');
   const [toast, setToast] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const key = useRef(newIdempotencyKey());
   useEffect(() => { const h = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(h); }, []);
   const draft = (lineNo: number, remaining: number) => drafts[lineNo] ?? emptyDraft(remaining);
